@@ -15,9 +15,9 @@ import {
   getResourceExportGrants,
   recordRouteOnlyAllowance,
   revokeResourceExport,
-} from '@/systems/commerce-permissions';
-import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
-import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/systems/diplomacy-requests';
+} from '@/domain/diplomacy/commerce-permissions.commands';
+import { commitTreatyAgreement, breakTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
+import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/domain/diplomacy/diplomacy-requests.commands';
 import { scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
 import { migrateCommercePermissions } from '@/engine/persistence/migrations/steps/commerce-permissions';
 
@@ -389,7 +389,7 @@ describe('migrateCommercePermissions (#1499 MR02, schema 33)', () => {
   });
 
   it('rejects and prunes route-only allowances when expiresOnTurn or state.turn is non-finite', async () => {
-    const { hasRouteOnlyAllowance, pruneExpiredRouteAllowances } = await import('@/systems/commerce-permissions');
+    const { hasRouteOnlyAllowance, pruneExpiredRouteAllowances } = await import('@/domain/diplomacy/commerce-permissions.commands');
     const base = makeState({ minorRelationship: 10 });
     const withNanExpiry: GameState = {
       ...base,

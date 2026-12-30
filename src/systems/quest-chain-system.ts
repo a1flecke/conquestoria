@@ -11,7 +11,7 @@ import type {
   UnitType,
 } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { modifyRelationship } from './diplomacy-state';
+import { modifyRelationship } from '@/domain/diplomacy';
 import { createUnitForCiv, findLegalSpawnTile, spawnNeighbours } from '@/domain/units';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import {

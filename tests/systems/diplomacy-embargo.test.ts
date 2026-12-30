@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { canProposeEmbargo, proposeEmbargo, joinEmbargo, enforceEmbargoes, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
+import { canProposeEmbargo, proposeEmbargo, joinEmbargo, enforceEmbargoes, cleanupEmbargoes } from '@/domain/diplomacy/diplomacy-embargoes.commands';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import type { Embargo } from '@/core/types';
 

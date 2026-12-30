@@ -6,7 +6,7 @@ import type { DiplomacyState } from '@/core/types/diplomacy';
 import { publish, type EventBus, type PendingEvent } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { recordDominationDefeat } from './domination-intel';
-import { recordParticipantEliminated } from './war-history-system';
+import { recordParticipantEliminated } from '@/domain/diplomacy';
 import { removeUnits, scrubPortfolio } from '@/domain/units';
 import { endTradeRoutesForEliminatedPartner } from '@/systems/trade-route-lifecycle';
 

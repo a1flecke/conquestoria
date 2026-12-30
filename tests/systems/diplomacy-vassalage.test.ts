@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { canOfferVassalage, acceptVassalage, endVassalage, processVassalageTribute, processProtectionTimers, checkIndependenceThreshold, petitionIndependence, onVassalAttacked, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
-import { defendVassal } from '@/systems/diplomacy-vassalage';
+import { canOfferVassalage, acceptVassalage, endVassalage, processVassalageTribute, processProtectionTimers, checkIndependenceThreshold, petitionIndependence, onVassalAttacked, isVassalBlocked } from '@/domain/diplomacy/diplomacy-vassal.rules';
+import { defendVassal } from '@/domain/diplomacy/diplomacy-vassalage.commands';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus, published } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -250,7 +250,7 @@ describe('vassalage', () => {
     });
 
     it('processVassalageTurn drops protection timers for eliminated attackers without failing protection', async () => {
-      const { processVassalageTurn } = await import('@/systems/diplomacy-vassalage');
+      const { processVassalageTurn } = await import('@/domain/diplomacy/diplomacy-vassalage.commands');
       const state = createNewGame(undefined, 'vassal-turn-dead-attacker', 'small');
       const [overlordId, vassalId] = Object.keys(state.civilizations) as [string, string];
       const deadEnemyId = 'ai-dead-timer';
@@ -279,7 +279,7 @@ describe('vassalage', () => {
       expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionScore).toBe(40);
       expect(fixtureValue(next.civilizations[vassalId]).diplomacy.vassalage.protectionTimers).toEqual([]);
 
-      const { proposeIndependence } = await import('@/systems/diplomacy-vassalage');
+      const { proposeIndependence } = await import('@/domain/diplomacy/diplomacy-vassalage.commands');
       const nanTurnState = { ...state, turn: Number.NaN };
       const afterNanProp = published(bus, proposeIndependence(nanTurnState, vassalId, overlordId));
       expect(afterNanProp.pendingDiplomacyRequests ?? []).toEqual([]);
@@ -311,7 +311,7 @@ describe('vassalage', () => {
     });
 
     it('defendVassal honors bilateral war when only the attacker lists the vassal in atWarWith', async () => {
-      const { defendVassal } = await import('@/systems/diplomacy-vassalage');
+      const { defendVassal } = await import('@/domain/diplomacy/diplomacy-vassalage.commands');
       const state = createNewGame(undefined, 'vassal-defend-bilateral', 'small');
       const [overlordId, vassalId] = Object.keys(state.civilizations) as [string, string];
       const enemyId = 'ai-asym';

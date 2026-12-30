@@ -15,7 +15,7 @@ import * as production from '@/engine/ai/ai-production';
 import * as donations from '@/systems/grand-contest-actions';
 import * as upgrades from '@/systems/unit-upgrade-system';
 import * as healing from '@/domain/units/healing.commands';
-import * as diplomacy from '@/systems/diplomacy-system';
+import * as diplomacy from '@/domain/diplomacy/diplomacy.commands';
 import * as breakaway from '@/systems/breakaway-system';
 import * as settlement from '@/systems/settlement-system';
 import * as command from '@/systems/great-general-abilities';

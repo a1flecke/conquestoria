@@ -4,8 +4,8 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
 import { EventBus, published, announced } from '@/kernel/event-bus';
-import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
-import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
+import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
+import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy/diplomacy-requests.commands';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

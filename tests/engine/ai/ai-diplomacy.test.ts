@@ -13,7 +13,7 @@ import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import type { GameState } from '@/core/types';
-import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
+import type { MilitaryStrengthEstimate } from '@/domain/diplomacy/diplomatic-strength.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const NEUTRAL_POSTURE = NATIONAL_INTENT_POSTURE.develop;

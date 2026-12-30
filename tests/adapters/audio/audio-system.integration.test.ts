@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MockAudioContext } from '../../helpers/mock-audio-context';

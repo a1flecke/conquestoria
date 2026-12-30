@@ -9,8 +9,8 @@
  */
 import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
-import { getWarPresentationForViewer } from '@/systems/war-history-system';
-import { describeWarGoalLabel } from '@/systems/war-goal-system';
+import { getWarPresentationForViewer } from '@/domain/diplomacy';
+import { describeWarGoalLabel } from '@/domain/diplomacy';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';

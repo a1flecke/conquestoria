@@ -1,7 +1,7 @@
 import type { HexCoord } from '@/kernel/hex';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import type { SendAidFailureReason } from '@/systems/crisis-interaction-system';
-import type { DiplomaticActionDenialReason, DiplomaticRequestDenialReason } from '@/systems/diplomacy-system';
+import type { DiplomaticActionDenialReason, DiplomaticRequestDenialReason } from '@/domain/diplomacy';
 import type { PirateActionEvent } from '@/systems/pirate-actions';
 import {
   cloneActor,

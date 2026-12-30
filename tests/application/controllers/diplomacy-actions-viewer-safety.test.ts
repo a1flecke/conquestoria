@@ -6,9 +6,9 @@ import { panelViews } from '@/adapters/ui/panel-views';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
-import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/systems/diplomacy-requests';
+import { enqueuePeaceRequest, enqueueTreatyProposal } from '@/domain/diplomacy/diplomacy-requests.commands';
 import { makeMet } from '../../helpers/viewer-knowledge-fixtures';
-import { ALLIANCE_TECHS } from '@/systems/diplomacy-actions';
+import { ALLIANCE_TECHS } from '@/domain/diplomacy/diplomacy-actions.rules';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction } from '@/core/types/diplomacy';
 import {

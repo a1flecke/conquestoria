@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getFederalismRemittanceLoss } from '@/systems/faction-federalism';
 import { processFactionTurn } from '@/systems/faction-system';

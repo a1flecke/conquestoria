@@ -6,7 +6,7 @@ import type { NotificationEntry } from '@/core/notification-log';
 import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-definitions';
 import { resolveCivilizationEra } from '@/domain/research';
 import { resolveWorldPressureFlags } from '@/domain/civs';
-import { getWitnessCivIds } from '@/systems/diplomacy-state';
+import { getWitnessCivIds } from '@/domain/diplomacy';
 import type { CrisisToastCue, NotificationSink } from './notification-sink';
 
 type CrisisNotificationCue = CrisisToastCue | 'famine-onset' | 'famine-resolved';

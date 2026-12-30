@@ -10,8 +10,8 @@ import { getMinorCivQuestPresentationForPlayer } from '@/systems/quest-presentat
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { hasExploredCoord } from '@/domain/visibility';
 import { STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';
-import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { isTributeContractLive } from '@/systems/diplomacy-tribute';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy';
+import { isTributeContractLive } from '@/domain/diplomacy';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
 import {

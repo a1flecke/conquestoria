@@ -9,7 +9,7 @@ import {
   createBorderConfrontationActionsController,
   type BorderConfrontationActionsControllerDeps,
 } from '@/application/controllers/border-confrontation-actions-controller';
-import { getActiveBorderPromise, getBorderConfrontationEligibility } from '@/systems/border-confrontation';
+import { getActiveBorderPromise, getBorderConfrontationEligibility } from '@/domain/diplomacy/border-confrontation.commands';
 import { HOST, INTRUDER, makeBorderConfrontationState } from '../../systems/helpers/border-confrontation-fixture';
 
 function makeDeps(state: GameState, overrides: Partial<BorderConfrontationActionsControllerDeps> = {}) {

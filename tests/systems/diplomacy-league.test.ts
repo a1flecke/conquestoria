@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { canProposeLeague, proposeLeague, inviteToLeague, votePetition, leaveLeague, shouldApplyLeaveLeagueTreachery, checkLeagueDissolution, getLeagueForCiv, triggerLeagueDefense } from '@/systems/diplomacy-leagues';
+import { canProposeLeague, proposeLeague, inviteToLeague, votePetition, leaveLeague, shouldApplyLeaveLeagueTreachery, checkLeagueDissolution, getLeagueForCiv, triggerLeagueDefense } from '@/domain/diplomacy/diplomacy-leagues.commands';
 import type { DefensiveLeague } from '@/core/types';
 
 describe('defensive leagues', () => {

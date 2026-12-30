@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { fillMissingCivFields } from '@/engine/persistence/migrations/steps/legacy-main-fixups';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 
 /**
  * Gives a hand-built fixture the collections and civilization fields every real game has, so a test states only what

@@ -9,9 +9,9 @@ const rosterOwners = new Set(['src/engine/turn/turn-manager.ts', 'src/systems/ci
 const sharedRosterPaths = /^src\/(?:engine\/turn\/round-phases|engine\/persistence|storage|testing)\/|^src\/engine\/setup\/scenario(?:-steps\/|[^/]*\.ts$)/;
 const researchOwners = /^src\/(?:domain\/research\/research\.commands\.ts$|engine\/persistence\/(?:save-migrations\.ts$|research-cost-migration-v[^/]*\.ts$|migrations\/steps\/))/;
 const cityAndCatalogPaths = /^src\/(?:systems\/city-|domain\/(?:cities|production)\/)/;
-const diplomacyActions = 'src/systems/diplomacy-actions.ts';
+const diplomacyActions = 'src/domain/diplomacy/diplomacy-actions.rules.ts';
 const diplomacyPaths = new Set([
-  diplomacyActions, 'src/systems/diplomacy-vassal-rules.ts', 'src/systems/diplomacy-system.ts',
+  diplomacyActions, 'src/domain/diplomacy/diplomacy-vassal.rules.ts', 'src/domain/diplomacy/diplomacy.commands.ts',
   'src/engine/ai/ai-diplomacy.ts', 'src/engine/ai/ai-diplomacy-turn.ts', 'src/adapters/ui/diplomacy-panel.ts',
 ]);
 

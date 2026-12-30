@@ -1,8 +1,8 @@
 // tests/systems/diplomacy-negative.test.ts
 import { describe, it, expect } from 'vitest';
-import { canProposeEmbargo } from '@/systems/diplomacy-embargoes';
-import { canProposeLeague } from '@/systems/diplomacy-leagues';
-import { canOfferVassalage, isVassalBlocked } from '@/systems/diplomacy-vassal-rules';
+import { canProposeEmbargo } from '@/domain/diplomacy/diplomacy-embargoes.commands';
+import { canProposeLeague } from '@/domain/diplomacy/diplomacy-leagues.commands';
+import { canOfferVassalage, isVassalBlocked } from '@/domain/diplomacy/diplomacy-vassal.rules';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 
 describe('negative tests — blocked actions', () => {

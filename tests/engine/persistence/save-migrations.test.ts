@@ -26,7 +26,7 @@ import { checkAndQueueGeneralCandidateChoice } from '@/systems/great-general-sys
 import { getStrategicArsenal, getStrategicArsenalCapacity } from '@/domain/superweapons/arsenal.queries';
 import { isSuperweaponsEnabled } from '@/domain/superweapons/superweapons-setting.queries';
 import { getEligibleStrategicLaunchPlatforms } from '@/domain/superweapons/launch.queries';
-import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
+import { hasArmsControlTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';
 import { PRE_V24_TECH_COST_BY_ID } from '@/engine/persistence/research-cost-migration-v24';
 import { migrateMinorCivFoundedTurn } from '@/engine/persistence/migrations/steps/minor-civ-founded-turn';

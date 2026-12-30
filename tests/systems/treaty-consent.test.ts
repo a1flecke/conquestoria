@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateVassalageConsent } from '@/systems/treaty-consent';
+import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateVassalageConsent } from '@/domain/diplomacy/treaty-consent.queries';
 
 describe('treaty consent policy (#901)', () => {
   it('declines a hostile alliance and accepts a friendly non-aggression pact', () => {
@@ -63,7 +63,7 @@ describe('#910 own-capacity consent policy', () => {
   });
 
   it('rejects non-finite strength estimates in evaluateTributeConsent and evaluatePeaceConsent', async () => {
-    const { evaluateTributeConsent } = await import('@/systems/treaty-consent');
+    const { evaluateTributeConsent } = await import('@/domain/diplomacy/treaty-consent.queries');
     expect(evaluateTributeConsent({
       demanderEstimate: { hasUsableObservation: true, uncertaintyLower: Number.POSITIVE_INFINITY },
       ownStrength: 50,

@@ -3,7 +3,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/domain/cities';
 import { createTechState } from '@/domain/research';
 import { createMarketplaceState } from '@/systems/marketplace-system';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy';
 import { isRecord } from '@/kernel/guards';
 
 /**

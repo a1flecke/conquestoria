@@ -5,7 +5,7 @@ paths:
   - "src/application/controllers/**"
   - "src/application/game-session.ts"
   - "src/application/campaign-entry-flow.ts"
-  - "src/systems/diplomacy-requests.ts"
+  - "src/domain/diplomacy/diplomacy-requests.commands.ts"
   - "tests/helpers/model-check.ts"
   - "tests/e2e/**"
 ---

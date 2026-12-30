@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import { EventBus, published } from '@/kernel/event-bus';
-import { applyBilateralRelationshipDelta, createDiplomacyState, getWitnessCivIds } from '@/systems/diplomacy-state';
+import { applyBilateralRelationshipDelta, createDiplomacyState, getWitnessCivIds } from '@/domain/diplomacy/diplomacy-state.commands';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import {
   CRISIS_INTERACTION_DEFINITIONS,

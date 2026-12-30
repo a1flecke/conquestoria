@@ -5,7 +5,7 @@ import { applyPendingOpponentChallenge } from '@/domain/civs';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { finalizeSoloDefeat } from '@/engine/turn/hotseat-outcome';
-import { pruneExpiredDiplomaticRequests } from '@/systems/diplomacy-requests';
+import { pruneExpiredDiplomaticRequests } from '@/domain/diplomacy';
 import { pruneLapsedPirateRecords } from '@/systems/pirate-lapse';
 import type { RoundPhase, RoundPhaseContext } from './types';
 

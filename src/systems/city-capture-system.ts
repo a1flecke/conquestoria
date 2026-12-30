@@ -35,9 +35,9 @@ import {
   type TerritoryRecalculationResult,
 } from '@/domain/cities';
 import { getCapitalCityId, isAtWar, withCity, withMajorCiv, withUnit } from '@/domain/civs';
-import { modifyRelationship } from '@/systems/diplomacy-state';
-import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/systems/war-goal-system';
-import { recordCityCaptured } from '@/systems/war-history-system';
+import { modifyRelationship } from '@/domain/diplomacy';
+import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/domain/diplomacy';
+import { recordCityCaptured } from '@/domain/diplomacy';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveAirBaseLoss } from '@/systems/air-operations-system';

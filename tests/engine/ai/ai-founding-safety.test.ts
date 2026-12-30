@@ -6,7 +6,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { isFoundingSiteExposed } from '@/engine/ai/ai-founding-safety';
-import { declareMajorWar } from '@/systems/diplomacy-war';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy-war.commands';
 import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { getTrustedLastSeenSnapshots } from '@/domain/visibility/viewer-military-intel.queries';

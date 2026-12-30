@@ -8,7 +8,7 @@ import {
   RESOURCE_DEFINITIONS,
   resourceGoodId,
 } from '@/domain/resources';
-import { getCommercialPassagePermission, getCommerceResourcePolicy } from '@/systems/commerce-permissions';
+import { getCommercialPassagePermission, getCommerceResourcePolicy } from '@/domain/diplomacy';
 import { getReserveSuppliesRows } from '@/systems/resource-reserve-presentation';
 import { getLuxuryCoverage, getNextLuxuryShipment } from '@/systems/luxury-service-system';
 import { createGameButton } from './ui-kit';

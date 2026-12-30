@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { City, GameState, HexCoord } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 
 function makeTile(coord: HexCoord, owner: string | null, overrides: Partial<GameState['map']['tiles'][string]> = {}) {

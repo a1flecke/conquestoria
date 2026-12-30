@@ -1,7 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { applyWorkerAction } from '@/domain/units/worker-actions.commands';
 import { clearCompletedWorkerTasksForRoad } from '@/domain/units/worker-tasks.turn';
 import { canBuildRoad, getRoadBlockerReason, getRoadBuildTurns } from '@/domain/units/roads.queries';

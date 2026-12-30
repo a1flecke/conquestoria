@@ -4,7 +4,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, DetectedSpyThreat, EspionageCivState, EspionageState, GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { IncidentTracedEvent, OperationIncident, OperationLandedEvent } from '@/core/types/espionage-incident';
-import { modifyRelationship } from './diplomacy-state';
+import { modifyRelationship } from '@/domain/diplomacy';
 import { EXPOSE_SCANDAL_PENALTY, getScandalPartnerIds } from './espionage-scandal';
 import { createRng } from '@/kernel/deterministic-rng';
 import { clamp } from '@/kernel/compare';

@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { GameState, SettlementTerm } from '@/core/types';
-import { applyDiplomaticAction, makeMajorPeace, resolveDiplomaticAction } from '@/systems/diplomacy-system';
+import { applyDiplomaticAction, makeMajorPeace, resolveDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { executeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
 import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import { fixtureValue } from './fixture-value';

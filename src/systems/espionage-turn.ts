@@ -19,7 +19,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { createRng } from '@/kernel/deterministic-rng';
 import { mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { applySatelliteSurveillance, seeTilesWithOtherEyes } from '@/domain/visibility';
-import { modifyRelationship } from './diplomacy-state';
+import { modifyRelationship } from '@/domain/diplomacy';
 import { transferCapturedCityOwnership } from './city-capture-system';
 import { removeRouteById } from './trade-route-lifecycle';
 import { applyResearchCompletionConsequences } from '@/domain/cities';

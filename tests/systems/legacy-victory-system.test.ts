@@ -18,7 +18,7 @@ import {
 } from '@/systems/legacy-victory-system';
 import { computeLegacyThresholds } from '@/systems/legacy-victory-definitions';
 import { finalizeLegacyVictory } from '@/systems/victory-system';
-import { commitTreatyAgreement } from '@/systems/diplomacy-treaties';
+import { commitTreatyAgreement } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function createBaseTwoMajorState(): WorkingState {

@@ -2,8 +2,8 @@ import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus, announced } from '@/kernel/event-bus';
-import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
-import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
+import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
+import { processVassalageTribute } from '@/domain/diplomacy/diplomacy-vassal.rules';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import type { GameState } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -148,7 +148,7 @@ it('allows separate independent vassals under one overlord without nesting or du
 });
 
 it('getVassalageMilitaryCount returns 0 for eliminated civs and excludes dead units', async () => {
-  const { getVassalageMilitaryCount } = await import('@/systems/diplomacy-vassal-rules');
+  const { getVassalageMilitaryCount } = await import('@/domain/diplomacy/diplomacy-vassal.rules');
   const state = makeVassalageFixture();
   const baseCount = getVassalageMilitaryCount(state, 'overlord');
   expect(baseCount).toBeGreaterThan(0);

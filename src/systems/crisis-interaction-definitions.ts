@@ -9,7 +9,7 @@
 // everything below for existing callers) and espionage-system.ts to import directly.
 import type { ActiveCrisis, CrisisArchetype, GameState } from '@/core/types';
 import type { CommandOutcome } from '@/kernel/event-bus';
-import { applyWitnessedReputation } from './diplomacy-state';
+import { applyWitnessedReputation } from '@/domain/diplomacy';
 import { resolveWorldPressureFlags } from '@/domain/civs';
 
 export interface CrisisInteractionDefinition {

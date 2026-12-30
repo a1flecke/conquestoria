@@ -5,7 +5,7 @@ import { replaceCity, retireMinorCiv, updateMajorCiv } from '@/domain/civs';
 import { requireIndex } from '@/kernel/record-entry';
 import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy';
 import { hasDiscoveredMinorCiv, withCivilizationContact } from '@/domain/visibility';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { getMinorCivCompletedTechBand } from '@/systems/minor-civ-economy-system';

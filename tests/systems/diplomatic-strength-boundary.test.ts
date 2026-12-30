@@ -12,7 +12,7 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe('diplomatic strength boundary (#1334)', () => {
-  it.each(['src/systems/diplomatic-strength.ts', 'src/domain/visibility/viewer-military-intel.queries.ts'])(
+  it.each(['src/domain/diplomacy/diplomatic-strength.queries.ts', 'src/domain/visibility/viewer-military-intel.queries.ts'])(
     '%s imports nothing from src/engine/ai',
     (file) => {
       const imports = read(file).split('\n').filter(line => /^\s*(import|export)\b.*\bfrom\b/.test(line));
@@ -22,7 +22,7 @@ describe('diplomatic strength boundary (#1334)', () => {
 
   it('defines the military strength formula exactly once, in the shared module', () => {
     const definers = sourceFiles('src').filter(file => /export function (estimateMilitaryStrength|estimatePerceivedCivStrength)\b/.test(read(file)));
-    expect(definers).toEqual(['src/systems/diplomatic-strength.ts']);
+    expect(definers).toEqual(['src/domain/diplomacy/diplomatic-strength.queries.ts']);
   });
 
   it('the AI perception layer reads units and cities through the shared collection, not its own visibility walk', () => {

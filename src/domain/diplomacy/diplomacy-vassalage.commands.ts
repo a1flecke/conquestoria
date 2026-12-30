@@ -7,18 +7,18 @@ import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
-import { evaluateVassalageConsent } from '@/systems/treaty-consent';
+import { evaluateVassalageConsent } from './treaty-consent.queries';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getCivilizationLiveness, getRelationship, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
-import { withDiplomacy } from '@/systems/diplomacy-state';
-import { applyTreachery } from '@/systems/diplomacy-treachery';
+import { withDiplomacy } from './diplomacy-state.commands';
+import { applyTreachery } from './diplomacy-treachery.commands';
 import {
   enqueueTreatyProposal,
   getPendingIndependenceRequestForPair,
   hasPendingTreatyProposalBetween,
   isIndependenceRequestForPair,
   pruneExpiredDiplomaticRequests,
-} from '@/systems/diplomacy-requests';
+} from './diplomacy-requests.commands';
 import {
   acceptVassalage,
   canPetitionIndependence,
@@ -29,9 +29,9 @@ import {
   hasActiveVassalage,
   petitionIndependence,
   processProtectionTimers,
-} from '@/systems/diplomacy-vassal-rules';
+} from './diplomacy-vassal.rules';
 import { accessLossNotices } from '@/domain/units';
-import { addWarPair, applyVassalageWarConsequences, resolveOpponentKind } from '@/systems/diplomacy-war';
+import { addWarPair, applyVassalageWarConsequences, resolveOpponentKind } from './diplomacy-war.commands';
 
 export function proposeVassalage(state: GameState, vassalId: string, overlordId: string): CommandOutcome<GameState> {
   if (!getVassalageEligibility(state, vassalId, overlordId).ok) return { state, events: [] };

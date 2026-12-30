@@ -5,7 +5,7 @@ import { requireIndex } from '@/kernel/record-entry';
  * expel / execute / interrogate a captured spy. Body verbatim.
  */
 import { createUnit, findSpyReturnTile } from '@/domain/units';
-import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
+import { modifyRelationship, recordSpyCaught } from '@/domain/diplomacy';
 import { getSpyCaptureRelationshipPenalty, expelSpy, executeSpy, startInterrogation } from '@/systems/espionage-system';
 import { getCapitalCity, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';

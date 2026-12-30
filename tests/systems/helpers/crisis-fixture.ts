@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { ActiveCrisis, City, HexCoord, HexTile, OpponentChallenge } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

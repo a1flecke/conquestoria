@@ -3,7 +3,7 @@ import { owned } from '../../helpers/owned-state';
 import type { Draft } from '@/kernel/immutability';
 import type { GameMap, Treaty, TreatyType, Unit, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 
 /**

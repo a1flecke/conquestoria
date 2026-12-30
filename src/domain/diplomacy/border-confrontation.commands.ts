@@ -25,16 +25,16 @@ import type { GameState, Unit } from '@/core/types';
 import type { BorderConfrontation, PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { getCivilizationLiveness, getRelationship, isAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasExploredCoord, hasMetCivilization, isVisible } from '@/domain/visibility';
-import { isDiplomaticRequestLive, removeDiplomaticRequest } from './diplomacy-requests';
-import { modifyRelationship, withDiplomacy } from './diplomacy-state';
-import { applyTreachery, broadcastTreacheryPenalty } from './diplomacy-treachery';
-import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplomatic-strength';
-import { BORDER_TENSION_RADIUS, getBorderTensionCities, hasBorderTension, type BorderTensionKnowledge } from './border-tension';
+import { isDiplomaticRequestLive, removeDiplomaticRequest } from './diplomacy-requests.commands';
+import { modifyRelationship, withDiplomacy } from './diplomacy-state.commands';
+import { applyTreachery, broadcastTreacheryPenalty } from './diplomacy-treachery.commands';
+import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplomatic-strength.queries';
+import { BORDER_TENSION_RADIUS, getBorderTensionCities, hasBorderTension, type BorderTensionKnowledge } from './border-tension.queries';
 import { classifyTerritorialRelation, findPath } from '@/domain/units';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
+import { evaluateBorderWithdrawalConsent } from './border-withdrawal-consent.queries';
 import type { HexCoord } from '@/kernel/hex';
 
 /** Turns the intruder has to clear the disputed radius after accepting a demand. */

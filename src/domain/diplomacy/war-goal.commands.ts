@@ -3,8 +3,8 @@ import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { WarGoal, WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
 import { isAtWar, requireMajorCiv, withMajorCiv } from '@/domain/civs';
-import { applyTreachery, broadcastTreacheryPenalty } from '@/systems/diplomacy-treachery';
-import { recordGoalDeclared } from '@/systems/war-history-system';
+import { applyTreachery, broadcastTreacheryPenalty } from './diplomacy-treachery.commands';
+import { recordGoalDeclared } from './war-history.commands';
 
 export const WAR_GOAL_KINDS: readonly WarGoalKind[] = ['conquer_city', 'liberate_city', 'force_vassalage'];
 

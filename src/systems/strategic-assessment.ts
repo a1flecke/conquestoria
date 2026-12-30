@@ -41,7 +41,7 @@ import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-prese
 import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { getRivalriesForViewer } from '@/systems/rivalry-system';
+import { getRivalriesForViewer } from '@/domain/diplomacy';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
 import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';

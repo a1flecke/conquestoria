@@ -31,7 +31,7 @@ import {
   MISSION_BASE_SUCCESS,
   } from '@/systems/espionage-system';
 import type { EspionageModifierQuery, TurnCapturedSpyCommand } from '@/systems/espionage-system';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { makeSpyFixture as makeTestSpy, startMissionState } from '../helpers/espionage-mission';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import { createNewGame } from '@/engine/setup/game-state';

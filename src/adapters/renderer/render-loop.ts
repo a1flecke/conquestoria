@@ -55,7 +55,7 @@ import {
 import { drawAirDefenseOverlay } from './air-defense-overlay';
 import { drawSupplyOverlay } from './supply-overlay-renderer';
 import { drawBorderTensionOverlay } from './border-tension-overlay-renderer';
-import { EMPTY_BORDER_TENSION_PRESENTATION, getBorderTensionPresentationForViewer, type BorderTensionPresentation } from '@/systems/border-confrontation';
+import { EMPTY_BORDER_TENSION_PRESENTATION, getBorderTensionPresentationForViewer, type BorderTensionPresentation } from '@/domain/diplomacy';
 import { getSupplyOverlayPresentationForViewer, type SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
 import { drawStrategicLaunchPreviewOverlay } from './strategic-launch-overlay-renderer';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';

@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { resolveStrategicStrike, type StrategicStrikeResult } from '@/systems/strategic-strike-system';
 import { isStrategicStrikeRetaliation } from '@/domain/superweapons';
-import { applyWitnessedReputation } from '@/systems/diplomacy-state';
+import { applyWitnessedReputation } from '@/domain/diplomacy';
 import { withMajorCiv } from '@/domain/civs';
 
 // #545 spec §11: unprovoked first use is a much harsher penalty than

@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { GameMap, Unit } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 
 /**
  * Wraps a bare `Unit` + `GameMap` in the minimal `GameState` that

@@ -12,7 +12,7 @@
 // here so they can be tuned in one place.
 import type { Result } from '@/kernel/result';
 import type { GameState, TradeRoute, TradeRouteModeId } from '@/core/types';
-import { getCommercialPassagePermission, type CommercePassageDenialReason } from './commerce-permissions';
+import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/domain/diplomacy';
 
 /** The technology that makes an exchange of knowledge possible. */
 export const RESEARCH_EXCHANGE_REQUIRED_TECH = 'scientific-method';

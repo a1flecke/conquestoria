@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import type { DiplomacyPanelCallbacks } from '@/adapters/ui/diplomacy-panel';
-import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { getVassalageEligibility, VASSALAGE_TRIBUTE_RATE, VASSALAGE_PROTECTION_TURNS, VASSALAGE_PROTECTION_PENALTY } from '@/systems/diplomacy-vassal-rules';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy';
+import { getVassalageEligibility, VASSALAGE_TRIBUTE_RATE, VASSALAGE_PROTECTION_TURNS, VASSALAGE_PROTECTION_PENALTY } from '@/domain/diplomacy';
 import { createDiplomacyActionControls } from '@/adapters/ui/diplomacy-action-controls';
 
 /** Viewer-owned controls mounted by the live diplomacy panel. */

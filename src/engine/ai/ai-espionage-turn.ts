@@ -2,7 +2,7 @@ import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { getCapitalCity, requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
-import { modifyRelationship, recordSpyCaught } from '@/systems/diplomacy-state';
+import { modifyRelationship, recordSpyCaught } from '@/domain/diplomacy';
 import { getInfiltrationTargetCity, hasSpyInsideCity } from '@/systems/espionage-infiltration-target';
 import { withEspionageCiv } from '@/systems/espionage-record';
 import { getRemoteMissionTargetDenial, startMissionForCiv } from '@/systems/espionage-remote-targets';

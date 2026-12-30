@@ -2,8 +2,8 @@ import { announced } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { withMajorCiv } from '@/domain/civs';
 import type { EventBus } from '@/kernel/event-bus';
-import { settleTributeForCiv } from '@/systems/diplomacy-tribute';
-import { processVassalageTribute } from '@/systems/diplomacy-vassal-rules';
+import { settleTributeForCiv } from '@/domain/diplomacy';
+import { processVassalageTribute } from '@/domain/diplomacy';
 import { getFederalismRemittanceLoss } from '@/systems/faction-federalism';
 import type { CivTurn, CivIncome } from './types';
 

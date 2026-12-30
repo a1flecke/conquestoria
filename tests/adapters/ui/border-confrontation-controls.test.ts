@@ -4,8 +4,8 @@ import { owned, withOwnedState } from '../../helpers/owned-state';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import { BORDER_WITHDRAWAL_PROMISE_TURNS, acceptWithdrawalDemand, demandWithdrawal } from '@/systems/border-confrontation';
-import { BORDER_CONFRONTATION_DENIAL_MESSAGES } from '@/systems/border-confrontation';
+import { BORDER_WITHDRAWAL_PROMISE_TURNS, acceptWithdrawalDemand, demandWithdrawal } from '@/domain/diplomacy/border-confrontation.commands';
+import { BORDER_CONFRONTATION_DENIAL_MESSAGES } from '@/domain/diplomacy/border-confrontation.commands';
 import { createBorderConfrontationControls } from '@/adapters/ui/border-confrontation-controls';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
 import { FAR_SPOT, HOST, INTRUDER, makeBorderConfrontationState } from '../../systems/helpers/border-confrontation-fixture';

@@ -8,7 +8,7 @@ paths:
   - "src/domain/production/**"
   - "src/domain/research/era-resolution.queries.ts"
   - "src/domain/wonders/wonder-race.turn.ts"
-  - "src/systems/diplomacy-actions.ts"
+  - "src/domain/diplomacy/diplomacy-actions.rules.ts"
   - "src/engine/ai/ai-treasury.ts"
   - "tests/domain/cities/city-production-cost.queries.test.ts"
   - "tests/domain/cities/city.turn.test.ts"

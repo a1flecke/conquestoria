@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { createCommercePermissionsState, recordRouteOnlyAllowance } from '@/systems/commerce-permissions';
+import { createCommercePermissionsState, recordRouteOnlyAllowance } from '@/domain/diplomacy';
 
 /**
  * #1499 MR02 — commerce permissions became explicit.

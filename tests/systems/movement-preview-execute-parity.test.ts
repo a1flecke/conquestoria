@@ -14,7 +14,7 @@ import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { hexKey } from '@/kernel/hex-utils';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getBlockingMapEntityAt } from '@/domain/units/movement-legality.queries';

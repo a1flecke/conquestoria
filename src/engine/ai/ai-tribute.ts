@@ -11,8 +11,8 @@
  * strength to the target's upper uncertainty bound), ties broken by civ id for determinism.
  */
 import type { GameState, HexCoord } from '@/core/types';
-import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/systems/diplomacy-tribute';
-import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/systems/diplomatic-strength';
+import { getTributeDemandEligibility, getTributeDemandStanding, getTributeStrengthDenial } from '@/domain/diplomacy';
+import { estimatePerceivedCivStrength, type ViewerMilitaryIntel } from '@/domain/diplomacy';
 import { classifyOwner } from '@/kernel/owner-kind';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import type { KnownMap, MajorCivView } from '@/domain/visibility';

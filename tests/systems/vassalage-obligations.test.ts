@@ -5,10 +5,10 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { describe, it, expect, vi } from 'vitest';
 import { EventBus, published, announced } from '@/kernel/event-bus';
-import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
-import { enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
-import { makePeace } from '@/systems/diplomacy-war';
+import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
+import { enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy/diplomacy-requests.commands';
+import { processVassalageTurn } from '@/domain/diplomacy/diplomacy-vassalage.commands';
+import { makePeace } from '@/domain/diplomacy/diplomacy-war.commands';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { assertBilateralWar } from '@/engine/state-invariants/entity-invariants';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
@@ -205,7 +205,7 @@ it('ends incompatible treaties on both sides of a forced vassal war without char
 });
 
 it('cleans up stale vassalage links for eliminated vassals in processVassalageTurn and never self-wars in defendVassal', async () => {
-  const { defendVassal } = await import('@/systems/diplomacy-vassalage');
+  const { defendVassal } = await import('@/domain/diplomacy/diplomacy-vassalage.commands');
   const state = active();
   ownedDiplomacy(owned(state.civilizations, 'vassal')).atWarWith.push('overlord');
   ownedDiplomacy(owned(state.civilizations, 'vassal')).vassalage.protectionTimers.push({ attackerCivId: 'overlord', turnsRemaining: 2 });

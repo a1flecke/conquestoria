@@ -13,7 +13,7 @@
 // Operational readiness is NOT combat strength and not a forecast: nothing here compares against another civilization
 // or says anything about winning. It is a bounded list of "N of your units are limited by X, and X means Y".
 import type { GameState, Unit } from '@/core/types';
-import { isMilitaryStrengthUnit } from '@/systems/diplomatic-strength';
+import { isMilitaryStrengthUnit } from '@/domain/diplomacy';
 import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
 import { OVEREXTENDED_COMBAT_MULTIPLIER } from '@/systems/supply-combat';
 import {

@@ -7,7 +7,7 @@ import type { GameState, HexCoord, UnitType } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
-import { makeMajorPeace } from '@/systems/diplomacy-system';
+import { makeMajorPeace } from '@/domain/diplomacy/diplomacy.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { buildSpawnPlacementIndex, isLegalSpawnTile } from '@/domain/units/spawn-placement.queries';
 import { owned } from './owned-state';

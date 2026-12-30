@@ -12,8 +12,8 @@ import type {
   MinorCivRegionalGrievanceStatus,
 } from '@/core/types';
 import { endMinorCivQuestForWar, getCivilizationLiveness, getOwnedUnitCount, resolveOpponentChallenge } from '@/domain/civs';
-import { modifyRelationship } from '@/systems/diplomacy-state';
-import { declareWar } from '@/systems/diplomacy-war';
+import { modifyRelationship } from '@/domain/diplomacy';
+import { declareWar } from '@/domain/diplomacy';
 import { mapDistance } from '@/kernel/hex-utils';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { resolveNeutralPressureEra } from '@/domain/research';

@@ -10,17 +10,17 @@
 import type { GameState } from '@/core/types';
 import type { BorderConfrontation, PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import type { DiplomacyPanelCallbacks } from '@/adapters/ui/diplomacy-panel';
-import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-actions';
-import { resolveDiplomaticAction } from '@/systems/diplomacy-system';
-import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
+import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/domain/diplomacy';
+import { resolveDiplomaticAction } from '@/domain/diplomacy';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy';
 import {
   BORDER_CONFRONTATION_RECORD_RETENTION_TURNS,
   getBorderConfrontationEligibility,
   getBorderConfrontations,
   getBorderConfrontationStatusForViewer,
   getLastBorderConfrontation,
-} from '@/systems/border-confrontation';
-import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
+} from '@/domain/diplomacy';
+import { BORDER_TENSION_RADIUS } from '@/domain/diplomacy';
 import { createDiplomacyActionControls } from '@/adapters/ui/diplomacy-action-controls';
 
 /** Denials that describe a civilization the viewer cannot act on at all: nothing useful to say, so say nothing. */

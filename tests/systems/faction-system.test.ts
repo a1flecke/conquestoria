@@ -6,7 +6,7 @@ import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/f
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import {
   CONCESSION_IMMUNITY_TURNS,
   CONCESSION_COST_MULTIPLIER,

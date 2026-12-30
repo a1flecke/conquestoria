@@ -3,7 +3,7 @@ import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, HexTile, Unit } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { BLOCKING_MAP_ENTITY_MESSAGES } from '@/domain/units/movement-legality.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
@@ -16,7 +16,7 @@ import {
 import { detachCargoForEmbarkedAssault, loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../../helpers/save-state-invariants';
-import { commitTreatyAgreement, breakTreaty } from '@/systems/diplomacy-treaties';
+import { commitTreatyAgreement, breakTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { canClaimTile } from '@/domain/cities/territory-claims.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

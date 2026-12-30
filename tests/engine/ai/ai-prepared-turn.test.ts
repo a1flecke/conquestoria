@@ -27,7 +27,7 @@ import {
 import type { MajorCivView } from '@/domain/visibility/actor-perception.types';
 import { EXPANSION_SEARCH_RADIUS } from '@/engine/ai/ai-expansion-sites';
 import { PERSONALITY_WAR_MAX_TRAVEL_TURNS } from '@/engine/ai/ai-amphibious-routing';
-import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
+import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/domain/diplomacy/diplomacy-tribute.commands';
 import { createEmptyMajorCivPortfolio } from '@/engine/ai/ai-plan-portfolio';
 import { buildMajorCivPerception, refreshMajorCivIntel } from '@/engine/ai/ai-perception';
 import { chooseWarScoutTarget } from '@/engine/ai/ai-tribute';
@@ -35,8 +35,8 @@ import { isOvermatchedWar, rememberOvermatchedWar } from '@/engine/ai/ai-overmat
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { getPersonalityWarTargets } from '@/engine/ai/ai-diplomacy';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
-import { getAvailableActions } from '@/systems/diplomacy-actions';
-import { declareMajorWar, makeMajorPeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
+import { getAvailableActions } from '@/domain/diplomacy/diplomacy-actions.rules';
+import { declareMajorWar, makeMajorPeace, recordMilitaryAttack } from '@/domain/diplomacy/diplomacy-war.commands';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import { canMeetProductionDemand, generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { applyAIProduction } from '../../helpers/ai-production';

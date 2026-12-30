@@ -44,7 +44,7 @@ import { entryOf, requireIndex } from '@/kernel/record-entry';
 import { campClearingCandidate } from './ai-camp-clearing';
 export { buildKnownPathMap } from './ai-path-knowledge';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
+import { getTributeDemandStanding, getTributeStrengthDenial, TRIBUTE_MIN_ERA } from '@/domain/diplomacy';
 import { prepareReconnaissance } from './ai-reconnaissance';
 import { hasServiceableShortage, restrictLandDemandsToReach, warStartingOwners } from './ai-demand-reach';
 import { nearestOnLandmass } from './ai-nearest-on-landmass';
@@ -62,10 +62,10 @@ import {
   getTerritoryClosedToArmies,
   hasAICombatRole,
 } from '@/domain/units';
-import { getAvailableActions } from '@/systems/diplomacy-system';
-import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
+import { getAvailableActions } from '@/domain/diplomacy';
+import { hasArmsControlTreaty } from '@/domain/diplomacy';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
-import { estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
+import { estimatePerceivedCivStrength } from '@/domain/diplomacy';
 import {
   buildMajorCivPerception,
 } from './ai-perception';

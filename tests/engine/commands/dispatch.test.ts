@@ -59,7 +59,7 @@ import { canonicalHash } from '@/kernel/canonical-serialization';
 import { advanceJourney, applyAutoExploreOrder, createUnit, resolveUnitMoveIntent } from '@/domain/units';
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { assertBilateralWar, assertCargoReciprocity } from '../../helpers/save-state-invariants';

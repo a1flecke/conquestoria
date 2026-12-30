@@ -16,20 +16,20 @@ import {
   isActiveParticipant,
   sideOf,
   MAX_WAR_HISTORY_EVENTS,
-} from '@/systems/war-history-system';
-import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-system';
+} from '@/domain/diplomacy/war-history.commands';
+import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy.commands';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { declareWarGoal } from '@/systems/war-goal-system';
+import { declareWarGoal } from '@/domain/diplomacy/war-goal.commands';
 import { executeSettlement } from '@/systems/settlement-system';
 import { EventBus, published } from '@/kernel/event-bus';
-import { commitVassalageAgreement, releaseVassal, resolveIndependence } from '@/systems/diplomacy-vassalage';
+import { commitVassalageAgreement, releaseVassal, resolveIndependence } from '@/domain/diplomacy/diplomacy-vassalage.commands';
 import { makeSovereigntyFixture } from '../helpers/sovereignty-fixture';
 import { assertSaveStateInvariants, assertActiveWarHistoryIntegrity } from '../helpers/save-state-invariants';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlement-system';
-import { enqueuePeaceRequest } from '@/systems/diplomacy-requests';
+import { enqueuePeaceRequest } from '@/domain/diplomacy/diplomacy-requests.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import type { GameState } from '@/core/types';
@@ -335,7 +335,7 @@ describe('war history system (#991)', () => {
     });
 
     it('the wrong-order primitive is not exported: the event can only be written through the ordering-owning function', async () => {
-      const mod = await import('@/systems/war-history-system');
+      const mod = await import('@/domain/diplomacy/war-history.commands');
       expect(mod).not.toHaveProperty('recordSettlementSigned');
     });
   });
@@ -581,7 +581,7 @@ describe('war history system (#991)', () => {
     });
 
     it('isWarStalemated returns false when state.turn or war startTurn is non-finite', async () => {
-      const { isWarStalemated } = await import('@/systems/war-history-system');
+      const { isWarStalemated } = await import('@/domain/diplomacy/war-history.commands');
       const state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
       expect(isWarStalemated({ ...state, turn: Number.POSITIVE_INFINITY }, 'attacker', 'defender')).toBe(false);
       const warId = findActiveWarForCiv(state, 'attacker')!.id;

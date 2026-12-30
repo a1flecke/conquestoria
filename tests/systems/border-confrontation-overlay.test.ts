@@ -2,9 +2,9 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
-import { getBorderTensionPresentationForViewer } from '@/systems/border-confrontation';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
+import { BORDER_TENSION_RADIUS } from '@/domain/diplomacy/border-tension.queries';
+import { getBorderTensionPresentationForViewer } from '@/domain/diplomacy/border-confrontation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 
 const WIDTH = 24;

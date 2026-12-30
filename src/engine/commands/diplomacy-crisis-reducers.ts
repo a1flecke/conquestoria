@@ -10,17 +10,19 @@ import {
   canSendAid,
 } from '@/systems/crisis-interaction-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-interventions';
-import { joinEmbargo } from '@/systems/diplomacy-embargoes';
-import { inviteToLeague } from '@/systems/diplomacy-leagues';
-import { isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
 import {
   acceptDiplomaticRequest,
   applyDiplomaticAction,
+  breakTreaty,
+  canDeclareWarGoal,
+  declareWarGoal,
   DIPLOMATIC_ACTION_DENIAL_MESSAGES,
   DIPLOMATIC_REQUEST_DENIAL_MESSAGES,
+  inviteToLeague,
+  isDiplomaticRequestLive,
+  joinEmbargo,
   rejectDiplomaticRequest,
-} from '@/systems/diplomacy-system';
-import { breakTreaty } from '@/systems/diplomacy-treaties';
+} from '@/domain/diplomacy';
 import { appeaseFaction, concedeToMovement } from '@/systems/faction-commands';
 import {
   performMinorCivFestival,
@@ -38,7 +40,6 @@ import {
   proposeSettlement,
   validateSettlementOffer,
 } from '@/systems/settlement-system';
-import { canDeclareWarGoal, declareWarGoal } from '@/systems/war-goal-system';
 import { rejectCommand } from './city-tech-reducers';
 import type {
   CrisisChoiceFailureReason,

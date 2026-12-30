@@ -7,12 +7,12 @@ import { published, type CommandOutcome, type EventBus, type PendingEvent } from
 import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { fitAircraftToBases, releaseCapturedUnitCommitments, settleStrandedUnits, withNewOwner } from '@/domain/units';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy';
 import {
   resolveDiplomaticAction,
   type DiplomaticActionEligibility,
   type DiplomaticActionResult,
-} from '@/systems/diplomacy-system';
+} from '@/domain/diplomacy';
 import { isSpyUnitType } from '@/domain/roster';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/domain/production';

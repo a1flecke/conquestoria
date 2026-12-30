@@ -5,7 +5,7 @@ import { captureAIUsage, emptyUsage, inventory, refusedByHiddenUnit, usageFailur
 import { campaignUsage, campaignUsageFailures } from './ai-usage-policy';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { declareWarGoal } from '@/systems/war-goal-system';
+import { declareWarGoal } from '@/domain/diplomacy/war-goal.commands';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';

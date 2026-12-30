@@ -18,8 +18,8 @@ import type {
   TreatyType,
 } from '@/core/types/diplomacy';
 import { PENDING_DIPLOMATIC_REQUEST_TYPES } from '@/core/types/diplomacy';
-import { CONSENT_TREATY_TYPES, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { TRIBUTE_DURATION_ROUNDS, TRIBUTE_MAX_GOLD_PER_ROUND } from '@/systems/diplomacy-tribute';
+import { CONSENT_TREATY_TYPES, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy';
+import { TRIBUTE_DURATION_ROUNDS, TRIBUTE_MAX_GOLD_PER_ROUND } from '@/domain/diplomacy';
 
 /** What a kind-specific validator may read about the (already normalized) vassalage graph. */
 interface PendingRequestContext {

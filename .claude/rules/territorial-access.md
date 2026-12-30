@@ -7,7 +7,7 @@ paths:
   - "src/domain/units/movement-range.queries.ts"
   - "src/domain/units/pathfinding.queries.ts"
   - "src/systems/airborne-system.ts"
-  - "src/systems/diplomacy-*.ts"
+  - "src/domain/diplomacy/*.ts"
   - "src/engine/ai/**"
 ---
 

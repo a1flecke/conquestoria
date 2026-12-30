@@ -13,7 +13,7 @@ import { deepFreeze } from '@/kernel/published-state-freeze';
 import { SPY_FOREIGN_CITY_MESSAGE } from '@/domain/units/movement-legality.queries';
 import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixture';
 import { makeEdgeMoveState } from '../../systems/unit-movement-system.test-helpers';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';
 

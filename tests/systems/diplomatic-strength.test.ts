@@ -3,7 +3,7 @@ import {
   estimateMilitaryStrength,
   isMilitaryStrengthUnit,
   type StrengthObservation,
-} from '@/systems/diplomatic-strength';
+} from '@/domain/diplomacy/diplomatic-strength.queries';
 
 function observation(
   overrides: Partial<StrengthObservation> = {},

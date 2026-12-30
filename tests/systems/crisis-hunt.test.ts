@@ -6,7 +6,7 @@ import { EventBus, published } from '@/kernel/event-bus';
 import { handleCityLeftCiv, processCrisisTurn } from '@/systems/crisis-system';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { migrateLegacyPirateFleets } from '@/engine/persistence/pirate-state-normalization';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { BEAST_OWNER } from '@/kernel/owner-kind';

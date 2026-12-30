@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/systems/diplomacy-*.ts"
+  - "src/domain/diplomacy/*.ts"
   - "src/systems/minor-civ-actions.ts"
   - "src/systems/minor-civ-coalition-system.ts"
   - "src/kernel/owner-kind.ts"

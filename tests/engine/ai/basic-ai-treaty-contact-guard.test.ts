@@ -6,7 +6,7 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { prepareMajorCivStrategicPlan } from '@/engine/ai/ai-prepared-turn';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { evaluateDiplomacy } from '@/engine/ai/ai-diplomacy';
-import { TRADE_TECHS } from '@/systems/diplomacy-actions';
+import { TRADE_TECHS } from '@/domain/diplomacy/diplomacy-actions.rules';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 // Issue #435 defense-in-depth: even if the decision layer regresses and emits a

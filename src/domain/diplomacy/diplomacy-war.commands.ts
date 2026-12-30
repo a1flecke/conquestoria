@@ -17,11 +17,11 @@ import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { endMinorCivQuestForWar, getCivilizationLiveness, isAtWar, MINOR_CIV_DEFINITIONS, requireMajorCiv } from '@/domain/civs';
-import { declareWarRecord, recordParticipantLeft } from '@/systems/war-history-system';
-import { modifyRelationship, withDiplomacy } from '@/systems/diplomacy-state';
-import { applyTreachery } from '@/systems/diplomacy-treachery';
+import { declareWarRecord, recordParticipantLeft } from './war-history.commands';
+import { modifyRelationship, withDiplomacy } from './diplomacy-state.commands';
+import { applyTreachery } from './diplomacy-treachery.commands';
 import { accessLossNotices } from '@/domain/units';
-import { getActiveVassalIds, hasActiveVassalage, onVassalAttacked } from '@/systems/diplomacy-vassal-rules';
+import { getActiveVassalIds, hasActiveVassalage, onVassalAttacked } from './diplomacy-vassal.rules';
 
 export function resolveOpponentKind(civId: string): 'major' | 'minor' | 'barbarian' {
   if (civId.startsWith('barbarian')) return 'barbarian';

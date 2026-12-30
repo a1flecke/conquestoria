@@ -1,5 +1,5 @@
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { hexKey } from '@/kernel/hex-utils';
 

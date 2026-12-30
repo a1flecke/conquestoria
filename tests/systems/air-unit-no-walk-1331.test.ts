@@ -9,7 +9,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameMap, } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { isOvermatchedWar, rememberOvermatchedWar } from '@/engine/ai/ai-overmatched-war';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { AIStrategicPlan, GameState } from '@/core/types';
-import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
+import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy-war.commands';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 

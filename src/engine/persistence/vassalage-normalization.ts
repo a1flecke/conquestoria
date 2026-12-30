@@ -2,7 +2,7 @@ import type { Civilization, GameState } from '@/core/types';
 import type { VassalageState } from '@/core/types/diplomacy';
 import type { Draft } from '@/kernel/immutability';
 import { normalizePendingDiplomaticRequests } from '@/engine/persistence/pending-request-normalization';
-import { VASSALAGE_PROTECTION_TURNS } from '@/systems/diplomacy-vassal-rules';
+import { VASSALAGE_PROTECTION_TURNS } from '@/domain/diplomacy';
 import { getCivilizationLiveness } from '@/domain/civs';
 
 function count(value: unknown, fallback = 0): number {
