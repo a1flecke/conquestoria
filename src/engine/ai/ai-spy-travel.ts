@@ -3,7 +3,7 @@ import { hasSpyInsideCity } from '@/systems/espionage-infiltration-target';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { requireIndex } from '@/kernel/record-entry';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getKnownOperationalRange, getOperationalRoute } from './ai-operational-routing';
 import type { GameState } from './ai-perception';
@@ -60,7 +60,7 @@ export function moveIdleSpies(
     if (!next) continue;
     const nextKey = hexKey(next);
     if (!getKnownOperationalRange(current, spy, routing).some(coord => hexKey(coord) === nextKey)) continue;
-    const movement = executeUnitMove(current, spy.id, next, { actor: 'ai', civId, bus });
+    const movement = dispatchEngineMove(current, { actor: { kind: 'ai', civId }, unitId: spy.id, to: next, bus });
     if (movement.ok) current = movement.state;
   }
   return current;

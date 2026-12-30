@@ -13,7 +13,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/systems/unit-lifecycle';
 import { mapDistance } from '@/kernel/hex-utils';
 import { findPath } from '@/systems/unit-pathfinding';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { getCivilizationLiveness, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { getCivAvailableResources } from '@/domain/resources';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
@@ -306,7 +306,11 @@ export function processRecoveredHarnesses(state: GameState, targetCivId: string)
 }
 
 /** Ends the warning boundary. #706 will add command-break conversion and terminal resolution. */
-export function processRogueElephantHostTurn(state: GameState, targetCivId: string): GameState {
+export function processRogueElephantHostTurn(
+  state: GameState,
+  targetCivId: string,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
+): GameState {
   let next = processRecoveredHarnesses(state, targetCivId);
   const host = next.rogueElephantHosts?.[targetCivId];
   if (!host) return state;
@@ -318,14 +322,14 @@ export function processRogueElephantHostTurn(state: GameState, targetCivId: stri
     return resolveRogueElephantHostOutcome(next, targetCivId, 'defeated');
   }
   if (host.phase === 'dispersing') {
-    next = advanceDispersingHerds(next, host.forceId!);
+    next = advanceDispersingHerds(next, host.forceId!, movementPort);
     const remaining = typeof host.dispersalTurnsRemaining === 'number' && Number.isFinite(host.dispersalTurnsRemaining)
       ? Math.max(0, host.dispersalTurnsRemaining - 1)
       : 0;
     if (remaining > 0) return { ...next, rogueElephantHosts: { ...next.rogueElephantHosts, [targetCivId]: { ...host, dispersalTurnsRemaining: remaining } } };
     return resolveRogueElephantHostOutcome(removeHostForce(next, host.forceId!), targetCivId, 'dispersed');
   }
-  if (host.phase === 'active') return processActiveRogueElephantHost(next, targetCivId);
+  if (host.phase === 'active') return processActiveRogueElephantHost(next, targetCivId, movementPort);
   if (host.phase !== 'warning' || host.createdTurn === next.turn) return next;
   const activated: GameState = {
     ...next,
@@ -336,7 +340,11 @@ export function processRogueElephantHostTurn(state: GameState, targetCivId: stri
 }
 
 /** Broken-command herds retain the same visible two-step Stampede route during dispersal. */
-function advanceDispersingHerds(state: GameState, forceId: string): GameState {
+function advanceDispersingHerds(
+  state: GameState,
+  forceId: string,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
+): GameState {
   const force = state.crisisForces?.[forceId];
   if (!force) return state;
   let next: GameState = { ...state, units: { ...state.units } };
@@ -345,7 +353,7 @@ function advanceDispersingHerds(state: GameState, forceId: string): GameState {
     if (!unit || (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0))) continue;
     next = commitHerdRouteForTurn(next, forceId, unitId);
     for (const step of next.crisisForces?.[forceId]?.herdRoutes?.[unitId]?.steps ?? []) {
-      const moved = executeUnitMove(next, unitId, step, { actor: 'world' });
+      const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step });
       if (!moved.ok) break;
       next = moved.state;
       if (moved.stopReason) break;
@@ -355,7 +363,11 @@ function advanceDispersingHerds(state: GameState, forceId: string): GameState {
 }
 
 /** Moves each active Host actor one legal step toward the persisted shared target. */
-export function processActiveRogueElephantHost(state: GameState, targetCivId: string): GameState {
+export function processActiveRogueElephantHost(
+  state: GameState,
+  targetCivId: string,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
+): GameState {
   const host = state.rogueElephantHosts?.[targetCivId];
   const force = host?.phase === 'active' && host.forceId ? state.crisisForces?.[host.forceId] : undefined;
   const target = host?.target?.tileKey ? state.map.tiles[host.target.tileKey]?.coord : undefined;
@@ -367,7 +379,7 @@ export function processActiveRogueElephantHost(state: GameState, targetCivId: st
     const path = findPath(unit.position, target, next.map, 'land', { unit });
     const step = path?.[1];
     if (step) {
-      const moved = executeUnitMove(next, unit.id, step, { actor: 'world' });
+      const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId: unit.id, to: step });
       if (moved.ok) next = moved.state;
     }
   }

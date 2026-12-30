@@ -62,6 +62,7 @@ import {
 import { removeUnits } from '@/systems/unit-removal-system';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
+import type { MovementCommandPort } from './movement-command-port';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { buildCombatContextForDefender } from './combat-context';
 import { canAttackByProfileOnMap } from './attack-targeting';
@@ -248,7 +249,7 @@ function withoutDestroyedMinorCivWars(state: GameState, minorCivId: string): Gam
 }
 
 /** The city-states' turn. */
-export function processMinorCivTurn(state: GameState, bus: EventBus): GameState {
+export function processMinorCivTurn(state: GameState, bus: EventBus, movementPort?: MovementCommandPort): GameState {
   let nextState = state;
   // All member-owned grievance decay must settle before compact readiness or an
   // individual member economy observes the shared state for this world turn.
@@ -303,7 +304,7 @@ export function processMinorCivTurn(state: GameState, bus: EventBus): GameState 
         minorCivs: planned.plan ? { ...planning.minorCivs, [mcId]: planned.plan } : otherPlans,
       },
     };
-    nextState = executePurposefulMinorCivOrders(nextState, planned, bus);
+    nextState = executePurposefulMinorCivOrders(nextState, planned, bus, movementPort);
     nextState = processQuests(nextState, mcId, def, bus);
     mc = requireIndex(nextState.minorCivs, mcId);
     nextState = applyAllyBonuses(nextState, mc, def, bus);

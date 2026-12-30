@@ -8,7 +8,8 @@ import { buildUnitOccupancy, getStackRelationship, type UnitOccupancyIndex } fro
 import { getMovementCostForUnitInContext } from '@/systems/unit-movement-cost';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
-import { executeUnitMove, type ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
+import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { getDeniedTerritoryOwners, isTileDeniedBy } from '@/systems/territorial-access';
 import { withUnit } from '@/domain/civs';
 
@@ -282,7 +283,7 @@ export function chooseAutoExploreMove(state: GameState, unitId: string, leash?: 
 export function applyAutoExploreOrder(
   state: GameState,
   unitId: string,
-  options: { bus?: EventBus; leash?: AutoExploreLeash } = {},
+  options: { bus?: EventBus; leash?: AutoExploreLeash; movementPort?: MovementCommandPort } = {},
 ): (ExecuteUnitMoveResult & { state: GameState }) | (Refused<'no-target'> & { state: GameState }) | null {
   const unit = state.units[unitId];
   if (!unit?.automation || unit.automation.mode !== 'auto-explore') {
@@ -299,9 +300,11 @@ export function applyAutoExploreOrder(
     };
   }
 
-  const result = executeUnitMove(state, unitId, order.to, {
-    actor: 'automation',
-    civId: unit.owner,
+  const movementPort = options.movementPort ?? fallbackMovementCommandPort;
+  const result = movementPort.dispatchMove(state, {
+    actor: { kind: 'automation', civId: unit.owner },
+    unitId,
+    to: order.to,
     bus: options.bus,
   });
   if (!result.ok) {

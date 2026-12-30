@@ -1,6 +1,6 @@
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineMove, engineMovementCommandPort } from '@/engine/commands';
 import { withUnit } from '@/domain/civs';
 import {
   chooseNavalReconnaissanceOrder,
@@ -59,7 +59,7 @@ export function employIdleUnits(state: GameState, { civId, bus, prepared, units 
     if (!isFree(unitId, 'transport')) continue;
     const homeward = chooseIdleDepletedShipReturn(next, unitId);
     if (homeward?.kind !== 'withdraw') continue;
-    const move = executeUnitMove(next, unitId, homeward.destination, { actor: 'ai', civId, bus });
+    const move = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId, to: homeward.destination, bus });
     if (!move.ok) continue;
     next = move.state;
     units.claim([unitId], 'homeward');
@@ -81,7 +81,7 @@ export function employIdleUnits(state: GameState, { civId, bus, prepared, units 
     ? chooseNavalReconnaissanceOrder(next, idleExplorerIds)
     : null;
   if (reconnaissance) {
-    const move = executeUnitMove(next, reconnaissance.unitId, reconnaissance.to, { actor: 'ai', civId, bus });
+    const move = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: reconnaissance.unitId, to: reconnaissance.to, bus });
     if (move.ok) {
       next = move.state;
       units.claim([reconnaissance.unitId], 'explorer');
@@ -98,7 +98,11 @@ export function employIdleUnits(state: GameState, { civId, bus, prepared, units 
       ...current,
       automation: { mode: 'auto-explore', startedTurn: next.turn, lastTargets: [] },
     });
-    const explored = applyAutoExploreOrder(next, unitId, { bus, leash: computeAdministrativeExploreLeash(next, unitId) ?? undefined });
+    const explored = applyAutoExploreOrder(next, unitId, {
+      bus,
+      leash: computeAdministrativeExploreLeash(next, unitId) ?? undefined,
+      movementPort: engineMovementCommandPort,
+    });
     if (explored) next = explored.state;
     if (explored?.ok === false && explored.reason === 'no-target') next = sendHome(next, unitId);
   }

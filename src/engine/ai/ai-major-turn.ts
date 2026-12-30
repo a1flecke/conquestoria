@@ -20,9 +20,13 @@ import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
-import { loadUnitOntoTransport, detachCargoForEmbarkedAssault, unloadUnitFromTransport } from '@/systems/transport-system';
+import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import {
+  dispatchEngineDisembark,
+  dispatchEngineEmbark,
+  dispatchEngineMove,
+} from '@/engine/commands';
 import {
   buildUnitOccupancy,
   getUnitIdsAtCoord,
@@ -159,17 +163,13 @@ function executeMinorCityCapture(
   ) {
     return { state, succeeded: false };
   }
-  const movement = executeUnitMove(
-    state,
-    action.unitId,
-    city.position,
-    {
-      actor: 'ai',
-      civId,
-      bus,
-      foreignCityEntryId: city.id,
-    },
-  );
+  const movement = dispatchEngineMove(state, {
+    actor: { kind: 'ai', civId },
+    unitId: action.unitId,
+    to: city.position,
+    bus,
+    foreignCityEntryId: city.id,
+  });
   if (!movement.ok) return { state, succeeded: false };
   const conquest = conquestMinorCiv(movement.state, city.owner, civId);
   if (!conquest.conquered) return { state, succeeded: false };
@@ -313,12 +313,12 @@ export function executeAction(
     }
     case 'move':
     case 'withdraw': {
-      const movement = executeUnitMove(
-        state,
-        action.unitId,
-        action.destination,
-        { actor: 'ai', civId, bus },
-      );
+      const movement = dispatchEngineMove(state, {
+        actor: { kind: 'ai', civId },
+        unitId: action.unitId,
+        to: action.destination,
+        bus,
+      });
       return {
         state: movement.ok ? movement.state : state,
         succeeded: movement.ok,
@@ -354,11 +354,12 @@ export function executeAction(
       return { state: result.state, succeeded: true, followUps: [] };
     }
     case 'load': {
-      const result = loadUnitOntoTransport(
-        state,
-        action.unitId,
-        action.transportId,
-      );
+      const result = dispatchEngineEmbark(state, {
+        actor: { kind: 'ai', civId },
+        unitId: action.unitId,
+        transportId: action.transportId,
+        bus,
+      });
       return {
         state: result.ok ? result.state : state,
         succeeded: result.ok,
@@ -370,12 +371,13 @@ export function executeAction(
       if (!cargo?.transportId) {
         return { state, succeeded: false, followUps: [] };
       }
-      const result = unloadUnitFromTransport(
-        state,
-        cargo.transportId,
-        action.unitId,
-        action.destination,
-      );
+      const result = dispatchEngineDisembark(state, {
+        actor: { kind: 'ai', civId },
+        transportId: cargo.transportId,
+        unitId: action.unitId,
+        to: action.destination,
+        bus,
+      });
       return {
         state: result.ok ? result.state : state,
         succeeded: result.ok,

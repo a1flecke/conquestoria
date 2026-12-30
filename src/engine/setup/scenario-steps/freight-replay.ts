@@ -8,7 +8,7 @@ import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { resourceGoodId } from '@/domain/resources';
 import { establishTradeRoute } from '@/systems/trade-route-contract';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
 import { ScenarioError, type ScenarioState } from '@/engine/setup/scenario-types';
 import { applyCityStep } from './city-step';
 import { applyUnitStep } from './unit-step';
@@ -146,7 +146,11 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
   if (!launch.ok) throw new ScenarioError(launch.message);
   const expedition = Object.values(launch.state.units).find(unit => unit.type === 'expedition' && unit.owner === BUYER);
   if (!expedition) throw new ScenarioError('The freight replay needs a funded Expedition.');
-  const dispatched = executeUnitMove(launch.state, expedition.id, { q: 0, r: 7 }, { actor: 'player', civId: BUYER });
+  const dispatched = dispatchEngineMove(launch.state, {
+    actor: { kind: 'human', civId: BUYER },
+    unitId: expedition.id,
+    to: { q: 0, r: 7 },
+  });
   if (!dispatched.ok) throw new ScenarioError(dispatched.reason);
 
   const funded = setMarketProcurementPolicy(dispatched.state, BUYER, {

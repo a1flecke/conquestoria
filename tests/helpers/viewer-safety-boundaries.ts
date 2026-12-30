@@ -59,10 +59,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
     rule: 'raw-movement-resolver',
     scope: PLAYER_FACING,
     pattern: /\b(resolveUnitMoveIntent|validateUnitMove)\b/,
-    allow: {
-      'src/application/map-intents/worker-movement-flow.ts':
-        'legality gate only; its failure flows to executeAnimatedUnitMove, which explains it via explainMovementFailureForViewer',
-    },
+    allow: {},
   },
   {
     rule: 'raw-battle-forecast',

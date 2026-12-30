@@ -35,7 +35,7 @@ import {
 import { hexKey } from '@/kernel/hex-utils';
 import { clamp } from '@/kernel/compare';
 import { withUnit } from '@/domain/civs';
-import { executeUnitMove } from './unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
 
 /** The trader committed to this route, if it still exists. */
 export function getRouteRunner(state: GameState, routeId: string): Unit | null {
@@ -279,7 +279,11 @@ export function completeRouteLeg(
  * territorial-access and zone-of-control rules — and spends the same real movement allowance — as
  * any other move. A trader that reaches home simply departs again: ordinary routes run indefinitely.
  */
-export function advanceRouteRunners(state: GameState, bus?: EventBus): GameState {
+export function advanceRouteRunners(
+  state: GameState,
+  bus?: EventBus,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
+): GameState {
   if (!state.marketplace?.tradeRoutes.length) return state;
   let newState = state;
 
@@ -343,9 +347,10 @@ export function advanceRouteRunners(state: GameState, bus?: EventBus): GameState
         break;
       }
 
-      const move = executeUnitMove(newState, caravan.id, plan.target, {
-        actor: 'automation',
-        civId: caravan.owner,
+      const move = movementPort.dispatchMove(newState, {
+        actor: { kind: 'automation', civId: caravan.owner },
+        unitId: caravan.id,
+        to: plan.target,
         bus,
       });
       if (!move.ok) {

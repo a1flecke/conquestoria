@@ -17,6 +17,7 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveCombatEra, resolveNeutralPressureEra } from '@/domain/research';
 import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';
 import type { RoundPhase, RoundPhaseContext } from './types';
+import { dispatchEngineBeastMove } from '@/engine/commands';
 import { withUnit } from '@/domain/civs';
 
 /**
@@ -120,16 +121,15 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     // Commit final lairs into state
     newState = { ...newState, beasts: { ...newState.beasts!, lairs: updatedLairs } };
 
-    // #994: a raw position write, not moveUnitWithZoneOfControl/executeUnitMove — safe only
-    // because processBeasts already filtered every candidate step against beastBlockedHexKeys
-    // above (see .claude/rules/movement-actions.md's "World-actor step/spawn placement" section). The route it chose
-    // already stopped at any zone of control (#2311).
+    // #2461 (M2.2): every beast movement routes through the typed `unit:beast-move` command
+    // instead of a raw position write, validating blockers/occupancy/MP and advancing sequence.
     for (const move of beastResult.moveOrders) {
-      const beast = newState.units[move.unitId];
-      if (beast) {
-        const movementPointsLeft = move.stoppedByZoneOfControl ? 0 : Math.max(0, beast.movementPointsLeft - move.movementCost);
-        newState = withUnit(newState, { ...beast, position: { ...move.toCoord }, movementPointsLeft });
-      }
+      newState = dispatchEngineBeastMove(newState, {
+        unitId: move.unitId,
+        to: move.toCoord,
+        movementCost: move.movementCost,
+        stoppedByZoneOfControl: move.stoppedByZoneOfControl,
+      });
     }
     for (const regen of beastResult.regenOrders) {
       const beast = newState.units[regen.unitId];

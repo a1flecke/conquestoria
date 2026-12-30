@@ -4,7 +4,8 @@ import { isAtWar } from '@/domain/civs';
 import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
 import { chooseAiBoon, chooseBoon, preach } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { executeUnitMove, isWorkerBusy } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
+import { isWorkerBusy } from '@/systems/unit-movement-system';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { chooseMissionaryStep } from './ai-missionaries';
@@ -43,7 +44,7 @@ export function directWorkers(state: GameState, { civId, bus, units }: AITurn): 
       const result = applyWorkerAction(next, worker.id, 'restore_land');
       if (result.ok) next = result.state;
     } else if (worker.movementPointsLeft > 0 && assignment.nextStep) {
-      const movement = executeUnitMove(next, worker.id, assignment.nextStep, { actor: 'ai', civId, bus });
+      const movement = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: worker.id, to: assignment.nextStep, bus });
       if (movement.ok) next = movement.state;
     }
   }
@@ -82,7 +83,7 @@ export function sendMissionaries(state: GameState, { civId, bus, units }: AITurn
       const result = preach(next, current.id, step.cityId, bus);
       if (result.ok) next = result.state;
     } else if (step) {
-      const movement = executeUnitMove(next, current.id, step.to, { actor: 'ai', civId, bus });
+      const movement = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: current.id, to: step.to, bus });
       if (movement.ok) next = movement.state;
     }
   }

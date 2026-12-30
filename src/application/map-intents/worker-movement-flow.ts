@@ -1,10 +1,8 @@
 import type { GameState, HexCoord } from '@/core/types';
-import {
-  abandonWorkerTask,
-  executeUnitMove,
-  validateUnitMove,
-  type ExecuteUnitMoveOptions,
-  type ExecuteUnitMoveResult,
+import { dispatchEngineMove } from '@/engine/commands';
+import type {
+  ExecuteUnitMoveOptions,
+  ExecuteUnitMoveResult,
 } from '@/systems/unit-movement-system';
 
 export function confirmBusyWorkerMove(
@@ -13,11 +11,22 @@ export function confirmBusyWorkerMove(
   to: HexCoord,
   options: ExecuteUnitMoveOptions,
 ): ExecuteUnitMoveResult & { state: GameState } {
-  const validation = validateUnitMove(state, unitId, to, options);
-  if (!validation.ok) {
-    return { ...validation, state };
-  }
-  const result = executeUnitMove(abandonWorkerTask(state, unitId), unitId, to, options);
+  const actor = options.actor === 'world'
+    ? { kind: 'world' as const }
+    : {
+        kind: options.actor === 'ai' || options.actor === 'automation' ? options.actor : 'human' as const,
+        civId: options.civId,
+      };
+  const result = dispatchEngineMove(state, {
+    actor,
+    unitId,
+    to,
+    abandonWorkerTask: true,
+    bus: options.bus,
+    ...(options.actor !== 'world' && options.foreignCityEntryId !== undefined
+      ? { foreignCityEntryId: options.foreignCityEntryId }
+      : {}),
+  });
   if (!result.ok) return { ...result, state };
   return { ...result, state: result.state };
 }

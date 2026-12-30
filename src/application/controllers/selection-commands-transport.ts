@@ -4,7 +4,8 @@
  */
 import type { Unit } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getUnitCargoSize, getTransportCargoUsed, getTransportCapacity, canLoadUnitOntoTransport, getTransportCargo, getUnloadDestinations, loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import { getUnitCargoSize, getTransportCargoUsed, getTransportCapacity, canLoadUnitOntoTransport, getTransportCargo, getUnloadDestinations } from '@/systems/transport-system';
+import { dispatchPlayerDisembarkCommand, dispatchPlayerEmbarkCommand } from './command-move-dispatch';
 import { findAvailablePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
@@ -17,13 +18,12 @@ export function executeBoardTransport(
 ): void {
   const { session, renderLoop } = deps;
   const prevPos = session.getState().units[uid]?.position;
-  const result = loadUnitOntoTransport(session.getState(), uid, transportId);
+  const result = dispatchPlayerEmbarkCommand({ session, bus: deps.bus }, { unitId: uid, transportId });
   if (!result.ok) {
     deps.showNotification(result.message, 'warning');
     deps.audio.playCue('error');
     return;
   }
-  session.commit(result.state);
   // Boarding animation: slide cargo unit to transport hex before it disappears
   const transportUnit = session.getState().units[transportId];
   if (prevPos && transportUnit) {
@@ -114,16 +114,19 @@ export function createTransportCommands(
     onOpenPirateAssault: (factionId, uid) => deps.openPirateHeadquartersAssault(factionId, uid),
     onLoadTransport: (uid, transportId) => executeBoardTransport(deps, core, uid, transportId),
     onUnloadTransport: (transportId, cargoUnitId, destination) => {
-      const result = unloadUnitFromTransport(session.getState(), transportId, cargoUnitId, destination);
+      const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
+      const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior'].name;
+      const result = dispatchPlayerDisembarkCommand({ session, bus: deps.bus }, {
+        transportId,
+        unitId: cargoUnitId,
+        to: destination,
+      });
       if (!result.ok) {
         deps.showNotification(result.message, 'warning');
         deps.audio.playCue('error');
         return;
       }
-      const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
-      const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior'].name;
       deps.clearUnloadState();
-      session.commit(result.state);
       renderLoop.animateUnitAppear(destination);
       // Stay on the transport so the player can unload remaining cargo
       core.selectUnit(transportId);

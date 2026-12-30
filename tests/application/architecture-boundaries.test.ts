@@ -2215,5 +2215,75 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
       expect(result.stderr).toContain('src/engine/turn/turn-manager.ts: directMutations decreased to 0');
     });
   });
+
+  describe('#2461 (M2.2) — every actor movement, embarkation, and disembarkation routes through commands', () => {
+    const projectRoot = resolve(__dirname, '../..');
+    const srcRootDir = resolve(projectRoot, 'src');
+
+    function collectTsFiles(dir: string): string[] {
+      const out: string[] = [];
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) out.push(...collectTsFiles(full));
+        else if (entry.isFile() && /\.tsx?$/.test(entry.name) && !entry.name.endsWith('.d.ts')) out.push(full);
+      }
+      return out;
+    }
+
+    it('restricts direct executeUnitMove / executeValidatedUnitMove calls to the reducer, canonical movement system, and port fallback', () => {
+      const allowed = new Set([
+        'src/engine/commands/dispatch.ts',
+        'src/systems/unit-movement-system.ts',
+        'src/systems/movement-command-port.ts',
+      ]);
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (allowed.has(rel)) continue;
+        const src = readFileSync(file, 'utf8');
+        if (/\b(executeUnitMove|executeValidatedUnitMove)\s*\(/.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+    });
+
+    it('restricts direct loadUnitOntoTransport / unloadUnitFromTransport calls to the command reducer and transport system', () => {
+      const allowed = new Set([
+        'src/engine/commands/dispatch.ts',
+        'src/systems/transport-system.ts',
+      ]);
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (allowed.has(rel)) continue;
+        const src = readFileSync(file, 'utf8');
+        if (/\b(loadUnitOntoTransport|unloadUnitFromTransport)\s*\(/.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+    });
+
+    it('routes beast phase movement through dispatchEngineBeastMove and injects engineMovementCommandPort across world/standing-order phases', () => {
+      const beastsSource = readFileSync(resolve(srcRootDir, 'engine/turn/round-phases/beasts.ts'), 'utf8');
+      expect(beastsSource).toContain('dispatchEngineBeastMove(');
+      expect(beastsSource).not.toMatch(/position:\s*\{\s*\.\.\.move\.toCoord/);
+
+      const phaseFiles = [
+        'engine/turn/round-phases/barbarians.ts',
+        'engine/turn/round-phases/minor-civs.ts',
+        'engine/turn/round-phases/rebels.ts',
+        'engine/turn/round-phases/pirates.ts',
+        'engine/turn/round-phases/diplomacy-trade.ts',
+        'engine/turn/round-phases/per-civ/standing-orders.ts',
+        'engine/turn/round-phases/per-civ/start-civ-turn.ts',
+      ];
+      for (const rel of phaseFiles) {
+        const content = readFileSync(resolve(srcRootDir, rel), 'utf8');
+        expect(content, `${rel} must inject engineMovementCommandPort`).toContain('engineMovementCommandPort');
+      }
+    });
+  });
 });
 

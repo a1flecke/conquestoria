@@ -5,6 +5,7 @@ import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
 import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { resolveCombatEra } from '@/domain/research';
+import { engineMovementCommandPort } from '@/engine/commands';
 import {
   beginMajorCityAssault,
   canUnitOccupyCity,
@@ -49,6 +50,7 @@ export function occupyMajorCity(
       bus,
       precedingCombat,
       attackerMultiplier,
+      movementPort: engineMovementCommandPort,
     },
   );
   // Return assault.state, NOT the original state, even on failure (#522 pre-merge

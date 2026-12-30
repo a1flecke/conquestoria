@@ -7,7 +7,7 @@
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { enqueueCityProduction, enqueueResearch } from '@/domain/cities';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/application/intent-journal';
 import { withMajorCiv } from '@/domain/civs';
 
@@ -33,9 +33,10 @@ export function applyRecordedIntent(
 ): { readonly state: ReplayGameState; readonly applied: boolean; readonly reason?: string } {
   switch (intent.kind) {
     case 'unit-move': {
-      const result = executeUnitMove(state, intent.unitId, intent.to, {
-        actor: 'player',
-        civId: intent.actingCivId,
+      const result = dispatchEngineMove(state, {
+        actor: { kind: 'human', civId: intent.actingCivId },
+        unitId: intent.unitId,
+        to: intent.to,
         bus,
         ...(intent.foreignCityEntryId ? { foreignCityEntryId: intent.foreignCityEntryId } : {}),
       });

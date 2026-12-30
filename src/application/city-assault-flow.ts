@@ -1,6 +1,7 @@
 import type { Result } from '@/kernel/result';
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState } from '@/core/types';
+import { engineMovementCommandPort } from '@/engine/commands';
 import {
   beginMajorCityAssault,
   recordCityCaptureCareerEvents,
@@ -50,6 +51,7 @@ export function beginPlayerCityAssaultChoice(
       bus,
       precedingCombat,
       attackerMultiplier,
+      movementPort: engineMovementCommandPort,
     },
   );
 }

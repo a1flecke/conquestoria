@@ -13,7 +13,7 @@ import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getImprovementDisplayName } from '@/domain/resources';
-import { confirmBusyWorkerMove } from '@/application/map-intents/worker-movement-flow';
+import { dispatchPlayerMoveCommand } from './command-move-dispatch';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
 type EngagementDecisionState = 'active' | 'resolved';
@@ -169,16 +169,15 @@ export function confirmBusyWorkerTap(deps: MapInteractionControllerDeps, intent:
     onConfirm: () => {
       if (!claim()) return;
       if (!context.isSameContext()) return;
-      selectionController.executeAnimatedUnitMove(selectedId, () => {
-        const moveResult = confirmBusyWorkerMove(session.getState(), selectedId, intent.coord, {
-          actor: 'player',
-          civId: context.viewerId,
-          bus,
-        });
-        if (moveResult.ok) session.commit(moveResult.state);
-        return moveResult;
-      });
-      deps.audio.playCue('tap');
+      const moveResult = selectionController.executeAnimatedUnitMove(selectedId, () =>
+        dispatchPlayerMoveCommand({ session, bus }, {
+          unitId: selectedId,
+          to: intent.coord,
+          abandonWorkerTask: true,
+        }));
+      if (moveResult.ok) {
+        deps.audio.playCue('tap');
+      }
     },
   });
   return;

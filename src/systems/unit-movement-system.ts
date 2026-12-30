@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { requireIndex } from '@/kernel/record-entry';
-import { published } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import type { FreightVoyageCrossing } from '@/core/types/commerce';
 import type { VillageOutcomeType } from '@/core/types/world';
@@ -201,6 +201,74 @@ function recordFreightPassageTravel(state: GameState, unit: Unit, executedPath: 
   };
 }
 
+export interface PostStepVisibilityResult {
+  readonly state: GameState;
+  readonly revealedTiles: HexCoord[];
+  readonly discoveredWonders: WonderDiscoveryResult[];
+}
+
+/**
+ * Single shared post-step visibility, last-seen, contact, wonder discovery, and tech-reward
+ * settlement helper (#2461 M2.2, coordinated with #2450). Called once per committed major-civ
+ * move or disembarkation step; never duplicated in callers or invoked on rejections/world moves.
+ */
+export function applyPostStepVisibilityAndDiscovery(
+  state: GameState,
+  civId: string,
+  bus?: EventBus,
+  techsBeforeRewards?: readonly string[],
+): PostStepVisibilityResult {
+  let nextState = state;
+  const baselineTechs = techsBeforeRewards ?? [...(nextState.civilizations[civId]?.techState.completed ?? [])];
+  const visibilityResult = updateVisibility(
+    requireMajorCiv(nextState.civilizations, civId, 'applyPostStepVisibilityAndDiscovery').visibility,
+    getFreeStandingOwnedUnits(nextState, civId),
+    nextState.map,
+    getCivCityPositions(nextState, civId),
+    createUnitVisionBonus(nextState, civId),
+    getCivCityVisionBonus(nextState, civId),
+  );
+  nextState = withMajorCiv(nextState, civId, current => ({
+    ...current,
+    visibility: visibilityResult.visibility,
+  }));
+  nextState = refreshLastSeenPresentationsForCiv(nextState, civId, visibilityResult);
+  const revealedTiles = visibilityResult.newlyRevealed;
+  const synced = withCivilizationContactsFromVisibility(nextState, civId);
+  nextState = synced.state;
+  for (const contact of synced.contacts) {
+    bus?.emit('civilization:first-contact', contact);
+  }
+  if (revealedTiles.length > 0) {
+    bus?.emit('fog:revealed', { tiles: revealedTiles });
+  }
+
+  const discoveredWonders: WonderDiscoveryResult[] = [];
+  for (const revealedCoord of revealedTiles) {
+    const revealedTile = nextState.map.tiles[hexKey(revealedCoord)];
+    if (!revealedTile?.wonder) {
+      continue;
+    }
+    const rewarded = workingStateOf(nextState);
+    const isFirstDiscoverer = processWonderDiscovery(rewarded, civId, revealedTile.wonder);
+    nextState = rewarded;
+    const discovery = {
+      wonderId: revealedTile.wonder,
+      position: revealedCoord,
+      isFirstDiscoverer,
+    };
+    discoveredWonders.push(discovery);
+    bus?.emit('wonder:discovered', {
+      civId,
+      wonderId: revealedTile.wonder,
+      position: revealedCoord,
+      isFirstDiscoverer,
+    });
+  }
+  nextState = published(bus, settleTechsCompletedSince(baselineTechs, nextState, civId));
+  return { state: nextState, revealedTiles, discoveredWonders };
+}
+
 export function executeValidatedUnitMove(
   state: GameState,
   command: ValidatedUnitMove,
@@ -302,52 +370,9 @@ export function executeValidatedUnitMove(
     });
   }
 
-  const visibilityResult = updateVisibility(
-    requireMajorCiv(nextState.civilizations, options.civId, 'executeValidatedUnitMove').visibility,
-    getFreeStandingOwnedUnits(nextState, options.civId),
-    nextState.map,
-    getCivCityPositions(nextState, options.civId),
-    createUnitVisionBonus(nextState, options.civId),
-    getCivCityVisionBonus(nextState, options.civId),
-  );
-  nextState = withMajorCiv(nextState, options.civId, current => ({
-    ...current,
-    visibility: visibilityResult.visibility,
-  }));
-  nextState = refreshLastSeenPresentationsForCiv(nextState, options.civId, visibilityResult);
-  const revealedTiles = visibilityResult.newlyRevealed;
-  const synced = withCivilizationContactsFromVisibility(nextState, options.civId);
-  nextState = synced.state;
-  for (const contact of synced.contacts) {
-    options.bus?.emit('civilization:first-contact', contact);
-  }
-  if (revealedTiles.length > 0) {
-    options.bus?.emit('fog:revealed', { tiles: revealedTiles });
-  }
-
-  const discoveredWonders: WonderDiscoveryResult[] = [];
-  for (const revealedCoord of revealedTiles) {
-    const revealedTile = nextState.map.tiles[hexKey(revealedCoord)];
-    if (!revealedTile?.wonder) {
-      continue;
-    }
-    const rewarded = workingStateOf(nextState);
-    const isFirstDiscoverer = processWonderDiscovery(rewarded, options.civId, revealedTile.wonder);
-    nextState = rewarded;
-    const discovery = {
-      wonderId: revealedTile.wonder,
-      position: revealedCoord,
-      isFirstDiscoverer,
-    };
-    discoveredWonders.push(discovery);
-    options.bus?.emit('wonder:discovered', {
-      civId: options.civId,
-      wonderId: revealedTile.wonder,
-      position: revealedCoord,
-      isFirstDiscoverer,
-    });
-  }
-  nextState = published(options.bus, settleTechsCompletedSince(techsBeforeRewards, nextState, options.civId));
+  const sight = applyPostStepVisibilityAndDiscovery(nextState, options.civId, options.bus, techsBeforeRewards);
+  nextState = sight.state;
+  const { revealedTiles, discoveredWonders } = sight;
   assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
 
   return {
