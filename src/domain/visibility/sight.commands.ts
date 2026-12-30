@@ -29,7 +29,7 @@ export interface VisionMoveDiagnostics {
 
 let activeDiagnostics: VisionMoveDiagnostics | null = null;
 
-export function createVisionMoveDiagnostics(): VisionMoveDiagnostics {
+function createVisionMoveDiagnostics(): VisionMoveDiagnostics {
   return {
     moves: 0,
     incrementalSightHits: 0,
@@ -78,7 +78,7 @@ export interface VisibilityUpdate {
   newlyVisibleKeys?: readonly string[];
 }
 
-export interface MoveSightContext {
+interface MoveSightContext {
   readonly civId: string;
   readonly movedUnitId: string;
   readonly preMoveUnitsRef: GameState['units'];

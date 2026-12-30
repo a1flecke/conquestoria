@@ -30,12 +30,9 @@ export {
 export { isTrustedObservedLastSeenTile } from './last-seen.queries';
 export {
   createVisibilityMap,
-  createVisionMoveDiagnostics,
   updateVisibility,
   updateVisibilityForUnitMove,
   withVisionMoveDiagnostics,
-  type MoveSightContext,
-  type VisionMoveDiagnostics,
 } from './sight.commands';
 export { getCivCityVisionBonus } from './sight.queries';
 export { buildCombatPresentation, buildCombatSpyIdentifications, buildMovePresentationByViewer } from './viewer-events.view';
