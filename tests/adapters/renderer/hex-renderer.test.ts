@@ -1,4 +1,5 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
+import { hexKey, hexToPixel } from '@/kernel/hex-utils';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Camera } from '@/application/view-models/camera';
@@ -7,6 +8,7 @@ import {
   drawHexHighlight,
   drawHexMap,
   drawRoads,
+  drawRivers,
   getFortMarkerTierForPresentation,
   drawMinorCivTerritory,
   IMPROVEMENT_ICONS,
@@ -48,9 +50,9 @@ class MockCanvasContext {
   transform(): void {}
   rotate(): void {}
   beginPath(): void {}
-  moveTo(): void {}
-  lineTo(): void {}
-  bezierCurveTo(): void {}
+  moveTo(_x: number, _y: number): void {}
+  lineTo(_x: number, _y: number): void {}
+  bezierCurveTo(_x1: number, _y1: number, _x2: number, _y2: number, _x: number, _y: number): void {}
   arc(): void {}
   ellipse(): void {}
   closePath(): void {}
@@ -112,6 +114,110 @@ function makeCamera(): Camera {
     worldToScreen: (x: number, y: number) => ({ x, y }),
   } as unknown as Camera;
 }
+
+describe('adjacent river crossings', () => {
+  it.each([
+    { q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 },
+    { q: -1, r: 0 }, { q: 0, r: -1 }, { q: 1, r: -1 },
+  ])('spans the shared edge in direction $q,$r', (direction) => {
+    const from = { q: 3, r: 3 };
+    const to = { q: from.q + direction.q, r: from.r + direction.r };
+    const map = makeMap();
+    const tile = fixtureValue(map.tiles['0,0']);
+    map.width = map.height = 7;
+    map.tiles = { [hexKey(from)]: { ...tile, coord: from }, [hexKey(to)]: { ...tile, coord: to } };
+    map.rivers.push({ from, to });
+    const camera = makeCamera();
+    const context = new MockCanvasContext();
+    const move = vi.spyOn(context, 'moveTo');
+    const curve = vi.spyOn(context, 'bezierCurveTo');
+
+    drawRivers(context as unknown as CanvasRenderingContext2D, map, camera);
+
+    const [startX, startY] = fixtureValue(move.mock.calls[0]);
+    const [controlX1, controlY1, controlX2, controlY2, endX, endY] = fixtureValue(curve.mock.calls[0]);
+    const a = hexToPixel(from, camera.hexSize);
+    const b = hexToPixel(to, camera.hexSize);
+    for (const center of [a, b]) {
+      expect(Math.hypot(startX - center.x, startY - center.y)).toBeCloseTo(camera.hexSize);
+      expect(Math.hypot(endX - center.x, endY - center.y)).toBeCloseTo(camera.hexSize);
+    }
+    expect(Math.hypot(startX - endX, startY - endY)).toBeCloseTo(camera.hexSize);
+    const midpointX = (startX + 3 * controlX1 + 3 * controlX2 + endX) / 8;
+    const midpointY = (startY + 3 * controlY1 + 3 * controlY2 + endY) / 8;
+    expect(midpointX).toBeCloseTo((a.x + b.x) / 2);
+    expect(midpointY).toBeCloseTo((a.y + b.y) / 2);
+    expect(new Set(context.strokeCalls).size).toBe(3);
+  });
+
+  it('draws the shortest wrapped crossing once per visible copy even with reversed records', () => {
+    const map = makeMap();
+    const from = { q: 0, r: 0 };
+    const to = { q: 6, r: 0 };
+    map.width = 7;
+    map.wrapsHorizontally = true;
+    map.tiles['6,0'] = { ...fixtureValue(map.tiles['1,0']), coord: to };
+    map.rivers.push({ from, to }, { from: to, to: from });
+    const camera = makeCamera();
+    camera.isHexVisible = coord => Math.abs(coord.q) <= 1;
+    const context = new MockCanvasContext();
+    const move = vi.spyOn(context, 'moveTo');
+    const curve = vi.spyOn(context, 'bezierCurveTo');
+
+    drawRivers(context as unknown as CanvasRenderingContext2D, map, camera);
+
+    expect(move).toHaveBeenCalledTimes(1);
+    const [startX, startY] = fixtureValue(move.mock.calls[0]);
+    const [, , , , endX, endY] = fixtureValue(curve.mock.calls[0]);
+    expect(startX).toBeCloseTo(-Math.sqrt(3) * camera.hexSize / 2);
+    expect(endX).toBeCloseTo(startX);
+    expect(Math.abs(endY - startY)).toBeCloseTo(camera.hexSize);
+  });
+
+  it('joins a bend and branch at their real corner and leaves a disconnected crossing separate', () => {
+    const map = makeMap();
+    const a = { q: 1, r: 1 };
+    const b = { q: 2, r: 1 };
+    const c = { q: 1, r: 2 };
+    const d = { q: 4, r: 4 };
+    const e = { q: 5, r: 4 };
+    map.width = map.height = 7;
+    const tile = fixtureValue(map.tiles['0,0']);
+    map.tiles = Object.fromEntries([a, b, c, d, e].map(coord => [hexKey(coord), { ...tile, coord }]));
+    const context = new MockCanvasContext();
+    const move = vi.spyOn(context, 'moveTo');
+    const curve = vi.spyOn(context, 'bezierCurveTo');
+    const check = () => {
+      move.mockClear();
+      curve.mockClear();
+      drawRivers(context as unknown as CanvasRenderingContext2D, map, makeCamera());
+      const ends = curve.mock.calls.map(([, , , , x, y]) => [x, y] as const);
+      const distances = [...move.mock.calls, ...ends].map(([x, y]) => {
+        const center = hexToPixel(a, 48);
+        return Math.hypot(x - center.x - Math.sqrt(3) * 24, y - center.y - 24);
+      });
+      return distances.filter(distance => distance < 0.01).length;
+    };
+
+    map.rivers = [{ from: a, to: b }, { from: a, to: c }, { from: d, to: e }];
+    expect(check()).toBe(2);
+    expect(move).toHaveBeenCalledTimes(3);
+    map.rivers = [...map.rivers, { from: b, to: c }];
+    expect(check()).toBe(3);
+    expect(move).toHaveBeenCalledTimes(4);
+  });
+
+  it('keeps an adjacent edge out of the render when either side has no charted terrain', () => {
+    const map = makeMap();
+    map.rivers.push({ from: { q: 0, r: 0 }, to: { q: 1, r: 0 } });
+    const context = new MockCanvasContext();
+    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
+
+    drawRivers(context as unknown as CanvasRenderingContext2D, map, makeCamera(), visibility);
+
+    expect(context.strokeCalls).toEqual([]);
+  });
+});
 
 describe('terrain label zoom', () => {
   it('hides terrain names at overview and restores them at normal zoom', () => {

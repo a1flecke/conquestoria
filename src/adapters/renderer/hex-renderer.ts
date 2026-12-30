@@ -18,6 +18,7 @@ import { getOutpostMarkerImage } from './improvements/resource-outpost-marker';
 import { getRailSegmentImage } from './improvements/rail-segment-loader';
 import { getTerrainTileImage } from './terrain/terrain-tile-loader';
 import { getTerrainAtlasTile, terrainAtlasVariant, usesLegacyTerrainArtwork, type TerrainAtlasTier } from './terrain/terrain-atlas';
+import { drawCrossingEdges, riverLinework } from './terrain/river-crossings';
 import { drawCoastalShelf } from './terrain/coastal-shelf';
 import type { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawImprovementTreatment } from './improvements/improvement-treatment';
@@ -377,9 +378,10 @@ function drawWrapGhostRivers(
   ctx: CanvasRenderingContext2D,
   map: GameMap,
   camera: Camera,
+  rivers: GameMap['rivers'],
   viewerVisibility?: VisibilityMap,
 ): void {
-  for (const river of map.rivers) {
+  for (const river of rivers) {
     if (
       !canRenderRiverEndpoint(map, viewerVisibility, river.from)
       && !canRenderRiverEndpoint(map, viewerVisibility, river.to)
@@ -401,11 +403,24 @@ export function drawRivers(
   camera: Camera,
   viewerVisibility?: VisibilityMap,
 ): void {
+  const linework = riverLinework(map);
+  drawLegacyRivers(ctx, map, camera, linework.longRecords, viewerVisibility);
+  drawCrossingEdges(ctx, camera, linework, coord => canRenderRiverEndpoint(map, viewerVisibility, coord));
+}
+
+function drawLegacyRivers(
+  ctx: CanvasRenderingContext2D,
+  map: GameMap,
+  camera: Camera,
+  rivers: GameMap['rivers'],
+  viewerVisibility?: VisibilityMap,
+): void {
+  if (rivers.length === 0) return;
   ctx.strokeStyle = '#4a8faf';
   ctx.lineWidth = 3 * camera.zoom;
   ctx.lineCap = 'round';
 
-  for (const river of map.rivers) {
+  for (const river of rivers) {
     if (
       !canRenderRiverEndpoint(map, viewerVisibility, river.from)
       && !canRenderRiverEndpoint(map, viewerVisibility, river.to)
@@ -417,7 +432,7 @@ export function drawRivers(
   }
 
   if (map.wrapsHorizontally) {
-    drawWrapGhostRivers(ctx, map, camera, viewerVisibility);
+    drawWrapGhostRivers(ctx, map, camera, rivers, viewerVisibility);
   }
 }
 

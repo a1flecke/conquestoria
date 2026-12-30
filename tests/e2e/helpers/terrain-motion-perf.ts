@@ -27,6 +27,7 @@ type MovementFixture = {
   id: string;
   start: HexCoord;
   targets: readonly HexCoord[];
+  wrapWidth: number;
   shore?: HexCoord;
 };
 
@@ -53,6 +54,7 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
     ? coastStarts.flatMap(({ coord }) => mapNeighbors(map, coord).map(to => ({ from: coord, to })))
     : rivers;
   for (const { from, to } of links) {
+    if (mapDistance(map, from, to) !== 1) continue;
     if (!available(tileAt(from)) || !available(tileAt(to))) continue;
     const shore = coastal ? mapNeighbors(map, from).find(coord => {
       const terrain = tileAt(coord)?.terrain;
@@ -67,9 +69,9 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
     if (!settler) throw new Error('A turn-one review save requires a surviving settler');
     for (const id of viewer.units) delete state.units[id];
     // The load flow centers the first owned unit, and save serialization sorts IDs.
-    // Keep the original starting ID on the galley and the new ID on the reserve settler.
-    const startingUnit = coastal ? { ...unit, id: settler.id } : unit;
-    const reserveSettler = coastal ? { ...settler, id: unit.id } : settler;
+    // Keep the original starting ID on the movement unit and the new ID on the reserve settler.
+    const startingUnit = { ...unit, id: settler.id };
+    const reserveSettler = { ...settler, id: unit.id };
     state.units[startingUnit.id] = startingUnit;
     state.units[reserveSettler.id] = reserveSettler;
     viewer.units = [startingUnit.id, reserveSettler.id];
@@ -83,7 +85,10 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
     }
     delete state.opponentChallenge;
     delete state.saveSchemaVersion;
-    return { save: JSON.stringify(state), id: startingUnit.id, start: from, targets: [to, end], shore };
+    return {
+      save: JSON.stringify(state), id: startingUnit.id, start: from, targets: [to, end], shore,
+      wrapWidth: map.wrapsHorizontally ? map.width : 0,
+    };
   }
   throw new Error(`No usable movement path for the ${fixture} fixture`);
 }
@@ -107,10 +112,10 @@ function largeWrappedCampaign(): string {
   return JSON.stringify(state);
 }
 
-async function verifyShoreInFrame(page: Page, fixture: MovementFixture) {
-  if (!fixture.shore) return;
+async function verifyMovementStartInFrame(page: Page, fixture: MovementFixture) {
+  const reference = fixture.shore ?? fixture.targets[0]!;
   const { hexSize } = new Camera();
-  const points = { start: hexToPixel(fixture.start, hexSize), shore: hexToPixel(fixture.shore, hexSize) };
+  const points = { start: hexToPixel(fixture.start, hexSize), reference: hexToPixel(reference, hexSize) };
   await expect.poll(() => page.evaluate(({ points, id }) => {
     const overlay = document.querySelector<HTMLElement>('#sprite-overlay');
     const canvas = document.querySelector('#game-canvas')?.getBoundingClientRect();
@@ -121,18 +126,18 @@ async function verifyShoreInFrame(page: Page, fixture: MovementFixture) {
     const transform = new DOMMatrixReadOnly(getComputedStyle(overlay).transform);
     const origin = overlay.getBoundingClientRect();
     const start = transform.transformPoint(points.start);
-    const shore = transform.transformPoint(points.shore);
+    const landmark = transform.transformPoint(points.reference);
     const startX = start.x + origin.x - transform.e - canvas.left;
     const startY = start.y + origin.y - transform.f - canvas.top;
-    const shoreX = startX + shore.x - start.x;
-    const shoreY = startY + shore.y - start.y;
+    const referenceX = startX + landmark.x - start.x;
+    const referenceY = startY + landmark.y - start.y;
     return {
-      galleyCentered: Math.abs(startX - canvas.width / 2) < 2 && Math.abs(startY - canvas.height / 2) < 2,
-      shoreInFrame: shoreX > 0 && shoreX < canvas.width && shoreY > 0 && shoreY < canvas.height,
+      unitCentered: Math.abs(startX - canvas.width / 2) < 2 && Math.abs(startY - canvas.height / 2) < 2,
+      referenceInFrame: referenceX > 0 && referenceX < canvas.width && referenceY > 0 && referenceY < canvas.height,
     };
   }, { points, id: fixture.id }), {
-    message: `Expected the galley at ${hexKey(fixture.start)} centered with charted shore ${hexKey(fixture.shore)} in frame`,
-  }).toEqual({ galleyCentered: true, shoreInFrame: true });
+    message: `Expected the movement unit at ${hexKey(fixture.start)} centered with ${fixture.shore ? 'charted shore' : 'the opposite riverbank'} ${hexKey(reference)} in frame`,
+  }).toEqual({ unitCentered: true, referenceInFrame: true });
 }
 
 async function driveMap(page: Page, cdp: CDPSession): Promise<void> {
@@ -259,7 +264,7 @@ export async function measureTerrainMotion(
   try {
     await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: fixture === 'regional' });
     const playableMs = await page.evaluate(() => performance.now());
-    if (movement) await verifyShoreInFrame(page, movement);
+    if (movement) await verifyMovementStartInFrame(page, movement);
     await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
     const idleBefore = await cdp.send('Performance.getMetrics');
     const redrawBefore = await readPaintCounts(page);
@@ -345,20 +350,33 @@ export async function reviewTerrainFixture(
   await installPaintSamples(page);
   await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: fixture === 'regional' });
   await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
-  if (movement) await verifyShoreInFrame(page, movement);
-  if (capture) await captureTerrain(page, capture.directory, capture.name);
+  if (movement) await verifyMovementStartInFrame(page, movement);
+  if (capture && !steps) await captureTerrain(page, capture.directory, capture.name);
   if (!movement || !steps) return;
 
   const sprite = page.locator(`#unit-sprites > [data-entity-id="${movement.id}"]`).first();
   await expect(sprite).toBeVisible();
-  const start = await sprite.evaluate(el => (el as HTMLElement).style.left + (el as HTMLElement).style.top);
   await clickVisibleHex(page, movement.start);
   await page.waitForTimeout(350); // exclude selection paints before the move
+  if (capture) await page.screenshot({ path: join(capture.directory, `${capture.name}-range.png`), scale: 'css' });
   const before = await readPaintCounts(page);
   const target = movement.targets[steps - 1]!;
   await clickVisibleHex(page, target);
-  await expect.poll(() => sprite.evaluate(el => (el as HTMLElement).style.left + (el as HTMLElement).style.top)).not.toBe(start);
+  const { hexSize } = new Camera();
+  const expected = hexToPixel(target, hexSize);
+  const wrapSpan = hexToPixel({ q: movement.wrapWidth, r: 0 }, hexSize).x;
+  await expect.poll(async () => {
+    const position = await sprite.evaluate(el => ({
+      x: Number.parseFloat((el as HTMLElement).style.left),
+      y: Number.parseFloat((el as HTMLElement).style.top),
+    }));
+    const dx = position.x - expected.x;
+    // The first matching DOM sprite can be a horizontally wrapped copy of the unit.
+    const wrappedDx = wrapSpan > 0 ? dx - Math.round(dx / wrapSpan) * wrapSpan : dx;
+    return Math.hypot(wrappedDx, position.y - expected.y);
+  }, { message: `Expected the movement unit to arrive at ${hexKey(target)}` }).toBeLessThan(2);
   await page.waitForTimeout(900); // cover the whole movement window, including the terminal paint
   const after = await readPaintCounts(page);
+  if (capture) await page.screenshot({ path: join(capture.directory, `${capture.name}-arrived.png`), scale: 'css' });
   return { fixture, start: movement.start, target, steps, paints: after.count - before.count, ambient: after.ambient - before.ambient };
 }

@@ -191,12 +191,17 @@ test('#2378 captures the live terrain on desktop and phone', async ({ browser, b
 
 test('#2378 counts painted frames during scout and galley moves', async ({ browser, baseURL }, testInfo) => {
   test.setTimeout(90_000);
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
   for (const fixture of ['crossing', 'new-world-shore'] as const) {
+    if (requested && requested !== fixture) continue;
     for (const steps of [1, 2] as const) {
       const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference',
         serviceWorkers: 'block' });
       try {
-        const result = await reviewTerrainFixture(page, baseURL!, fixture, undefined, steps);
+        // The canvas interaction helper uses the camera coordinates exposed by Vite's e2e mode.
+        const capture = directory ? { directory, name: `${fixture}-${steps}` } : undefined;
+        const result = await reviewTerrainFixture(page, baseURL!, fixture, capture, steps);
         expect(result?.paints).toBeGreaterThan(0);
         console.log(`[terrain-move] ${JSON.stringify(result)}`);
         await testInfo.attach(`${fixture}-${steps}`, { body: JSON.stringify(result), contentType: 'application/json' });
