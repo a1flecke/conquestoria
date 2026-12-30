@@ -7,10 +7,10 @@ import {
 } from '@/engine/turn/turn-cycling';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { beginNetworkPlansForVictimTurn } from '@/domain/networks';
-import { recordAssessmentDigest } from '@/systems/assessment-history';
 import { applyPendingChallengeForCiv } from '@/domain/civs';
 import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';
 import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { createTurnRequiredChoices } from './turn-required-choices';
 import { createTurnCityCapture } from './turn-city-capture';
 import { createTurnPresentation } from './turn-presentation';
@@ -406,7 +406,9 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         return;
       }
 
-      session.update(state => recordAssessmentDigest(state, state.currentPlayer));
+      dispatchPlayerEmpireActionCommand({ session, bus }, {
+        action: { kind: 'record-assessment-digest' },
+      });
 
       deps.audio.playCue('endTurn');
       deps.deselectUnit();

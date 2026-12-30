@@ -1,5 +1,4 @@
-import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/kernel/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 /**
  * Espionage panel opener (#1242), split out of the monolithic
  * `panel-actions-controller.ts`. The Espionage panel is its own player use
@@ -12,15 +11,15 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { GameState, HexCoord, SpyMissionType } from '@/core/types';
 import { getSpyMissionLabel } from '@/application/view-models/espionage-panel-model';
-import { getCapitalCity, getCapitalCityId, withMajorCiv, withUnit } from '@/domain/civs';
+import { getCapitalCityId } from '@/domain/civs';
 import {
-  embedSpy, recallSpy, runCounterIntelSweep, SWEEP_DENIAL_MESSAGES, getAvailableMissions, getMissionStartDenial, missionRequiresPlacedSpy,
-  START_MISSION_FAILURE_MESSAGES, unembedSpy, startDebrief, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS,
+  SWEEP_DENIAL_MESSAGES, getAvailableMissions, getMissionStartDenial, missionRequiresPlacedSpy,
+  START_MISSION_FAILURE_MESSAGES, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS,
 } from '@/systems/espionage-system';
 import {
-  getRemoteMissionTargetMode, getRemoteMissionTargetsForViewer, startMissionForCiv,
+  getRemoteMissionTargetMode, getRemoteMissionTargetsForViewer,
 } from '@/systems/espionage-remote-targets';
-import { createUnit, findSpyReturnTile, removeUnits } from '@/domain/units';
+import { dispatchPlayerEspionageActionCommand } from './command-empire-action-dispatch';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
 
 export interface EspionagePanelActionsController {
@@ -121,17 +120,12 @@ export function createEspionagePanelActionsController(
         if (!guardSession()) return;
         const target = chooseFriendlyCityTarget();
         if (!target || !guardSession()) return;
-        const currentPlayer = deps.session.getState().currentPlayer;
-        const unit = deps.session.getState().units[spyId];
-        const nextEspionage = {
-          ...deps.session.getState().espionage,
-          [currentPlayer]: embedSpy(requireIndex(deps.session.getState().espionage!, currentPlayer), spyId, target.cityId, target.position),
-        };
-        // The spy goes off-map but its record IS the spy now: 'consumed' keeps it (#1198).
-        const withEspionage: GameState = { ...deps.session.getState(), espionage: nextEspionage };
-        deps.session.commit(unit ? removeUnits(withEspionage, [spyId], { reason: 'consumed' }).state : withEspionage);
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'embed', spyId, cityId: target.cityId },
+        });
+        if (!result.ok) return;
         deps.router.open('espionage');
-        const cityName = deps.session.getState().cities[target.cityId]?.name ?? target.cityId;
+        const cityName = result.outcome.cityName ?? target.cityId;
         deps.showNotification(`Spy embedded in ${cityName}. Counter-intelligence boosted.`, 'info');
       },
       onStartMission: (spyId) => {
@@ -146,23 +140,23 @@ export function createEspionagePanelActionsController(
         const finishStart = (targetCivId: string | undefined, targetCityId: string | undefined): void => {
           const live = deps.session.getState();
           if (live.currentPlayer !== viewerId || live.playthroughId !== playthroughId) return;
-          const currentPlayer = live.currentPlayer;
-          // Revalidate against the live state: the choices above can outlive the spy's status (#1222)
-          // and the target's eligibility (#1780).
-          const started = startMissionForCiv(
-            live, currentPlayer, spyId, mission, deps.currentCivDef()?.bonusEffect, targetCivId, targetCityId,
-          );
-          if (!started.ok) {
-            deps.showNotification(START_MISSION_FAILURE_MESSAGES[started.reason], 'warning');
-            return;
-          }
-          deps.session.commit({
-            ...deps.session.getState(),
-            espionage: {
-              ...deps.session.getState().espionage,
-              [currentPlayer]: started.state,
+          // Revalidate against the live state inside the canonical reducer (#1222, #1780).
+          const started = dispatchPlayerEspionageActionCommand(deps, {
+            action: {
+              kind: 'start-mission',
+              spyId,
+              mission,
+              ...(targetCivId !== undefined ? { targetCivId } : {}),
+              ...(targetCityId !== undefined ? { targetCityId } : {}),
             },
           });
+          if (!started.ok) {
+            const msg = entryOf(START_MISSION_FAILURE_MESSAGES, started.reason)
+              ?? started.message
+              ?? 'Cannot start mission.';
+            deps.showNotification(msg, 'warning');
+            return;
+          }
           deps.router.open('espionage');
           deps.showNotification(`Mission ${mission} started.`, 'info');
         };
@@ -204,55 +198,39 @@ export function createEspionagePanelActionsController(
       },
       onRecall: (spyId) => {
         if (!guardSession()) return;
-        const currentPlayer = deps.session.getState().currentPlayer;
-        deps.session.commit({
-          ...deps.session.getState(),
-          espionage: { ...deps.session.getState().espionage, [currentPlayer]: recallSpy(requireIndex(deps.session.getState().espionage!, currentPlayer), spyId) },
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'recall', spyId },
         });
+        if (!result.ok) return;
         deps.router.open('espionage');
         deps.showNotification('Spy recalled.', 'info');
       },
       onDebriefAgent: (spyId) => {
         if (!guardSession()) return;
-        const state = deps.session.getState();
-        const currentPlayer = state.currentPlayer;
-        const result = startDebrief(requireIndex(state.espionage!, currentPlayer), spyId, state.turn);
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'debrief', spyId },
+        });
         if (!result.ok) {
-          deps.showNotification(DEBRIEF_DENIAL_MESSAGES[result.reason], 'warning');
+          const msg = entryOf(DEBRIEF_DENIAL_MESSAGES, result.reason)
+            ?? result.message
+            ?? 'Debrief unavailable.';
+          deps.showNotification(msg, 'warning');
           return;
         }
-        deps.session.commit({ ...state, espionage: { ...state.espionage, [currentPlayer]: result.state } });
         deps.router.open('espionage');
         deps.showNotification(`Debrief started. The spy will stand down for ${DEBRIEF_TURNS} turns while it is checked.`, 'info');
       },
       onExfiltrate: (spyId) => {
         if (!guardSession()) return;
-        const ownerEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
-        const spy = ownerEsp?.spies[spyId];
-        if (!spy || spy.status !== 'stationed') return;
-        const capital = getCapitalCity(deps.session.getState(), deps.session.getState().currentPlayer);
-        if (!capital) { deps.showNotification('Cannot exfiltrate — no capital found.', 'warning'); return; }
-
-        const currentPlayer = deps.session.getState().currentPlayer;
-        // The capital itself (alongside its own garrison), else a neighbour the spy can stand on.
-        const spawnPos = findSpyReturnTile(deps.session.getState(), currentPlayer, spy.unitType, capital.position);
-        if (!spawnPos) {
-          deps.showNotification('Cannot exfiltrate — no free tile near capital.', 'warning');
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'exfiltrate', spyId },
+        });
+        if (!result.ok) {
+          if (result.reason === 'no-capital' || result.reason === 'no-spawn-tile') {
+            deps.showNotification(result.message ?? 'Cannot exfiltrate spy.', 'warning');
+          }
           return;
         }
-
-        const idCounters = draftOf(deps.session.getState().idCounters);
-        const newUnit = createUnit(spy.unitType, currentPlayer, spawnPos, idCounters);
-        const updatedSpy = {
-          ...spy, id: newUnit.id, status: 'cooldown' as const,
-          cooldownTurns: 8, infiltrationCityId: null, cityVisionTurnsLeft: 0, targetCivId: null, cooldownMode: undefined,
-        };
-        const { [spyId]: _old, ...rest } = ownerEsp!.spies;
-        deps.session.commit({
-          ...withMajorCiv(withUnit(deps.session.getState(), newUnit), currentPlayer, current => ({ ...current, units: [...current.units, newUnit.id] })),
-          idCounters,
-          espionage: { ...deps.session.getState().espionage, [currentPlayer]: { ...ownerEsp!, spies: { ...rest, [newUnit.id]: updatedSpy } } },
-        });
         // Refresh panel in place
         deps.getElementById('espionage-panel')?.remove();
         deps.router.open('espionage');
@@ -260,60 +238,41 @@ export function createEspionagePanelActionsController(
       },
       onToggleCooldownMode: (spyId) => {
         if (!guardSession()) return;
-        const civEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
-        const spy = civEsp?.spies[spyId];
-        if (!spy || spy.status !== 'cooldown') return;
-        const next: 'stay_low' | 'passive_observe' =
-          (spy.cooldownMode ?? 'stay_low') === 'passive_observe' ? 'stay_low' : 'passive_observe';
-        deps.session.commit({
-          ...deps.session.getState(),
-          espionage: {
-            ...deps.session.getState().espionage!,
-            [deps.session.getState().currentPlayer]: {
-              ...civEsp!,
-              spies: { ...civEsp!.spies, [spyId]: { ...spy, cooldownMode: next } },
-            },
-          },
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'toggle-cooldown-mode', spyId },
         });
+        if (!result.ok) return;
         deps.getElementById('espionage-panel')?.remove();
         deps.router.open('espionage');
       },
       onUnembed: (spyId) => {
         if (!guardSession()) return;
-        const ownerEsp = deps.session.getState().espionage?.[deps.session.getState().currentPlayer];
-        const spy = ownerEsp?.spies[spyId];
-        if (!spy || spy.status !== 'embedded' || !spy.targetCityId) return;
-        const city = deps.session.getState().cities[spy.targetCityId];
-        if (!city) return;
-        const currentPlayer = deps.session.getState().currentPlayer;
-        const spawnPos = findSpyReturnTile(deps.session.getState(), currentPlayer, spy.unitType, city.position);
-        if (!spawnPos) {
-          deps.showNotification(`Cannot recall — no free tile near ${city.name}.`, 'warning');
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'unembed', spyId },
+        });
+        if (!result.ok) {
+          if (result.reason === 'no-spawn-tile' && result.message) {
+            deps.showNotification(result.message, 'warning');
+          }
           return;
         }
-        const idCounters = draftOf(deps.session.getState().idCounters);
-        const newUnit = createUnit(spy.unitType, currentPlayer, spawnPos, idCounters);
-        const unembedded = unembedSpy(ownerEsp!, spyId);
-        const rekeyed = { ...requireIndex(unembedded.spies, spyId), id: newUnit.id };
-        const { [spyId]: _old, ...rest } = unembedded.spies;
-        deps.session.commit({
-          ...withMajorCiv(withUnit(deps.session.getState(), newUnit), currentPlayer, current => ({ ...current, units: [...current.units, newUnit.id] })),
-          idCounters,
-          espionage: { ...deps.session.getState().espionage, [currentPlayer]: { ...unembedded, spies: { ...rest, [newUnit.id]: rekeyed } } },
-        });
         deps.getElementById('espionage-panel')?.remove();
         deps.router.open('espionage');
-        deps.showNotification(`Spy recalled from ${city.name}. Available in 5 turns.`, 'info');
+        deps.showNotification(`Spy recalled from ${result.outcome.cityName ?? 'city'}. Available in 5 turns.`, 'info');
       },
       onSweep: (spyId) => {
         if (!guardSession()) return;
-        const result = runCounterIntelSweep(deps.session.getState(), deps.session.getState().currentPlayer, spyId, deps.bus);
+        const result = dispatchPlayerEspionageActionCommand(deps, {
+          action: { kind: 'sweep', spyId },
+        });
         if (!result.ok) {
-          deps.showNotification(SWEEP_DENIAL_MESSAGES[result.reason], 'warning');
+          const msg = entryOf(SWEEP_DENIAL_MESSAGES, result.reason)
+            ?? result.message
+            ?? 'Sweep unavailable.';
+          deps.showNotification(msg, 'warning');
           return;
         }
-        deps.session.commit(result.state);
-        const count = result.expelledSpyIds.length;
+        const count = result.outcome.expelledSpyIds?.length ?? 0;
         deps.showNotification(
           count > 0
             ? `Sweep caught ${count} enemy ${count === 1 ? 'spy' : 'spies'} and expelled them from the city.`

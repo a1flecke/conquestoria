@@ -38,6 +38,7 @@ import type { CeremonyCoordinator } from '@/application/controllers/ceremony-coo
 import type { City, GameState, HexCoord } from '@/core/types';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { hexToPixel } from '@/kernel/hex-utils';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { installGlobalShortcuts } from '@/application/global-shortcuts';
 import { reportHandledFailure } from '@/application/diagnostics-journal';
@@ -45,8 +46,6 @@ import {
   requireMajorCiv,
   resolveChallengeForCiv,
   resolveOpponentChallenge,
-  setPendingChallengeForCiv,
-  setPendingOpponentChallenge,
 } from '@/domain/civs';
 import { resolveSuperweaponsFlag } from '@/domain/superweapons';
 
@@ -292,13 +291,17 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           pendingOpponentChallenge: openingState.pendingOpponentChallenge,
           onOpponentChallengeChange: (challenge) => {
             if (!isPauseMenuCurrent()) return;
-            deps.session.commit(setPendingOpponentChallenge(deps.session.getState(), challenge));
+            dispatchPlayerEmpireActionCommand(deps, {
+              action: { kind: 'set-pending-challenge', scope: 'opponent', challenge },
+            });
           },
           personalChallenge: resolveChallengeForCiv(openingState, openingViewerId),
           pendingPersonalChallenge: openingState.civilizations[openingViewerId]?.pendingChallenge,
           onPersonalChallengeChange: (challenge) => {
             if (!isPauseMenuCurrent()) return;
-            deps.session.commit(setPendingChallengeForCiv(deps.session.getState(), openingViewerId, challenge));
+            dispatchPlayerEmpireActionCommand(deps, {
+              action: { kind: 'set-pending-challenge', scope: 'personal', challenge },
+            });
           },
           // Spec 3: per-channel audio settings
           audioSettings: {
@@ -347,11 +350,9 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           superweaponsPreference: resolveSuperweaponsFlag(openingState.settings),
           onChangeSuperweaponsPreference: (preference) => {
             if (!isPauseMenuCurrent()) return;
-            const state = deps.session.getState();
             // Publishes: the HUD's strategic-arsenal button is gated on this flag (#1015).
-            deps.session.commit({
-              ...state,
-              settings: { ...state.settings, superweapons: preference },
+            dispatchPlayerEmpireActionCommand(deps, {
+              action: { kind: 'set-superweapons-setting', preference },
             });
           },
         });

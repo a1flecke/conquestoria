@@ -7,14 +7,13 @@ import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { CONSENT_TREATY_TYPES, getPendingIndependenceRequestForPair, getVassalageEligibility, isDiplomaticRequestLive } from '@/domain/diplomacy';
 import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
-import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { entryOf } from '@/kernel/record-entry';
 import {
   dispatchPlayerCrisisChoiceCommand,
   dispatchPlayerDiplomacyCommand,
 } from './command-diplomacy-crisis-dispatch';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { saveTradeRouteChange } from './trade-route-save';
 
 export interface DiplomacyActionsController {
@@ -304,36 +303,36 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       // callback (war declared, slot taken, off-turn) shows the entitled reason and mutates nothing.
       const before = deps.session.getState();
       if (before.currentPlayer !== openingViewerId || before.playthroughId !== openingPlaythroughId) return;
-      const routeResult = establishQuestAwareRoute(
-        before,
-        caravanId,
-        toCityId,
-        {
+      const routeResult = dispatchPlayerEmpireActionCommand(deps, {
+        action: {
+          kind: 'establish-trade-route',
+          caravanId,
+          toCityId,
           automated: false,
           originCityId,
           mode,
-          procurement: draft
-            ? { ...draft.procurement, detourRounds: draft.detourRounds }
-            : undefined,
+          ...(draft
+            ? {
+                procurement: { ...draft.procurement, detourRounds: draft.detourRounds },
+                ...(draft.roundBudget !== undefined || draft.treasuryFloor !== undefined
+                  ? {
+                      marketPolicyPatch: {
+                        ...(draft.roundBudget !== undefined ? { roundBudget: draft.roundBudget } : {}),
+                        ...(draft.treasuryFloor !== undefined ? { treasuryFloor: draft.treasuryFloor } : {}),
+                      },
+                    }
+                  : {}),
+              }
+            : {}),
         },
-      );
+      });
       if (!routeResult.ok) {
-        deps.showNotification(TRADE_ROUTE_DENIAL_MESSAGES[routeResult.reason], 'warning');
+        const msg = entryOf(TRADE_ROUTE_DENIAL_MESSAGES, routeResult.reason)
+          ?? routeResult.message
+          ?? 'Cannot establish trade route.';
+        deps.showNotification(msg, 'warning');
         return;
       }
-      let next = routeResult.state;
-      if (draft && (draft.roundBudget !== undefined || draft.treasuryFloor !== undefined)) {
-        const { roundBudget: currentBudget, ...policy } = getMarketProcurementPolicy(next, before.currentPlayer);
-        const roundBudget = draft.roundBudget === null ? undefined : draft.roundBudget ?? currentBudget;
-        next = setMarketProcurementPolicy(next, before.currentPlayer, {
-          ...policy,
-          ...(roundBudget !== undefined ? { roundBudget } : {}),
-          treasuryFloor: draft.treasuryFloor ?? policy.treasuryFloor,
-        });
-      }
-      deps.session.commit(next);
-      emitMinorCivQuestTransitions(deps.bus, routeResult.questTransitions);
-      deps.bus.emit('trade:route-created', { route: routeResult.route });
       deps.selectionController.selectUnit(caravanId);
       saveTradeRouteChange(deps, deps.session.getState(), 'Trade route established.', 'success');
     });

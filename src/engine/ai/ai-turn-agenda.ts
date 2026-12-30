@@ -1,13 +1,13 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { requireMajorCiv } from '@/domain/civs';
 import type { AIDecisionTrace } from './ai-decision-trace';
-import type { City, Civilization, GameState, PersonalityTraits, Unit, UnitType } from './ai-game-records';
+import type { City, Civilization, GameState, PersonalityTraits, Unit } from './ai-game-records';
 import type { CoordinatedOrders } from './ai-major-turn';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 
 /** The records a step of the turn works on. */
-export type { City, GameState, PersonalityTraits, Unit, UnitType };
+export type { City, GameState, PersonalityTraits, Unit };
 
 /** What a unit is kept for this turn. Whoever holds it gives it its orders, and nobody else does. */
 export type UnitHolder =

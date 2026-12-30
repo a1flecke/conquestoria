@@ -338,6 +338,100 @@ function isValidUnitCommandAction(value: unknown): boolean {
   }
 }
 
+function isValidEmpireCommandAction(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'set-governance-policy':
+      return isNonEmptyString(value.policyId) && typeof value.enabled === 'boolean';
+    case 'assign-governor':
+    case 'remove-governor':
+    case 'init-legendary-wonders':
+      return isNonEmptyString(value.cityId);
+    case 'move-governor':
+      return isNonEmptyString(value.fromCityId) && isNonEmptyString(value.toCityId);
+    case 'set-federalism':
+      return typeof value.enabled === 'boolean';
+    case 'set-superweapons-setting':
+      return value.preference === 'on' || value.preference === 'off';
+    case 'record-assessment-digest':
+      return true;
+    case 'set-city-focus':
+      return isNonEmptyString(value.cityId) && isNonEmptyString(value.focus);
+    case 'toggle-worked-tile':
+      return isNonEmptyString(value.cityId) && isValidIntegerCoord(value.coord) && typeof value.worked === 'boolean';
+    case 'set-city-levy':
+      return isNonEmptyString(value.cityId) && typeof value.enabled === 'boolean';
+    case 'start-legendary-wonder':
+      return isNonEmptyString(value.cityId) && isNonEmptyString(value.wonderId);
+    case 'choose-circular-manufacturing':
+      return isNonEmptyString(value.material);
+    case 'choose-event-chain':
+      return isNonEmptyString(value.chainId) && isNonEmptyString(value.optionId);
+    case 'apply-hoard-choice':
+      return isNonEmptyString(value.lairId) && isNonEmptyString(value.choice);
+    case 'spawn-general':
+      return isNonEmptyString(value.generalDefinitionId);
+    case 'set-pending-challenge':
+      return (value.scope === 'opponent' || value.scope === 'personal') && isNonEmptyString(value.challenge);
+    case 'establish-trade-route':
+      return isNonEmptyString(value.caravanId) && isNonEmptyString(value.toCityId);
+    case 'control-trade-route':
+      return isNonEmptyString(value.routeId) && isNonEmptyString(value.control);
+    case 'set-commerce-policy':
+      return isRecord(value.policy);
+    case 'set-fuel-conservation':
+      return isNonEmptyString(value.policy);
+    case 'donate-grand-contest':
+      return typeof value.amount === 'number' && Number.isFinite(value.amount) && value.amount > 0;
+    case 'network-assign-unit':
+      return isNonEmptyString(value.sourceUnitId)
+        && isNonEmptyString(value.definitionId)
+        && isNonEmptyString(value.cityId);
+    case 'network-hold':
+      return isNonEmptyString(value.sourceUnitId);
+    case 'network-assign-plan':
+      return isRecord(value.request) && isNonEmptyString(value.request.ownerCivId);
+    case 'network-cancel-plan':
+    case 'network-surge':
+      return isNonEmptyString(value.planId);
+    case 'network-posture':
+      return isNonEmptyString(value.posture);
+    default:
+      return false;
+  }
+}
+
+function isValidEspionageCommandAction(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'set-disguise':
+      return isNonEmptyString(value.spyId) && (value.disguise === null || isNonEmptyString(value.disguise));
+    case 'infiltrate':
+    case 'recall':
+    case 'debrief':
+    case 'exfiltrate':
+    case 'toggle-cooldown-mode':
+    case 'unembed':
+    case 'sweep':
+      return isNonEmptyString(value.spyId);
+    case 'embed':
+      return isNonEmptyString(value.spyId) && (value.cityId === undefined || isNonEmptyString(value.cityId));
+    case 'start-mission':
+      return isNonEmptyString(value.spyId)
+        && isNonEmptyString(value.mission)
+        && (value.targetCivId === undefined || isNonEmptyString(value.targetCivId))
+        && (value.targetCityId === undefined || isNonEmptyString(value.targetCityId));
+    case 'go-public':
+      return isNonEmptyString(value.incidentId);
+    case 'capture-verdict':
+      return isNonEmptyString(value.spyId)
+        && isNonEmptyString(value.spyOwner)
+        && (value.verdict === 'expel' || value.verdict === 'execute' || value.verdict === 'interrogate');
+    default:
+      return false;
+  }
+}
+
 function isStructurallyValidCommand(value: unknown): value is GameCommand {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (!isValidActor(value.actor)) return false;
@@ -401,6 +495,12 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
       return value.actor.kind !== 'world' && isValidDiplomacyAction(value.action);
     case 'unit:action':
       return isValidUnitCommandAction(value.action);
+    case 'empire:action':
+      return value.actor.kind !== 'world' && isValidEmpireCommandAction(value.action);
+    case 'espionage:action':
+      return value.actor.kind !== 'world' && isValidEspionageCommandAction(value.action);
+    case 'round:advance':
+      return value.actor.kind === 'human' || value.actor.kind === 'world';
     default:
       return false;
   }
@@ -663,6 +763,20 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
         if (rawCommand.action.kind !== 'pillage') {
           return { ok: false, reason: 'unauthorized-actor', detail: `World actor cannot execute unit action ${rawCommand.action.kind}.` };
         }
+        return { ok: true, command: rawCommand };
+      }
+      const auth = validateCivActorAuthority(state, rawCommand.actor);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'empire:action':
+    case 'espionage:action': {
+      const auth = validateCivActorAuthority(state, rawCommand.actor);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'round:advance': {
+      if (rawCommand.actor.kind === 'world') {
         return { ok: true, command: rawCommand };
       }
       const auth = validateCivActorAuthority(state, rawCommand.actor);

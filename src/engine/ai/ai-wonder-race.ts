@@ -1,15 +1,14 @@
-import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { getCapitalCityId, getOwnedCityCount, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 import { calculateProjectedCityYields, getAvailableBuildings, getReservedNationalProjectKeys } from '@/domain/cities';
 import { getLegendaryWonderDefinition } from '@/domain/production';
+import { dispatchEngineEmpireAction } from '@/engine/commands';
 import {
   getEffectiveLegendaryWonderInvestment,
   getEligibleLegendaryWonders,
   getLegendaryWonderTacticalEffectAiValue,
   loseLegendaryWonderRace,
-  startLegendaryWonderBuild,
 } from '@/domain/wonders';
 import { getCivAvailableResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
@@ -236,7 +235,12 @@ export function startReadyWonders(state: GameState, { civId, bus }: AITurn): Gam
       );
 
     if (wonderCandidates.length > 0) {
-      next = published(bus, startLegendaryWonderBuild(next, civId, cityId, requireIndex(wonderCandidates, 0)));
+      const started = dispatchEngineEmpireAction(next, {
+        actor: { kind: next.civilizations[civId]?.isHuman ? 'automation' : 'ai', civId },
+        action: { kind: 'start-legendary-wonder', cityId, wonderId: requireIndex(wonderCandidates, 0) },
+        bus,
+      });
+      if (started.ok) next = started.state;
     }
   }
   return next;

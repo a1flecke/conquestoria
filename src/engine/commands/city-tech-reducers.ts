@@ -29,6 +29,8 @@ import type {
   CommandResult,
   CrisisChoiceCommandRejection,
   DiplomacyCommandRejection,
+  EmpireActionCommandRejection,
+  EspionageActionCommandRejection,
   FoundCityCommand,
   FoundCityCommandRejection,
   FoundCityOutcome,
@@ -60,6 +62,8 @@ export function rejectCommand(
     readonly crisisChoiceRejection?: CrisisChoiceCommandRejection;
     readonly diplomacyRejection?: DiplomacyCommandRejection;
     readonly unitActionRejection?: UnitActionCommandRejection;
+    readonly empireActionRejection?: EmpireActionCommandRejection;
+    readonly espionageActionRejection?: EspionageActionCommandRejection;
   },
 ): Extract<CommandResult, { ok: false }> {
   return {
@@ -78,6 +82,8 @@ export function rejectCommand(
     ...(extras?.crisisChoiceRejection !== undefined ? { crisisChoiceRejection: extras.crisisChoiceRejection } : {}),
     ...(extras?.diplomacyRejection !== undefined ? { diplomacyRejection: extras.diplomacyRejection } : {}),
     ...(extras?.unitActionRejection !== undefined ? { unitActionRejection: extras.unitActionRejection } : {}),
+    ...(extras?.empireActionRejection !== undefined ? { empireActionRejection: extras.empireActionRejection } : {}),
+    ...(extras?.espionageActionRejection !== undefined ? { espionageActionRejection: extras.espionageActionRejection } : {}),
   };
 }
 

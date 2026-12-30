@@ -1,7 +1,7 @@
 import type { PromotionId } from '@/core/types/combat';
 import type { ImprovementType, WorkerActionType } from '@/core/types/resources';
 import type { UnitType } from '@/core/types/unit-type';
-import type { AirBaseRef } from '@/domain/units/unit.types';
+import type { AirBaseRef } from '@/domain/units';
 import type { HexCoord } from '@/kernel/hex';
 import type {
   beginMajorCityAssault,

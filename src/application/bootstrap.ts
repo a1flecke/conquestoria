@@ -1,4 +1,3 @@
-import { requireIndex } from '@/kernel/record-entry';
 /**
  * The composition root (#787 phase 10b-g, extended in phases 13 and 11).
  * `createAppComposition` constructs every controller `main.ts` used to build
@@ -72,9 +71,10 @@ import {
   applyPirateActionResult,
   notifyPlayer,
 } from '@/application/cross-cutting-helpers';
-import { applyHoardChoice, getHoardChoicePreview } from '@/systems/beast-system';
+import { getHoardChoicePreview } from '@/systems/beast-system';
 import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
-import { getPendingGeneralChoiceForViewer, spawnGeneralForCiv } from '@/systems/great-general-system';
+import { getPendingGeneralChoiceForViewer } from '@/systems/great-general-system';
+import { dispatchPlayerEmpireActionCommand } from '@/application/controllers/command-empire-action-dispatch';
 import {
   createPlaytestRecorder,
   isPlaytestRecorderEnabled,
@@ -245,14 +245,11 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
       .find(p => p.civId === session.getState().currentPlayer);
     if (!pending) return;
     const preview = getHoardChoicePreview(session.getState(), pending.lairId);
-    const lair = requireIndex(session.getState().beasts!.lairs, pending.lairId);
     panelViews.rewardChoices.beastHoard(uiLayer, preview, choice => {
-      // #1015: this used to be a silent write justified by an audit of hex-renderer's
-      // lair glyph ('slain' and 'claimed' both draw the trophy) plus a hand-written
-      // hud.update(). That justification lived in a comment and would rot the moment
-      // the renderer drew a claimed lair differently; publishing is now unconditional.
-      session.commit(applyHoardChoice(session.getState(), pending.lairId, pending.civId, choice, bus));
-      bus.emit('beast:hoard-claimed', { lairId: pending.lairId, beastId: lair.beastId, civId: pending.civId, choice });
+      // #1015 / #2467: routed through canonical command dispatch (publishes & emits beast:hoard-claimed).
+      dispatchPlayerEmpireActionCommand({ session, bus }, {
+        action: { kind: 'apply-hoard-choice', lairId: pending.lairId, choice },
+      });
       maybeShowPendingHoardChoice();
     });
   }
@@ -274,7 +271,10 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
       .filter((g): g is GeneralDefinition => g !== undefined);
     if (candidates.length === 0) return;
     panelViews.rewardChoices.generalCandidates(uiLayer, candidates, generalDefinitionId => {
-      session.commit(spawnGeneralForCiv(session.getState(), pending.civId, generalDefinitionId));
+      const result = dispatchPlayerEmpireActionCommand({ session, bus }, {
+        action: { kind: 'spawn-general', generalDefinitionId },
+      });
+      if (!result.ok) return;
       // #889: the choice had no acknowledgement; one concise line, owner-addressed like every other consequence.
       const chosen = candidates.find(candidate => candidate.id === generalDefinitionId);
       if (chosen) getNotifier().deliver(pending.civId, `${chosen.name} answers the call and takes command.`, 'success');
@@ -600,6 +600,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
    */
   const hud: HudController = createHudController({
     session,
+    bus,
     renderLoop,
     canvas,
     router: { open: panel => router.open(panel) },

@@ -37,6 +37,16 @@ import type {
   UnitActionCommandRejection,
   UnitActionOutcome,
 } from './unit-action-types';
+import type {
+  EmpireActionCommand,
+  EmpireActionCommandRejection,
+  EmpireActionOutcome,
+  EspionageActionCommand,
+  EspionageActionCommandRejection,
+  EspionageActionOutcome,
+  RoundAdvanceCommand,
+  RoundAdvanceOutcome,
+} from './empire-action-types';
 
 export type { CommandActor, CommandRevision, DomainEvent } from './command-core-types';
 export {
@@ -162,6 +172,21 @@ export {
   type UnitActionOutcome,
   type UnitCommandAction,
 } from './unit-action-types';
+export {
+  createEmpireActionCommand,
+  createEspionageActionCommand,
+  createRoundAdvanceCommand,
+  type EmpireActionCommand,
+  type EmpireActionCommandRejection,
+  type EmpireActionOutcome,
+  type EmpireCommandAction,
+  type EspionageActionCommand,
+  type EspionageActionCommandRejection,
+  type EspionageActionOutcome,
+  type EspionageCommandAction,
+  type RoundAdvanceCommand,
+  type RoundAdvanceOutcome,
+} from './empire-action-types';
 
 export type GameCommand =
   | MoveUnitCommand
@@ -175,7 +200,10 @@ export type GameCommand =
   | SelectTechCommand
   | ResolveCrisisChoiceCommand
   | DiplomacyActionCommand
-  | UnitActionCommand;
+  | UnitActionCommand
+  | EmpireActionCommand
+  | EspionageActionCommand
+  | RoundAdvanceCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -315,7 +343,10 @@ export type CommandOutcome =
   | SelectTechOutcome
   | ResolveCrisisChoiceOutcome
   | DiplomacyActionOutcome
-  | UnitActionOutcome;
+  | UnitActionOutcome
+  | EmpireActionOutcome
+  | EspionageActionOutcome
+  | RoundAdvanceOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -338,7 +369,10 @@ export type CommandRejectionReason =
   | 'illegal-tech-selection'
   | 'illegal-crisis-choice'
   | 'illegal-diplomacy-action'
-  | 'illegal-unit-action';
+  | 'illegal-unit-action'
+  | 'illegal-empire-action'
+  | 'illegal-espionage-action'
+  | 'round-failed';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
@@ -417,6 +451,8 @@ export interface CommandRejectedPayload {
   readonly crisisChoiceRejection?: CrisisChoiceCommandRejection;
   readonly diplomacyRejection?: DiplomacyCommandRejection;
   readonly unitActionRejection?: UnitActionCommandRejection;
+  readonly empireActionRejection?: EmpireActionCommandRejection;
+  readonly espionageActionRejection?: EspionageActionCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<

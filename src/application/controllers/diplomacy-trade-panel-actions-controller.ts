@@ -4,8 +4,7 @@
  *
  * Depends only on the shared ports.
  */
-import { setCommerceResourcePolicy } from '@/systems/resource-market-offers';
-import { setFuelConservationPolicy } from '@/domain/resources';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps } from './panel-actions-shared';
 import { createBorderConfrontationActionsController } from './border-confrontation-actions-controller';
 
@@ -80,12 +79,15 @@ export function createDiplomacyTradePanelActionsController(
       },
       onSetResourcePolicy: policy => {
         if (!guardCurrent()) return;
-        deps.session.commit(setCommerceResourcePolicy(deps.session.getState(), policy));
+        dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'set-commerce-policy', policy },
+        });
       },
       onSetFuelConservation: policy => {
         if (!guardCurrent()) return;
-        const state = deps.session.getState();
-        deps.session.commit(setFuelConservationPolicy(state, state.currentPlayer, policy));
+        dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'set-fuel-conservation', policy },
+        });
       },
     }) ?? null;
     if (panel) panel.scrollTop = scrollTop;

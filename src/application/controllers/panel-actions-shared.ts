@@ -17,8 +17,8 @@
  * group importing another, so construction order stays linear and no group
  * depends on a peer's concrete module.
  */
-import { announced } from '@/kernel/event-bus';
 import type { EventBus } from '@/kernel/event-bus';
+import { entryOf } from '@/kernel/record-entry';
 import type { GameAudio, GameSession, MapRenderer, SaveRepository, SelectionStore, SpriteArt } from '@/application/ports';
 import type { PanelViews } from '@/application/panel-views-port';
 import type { HudController } from '@/application/controllers/hud-controller';
@@ -29,7 +29,8 @@ import type { City, CivDefinition, Civilization, UnitType } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
-import { applyRouteControl, ROUTE_CONTROL_DENIAL_MESSAGES, ROUTE_CONTROL_NOTIFICATIONS, type RouteControlAction } from '@/systems/trade-route-lifecycle';
+import { ROUTE_CONTROL_DENIAL_MESSAGES, ROUTE_CONTROL_NOTIFICATIONS, type RouteControlAction } from '@/systems/trade-route-lifecycle';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { saveTradeRouteChange } from './trade-route-save';
 
 export function controlTradeRoute(
@@ -37,13 +38,16 @@ export function controlTradeRoute(
   routeId: string,
   action: RouteControlAction,
 ): void {
-  const state = deps.session.getState();
-  const result = announced(deps.bus, applyRouteControl(state, routeId, action, state.currentPlayer));
+  const result = dispatchPlayerEmpireActionCommand(deps, {
+    action: { kind: 'control-trade-route', routeId, control: action },
+  });
   if (!result.ok) {
-    deps.showNotification(ROUTE_CONTROL_DENIAL_MESSAGES[result.reason], 'warning');
+    const msg = entryOf(ROUTE_CONTROL_DENIAL_MESSAGES, result.reason)
+      ?? result.message
+      ?? 'Trade route cannot be updated.';
+    deps.showNotification(msg, 'warning');
     return;
   }
-  deps.session.commit(result.state);
   saveTradeRouteChange(deps, result.state, ROUTE_CONTROL_NOTIFICATIONS[action], 'info');
 }
 

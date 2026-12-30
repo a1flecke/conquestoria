@@ -69,19 +69,19 @@
   },
   {
    "pair": "application -> domain",
-   "count": 147
+   "count": 138
   },
   {
    "pair": "application -> engine",
-   "count": 31
+   "count": 33
   },
   {
    "pair": "application -> kernel",
-   "count": 69
+   "count": 66
   },
   {
    "pair": "application -> systems",
-   "count": 134
+   "count": 124
   },
   {
    "pair": "domain -> core",
@@ -97,15 +97,15 @@
   },
   {
    "pair": "engine -> domain",
-   "count": 482
+   "count": 488
   },
   {
    "pair": "engine -> kernel",
-   "count": 291
+   "count": 292
   },
   {
    "pair": "engine -> systems",
-   "count": 290
+   "count": 303
   },
   {
    "pair": "main.ts -> adapters",

@@ -1,4 +1,3 @@
-import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /**
  * City / empire-management panel openers (#1242), split out of the monolithic
@@ -14,26 +13,19 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, HexCoord } from '@/core/types';
 import { getStrategicArsenalSummaryPresentation } from '@/domain/superweapons';
 import { getGovernancePresentation } from '@/systems/governance-presentation';
-import { setGovernancePolicy } from '@/systems/governance-policy-system';
-import { assignGovernor, removeGovernor, moveGovernor } from '@/systems/governor-system';
 import type { CityPanelView, VictoryProgressSection } from '@/application/panel-views-port';
 import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
-import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
-import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } from '@/domain/wonders';
-import { chooseCircularManufacturingMaterial, getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';
-import {
-  assignCityFocus,
-  setCityWorkedTile,
-} from '@/domain/cities';
-import { setCityLevy } from '@/systems/city-levy-system';
+import { getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
 import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import {
   dispatchPlayerCityProductionCommand,
   dispatchPlayerRushBuyCommand,
 } from './command-move-dispatch';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
 
 type VictoryProgressProjector = (state: GameState, viewerId: string) => VictoryProgressSection | undefined;
@@ -103,37 +95,38 @@ export function createCityPanelActionsController(
         getGovernancePresentation(deps.session.getState(), civId),
         (policyId, enabled) => {
           if (!stillCurrent()) return;
-          const result = setGovernancePolicy(deps.session.getState(), civId, policyId, enabled);
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'set-governance-policy', policyId, enabled },
+          });
           if (!result.ok) {
-            deps.showNotification(result.message, 'warning');
+            deps.showNotification(result.message ?? 'Cannot change that policy.', 'warning');
             return;
           }
-          deps.session.commit(result.state);
-          deps.showNotification(result.message, 'success');
+          deps.showNotification(result.outcome.message ?? 'Policy updated.', 'success');
           rerender();
         },
         (cityId, assign) => {
           if (!stillCurrent()) return;
-          const result = assign
-            ? assignGovernor(deps.session.getState(), civId, cityId)
-            : removeGovernor(deps.session.getState(), civId, cityId);
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: assign ? { kind: 'assign-governor', cityId } : { kind: 'remove-governor', cityId },
+          });
           if (!result.ok) {
-            deps.showNotification(result.message, 'warning');
+            deps.showNotification(result.message ?? 'Cannot change governor.', 'warning');
             return;
           }
-          deps.session.commit(result.state);
-          deps.showNotification(result.message, 'success');
+          deps.showNotification(result.outcome.message ?? 'Governor updated.', 'success');
           rerender();
         },
         (fromCityId, toCityId) => {
           if (!stillCurrent()) return;
-          const result = moveGovernor(deps.session.getState(), civId, fromCityId, toCityId);
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'move-governor', fromCityId, toCityId },
+          });
           if (!result.ok) {
-            deps.showNotification(result.message, 'warning');
+            deps.showNotification(result.message ?? 'Cannot move governor.', 'warning');
             return;
           }
-          deps.session.commit(result.state);
-          deps.showNotification(result.message, 'success');
+          deps.showNotification(result.outcome.message ?? 'Governor moved.', 'success');
           rerender();
         },
         () => {},
@@ -265,8 +258,9 @@ export function createCityPanelActionsController(
       views.wonder(deps.uiLayer, state, selectedCityId, {
         onStartBuild: (buildCityId, wonderId) => {
           if (!guardCurrent()) return;
-          const live = deps.session.getState();
-          deps.session.commit(published(deps.bus, startLegendaryWonderBuild(live, live.currentPlayer, buildCityId, wonderId)));
+          dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'start-legendary-wonder', cityId: buildCityId, wonderId },
+          });
           const targetCity = deps.session.getState().cities[buildCityId];
           if (targetCity) {
             const productionItemId = `legendary:${wonderId}`;
@@ -282,8 +276,9 @@ export function createCityPanelActionsController(
       });
     };
     // Opening the panel lazily initialises its project records; publish only if that changed anything.
-    const initialized = initializeLegendaryWonderProjectsForCity(opened, viewerId, selectedCityId);
-    if (initialized !== opened) deps.session.commit(initialized);
+    dispatchPlayerEmpireActionCommand(deps, {
+      action: { kind: 'init-legendary-wonders', cityId: selectedCityId },
+    });
     openWonderPanel();
   }
 
@@ -438,13 +433,11 @@ export function createCityPanelActionsController(
             if (launchState !== 'pending') return;
             launchState = 'settled';
             if (!stillCurrent()) return;
-            const live = deps.session.getState();
-            const targetCivId = live.cities[targetCityId]?.owner;
-            const result = executeStrategicLaunch(live, launchViewerId, targetCityId);
-            if (result.ok && targetCivId) {
-              deps.session.commit(result.state);
+            const result = dispatchPlayerUnitActionCommand(deps, {
+              action: { kind: 'strategic-launch', targetCityId },
+            });
+            if (result.ok) {
               deps.showNotification('Strategic strike launched.', 'warning');
-              deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: launchViewerId, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
             }
           },
           onClose: () => {},
@@ -503,16 +496,20 @@ export function createCityPanelActionsController(
       },
       onSetCityFocus: (cityId, focus) => {
         if (!guardCitySession()) return;
-        const result = assignCityFocus(deps.session.getState(), cityId, focus);
-        deps.session.commit(result.state);
-        deps.showNotification(`${requireIndex(deps.session.getState().cities, cityId).name} reassigned citizens for ${focus} focus.`, 'info');
+        const result = dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'set-city-focus', cityId, focus },
+        });
+        if (result.ok) {
+          deps.showNotification(`${requireIndex(deps.session.getState().cities, cityId).name} reassigned citizens for ${focus} focus.`, 'info');
+        }
         return deps.session.getState();
       },
       onToggleWorkedTile: (cityId, coord, worked) => {
         if (!guardCitySession()) return;
-        const result = setCityWorkedTile(deps.session.getState(), cityId, coord, worked);
-        deps.session.commit(result.state);
-        if (!result.changed && result.reason === 'claimed') {
+        const result = dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'toggle-worked-tile', cityId, coord, worked },
+        });
+        if (!result.ok && result.reason === 'claimed') {
           deps.showNotification('That tile is already worked by another city.', 'warning');
         }
         return deps.session.getState();
@@ -604,16 +601,13 @@ export function createCityPanelActionsController(
         if (!guardCitySession()) return deps.session.getState();
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return deps.session.getState();
-        const result = setCityLevy(deps.session.getState(), {
-          cityId,
-          actorId: deps.session.getState().currentPlayer,
-          enabled,
+        const result = dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'set-city-levy', cityId, enabled },
         });
         if (!result.ok) {
           deps.showNotification(`${targetCity.name}: cannot change the levy (${result.reason}).`, 'warning');
           return deps.session.getState();
         }
-        deps.session.commit(result.state);
         deps.showNotification(
           enabled ? `${targetCity.name}: Imperial Levy placed.` : `${targetCity.name}: Imperial Levy ended.`,
           'info',
@@ -665,10 +659,11 @@ export function createCityPanelActionsController(
       },
       onChooseCircularManufacturingMaterial: (material) => {
         if (!guardCitySession()) return;
-        try {
-          deps.session.commit(chooseCircularManufacturingMaterial(deps.session.getState(), deps.session.getState().currentPlayer, material));
-        } catch (error) {
-          deps.showNotification(error instanceof Error ? error.message : 'That material choice is unavailable.', 'warning');
+        const result = dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'choose-circular-manufacturing', material },
+        });
+        if (!result.ok) {
+          deps.showNotification(result.message ?? 'That material choice is unavailable.', 'warning');
           return;
         }
         deps.showNotification(`Circular Manufacturing Network will substitute ${material.replaceAll('-', ' ')} when it helps.`, 'success');

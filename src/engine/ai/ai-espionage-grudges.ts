@@ -6,11 +6,12 @@
  * information the AI does not have. Pure and deterministic: no randomness, ids sorted.
  */
 import type { EventBus } from '@/kernel/event-bus';
-import { getGoPublicDenial, goPublicAboutIncident } from '@/systems/espionage-system';
+import { dispatchEngineEspionageAction } from '@/engine/commands';
+import { getGoPublicDenial } from '@/systems/espionage-system';
 
-// Derived from the executor's own signature so this module does not add another importer to the shrink-only
+// Derived from the query's own signature so this module does not add another importer to the shrink-only
 // `@/core/types` compatibility barrel (#1361). Structurally identical to GameState.
-type GameState = Parameters<typeof goPublicAboutIncident>[0];
+type GameState = Parameters<typeof getGoPublicDenial>[0];
 
 /** How long after the evidence arrived an AI still holds a grudge. */
 export const AI_GRUDGE_MEMORY_TURNS = 30;
@@ -52,15 +53,13 @@ export function applyAiGoPublic(state: GameState, aiCivId: string, bus: EventBus
   let next = state;
   for (const incidentId of incidentIds) {
     if (getGoPublicDenial(next, aiCivId, incidentId)) continue;
-    const result = goPublicAboutIncident(next, aiCivId, incidentId);
+    const result = dispatchEngineEspionageAction(next, {
+      actor: { kind: next.civilizations[aiCivId]?.isHuman ? 'automation' : 'ai', civId: aiCivId },
+      action: { kind: 'go-public', incidentId },
+      bus,
+    });
     if (!result.ok) continue;
     next = result.state;
-    bus.emit('espionage:went-public', {
-      civId: aiCivId,
-      culpritCivId: result.culpritCivId,
-      partnerCivIds: result.partnerCivIds,
-      missionType: result.missionType,
-    });
   }
   return next;
 }

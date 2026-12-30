@@ -11,23 +11,16 @@
  * group; there are no peer-controller cross-calls, so the `cross` handle is
  * accepted only for factory symmetry with the other groups.
  */
-import { publish } from '@/kernel/event-bus';
+import { entryOf } from '@/kernel/record-entry';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
 import { preparePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
 import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
-import {
-  assignNetworkPlan,
-  beginAutonomySurge,
-  cancelNetworkPlan,
-  holdNetworkPlan,
-  isAutonomyActivated,
-  requestAutonomyPosture,
-  retargetNetworkPlan,
-} from '@/domain/networks';
+import { isAutonomyActivated } from '@/domain/networks';
 import { getNetworkPanelModel } from '@/application/view-models/network-panel-model';
-import { canDonateToContest, donateToContest, getOpenGrandContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
+import { canDonateToContest, getOpenGrandContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
 import { GRAND_CONTEST_PANEL_ID } from '@/application/panel-dom-ids';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
@@ -315,26 +308,15 @@ export function createWorldThreatPanelActionsController(
           close();
           return;
         }
-        const current = Object.values(deps.session.getState().autonomyByCiv?.[ownerCivId]?.plans ?? {})
-          .find(plan => plan.sourceUnitId === sourceUnitId);
-        const stateForAssignment = current && current.definitionId !== definitionId
-          ? holdNetworkPlan(deps.session.getState(), ownerCivId, sourceUnitId).state
-          : deps.session.getState();
-        const result = current && current.definitionId === definitionId
-          ? retargetNetworkPlan(deps.session.getState(), ownerCivId, current.id, { kind: 'city', cityId })
-          : assignNetworkPlan(stateForAssignment, {
-            ownerCivId,
-            sourceUnitId,
-            definitionId,
-            target: { kind: 'city', cityId },
-          });
-        if (!result.validation.ok) {
+        const result = dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'network-assign-unit', sourceUnitId, definitionId, cityId },
+        });
+        if (!result.ok) {
           deps.showNotification('That network intent is no longer available. Choose another target.', 'warning');
           close();
           openNetworkIntentPanel(sourceUnitId);
           return;
         }
-        deps.session.commit(result.state);
         close();
         deps.selectionController.selectUnit(sourceUnitId);
         const cityName = deps.session.getState().cities[cityId]?.name ?? 'the city';
@@ -345,8 +327,9 @@ export function createWorldThreatPanelActionsController(
           close();
           return;
         }
-        const result = holdNetworkPlan(deps.session.getState(), ownerCivId, sourceUnitId);
-        deps.session.commit(result.state);
+        dispatchPlayerEmpireActionCommand(deps, {
+          action: { kind: 'network-hold', sourceUnitId },
+        });
         close();
         deps.selectionController.selectUnit(sourceUnitId);
         deps.showNotification('Cyber Unit is holding.', 'info');
@@ -378,35 +361,40 @@ export function createWorldThreatPanelActionsController(
       panel = views.network(getNetworkPanelModel(deps.session.getState(), civId), {
         onAssign: request => {
           if (!stillCurrent()) { close(); return; }
-          const result = assignNetworkPlan(deps.session.getState(), request);
-          if (!result.validation.ok) {
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'network-assign-plan', request },
+          });
+          if (!result.ok) {
             deps.showNotification('That plan is no longer available.', 'warning');
             rerender();
             return;
           }
-          deps.session.commit(result.state);
           deps.showNotification('Network plan assigned.', 'success');
           rerender();
         },
         onCancel: planId => {
           if (!stillCurrent()) { close(); return; }
-          deps.session.commit(cancelNetworkPlan(deps.session.getState(), civId, planId).state);
+          dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'network-cancel-plan', planId },
+          });
           rerender();
         },
         onSurge: planId => {
           if (!stillCurrent()) { close(); return; }
-          const result = beginAutonomySurge(deps.session.getState(), civId, planId);
-          if (!result.validation.ok) deps.showNotification('Surge is unavailable while the network recovers or cools down.', 'warning');
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'network-surge', planId },
+          });
+          if (!result.ok) deps.showNotification('Surge is unavailable while the network recovers or cools down.', 'warning');
           else {
-            deps.session.commit(result.state);
-            deps.bus.emit('network:audio-cue', { cue: 'surge', viewerIds: [civId] });
             deps.showNotification('Network Surge confirmed.', 'success');
           }
           rerender();
         },
         onPosture: posture => {
           if (!stillCurrent()) { close(); return; }
-          deps.session.commit(requestAutonomyPosture(deps.session.getState(), civId, posture));
+          dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'network-posture', posture },
+          });
           rerender();
         },
         onClose: close,
@@ -452,13 +440,16 @@ export function createWorldThreatPanelActionsController(
         onDonate: amount => {
           const live = currentDonationState();
           if (!live) return;
-          const result = donateToContest(live, viewerId, amount);
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'donate-grand-contest', amount },
+          });
           if (!result.ok) {
-            deps.showNotification(GRAND_CONTEST_REFUSAL_COPY[result.reason], 'warning');
+            const msg = entryOf(GRAND_CONTEST_REFUSAL_COPY, result.reason)
+              ?? result.message
+              ?? 'Donation unavailable.';
+            deps.showNotification(msg, 'warning');
             return;
           }
-          publish(deps.bus, result.events);
-          deps.session.commit(result.state);
           deps.showNotification(`You gave ${amount} gold to the ${view.contestName}.`, 'success');
           render();
         },

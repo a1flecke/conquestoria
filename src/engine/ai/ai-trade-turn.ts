@@ -1,9 +1,6 @@
-import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { resolveOutpostFounding } from '@/domain/resources';
-import { dispatchEngineUnitAction } from '@/engine/commands';
+import { dispatchEngineEmpireAction, dispatchEngineUnitAction } from '@/engine/commands';
 import { refreshMarketOffers } from '@/systems/resource-market-offers';
-import { setRouteProcurement } from '@/systems/resource-procurement';
 import { getAIProcurementTerms } from './ai-resource-marketplace';
 import { canAssignAITradeRoute, getAITradeDestination, getAITradeRouteDemand } from './ai-trade-strategy';
 import { ownCiv, type AITurn, type City, type GameState, type Unit } from './ai-turn-agenda';
@@ -46,20 +43,24 @@ export function establishTradeRoutes(state: GameState, { civId, bus, prepared, u
     });
     for (const candidate of candidates) {
       if (!canAssignAITradeRoute(next, civId, caravan.id, candidate.id)) continue;
-      const routeResult = establishQuestAwareRoute(next, caravan.id, candidate.id, { automated: true });
-      if (!routeResult.ok) continue;
-      next = routeResult.state;
       // #1509 MR12: a foreign AI route may carry the same conservative procurement terms a human
       // chooses. The shared loader buys only at the supplier, within the visible offer and budget.
-      if (candidate.owner !== civId) {
-        next = refreshMarketOffers(next);
-        const terms = getAIProcurementTerms(next, civId, candidate.id);
-        if (terms) next = setRouteProcurement(next, routeResult.route.id, terms);
-      }
-      emitMinorCivQuestTransitions(bus, routeResult.questTransitions);
-      const currentRoute = next.marketplace?.tradeRoutes.find(route => route.id === routeResult.route.id)
-        ?? routeResult.route;
-      bus.emit('trade:route-created', { route: currentRoute });
+      const isForeign = candidate.owner !== civId;
+      const terms = isForeign ? getAIProcurementTerms(refreshMarketOffers(next), civId, candidate.id) : null;
+      const routeResult = dispatchEngineEmpireAction(next, {
+        actor: { kind: next.civilizations[civId]?.isHuman ? 'automation' : 'ai', civId },
+        action: {
+          kind: 'establish-trade-route',
+          caravanId: caravan.id,
+          toCityId: candidate.id,
+          automated: true,
+          ...(isForeign ? { refreshOffersBeforeProcurement: true } : {}),
+          ...(terms ? { postProcurementTerms: terms } : {}),
+        },
+        bus,
+      });
+      if (!routeResult.ok) continue;
+      next = routeResult.state;
       establishedThisTurn++;
       break;
     }
