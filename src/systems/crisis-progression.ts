@@ -12,8 +12,9 @@ import { buildUnitOccupancy, createUnit, getBlockingMapEntityKeysForOwner, getUn
 import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
 import { resolveCivDefinition, resolvePressureSeverityForCiv, resolveWorldPressureFlags, withMajorCiv, withUnit } from '@/domain/civs';
-import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
-import { getCrisisFlavor, getHuntBeastUnitIds, type CrisisFlavor } from './crisis-flavor-definitions';
+import { pickBanditName } from './threat-pressure-system';
+import { getCrisisFlavor, getHuntBeastUnitIds, getHuntPirateUnitIds, type CrisisFlavor } from './crisis-flavor-definitions';
+import { spawnCorsairArmadaFaction } from './pirate-ecology';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { spawnBarbarianCamp } from './barbarian-camp-placement';
@@ -616,12 +617,14 @@ function spawnPirateHunt(
   const civ = state.civilizations[crisis.targetCivId];
   const landmassId = state.map.tiles[hexKey(targetCity.position)]?.regionKey;
   if (!landmassId) return { crisis: null, state };
-  const { state: nextState, fleetId } = createPirateFleetNear(state, crisis.targetCivId, landmassId, targetCity, rng);
-  if (!fleetId) return { crisis: null, state };
-
   const foeName = pickBanditName(civ?.civType ?? 'generic', rng);
+  const { state: nextState, factionId } = spawnCorsairArmadaFaction(
+    state, crisis.targetCivId, landmassId, targetCity, foeName, rng,
+  );
+  if (!factionId) return { crisis: null, state };
+
   return {
-    crisis: { ...crisis, stage: 'menacing', huntEntityId: fleetId, foeName },
+    crisis: { ...crisis, stage: 'menacing', huntEntityId: factionId, foeName },
     state: nextState,
   };
 }
@@ -637,10 +640,11 @@ function huntEntityExists(state: GameState, crisis: ActiveCrisis, flavor: Crisis
       });
     case 'barbarian-camp': return !!state.barbarianCamps[entityId];
     case 'pirate': {
-      // Older saves can still contain a fleet whose ship has already sunk.
-      const fleet = state.pirateFleets?.[entityId];
-      const ship = fleet ? state.units[fleet.unitId] : undefined;
-      return Boolean(ship && Number.isFinite(ship.health) && ship.health > 0);
+      // Covers both live Corsair Armada pirate factions and legacy pirateFleets saves.
+      return getHuntPirateUnitIds(state, crisis).some(unitId => {
+        const ship = state.units[unitId];
+        return Boolean(ship && Number.isFinite(ship.health) && ship.health > 0);
+      });
     }
     case undefined:
     default: return false;

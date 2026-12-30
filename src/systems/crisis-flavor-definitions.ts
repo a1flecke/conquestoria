@@ -385,3 +385,19 @@ export function getHuntBeastUnitIds(
   if (lair && lair.unitIds.length > 0) return lair.unitIds;
   return crisis.huntEntityId ? [crisis.huntEntityId] : [];
 }
+
+/**
+ * Returns all unit IDs belonging to a pirate hunt crisis — both the live pirate faction's
+ * ships (`state.pirates.factions[huntEntityId]`) and any legacy `state.pirateFleets` ship.
+ */
+export function getHuntPirateUnitIds(
+  state: Readonly<GameState>,
+  crisis: Pick<ActiveCrisis, 'huntEntityId'>,
+): readonly string[] {
+  const entityId = crisis.huntEntityId;
+  if (!entityId) return [];
+  const faction = state.pirates?.factions[entityId];
+  if (faction) return faction.shipIds;
+  const legacyUnitId = state.pirateFleets?.[entityId]?.unitId;
+  return legacyUnitId ? [legacyUnitId] : [];
+}

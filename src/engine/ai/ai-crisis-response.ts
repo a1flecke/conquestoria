@@ -11,7 +11,7 @@ import { findPath, getWorkerChargesRemaining, resolveUnitMoveIntent } from '@/do
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
-import { getCrisisFlavor, getHuntBeastUnitIds } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor, getHuntBeastUnitIds, getHuntPirateUnitIds } from '@/systems/crisis-flavor-definitions';
 
 export type CrisisDispatchCandidate =
   | {
@@ -150,13 +150,11 @@ function getHuntDispatchCandidates(state: GameState, civId: string, weight: numb
       }
       continue;
     }
-    let candidateUnitIds: readonly string[] = [];
-    if (spawnKind === 'pirate') {
-      const pirateUnitId = state.pirateFleets?.[entityId]?.unitId;
-      if (pirateUnitId) candidateUnitIds = [pirateUnitId];
-    } else if (spawnKind === 'beast') {
-      candidateUnitIds = getHuntBeastUnitIds(state, crisis);
-    }
+    const candidateUnitIds: readonly string[] = spawnKind === 'pirate'
+      ? getHuntPirateUnitIds(state, crisis)
+      : spawnKind === 'beast'
+        ? getHuntBeastUnitIds(state, crisis)
+        : [];
     const unit = candidateUnitIds
       .map(id => state.units[id])
       .find(u => u && isVisible(visibility, u.position) && !isUnitConcealedFrom(state, u, civId));

@@ -1,13 +1,10 @@
 import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
-import type { BarbarianCamp, City, PirateFleet, GameState, GameMap, HexCoord } from '@/core/types';
+import type { BarbarianCamp, GameState, GameMap, HexCoord } from '@/core/types';
 import {
-  buildSpawnPlacementIndex,
   buildUnitOccupancy,
-  createUnit,
   getBlockingMapEntityKeysForOwner,
-  isLegalSpawnTile,
 } from '@/domain/units';
 import type { AIStrategicPlan, CivPressureLedger } from '@/core/types/ai';
 import type { EventBus } from '@/kernel/event-bus';
@@ -17,7 +14,6 @@ import {
   isPiratePressureEligible,
   requireMajorCiv,
   withMajorCiv,
-  withUnit,
 } from '@/domain/civs';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { BEAST_DEFINITIONS } from './beast-definitions';
@@ -548,67 +544,6 @@ export function processLandResurgence(
 
 // ── Pirate hunt fleet ─────────────────────────────────────────────────────────
 
-function pirateUnitType(era: number): 'galley' | 'trireme' {
-  return era >= 3 ? 'trireme' : 'galley';
-}
-
-// The fleet a Hunt crisis's corsair-armada flavor raises. The organic pirate-fleet spawn and its
-// movement/plunder loop that used to live here were retired in favour of the pirate factions
-// (`pirate-system.ts`); no threshold or cooldown is checked here. `targetCity` is whichever
-// coastal city the caller has already chosen as the fleet's raid target.
-export function createPirateFleetNear(
-  state: GameState,
-  civId: string,
-  landmassId: string,
-  targetCity: City,
-  rng: () => number,
-): { state: GameState; fleetId: string | null } {
-  const cityPositions = Object.values(state.cities).map(c => c.position);
-  const targetEra = resolveCivilizationEra(state.civilizations[civId]?.techState.completed ?? []);
-  const unitType = pirateUnitType(targetEra);
-  // The fleet's ship must be able to float there and must not share water with anyone's ship.
-  const spawnQuery = { ownerId: PIRATE_OWNER, unitType, stacking: 'empty-only' as const };
-  const spawnIndex = buildSpawnPlacementIndex(state, PIRATE_OWNER);
-
-  const spawnCandidates = Object.values(state.map.tiles).filter(tile => {
-    if (tile.terrain !== 'ocean') return false;
-    if (!isLegalSpawnTile(state, spawnQuery, tile.coord, spawnIndex)) return false;
-    const nearLandmass = mapNeighbors(state.map, tile.coord).some(nb => {
-      const t = state.map.tiles[hexKey(nb)];
-      return t?.regionKey === landmassId;
-    });
-    if (!nearLandmass) return false;
-    for (const pos of cityPositions) {
-      if (mapDistance(state.map, tile.coord, pos) < 5) return false;
-    }
-    return true;
-  });
-
-  if (spawnCandidates.length === 0) return { state, fleetId: null };
-
-  const spawnTile = requireIndex(spawnCandidates, Math.floor(rng() * spawnCandidates.length));
-
-  const idCounters = draftOf(state.idCounters);
-  const pirateUnit = createUnit(unitType, PIRATE_OWNER, spawnTile.coord, idCounters);
-  const fleetId = `fleet-${pirateUnit.id}`;
-  const fleet: PirateFleet = {
-    id: fleetId,
-    unitId: pirateUnit.id,
-    targetCivId: civId,
-    targetCityId: targetCity.id,
-    landmassId,
-    era: targetEra,
-    plunderCooldown: 0,
-  };
-
-  const updatedState: GameState = {
-    ...withUnit(state, pirateUnit),
-    idCounters,
-    pirateFleets: { ...(state.pirateFleets ?? {}), [fleetId]: fleet },
-  };
-
-  return { state: updatedState, fleetId };
-}
 
 export function recordCombatForCiv(state: GameState, civId: string, position: HexCoord): GameState {
   const civ = state.civilizations[civId];

@@ -7,6 +7,11 @@ import { handleCityLeftCiv, processCrisisTurn } from '@/systems/crisis-system';
 import { removeDestroyedCity } from '@/systems/city-removal-records';
 import { migrateLegacyPirateFleets } from '@/engine/persistence/pirate-state-normalization';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
+import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
+import { getOwnHuntFoeUnitIds } from '@/engine/ai/ai-hostility';
+import { getCrisisDispatchCandidates } from '@/engine/ai/ai-crisis-response';
+import { findHuntFoeNameForUnit } from '@/adapters/ui/selected-unit-info-helpers';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange, hexDistance } from '@/kernel/deterministic-hex-plane';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
@@ -254,14 +259,104 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     expect(fixtureValue(next.barbarianCamps[fixtureValue(crisis).huntEntityId!]).banditLordName).toBe(fixtureValue(crisis).foeName);
   });
 
-  it('corsair-armada: spawns a pirate fleet with a named captain and transitions to menacing', () => {
+  it('corsair-armada: spawns a real raiding pirate faction with named captain and era-appropriate hulls', () => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
     const next = processCrisisTurn(state).state;
-    const crisis = next.activeCrises![crisisId];
-    expect(fixtureValue(crisis).stage).toBe('menacing');
-    expect(fixtureValue(crisis).foeName).toMatch(/\S/);
-    const fleet = next.pirateFleets![fixtureValue(crisis).huntEntityId!];
-    expect(next.units[fixtureValue(fleet).unitId]?.id).toBe(fixtureValue(fleet).unitId);
+    const crisis = fixtureValue(next.activeCrises![crisisId]);
+    expect(crisis.stage).toBe('menacing');
+    expect(crisis.foeName).toMatch(/\S/);
+    const faction = fixtureValue(next.pirates?.factions[crisis.huntEntityId!]);
+    expect(faction.behavior).toBe('raiding');
+    expect(faction.headquarters.kind).toBe('deep-sea-flotilla');
+    expect(faction.name).toBe(crisis.foeName);
+    expect(faction.shipIds.length).toBeGreaterThanOrEqual(2);
+    for (const shipId of faction.shipIds) {
+      expect(next.units[shipId]?.owner).toBe(faction.id);
+    }
+    expect(Object.keys(next.pirateFleets ?? {})).toHaveLength(0);
+  });
+
+  it('corsair-armada: moves and raids through processPiratesForCompletedRound instead of sitting idle', () => {
+    const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
+    // Connect c1 at (0,0) to the ocean ring via a coastal channel so c1 is a real coastal city.
+    for (let q = 1; q <= 5; q++) {
+      owned(state.map, 'tiles')[hexKey({ q, r: 0 })] = makeTile({ q, r: 0 }, { terrain: 'coast', regionKey: undefined });
+    }
+    const spawned = processCrisisTurn(state).state;
+    const crisis = fixtureValue(spawned.activeCrises![crisisId]);
+    const faction = fixtureValue(spawned.pirates?.factions[crisis.huntEntityId!]);
+    const beforePositions = new Map(
+      faction.shipIds.map(id => [id, hexKey(fixtureValue(spawned.units[id]).position)]),
+    );
+
+    const afterRound = processPiratesForCompletedRound(spawned, new EventBus()).state;
+    const movedAny = faction.shipIds.some(id => {
+      const unit = afterRound.units[id];
+      return unit !== undefined && hexKey(unit.position) !== beforePositions.get(id);
+    });
+    expect(movedAny).toBe(true);
+  });
+
+  it('corsair-armada: scales maritime stage to the target civ rather than the world leader', () => {
+    const { state: era3State, crisisId: era3Id } = makeHuntFixture({
+      flavorId: 'corsair-armada', era: 3, includePirateFleet: true,
+    });
+    // Give the rival civ every tech through Era 13 (including amphibious-warfare / stage 5)
+    // — must not inflate p1's Era 3 armada beyond Stage 3.
+    owned(era3State.civilizations, 'killer').techState.completed = TECH_TREE.map(t => t.id);
+    const era3Next = processCrisisTurn(era3State).state;
+    const era3Faction = fixtureValue(era3Next.pirates?.factions[fixtureValue(era3Next.activeCrises![era3Id]).huntEntityId!]);
+    expect(era3Faction.maritimeStage).toBe(3);
+
+    const { state: era4State, crisisId: era4Id } = makeHuntFixture({
+      flavorId: 'corsair-armada', era: 4, includePirateFleet: true,
+    });
+    owned(era4State.civilizations, 'killer').techState.completed = TECH_TREE.map(t => t.id);
+    const era4Next = processCrisisTurn(era4State).state;
+    const era4Faction = fixtureValue(era4Next.pirates?.factions[fixtureValue(era4Next.activeCrises![era4Id]).huntEntityId!]);
+    expect(era4Faction.maritimeStage).toBe(4);
+  });
+
+  it('corsair-armada: wires all armada ships to AI hostility, AI dispatch, UI labels, and killer credit', () => {
+    const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
+    const spawned = processCrisisTurn(state).state;
+    const crisis = fixtureValue(spawned.activeCrises![crisisId]);
+    const faction = fixtureValue(spawned.pirates?.factions[crisis.huntEntityId!]);
+
+    const hostileIds = getOwnHuntFoeUnitIds(spawned, 'p1');
+    for (const shipId of faction.shipIds) {
+      expect(hostileIds.has(shipId)).toBe(true);
+      expect(findHuntFoeNameForUnit(spawned, shipId)).toBe(crisis.foeName);
+    }
+
+    // Make the armada ships visible to p1 so AI dispatch picks them up.
+    const visibleState: GameState = {
+      ...spawned,
+      civilizations: {
+        ...spawned.civilizations,
+        p1: {
+          ...fixtureValue(spawned.civilizations.p1),
+          visibility: {
+            tiles: Object.fromEntries(
+              faction.shipIds.map(id => [hexKey(fixtureValue(spawned.units[id]).position), 'visible' as const]),
+            ),
+          },
+        },
+      },
+    };
+    const dispatch = getCrisisDispatchCandidates(visibleState, 'p1');
+    expect(dispatch.some(c => c.kind === 'hunt-foe' && c.sourceId === crisisId)).toBe(true);
+
+    // Defeating the flagship records killer credit even after the faction is removed from state.pirates.
+    const flagshipId = faction.headquarters.kind === 'deep-sea-flotilla'
+      ? faction.headquarters.flagshipUnitId
+      : faction.shipIds[0]!;
+    const withoutFaction: GameState = {
+      ...spawned,
+      pirates: { ...spawned.pirates!, factions: {} },
+    };
+    const credited = recordHuntKillerIfApplicable(withoutFaction, flagshipId, faction.id, 'killer');
+    expect(credited.activeCrises?.[crisisId]?.lastHuntKillerCivId).toBe('killer');
   });
 
   it('corsair-armada: never spawns the fleet onto another owner\'s ship', () => {
@@ -287,8 +382,11 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
 
     const next = processCrisisTurn(state).state;
 
-    const fleet = next.pirateFleets![fixtureValue(next.activeCrises![crisisId]).huntEntityId!];
-    expect(fixtureValue(next.units[fixtureValue(fleet).unitId]).position).toEqual(free);
+    const faction = fixtureValue(next.pirates?.factions[fixtureValue(next.activeCrises![crisisId]).huntEntityId!]);
+    const flagshipId = faction.headquarters.kind === 'deep-sea-flotilla'
+      ? faction.headquarters.flagshipUnitId
+      : faction.shipIds[0]!;
+    expect(fixtureValue(next.units[flagshipId]).position).toEqual(free);
     assertNoIllegalBlockingOccupancy(next);
   });
 
@@ -300,14 +398,42 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
   ])('corsair-armada: the fleet sails off when its hunt ends because the city was %s', (_fate, loseCity) => {
     const { state, crisisId } = makeHuntFixture({ flavorId: 'corsair-armada', includePirateFleet: true });
     const hunted = processCrisisTurn(state).state;
-    const { id, unitId } = fixtureValue(hunted.pirateFleets![fixtureValue(hunted.activeCrises![crisisId]).huntEntityId!]);
+    const factionId = fixtureValue(hunted.activeCrises![crisisId]).huntEntityId!;
+    const faction = fixtureValue(hunted.pirates?.factions[factionId]);
 
     const next = loseCity(hunted);
 
     expect(next.activeCrises?.[crisisId]).toBeUndefined();
-    expect(next.pirateFleets?.[id]).toBeUndefined();
-    expect(next.units[unitId]).toBeUndefined();
+    expect(next.pirates?.factions[factionId]).toBeUndefined();
+    for (const shipId of faction.shipIds) {
+      expect(next.units[shipId]).toBeUndefined();
+    }
     expect(migrateLegacyPirateFleets(next)).toBe(next);
+  });
+
+  it('corsair-armada: still tracks and resolves legacy pirateFleets saves', () => {
+    const { state, crisisId } = makeHuntFixture({
+      flavorId: 'corsair-armada', stage: 'menacing', turnsInStage: 1,
+      huntEntityId: 'fleet-legacy-1', foeName: 'Old Captain',
+    });
+    const shipCoord: HexCoord = { q: 6, r: 0 };
+    state.units['legacy-ship-1'] = {
+      id: 'legacy-ship-1', type: 'trireme', owner: 'pirate', position: shipCoord,
+      movementPointsLeft: 0, health: 100, experience: 0, hasMoved: false, hasActed: false,
+      isResting: false, cargoUnitIds: [],
+    } as GameState['units'][string];
+    state.pirateFleets = {
+      'fleet-legacy-1': {
+        id: 'fleet-legacy-1', unitId: 'legacy-ship-1', targetCivId: 'p1', targetCityId: 'c1',
+        landmassId: LANDMASS, era: 4, plunderCooldown: 0,
+      },
+    };
+    const stillActive = processCrisisTurn(state).state;
+    expect(stillActive.activeCrises?.[crisisId]?.stage).toBe('menacing');
+
+    const { 'legacy-ship-1': _sunk, ...remainingUnits } = stillActive.units;
+    const resolved = processCrisisTurn({ ...stillActive, units: remainingUnits }).state;
+    expect(resolved.activeCrises?.[crisisId]).toBeUndefined();
   });
 
   it('abandons the hunt when the target city no longer exists', () => {
