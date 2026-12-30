@@ -24,7 +24,7 @@ import {
   recalculateTerritory,
 } from '@/domain/cities';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { getQuestChain, getQuestChainForArchetype } from '@/systems/quest-chain-definitions';
 import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';
 import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-system';

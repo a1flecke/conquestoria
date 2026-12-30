@@ -12,7 +12,7 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 

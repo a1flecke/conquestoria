@@ -24,7 +24,7 @@ import {
 } from '@/domain/cities';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS, type UnitClass } from '@/domain/roster';

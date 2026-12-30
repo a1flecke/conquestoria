@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 
 describe('minor civ definitions', () => {
   it('has exactly 12 definitions', () => {

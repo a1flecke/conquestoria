@@ -1,4 +1,4 @@
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import type { GameState, ResourceType } from '@/core/types';
 import {
   getCivAvailableResources,

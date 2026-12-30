@@ -7,6 +7,7 @@ import { getPendingWarResolutionRequestForPair, isDiplomaticRequestLive, removeW
 import { makeMajorPeace, type DiplomaticRequestResult } from '@/systems/diplomacy-system';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
 import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
+import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { evaluateSettlementConsent } from '@/systems/settlement-consent';
@@ -186,8 +187,10 @@ function applySettlementTerm(state: GameState, term: SettlementTerm, turn: numbe
         events: [],
       };
     }
-    case 'vassalize':
-      return commitVassalageAgreement(state, term.vassalId!, term.overlordId!);
+    case 'vassalize': {
+      const committed = commitVassalageAgreement(state, term.vassalId!, term.overlordId!);
+      return { state: reconcileMinorCivLeagues(committed.state), events: committed.events };
+    }
     case 'release_vassal': {
       const overlordId = state.civilizations[term.vassalId!]?.diplomacy.vassalage.overlord;
       if (!overlordId) return { state, events: [] };

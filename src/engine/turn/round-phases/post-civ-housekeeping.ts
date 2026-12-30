@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+import { published } from '@/kernel/event-bus';
 import { reconcileBorderConfrontations } from '@/systems/border-confrontation';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
@@ -9,7 +10,7 @@ import type { RoundPhase, RoundPhaseContext } from './types';
 function runPostCivHousekeeping(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   // #1766: evaluate accepted border promises after every civ has moved this round, then prune old outcome records.
-  newState = reconcileBorderConfrontations(newState, context.bus);
+  newState = published(context.bus, reconcileBorderConfrontations(newState));
 
   const cities = { ...newState.cities };
   for (const [cityId, city] of Object.entries(cities)) {

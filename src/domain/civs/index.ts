@@ -14,6 +14,7 @@ export { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from './
 export { civilizationEraFromNumber, worldAgeFromNumber } from './era.queries';
 export type { CivilizationEra, WorldAge } from './era.types';
 export { updateMajorCiv, withMajorCiv } from './major-civ-record.commands';
+export { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions.catalog';
 export { isMinorCivAtWar, isMinorCivHostileToOwner } from './minor-civ-hostility.queries';
 export { endMinorCivQuestForWar, replaceMinorCiv, retireMinorCiv, withMinorCiv } from './minor-civ-record.commands';
 export { OPPONENT_CHALLENGE_PROFILES } from './opponent-challenge.catalog';

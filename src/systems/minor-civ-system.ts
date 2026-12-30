@@ -26,7 +26,7 @@ import type {
   Unit,
 } from '@/core/types';
 import { published, type EventBus } from '@/kernel/event-bus';
-import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';

@@ -63,6 +63,7 @@
         "src/domain/civs/era.types.ts",
         "src/domain/civs/index.ts",
         "src/domain/civs/major-civ-record.commands.ts",
+        "src/domain/civs/minor-civ-definitions.catalog.ts",
         "src/domain/civs/minor-civ-hostility.queries.ts",
         "src/domain/civs/minor-civ-record.commands.ts",
         "src/domain/civs/opponent-challenge.catalog.ts",
@@ -640,7 +641,6 @@
         "src/systems/city-state-graduation-flag.ts",
         "src/systems/minor-civ-actions.ts",
         "src/systems/minor-civ-coalition-system.ts",
-        "src/systems/minor-civ-definitions.ts",
         "src/systems/minor-civ-economy-system.ts",
         "src/systems/minor-civ-graduation-conversion.ts",
         "src/systems/minor-civ-graduation-rules.ts",
@@ -928,33 +928,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "diplomacy",
-      "to": "minor-civs",
-      "imports": [
-        {
-          "from": "src/systems/diplomacy-war.ts",
-          "to": "src/systems/minor-civ-definitions.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/diplomacy-war.ts",
-          "to": "src/systems/minor-civ-league-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "diplomacy",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/diplomacy-system.ts",
-          "to": "src/systems/breakaway-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
     {
       "from": "economy",
       "to": "victory",

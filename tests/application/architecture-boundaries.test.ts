@@ -822,7 +822,6 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
       'acceptDiplomaticRequest',
       'applyDiplomaticAction',
       'applyVassalageWarConsequences',
-      'canReabsorbBreakaway',
       'declareMajorWar',
       'getAvailableActions',
       'getAvailableDiplomaticActions',

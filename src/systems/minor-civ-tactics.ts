@@ -14,7 +14,7 @@ import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { requireIndex } from '@/kernel/record-entry';
 import { canUnitAttackTarget, getUnitAttackProfile } from './attack-targeting';
 import { getTerrainDefenseBonus } from './combat-defense-strength';
-import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { isWorthStriking, type NpcWorldSenses, planFocusStrikes, routeNpcUnitFullTurn } from './npc-tactics-shared';
 import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
 import type { CombatCommandPort } from './combat-command-port';

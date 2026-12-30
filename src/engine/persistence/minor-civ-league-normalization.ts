@@ -11,7 +11,7 @@ import {
   MINOR_CIV_LEAGUE_RULES,
   MINOR_CIV_LEAGUE_TIMING,
 } from '@/systems/minor-civ-league-definitions';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isPlainRecord } from '@/kernel/guards';
 

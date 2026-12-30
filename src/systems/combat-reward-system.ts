@@ -30,6 +30,7 @@ import {
   breakPirateTributeOnAttack, destroyPirateFaction, type PirateActionEvent,
 } from '@/systems/pirate-actions';
 import { applyVassalageWarConsequences } from './diplomacy-system';
+import { reconcileMinorCivLeagues } from './minor-civ-league-system';
 import { recordMilitaryAttack } from './diplomacy-war';
 import { resolveBoundedSplash } from '@/systems/combat-system';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
@@ -1012,7 +1013,7 @@ export function applyCombatOutcomeToState(
     units: markUnitsFought(nextState.units, [result.attackerId, result.defenderId, ...splashHits.map(hit => hit.unitId)], state.turn),
   };
 
-  const afterVassalage = published(bus, applyVassalageWarConsequences(state, nextState));
+  const afterVassalage = reconcileMinorCivLeagues(published(bus, applyVassalageWarConsequences(state, nextState)));
   const assertUnitOutcome = (id: string, defeated: boolean, captured: boolean, captorOwner: string, role: string): void => {
     const present = hasOwnKey(afterVassalage.units, id);
     const unit = entryOf(afterVassalage.units, id);

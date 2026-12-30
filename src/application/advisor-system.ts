@@ -1,5 +1,5 @@
 import type { City, GameState, MinorCivDefinition, TutorialStep, Unit } from '@/core/types';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import type { AdvisorType } from '@/core/types/council';
 import { getOwnedCities, getOwnedCityCount, getOwnedUnitCount, isAtWar, isHostileOwnerTo, isMinorCivAtWar } from '@/domain/civs';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster';

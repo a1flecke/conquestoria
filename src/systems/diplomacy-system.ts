@@ -32,10 +32,6 @@ import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction } from '@/core/types/diplomacy';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
-import {
-  getReabsorbQuote,
-  tryReabsorbBreakaway,
-} from '@/systems/breakaway-system';
 import { getCivilizationLiveness, getRelationship, hasTreatyBetween, isAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
 import { hasKnownStrategicCapability, hasManhattanProject } from '@/domain/superweapons';
@@ -158,14 +154,6 @@ export function proposeTreatyAgreement(state: GameState, fromCivId: string, toCi
   };
 }
 
-export function canReabsorbBreakaway(
-  state: GameState,
-  ownerId: string,
-  breakawayId: string,
-): boolean {
-  return getReabsorbQuote(state, ownerId, breakawayId).ok;
-}
-
 /**
  * The acting civ's own gating inputs for `getAvailableActions` / `checkDiplomaticActionOffer`, derived from state
  * in one place. The panel, the AI and the executor all build the same context from this, so the tech / era /
@@ -243,7 +231,8 @@ export function resolveDiplomaticAction(
     case 'defend_vassal':
       return hasActiveVassalage(state, targetCivId, actorId) ? { ok: true } : deny('not-available');
     case 'reabsorb_breakaway':
-      return canReabsorbBreakaway(state, actorId, targetCivId) ? { ok: true } : deny('not-available');
+      // Breakaway reabsorption lives in conquest (`breakaway-system.ts`); base contact/liveness/vassalage checks above still apply.
+      return deny('not-available');
     case 'demand_tribute': {
       // #1334: the tribute rule owns its own legality (it needs the demander's viewer-safe intel, not just a diplomacy ledger).
       const tribute = getTributeDemandEligibility(state, actorId, targetCivId);
@@ -353,23 +342,7 @@ export function applyDiplomaticAction(
         events: [...demand.events, ...answered.events],
       });
     }
-    case 'reabsorb_breakaway': {
-      const cityId = target.breakaway?.originCityId;
-      const reabsorbed = tryReabsorbBreakaway(state, actorId, targetCivId);
-      const events: PendingEvent[] = [...reabsorbed.events];
-      if (cityId) {
-        events.push({
-          type: 'faction:breakaway-reabsorbed',
-          data: {
-            civId: targetCivId,
-            ownerId: actorId,
-            cityId,
-            how: 'offer',
-          },
-        });
-      }
-      return done({ state: reabsorbed.state, events });
-    }
+    case 'reabsorb_breakaway':
     case 'invite_to_league': case 'join_embargo': case 'leave_league':
     case 'petition_league': case 'propose_embargo': case 'propose_league':
     default:

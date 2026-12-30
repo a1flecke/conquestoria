@@ -59,6 +59,8 @@ import {
 import { applyOpportunisticWarPenaltyIfCrisisStruck, applySendAid, canSendAid } from '@/systems/crisis-interaction-system';
 import { getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
+import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+import { applyReabsorbBreakawayAction } from '@/systems/breakaway-system';
 import { saveTradeRouteChange } from './trade-route-save';
 
 export interface DiplomacyActionsController {
@@ -107,7 +109,12 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const targetWasHuman = before.civilizations[targetCivId]?.isHuman === true;
     // #1221: the executor re-checks the same eligibility the panel was built from. A refusal is typed and carries
     // copy; the panel is rebuilt so a stale button disappears instead of staying clickable.
-    const attempt = announced(deps.bus, applyDiplomaticAction(before, cp, targetCivId, action));
+    const attempt = announced(
+      deps.bus,
+      action === 'reabsorb_breakaway'
+        ? applyReabsorbBreakawayAction(before, cp, targetCivId)
+        : applyDiplomaticAction(before, cp, targetCivId, action),
+    );
     if (!attempt.ok) {
       const awaitingAnswer = attempt.reason === 'treaty-proposal-pending' || attempt.reason === 'independence-petition-pending';
       const severity = awaitingAnswer ? 'info' : 'warning';
@@ -116,7 +123,7 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       return;
     }
     const after = deps.session.batch(() => {
-      deps.session.commit(attempt.state);
+      deps.session.commit(reconcileMinorCivLeagues(attempt.state));
       if (action === 'declare_war' && deps.session.getState() !== before) {
         deps.session.commit(published(deps.bus, applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId)));
       }
@@ -188,8 +195,9 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       deps.openDiplomacyPanel();
       return;
     }
-    deps.session.commit(accepted.state);
-    emitMinorCivLeagueNotices(before, accepted.state, deps.bus);
+    const acceptedState = reconcileMinorCivLeagues(accepted.state);
+    deps.session.commit(acceptedState);
+    emitMinorCivLeagueNotices(before, acceptedState, deps.bus);
     deps.openDiplomacyPanel();
     deps.showNotification('Peace accepted.', 'success');
   }
@@ -209,7 +217,9 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
       deps.openDiplomacyPanel();
       return;
     }
-    const after = accepted ? accepted.state : published(deps.bus, rejectDiplomaticRequest(before, before.currentPlayer, requestId, true));
+    const after = reconcileMinorCivLeagues(
+      accepted ? accepted.state : published(deps.bus, rejectDiplomaticRequest(before, before.currentPlayer, requestId, true)),
+    );
     deps.session.commit(after);
     emitMinorCivLeagueNotices(before, after, deps.bus);
     deps.openDiplomacyPanel();

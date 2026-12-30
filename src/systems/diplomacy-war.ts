@@ -16,9 +16,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
-import { endMinorCivQuestForWar, getCivilizationLiveness, isAtWar, requireMajorCiv } from '@/domain/civs';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+import { endMinorCivQuestForWar, getCivilizationLiveness, isAtWar, MINOR_CIV_DEFINITIONS, requireMajorCiv } from '@/domain/civs';
 import { declareWarRecord, recordParticipantLeft } from '@/systems/war-history-system';
 import { modifyRelationship, withDiplomacy } from '@/systems/diplomacy-state';
 import { applyTreachery } from '@/systems/diplomacy-treachery';
@@ -308,5 +306,5 @@ export function applyVassalageWarConsequences(before: GameState, after: GameStat
       next = withDiplomacy(next, vassalId, { ...dip, vassalage: { ...dip.vassalage, protectionTimers: timers } });
     }
   }
-  return { state: reconcileMinorCivLeagues(next), events };
+  return { state: next, events };
 }

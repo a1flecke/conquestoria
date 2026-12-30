@@ -3,7 +3,7 @@ import { hasDiscoveredCity, hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { formatCityReference } from '@/domain/civs';
 import { getQuestChain, getQuestStepVariant } from './quest-chain-definitions';
-import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { describeQuestObjectiveForPlayer } from './quest-objective-system';
 import { resolveCivilizationEra } from '@/domain/research';
 

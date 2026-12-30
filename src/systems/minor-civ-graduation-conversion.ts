@@ -7,7 +7,7 @@ import type { ChainTransition } from '@/systems/quest-chain-system';
 import type { Civilization, GameState, HexTile } from '@/core/types';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { hasDiscoveredMinorCiv, withCivilizationContact } from '@/domain/visibility';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { getMinorCivCompletedTechBand } from '@/systems/minor-civ-economy-system';
 import { evaluateMinorCivGraduationEligibility, countGraduatedCivilizations } from '@/systems/minor-civ-graduation';
 import {

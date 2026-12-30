@@ -12,7 +12,7 @@ import {
 import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
 import { GRADUATION_MAX_PER_GAME, MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
 import { getMinorCivCompletedTechBand, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { checkCampEvolution } from '@/systems/minor-civ-system';
 import { assertSaveStateInvariants, assertMinorCivGraduationIntegrity } from '../helpers/save-state-invariants';
 import {

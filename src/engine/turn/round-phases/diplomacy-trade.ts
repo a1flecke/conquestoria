@@ -2,6 +2,7 @@ import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { joinEmbargo, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
+import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { scrubStaleForeignRoutes, scrubEmbargoedRoutes, scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
 import { pruneExpiredRouteAllowances } from '@/systems/commerce-permissions';
 import { engineMovementCommandPort } from '@/engine/commands';
@@ -17,7 +18,7 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
   let newState = state;
   const { bus } = context;
   // #910: human decisions remain recipient-owned; this only advances obligations.
-  newState = published(bus, processVassalageTurn(newState));
+  newState = reconcileMinorCivLeagues(published(bus, processVassalageTurn(newState)));
 
   // --- Vassal auto-joins overlord's embargoes ---
   for (const [civId, civ] of Object.entries(newState.civilizations)) {
