@@ -65,7 +65,10 @@ export function foundCities(state: GameState, { civId, bus, prepared, units }: A
     // #1693: the `journey` standing order, walked in sight.
     return startSideSettlerJourney(next, civId, order);
   }
-  if (!prepared.settlementSite) {
+  const hasKnownExpandCandidate = prepared.traces.some(
+    trace => trace.decision === 'objective' && trace.candidates.some(candidate => candidate.id.startsWith('expand:')),
+  );
+  if (!prepared.settlementSite && !hasKnownExpandCandidate) {
     const assignedToExpand = new Set(expandPlans.flatMap(plan =>
       prepared.assignments.assignmentsByPlanId[plan.id] ?? plan.assignedUnitIds));
     const stranded = settlers.find(settler =>
