@@ -195,6 +195,26 @@ describe('#1992 — graduation across save and reload, model-checked', () => {
     pirateEconomyModifiers: undefined,
   });
 
+  /**
+   * A turn jump changes only the turn, and the phase returns the state it was given when nothing graduates, so many
+   * sequences save the very same content on the same turn. Each such save runs once: the load path is the whole cost here.
+   */
+  const contentOf = new WeakMap<GameState, GameState>();
+  const reloads = new WeakMap<GameState, Map<number, GameState>>();
+  const content = (state: GameState): GameState => contentOf.get(state) ?? state;
+  function jumpTo(state: GameState, turn: number): GameState {
+    const jumped = { ...state, turn };
+    contentOf.set(jumped, content(state));
+    return jumped;
+  }
+  function reloadOnce(state: GameState): GameState {
+    const byTurn = reloads.get(content(state)) ?? new Map<number, GameState>();
+    reloads.set(content(state), byTurn);
+    const reloaded = byTurn.get(state.turn) ?? saveAndReload(state);
+    byTurn.set(state.turn, reloaded);
+    return reloaded;
+  }
+
   function step(state: GameState, op: Op): GameState {
     if (op === 'flag-on' || op === 'flag-off') {
       const world = structuredClone(fixture.state);
@@ -202,8 +222,8 @@ describe('#1992 — graduation across save and reload, model-checked', () => {
       return world;
     }
     if (op === 'phase') return minorCivGraduationPhase.run(state, context());
-    if (op === 'save') return saveAndReload(state);
-    return { ...state, turn: op === 'off-cadence-pick' ? nextOffCadencePick(state.turn) : nextCadence(state.turn) };
+    if (op === 'save') return reloadOnce(state);
+    return jumpTo(state, op === 'off-cadence-pick' ? nextOffCadencePick(state.turn) : nextCadence(state.turn));
   }
 
   const observe = (state: GameState): Observation => ({
