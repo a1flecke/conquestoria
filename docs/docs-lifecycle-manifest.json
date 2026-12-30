@@ -150,7 +150,7 @@
    "liveReferences": [
     "src/engine/ai/ai-production.ts",
     "src/engine/ai/ai-upgrades.ts",
-    "src/systems/research-output-system.ts",
+    "src/domain/economy/research-output.queries.ts",
     "tests/systems/research-output-system-baseline.test.ts"
    ]
   },

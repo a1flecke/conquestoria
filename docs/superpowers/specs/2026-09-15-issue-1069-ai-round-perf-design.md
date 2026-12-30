@@ -386,7 +386,7 @@ neither fix touches it.
 - **SFX / age range / play styles / new mechanics / gameplay balance:** no surface at all — no
   audio, no new player-facing rule, no yield/cost/unit/building change, no age-appropriateness
   concern. Confirmed by the diff's own shape: every touched file is under `src/ai/` or
-  `src/systems/research-output-system.ts`'s AI-scoring path, never `src/ui/`, `src/renderer/`,
+  `src/domain/economy/research-output.queries.ts`'s AI-scoring path, never `src/ui/`, `src/renderer/`,
   or `src/audio/`.
 
 ## 8. What this MR explicitly does not touch
