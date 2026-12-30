@@ -27,7 +27,7 @@ import {
   airDistance,
 } from './air-base-loss';
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
-import { getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
+import { getAirBaseSupport, getAirMissionDenial, getAirReadinessCombatPenalty, withAirStrain } from './air-readiness';
 import type { AirBaseFailureReason, AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
 
 export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';
@@ -92,16 +92,28 @@ export function rebaseAircraft(state: GameState, unitId: string, destination: Ai
   };
 }
 
-export function startIntercept(state: GameState, unitId: string): AirOperationResult {
+/** Only a live fighter at a compatible base it still owns can take the stance. */
+export function resolveInterceptStance(
+  state: GameState,
+  unitId: string,
+): Result<{ unit: Unit }, Extract<AirOperationFailureReason, 'ineligible-interceptor' | 'already-acted'>> {
   const unit = state.units[unitId];
   const definition = unit && UNIT_DEFINITIONS[unit.type].airOperation;
-  if (!unit || !definition?.missions.includes('intercept') || !unit.airBase) {
-    return { ok: false, state, reason: 'ineligible-interceptor' };
+  if (!unit || !definition?.missions.includes('intercept') || !unit.airBase || unit.transportId
+    || !Number.isFinite(unit.health) || unit.health <= 0
+    || getAirBaseSupport(state, unit).reason === 'no-base' || !isCompatibleBase(state, unit, unit.airBase)) {
+    return { ok: false, reason: 'ineligible-interceptor' };
   }
-  if (unit.hasActed) return { ok: false, state, reason: 'already-acted' };
+  if (unit.hasActed) return { ok: false, reason: 'already-acted' };
+  return { ok: true, unit };
+}
+
+export function startIntercept(state: GameState, unitId: string): AirOperationResult {
+  const resolved = resolveInterceptStance(state, unitId);
+  if (!resolved.ok) return { ...resolved, state };
   return {
     ok: true,
-    state: withUnit(state, { ...unit, airMission: 'intercept', movementPointsLeft: 0, hasMoved: true, hasActed: true }),
+    state: withUnit(state, { ...resolved.unit, airMission: 'intercept', movementPointsLeft: 0, hasMoved: true, hasActed: true }),
   };
 }
 

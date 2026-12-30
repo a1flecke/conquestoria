@@ -9,7 +9,7 @@ import { getAirAssaultLaunchState, getAirAssaultTargets, getParadropTargets } fr
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
 import {
   getAirBaseRoster, getAirStrikeDenial, getLegalAirMissionTargets, getLegalRebaseDestinations, getObservedAirStrikeUnit,
-  predictAirStrikeCityDamage,
+  predictAirStrikeCityDamage, resolveInterceptStance,
 } from '@/systems/air-operations-system';
 import { AIR_RECOVERY_PER_ROUND, getAirBaseSupport, getAirMissionDenial, getAirReadinessStatus } from '@/systems/air-readiness';
 import { getVisibility } from '@/domain/visibility';
@@ -103,12 +103,14 @@ export function rankAirSupport(
   }
   if (operation.missions.includes('intercept')) {
     const threat = observedInterceptThreat(context, unit.position, operation.operationalRange);
-    if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'bombers kept off': PTE.airCover }));
-    else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'the sky watched': PTE.intercept }));
-    // A bomber's airfield is hardly ever in view, so a rested wing at war stands guard whenever it has nothing better to
-    // do: only the war is known, not who is coming. The stance pauses recovery, so a strained wing rests first (#2310).
-    else if (!unit.airStrain && isAtWarWithMajorCiv(context)) {
-      actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'on guard while the war lasts': PTE.warGuard }));
+    if (resolveInterceptStance(context.state, unit.id).ok) {
+      if (threat === 'strike-aircraft') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'bombers kept off': PTE.airCover }));
+      else if (threat === 'unit') actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'the sky watched': PTE.intercept }));
+      // A bomber's airfield is hardly ever in view, so a rested wing at war stands guard whenever it has nothing better to
+      // do: only the war is known, not who is coming. The stance pauses recovery, so a strained wing rests first (#2310).
+      else if (!unit.airStrain && isAtWarWithMajorCiv(context)) {
+        actions.push(ranked({ kind: 'air-intercept', unitId: unit.id }, { 'on guard while the war lasts': PTE.warGuard }));
+      }
     }
     const cover = threat !== 'strike-aircraft' && readiness === 'ready'
       ? airCoverRebaseDestination(context, unit, operation.operationalRange)

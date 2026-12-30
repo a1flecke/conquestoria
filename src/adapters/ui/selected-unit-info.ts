@@ -55,7 +55,7 @@ import {
 } from '@/systems/unit-water-recovery';
 import { isAutonomyActivated } from '@/domain/networks';
 import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } from '@/systems/propagandist-system';
-import { getAirBaseCapacity, getAirBaseRoster } from '@/systems/air-operations-system';
+import { getAirBaseCapacity, getAirBaseRoster, resolveInterceptStance } from '@/systems/air-operations-system';
 import { getPillagePreview } from '@/systems/pillage-system';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 import { isCrisisForceOwner } from '@/kernel/owner-kind';
@@ -983,7 +983,7 @@ export function renderSelectedUnitInfo(
     }
   }
 
-  if (def.airOperation?.missions.includes('intercept') && unit.airBase && !unit.hasActed && callbacks.onStartIntercept) {
+  if (callbacks.onStartIntercept && unit.owner === state.currentPlayer && resolveInterceptStance(state, unitId).ok) {
     actionsDiv.appendChild(makeButton('Intercept', '#2563eb', () => callbacks.onStartIntercept!(unitId)));
   }
 

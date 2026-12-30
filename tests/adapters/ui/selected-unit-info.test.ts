@@ -2167,6 +2167,11 @@ describe('renderSelectedUnitInfo - based aircraft', () => {
     expect(button).toBeDefined();
     button!.click();
     expect(onIntercept).toHaveBeenCalledWith('fighter');
+
+    owned(state.cities, city.id).owner = 'ai-1';
+    const afterCapture = new MockElement('div');
+    renderSelectedUnitInfo(afterCapture as unknown as HTMLElement, state, 'fighter', { onStartIntercept: onIntercept });
+    expect(findButtons(afterCapture).some(candidate => candidate.textContent === 'Intercept')).toBe(false);
   });
 
   it('renders each legal rebase destination as a direct action', () => {

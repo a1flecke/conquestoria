@@ -8,7 +8,7 @@ import { getAirBasePosition, isSameAirBase } from '@/systems/air-base-loss';
 import {
   baseNewAirUnit, getAirBaseKind, getAirStrikeDenial, getLegalAirMissionTargets,
   getLegalRebaseDestinations, rebaseAircraft, resolveAirStrike, resolvePatrolMission,
-  resolveReconMission, startIntercept, type AirOperationResult, type AirStrikeResult,
+  resolveInterceptStance, resolveReconMission, startIntercept, type AirOperationResult, type AirStrikeResult,
 } from '@/systems/air-operations-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
@@ -120,7 +120,7 @@ export const airSupport: CorpusActionFamily = {
     for (const unit of aircraft(state, actorId)) {
       const id = unit.id;
       const def = fixtureValue(UNIT_DEFINITIONS[unit.type].airOperation);
-      probes.push(order(state, unit, 'intercept', '', !unit.hasActed && def.missions.includes('intercept'),
+      probes.push(order(state, unit, 'intercept', '', resolveInterceptStance(state, id).ok,
         s => startIntercept(s, id), next => expect(next.units[id]?.airMission).toBe('intercept')));
       const destinations = getLegalRebaseDestinations(state, id);
       for (const base of bases) {
