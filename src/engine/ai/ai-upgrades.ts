@@ -14,11 +14,10 @@ import {
   minimumStepCost,
   resolveUnitMoveIntent,
 } from '@/domain/units';
-import { dispatchEngineMove } from '@/engine/commands';
+import { dispatchEngineMove, dispatchEngineUnitAction } from '@/engine/commands';
 import { openGoldBudget } from './ai-gold-budget';
 import { createOperationalRouting, knownBlockedHexKeys, type AIOperationalRouting } from './ai-operational-routing';
 import {
-  applyUnitUpgradeToState,
   evaluateUnitUpgrade,
   getCanonicalUpgradeTarget,
 } from '@/systems/unit-upgrade-system';
@@ -300,12 +299,11 @@ export function processAIUpgrades(
     const city = cityAtUnit(working, civId, current);
     if (city && safeCity(working, civId, city, prepared) && remainingCap > 0) {
       if (!evaluation.canUpgrade || !budget.affords(working, evaluation.cost, 'upgrade')) continue;
-      const result = applyUnitUpgradeToState(
-        working,
-        current.id,
-        targetType,
-      );
-      if (!result.upgraded) continue;
+      const result = dispatchEngineUnitAction(working, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'upgrade', unitId: current.id, targetType },
+      });
+      if (!result.ok) continue;
       working = result.state;
       upgradedUnitIds.push(current.id);
       remainingCap -= 1;

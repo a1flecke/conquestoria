@@ -1,8 +1,7 @@
 /** Occupy / raze resolution after a player assault. */
-import { finalizePlayerCityAssaultChoice } from '@/application/city-assault-flow';
-import { emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
+import type { CivBonusEffect } from '@/domain/civs';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
-import { type CivBonusEffect, withMajorCiv } from '@/domain/civs';
 
 export interface TurnCityCapture {
   finalizePendingCityCaptureChoice: TurnFlowController['finalizePendingCityCaptureChoice'];
@@ -20,37 +19,29 @@ export function createTurnCityCapture(deps: TurnFlowControllerDeps): TurnCityCap
 
     const pending = captureIntent.choice;
     const cityBeforeResolution = session.getState().cities[pending.cityId];
-    const previousOwner = cityBeforeResolution?.owner ?? '';
     const cityName = cityBeforeResolution?.name ?? pending.cityId;
-    const beforeCapture = session.getState();
-    const result = finalizePlayerCityAssaultChoice(session.getState(), pending, disposition, session.getState().turn, bus);
 
     selection.setPendingIntent({ kind: 'none' });
     deps.getElementById('city-capture-panel')?.remove();
     session.batch(() => {
-      session.commit(result.state);
+      const result = dispatchPlayerUnitActionCommand({ session, bus }, {
+        action: {
+          kind: 'finalize-city-capture',
+          pending,
+          disposition,
+          navalRaidingBonus: attackerBonus?.type === 'naval_raiding',
+        },
+      });
+      if (!result.ok) return;
       deps.refreshVictoryProgressPanel();
-      emitMajorCityCaptureEvents(
-        beforeCapture,
-        result,
-        pending.cityId,
-        session.getState().currentPlayer,
-        previousOwner,
-        bus,
-      );
 
-      if (result.outcome === 'occupied') {
-        const capturingCiv = deps.currentCiv();
+      if (result.outcome.captureDisposition === 'occupied') {
         if (attackerBonus?.type === 'naval_raiding') {
-          session.update(state => withMajorCiv(state, capturingCiv.id, current => ({
-            ...current,
-            gold: current.gold + 30,
-          })));
           deps.showNotification('Viking raid spoils! +30 gold', 'success');
         }
         deps.showNotification(`We have captured ${cityName}!`, 'success');
       } else {
-        deps.showNotification(`${cityName} was razed! +${result.goldAwarded} gold`, 'success');
+        deps.showNotification(`${cityName} was razed! +${result.outcome.goldAwarded ?? 0} gold`, 'success');
       }
     });
     if (deps.scheduleSelectNextUnit) {

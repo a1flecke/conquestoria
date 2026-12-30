@@ -45,6 +45,7 @@ function makeState(): WorkingState {
         id: 'player',
         name: 'Player',
         civType: 'rome',
+        isHuman: true,
         color: '#fff',
         cities: [],
         units: [scout.id, warrior.id, playerSettler.id],

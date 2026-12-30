@@ -241,6 +241,103 @@ function isValidDiplomacyAction(value: unknown): value is DiplomacyCommandAction
   }
 }
 
+function isValidUnitCommandAction(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'upgrade':
+      return isNonEmptyString(value.unitId) && isNonEmptyString(value.targetType);
+    case 'disband':
+    case 'skip':
+    case 'establish-outpost':
+      return isNonEmptyString(value.unitId);
+    case 'fortify':
+      return isNonEmptyString(value.unitId) && typeof value.fortified === 'boolean';
+    case 'rest':
+      return isNonEmptyString(value.unitId)
+        && (value.allowPostMove === undefined || typeof value.allowPostMove === 'boolean');
+    case 'worker-action':
+      return isNonEmptyString(value.unitId)
+        && isNonEmptyString(value.action)
+        && (value.allowReplacement === undefined || typeof value.allowReplacement === 'boolean')
+        && (value.expectedTileKey === undefined || isNonEmptyString(value.expectedTileKey))
+        && (value.expectedExistingImprovement === undefined || isNonEmptyString(value.expectedExistingImprovement));
+    case 'pillage':
+      return isNonEmptyString(value.unitId)
+        && (value.expectedTileKey === undefined || isNonEmptyString(value.expectedTileKey));
+    case 'choose-promotion':
+      return isNonEmptyString(value.unitId) && isNonEmptyString(value.promotionId);
+    case 'preach':
+      return isNonEmptyString(value.unitId) && isNonEmptyString(value.cityId);
+    case 'propagandist':
+      return isNonEmptyString(value.unitId)
+        && (value.action === 'rally' || value.action === 'undermine')
+        && isNonEmptyString(value.cityId);
+    case 'set-automation': {
+      if (!isNonEmptyString(value.unitId) || !isRecord(value.automation)) return false;
+      const mode = value.automation.mode;
+      if (mode === 'none') return true;
+      if (mode === 'auto-explore') {
+        return value.automation.executeImmediately === undefined
+          || typeof value.automation.executeImmediately === 'boolean';
+      }
+      if (mode === 'journey') return isValidIntegerCoord(value.automation.destination);
+      if (mode === 'hold-siege') return isNonEmptyString(value.automation.cityId);
+      return false;
+    }
+    case 'general-ability': {
+      if (!isNonEmptyString(value.generalUnitId) || typeof value.ability !== 'string') return false;
+      if (value.ability === 'rally') return true;
+      if (value.ability === 'seize') {
+        return Array.isArray(value.targetUnitIds) && value.targetUnitIds.every(isNonEmptyString);
+      }
+      if (value.ability === 'breach') return isNonEmptyString(value.targetCityId);
+      if (value.ability === 'last-stand') return isValidIntegerCoord(value.targetCoord);
+      return false;
+    }
+    case 'air-operation': {
+      if (!isNonEmptyString(value.unitId) || typeof value.op !== 'string') return false;
+      if (value.op === 'intercept') return true;
+      if (value.op === 'rebase') {
+        if (!isRecord(value.base)) return false;
+        return (value.base.kind === 'city' && isNonEmptyString(value.base.cityId))
+          || (value.base.kind === 'carrier' && isNonEmptyString(value.base.unitId));
+      }
+      if (
+        value.op === 'strike'
+        || value.op === 'recon'
+        || value.op === 'patrol'
+        || value.op === 'paradrop'
+        || value.op === 'air-assault'
+      ) {
+        return isValidIntegerCoord(value.target);
+      }
+      return false;
+    }
+    case 'strategic-launch':
+      return isNonEmptyString(value.targetCityId);
+    case 'assault-camp':
+      return isNonEmptyString(value.attackerId) && isNonEmptyString(value.campId);
+    case 'conquer-minor-civ':
+      return isNonEmptyString(value.minorCivId)
+        && (value.unitId === undefined || isNonEmptyString(value.unitId));
+    case 'begin-city-assault':
+      return isNonEmptyString(value.attackerId)
+        && isNonEmptyString(value.cityId)
+        && (value.embarkedAssault === undefined || typeof value.embarkedAssault === 'boolean')
+        && (value.attackerMultiplier === undefined || (typeof value.attackerMultiplier === 'number' && Number.isFinite(value.attackerMultiplier)));
+    case 'finalize-city-capture':
+      return isRecord(value.pending)
+        && isNonEmptyString(value.pending.cityId)
+        && isNonEmptyString(value.pending.attackerId)
+        && (value.disposition === 'occupy' || value.disposition === 'raze')
+        && (value.navalRaidingBonus === undefined || typeof value.navalRaidingBonus === 'boolean');
+    case 'assault-pirate-hq':
+      return isNonEmptyString(value.factionId) && isNonEmptyString(value.unitId);
+    default:
+      return false;
+  }
+}
+
 function isStructurallyValidCommand(value: unknown): value is GameCommand {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (!isValidActor(value.actor)) return false;
@@ -302,6 +399,8 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
       return value.actor.kind !== 'world' && isValidCrisisChoice(value.choice);
     case 'diplomacy:action':
       return value.actor.kind !== 'world' && isValidDiplomacyAction(value.action);
+    case 'unit:action':
+      return isValidUnitCommandAction(value.action);
     default:
       return false;
   }
@@ -555,6 +654,17 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
     case 'tech:select':
     case 'crisis:resolve-choice':
     case 'diplomacy:action': {
+      const auth = validateCivActorAuthority(state, rawCommand.actor);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'unit:action': {
+      if (rawCommand.actor.kind === 'world') {
+        if (rawCommand.action.kind !== 'pillage') {
+          return { ok: false, reason: 'unauthorized-actor', detail: `World actor cannot execute unit action ${rawCommand.action.kind}.` };
+        }
+        return { ok: true, command: rawCommand };
+      }
       const auth = validateCivActorAuthority(state, rawCommand.actor);
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };

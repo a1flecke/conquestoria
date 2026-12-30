@@ -25,7 +25,7 @@ import { createSelectionVisibilitySlice } from './selection-visibility';
 import { renderUnitInfoWithCommands } from './selection-unit-commands';
 import { executeBoardTransport } from './selection-commands-transport';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
-import { withUnit } from '@/domain/civs';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 
 export type { SelectionControllerRenderer } from './selection-shared';
 export type SelectionControllerDeps = SelectionCommonDeps;
@@ -275,7 +275,9 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       if (movingUnit?.automation?.mode === 'journey') {
         const movedUnit = session.getState().units[unitId];
         if (movedUnit) {
-          session.commit(withUnit(session.getState(), { ...movedUnit, automation: undefined }));
+          dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+            action: { kind: 'set-automation', unitId, automation: { mode: 'none' } },
+          });
         }
         renderLoop.setJourneyPath(null);
       }

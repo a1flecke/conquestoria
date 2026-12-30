@@ -6,20 +6,19 @@
  * canonical systems (#1223 typed air failures).
  */
 import type { HexCoord } from '@/kernel/hex';
+import { entryOf } from '@/kernel/record-entry';
 
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findPath, getDeniedTerritoryOwners } from '@/domain/units';
-import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrike, resolveAirStrikeTarget, resolveReconMission, resolvePatrolMission } from '@/systems/air-operations-system';
-import { executeParadrop, PARADROP_FAILURE_MESSAGES, executeAirAssault, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
+import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrikeTarget, type AirOperationFailureReason } from '@/systems/air-operations-system';
+import { PARADROP_FAILURE_MESSAGES, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
 import { dispatchPlayerDisembarkCommand } from './command-move-dispatch';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { airForecastSignature, buildAirStrikeForecastView } from '@/application/view-models/air-strike-forecast-projection';
-import { getLastStandPreview, issueLastStand } from '@/systems/great-general-abilities';
-import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import { getLastStandPreview } from '@/systems/great-general-abilities';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
 import type { ResolvablePendingIntent } from '@/application/map-intents/map-tap-intent';
-import { withUnit } from '@/domain/civs';
 
 function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: string, coord: HexCoord, notice?: string): void {
   const { session, selection, selectionController, bus } = deps;
@@ -76,15 +75,20 @@ function showAirStrikeForecast(deps: MapInteractionControllerDeps, unitId: strin
         showAirStrikeForecast(deps, unitId, coord, 'Things changed since this preview was shown. Review the updated forecast before striking.');
         return;
       }
-      const result = resolveAirStrike(live, unitId, coord, bus);
+      const result = dispatchPlayerUnitActionCommand({ session, bus }, {
+        action: { kind: 'air-operation', unitId, op: 'strike', target: coord },
+      });
       selection.setPendingIntent({ kind: 'none' });
       if (!result.ok) {
-        deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
+        deps.showNotification(
+          result.reason in AIR_MISSION_FAILURE_MESSAGES
+            ? AIR_MISSION_FAILURE_MESSAGES[result.reason as AirOperationFailureReason]
+            : 'Air strike unavailable.',
+          'warning',
+        );
         selectionController.selectUnit(unitId);
         return;
       }
-      session.commit(result.state);
-      if (result.spyIdentification) bus.emit('combat:spy-identified', result.spyIdentification);
       selectionController.refreshCurrentPlayerVisibility();
       deps.audio.playCue('combat');
       selectionController.selectUnit(unitId);
@@ -115,13 +119,12 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
         const live = session.getState();
         const unit = live.units[journeyUnitId];
         if (unit && unit.owner === live.currentPlayer) {
-          const domain = UNIT_DEFINITIONS[unit.type].domain ?? 'land';
-          const completedTechs = live.civilizations[unit.owner]?.techState.completed ?? [];
-          const path = findPath(unit.position, coord, live.map, domain, { unit, completedTechs, deniedOwnerIds: getDeniedTerritoryOwners(live, unit) });
-          if (!path || path.length < 2) {
+          const result = dispatchPlayerUnitActionCommand({ session, bus }, {
+            action: { kind: 'set-automation', unitId: journeyUnitId, automation: { mode: 'journey', destination: coord } },
+          });
+          if (!result.ok) {
             deps.showNotification('No path to that destination.', 'warning');
           } else {
-            session.commit(withUnit(live, { ...unit, automation: { mode: 'journey', destination: coord } }));
             selectionController.selectUnit(journeyUnitId);
             deps.showNotification('Journey set. Your unit will advance each turn.', 'info');
           }
@@ -136,15 +139,19 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
           showAirStrikeForecast(deps, pending.unitId, coord);
           return;
         }
-        const result = pending.mission === 'recon'
-          ? resolveReconMission(session.getState(), pending.unitId, coord)
-          : resolvePatrolMission(session.getState(), pending.unitId, coord);
+        const result = dispatchPlayerUnitActionCommand({ session, bus }, {
+          action: { kind: 'air-operation', unitId: pending.unitId, op: pending.mission, target: coord },
+        });
         if (!result.ok) {
-          deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
+          deps.showNotification(
+            result.reason in AIR_MISSION_FAILURE_MESSAGES
+              ? AIR_MISSION_FAILURE_MESSAGES[result.reason as AirOperationFailureReason]
+              : 'Air mission unavailable.',
+            'warning',
+          );
           return;
         }
         selection.setPendingIntent({ kind: 'none' });
-        session.commit(result.state);
         selectionController.refreshCurrentPlayerVisibility();
         deps.audio.playCue('airRecon');
         selectionController.selectUnit(pending.unitId);
@@ -153,26 +160,18 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
 
       case 'paradrop': {
         const pending = pending0;
-        const result = executeParadrop(session.getState(), pending.unitId, coord, bus);
+        const result = dispatchPlayerUnitActionCommand({ session, bus }, {
+          action: { kind: 'air-operation', unitId: pending.unitId, op: 'paradrop', target: coord },
+        });
         if (!result.ok) {
-          deps.showNotification(PARADROP_FAILURE_MESSAGES[result.reason], 'warning');
+          deps.showNotification(entryOf(PARADROP_FAILURE_MESSAGES, result.reason) ?? 'Paradrop unavailable.', 'warning');
           return;
         }
-        // executeParadrop already logged both sides' notifications
-        // (dropping civ + any hostile civ that can see the landing
-        // tile) via appendNotification -- that's the persistent log,
-        // not immediate feedback. A flak/interception outcome is new
-        // information beyond "did the tap succeed" (unlike an air
-        // strike, where the target visibly takes the hit at the
-        // tapped tile) -- the player's own unit just relocated and
-        // may now be quietly missing HP, so it needs an explicit toast
-        // here rather than relying on the map alone.
         selection.setPendingIntent({ kind: 'none' });
-        session.commit(result.state);
         selectionController.refreshCurrentPlayerVisibility();
         const outcomeParts: string[] = [];
-        if (result.flak) outcomeParts.push(`${result.flak.damage} flak damage from ${result.flak.providerLabel}`);
-        if (result.interception) outcomeParts.push('intercepted');
+        if (result.outcome.flak) outcomeParts.push(`${result.outcome.flak.damage} flak damage from ${result.outcome.flak.providerLabel}`);
+        if (result.outcome.interception) outcomeParts.push('intercepted');
         const survived = Boolean(result.state.units[pending.unitId]);
         const outcomeSuffix = outcomeParts.length ? ` (${outcomeParts.join(', ')})` : '';
         deps.showNotification(
@@ -181,12 +180,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
             : `Paratrooper was destroyed on the drop${outcomeSuffix}.`,
           survived && outcomeParts.length === 0 ? 'info' : 'warning',
         );
-        // No dedicated "unit move" SFX exists in this codebase --
-        // ordinary movement is silent by convention. transportUnload
-        // is the closest existing analog for "a unit newly arrives on
-        // a tile"; combat is reused for any HP-loss event (flak,
-        // interception, or both).
-        if (result.flak || result.interception) deps.audio.playCue('combat');
+        if (result.outcome.flak || result.outcome.interception) deps.audio.playCue('combat');
         else deps.audio.playCue('transportUnload');
         if (survived) selectionController.selectUnit(pending.unitId);
         else selectionController.deselectUnit();
@@ -195,20 +189,18 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
 
       case 'air-assault': {
         const pending = pending0;
-        const result = executeAirAssault(session.getState(), pending.unitId, coord, bus);
+        const result = dispatchPlayerUnitActionCommand({ session, bus }, {
+          action: { kind: 'air-operation', unitId: pending.unitId, op: 'air-assault', target: coord },
+        });
         if (!result.ok) {
-          deps.showNotification(AIR_ASSAULT_FAILURE_MESSAGES[result.reason], 'warning');
+          deps.showNotification(entryOf(AIR_ASSAULT_FAILURE_MESSAGES, result.reason) ?? 'Air assault unavailable.', 'warning');
           return;
         }
-        // executeAirAssault already logged both sides' notifications
-        // via appendNotification, same as executeParadrop above --
-        // this toast is the acting player's own immediate feedback.
         selection.setPendingIntent({ kind: 'none' });
-        session.commit(result.state);
         selectionController.refreshCurrentPlayerVisibility();
         const outcomeParts: string[] = [];
-        if (result.flak) outcomeParts.push(`${result.flak.damage} flak damage from ${result.flak.providerLabel}`);
-        if (result.interception) outcomeParts.push('intercepted');
+        if (result.outcome.flak) outcomeParts.push(`${result.outcome.flak.damage} flak damage from ${result.outcome.flak.providerLabel}`);
+        if (result.outcome.interception) outcomeParts.push('intercepted');
         const survived = Boolean(result.state.units[pending.unitId]);
         const outcomeSuffix = outcomeParts.length ? ` (${outcomeParts.join(', ')})` : '';
         deps.showNotification(
@@ -217,7 +209,7 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
             : `Unit was destroyed on the air assault${outcomeSuffix}.`,
           survived && outcomeParts.length === 0 ? 'info' : 'warning',
         );
-        if (result.flak || result.interception) deps.audio.playCue('combat');
+        if (result.outcome.flak || result.outcome.interception) deps.audio.playCue('combat');
         else deps.audio.playCue('transportUnload');
         if (survived) selectionController.selectUnit(pending.unitId);
         else selectionController.deselectUnit();
@@ -276,10 +268,9 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
             ) {
               return;
             }
-            const after = issueLastStand(before, generalUnitId, coord);
-            session.commit(after);
-            const moment = describeGeneralAbilityMoment('last-stand', before, after, generalUnitId);
-            if (moment) bus.emit('general:command-used', { moment });
+            dispatchPlayerUnitActionCommand({ session, bus }, {
+              action: { kind: 'general-ability', generalUnitId, ability: 'last-stand', targetCoord: coord },
+            });
             selectionController.selectUnit(generalUnitId);
           },
           () => {

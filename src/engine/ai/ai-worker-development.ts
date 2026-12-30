@@ -12,7 +12,6 @@ import {
   RESOURCE_DEFINITIONS,
 } from '@/domain/resources';
 import {
-  applyWorkerAction,
   findPath,
   getBlockingMapEntityKeys,
   getDeniedTerritoryOwners,
@@ -23,7 +22,7 @@ import {
   isWorkerBusy,
   resolveUnitMoveIntent,
 } from '@/domain/units';
-import { dispatchEngineMove } from '@/engine/commands';
+import { dispatchEngineMove, dispatchEngineUnitAction } from '@/engine/commands';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getVisibility, getVisibleUnitsForPlayer, type KnownMap } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
@@ -294,10 +293,13 @@ function dispatchWorkerAssignments(
       const movement = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: assignment.workerId, to: assignment.nextStep, bus });
       if (movement.ok) next = movement.state;
     } else {
-      const result = applyWorkerAction(next, assignment.workerId, assignment.job.action, { allowReplacement: true });
+      const result = dispatchEngineUnitAction(next, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'worker-action', unitId: assignment.workerId, action: assignment.job.action, allowReplacement: true },
+        bus,
+      });
       if (result.ok) {
         next = result.state;
-        for (const event of result.events) bus.emit(event.type, event.payload);
       }
     }
   }

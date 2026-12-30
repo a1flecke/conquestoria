@@ -25,6 +25,9 @@ export {
   type EngineDiplomacyActionResult,
 } from './diplomacy-crisis-helpers';
 export {
+  dispatchEngineUnitAction,
+} from './unit-action-helpers';
+export {
   createAttackTargetCommand,
   createBeastMoveCommand,
   createDiplomacyActionCommand,
@@ -36,6 +39,7 @@ export {
   createResolveCrisisChoiceCommand,
   createSelectTechCommand,
   createSetCityProductionCommand,
+  createUnitActionCommand,
   type AcceptedCommandRecord,
   type CityProductionEdit,
   type CommandRevision,
@@ -43,4 +47,6 @@ export {
   type DiplomacyCommandAction,
   type GameCommand,
   type TechQueueEdit,
+  type UnitActionOutcome,
+  type UnitCommandAction,
 } from './types';

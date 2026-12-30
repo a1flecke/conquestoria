@@ -14,8 +14,9 @@
 import { publish } from '@/kernel/event-bus';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
-import { confirmPirateHeadquartersAssault, preparePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
+import { preparePirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
 import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import {
   assignNetworkPlan,
   beginAutonomySurge,
@@ -244,32 +245,27 @@ export function createWorldThreatPanelActionsController(
           closeAssaultPanel();
           return;
         }
-        const result = confirmPirateHeadquartersAssault(live, pending);
+        const result = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+          action: { kind: 'assault-pirate-hq', factionId, unitId },
+        });
         if (!result.ok) {
           closeAssaultPanel();
-          deps.showNotification(result.reason ?? 'The assault is no longer available.', 'warning');
+          deps.showNotification(result.message ?? 'The assault is no longer available.', 'warning');
           if (deps.session.getState().units[unitId]) deps.selectionController.selectUnit(unitId);
           return;
         }
         deps.renderLoop.applyPirateHeadquartersAssaultVisual(factionId, unitId, {
-          destroyed: Boolean(result.destroyed),
+          destroyed: Boolean(result.outcome.destroyed),
           attackerSurvived: Boolean(result.state.units[unitId]),
         });
-        if (result.destroyed) {
-          deps.bus.emit('pirate:headquarters-destroyed', {
-            factionId,
-            viewerIds: [deps.session.getState().currentPlayer],
-          });
-        }
-        deps.session.commit(result.state);
         closeAssaultPanel();
         deps.audio.playCue('combat');
-        const bountyAwarded = result.events.find(event => event.type === 'faction-destroyed')?.bountyAwarded ?? 0;
+        const bountyAwarded = result.outcome.bountyAwarded ?? 0;
         deps.showNotification(
-          result.destroyed
+          result.outcome.destroyed
             ? `Pirate enclave destroyed. Bounty awarded: ${bountyAwarded} gold.`
-            : `Pirate enclave damaged for ${result.damageToHeadquarters ?? 0} integrity.`,
-          result.destroyed ? 'success' : 'info',
+            : `Pirate enclave damaged for ${result.outcome.damageToHeadquarters ?? 0} integrity.`,
+          result.outcome.destroyed ? 'success' : 'info',
         );
         if (deps.session.getState().units[unitId]) deps.selectionController.selectUnit(unitId);
         else deps.selectionController.deselectUnit();

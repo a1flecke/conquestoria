@@ -11,6 +11,7 @@ import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-int
 import { declareMajorWar } from '@/domain/diplomacy';
 import { resolveOpponentKind } from '@/domain/diplomacy';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { applyPlannedRelocation } from '@/systems/pirate-behavior';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
@@ -23,6 +24,7 @@ import {
   getBlockingMapEntityKeysForOwner,
   getUnitIdsAtCoord,
   loadUnitOntoTransport,
+  type MovementCommandPort,
   unloadUnitFromTransport,
   validateUnitMove,
 } from '@/domain/units';
@@ -42,8 +44,10 @@ import {
   reduceDiplomacyAction,
   reduceResolveCrisisChoice,
 } from './diplomacy-crisis-reducers';
-import type {
-  AttackTargetCommand,
+import { reduceUnitAction } from './unit-action-reducers';
+import {
+  createMoveUnitCommand,
+  type AttackTargetCommand,
   AttackTargetOutcome,
   BeastMoveCommand,
   BeastMoveOutcome,
@@ -510,9 +514,18 @@ function reduceAttackTarget(state: GameState, command: AttackTargetCommand): Com
     });
   }
 
+  let settledState = execution.state;
+  if (command.actor.kind === 'human' && execution.campDestroyed) {
+    const actorCivId = command.actor.civId;
+    settledState = Object.keys(settledState.minorCivs).reduce(
+      (next, mcId) => applyDiplomaticReaction(next, 'camp_destroyed_nearby', actorCivId, mcId),
+      settledState,
+    );
+  }
+
   const nextSequence = (state.commandSequence ?? 0) + 1;
   const nextState: GameState = {
-    ...execution.state,
+    ...settledState,
     commandSequence: nextSequence,
   };
   const events = eventBuffer.drain();
@@ -563,6 +576,61 @@ const COMMAND_HANDLERS: {
   'tech:select': reduceSelectTech,
   'crisis:resolve-choice': reduceResolveCrisisChoice,
   'diplomacy:action': reduceDiplomacyAction,
+  'unit:action': (state, command) => reduceUnitAction(state, command, internalMovementPort),
+};
+
+const internalMovementPort: MovementCommandPort = {
+  dispatchMove(moveState, request) {
+    const result = dispatchCommand(moveState, createMoveUnitCommand({
+      actor: request.actor,
+      expectedRevision: { turn: moveState.turn, commandSequence: moveState.commandSequence ?? 0 },
+      unitId: request.unitId,
+      to: request.to,
+      ...(request.foreignCityEntryId !== undefined ? { foreignCityEntryId: request.foreignCityEntryId } : {}),
+    }));
+    if (!result.ok) {
+      if (result.movementRejection) return result.movementRejection;
+      const unit = moveState.units[request.unitId];
+      return {
+        ok: false,
+        from: unit ? { q: unit.position.q, r: unit.position.r } : { q: request.to.q, r: request.to.r },
+        to: { q: request.to.q, r: request.to.r },
+        path: [],
+        reason: result.reason === 'unknown-unit' ? 'missing-unit' : 'unreachable',
+        message: result.detail ?? result.reason,
+        revealedTiles: [],
+        discoveredWonders: [],
+      };
+    }
+    if (result.outcome.kind !== 'unit:move') {
+      throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:move`);
+    }
+    const { outcome } = result;
+    return {
+      ok: true,
+      state: result.state,
+      from: { q: outcome.from.q, r: outcome.from.r },
+      to: { q: outcome.to.q, r: outcome.to.r },
+      path: outcome.path.map(coord => ({ q: coord.q, r: coord.r })),
+      revealedTiles: outcome.revealedTiles.map(coord => ({ q: coord.q, r: coord.r })),
+      discoveredWonders: outcome.discoveredWonders.map(discovery => ({
+        wonderId: discovery.wonderId,
+        position: { q: discovery.position.q, r: discovery.position.r },
+        isFirstDiscoverer: discovery.isFirstDiscoverer,
+      })),
+      ...(outcome.villageOutcome !== undefined
+        ? {
+            villageOutcome: {
+              outcome: outcome.villageOutcome.outcome,
+              message: outcome.villageOutcome.message,
+              position: { q: outcome.villageOutcome.position.q, r: outcome.villageOutcome.position.r },
+            },
+          }
+        : {}),
+      ...(outcome.stopReason !== undefined ? { stopReason: outcome.stopReason } : {}),
+      events: result.events,
+    };
+  },
 };
 
 /**
@@ -603,5 +671,7 @@ export function dispatchCommand(state: GameState, command: GameCommand): Command
       return COMMAND_HANDLERS['crisis:resolve-choice'](state, validated.command);
     case 'diplomacy:action':
       return COMMAND_HANDLERS['diplomacy:action'](state, validated.command);
+    case 'unit:action':
+      return COMMAND_HANDLERS['unit:action'](state, validated.command);
   }
 }

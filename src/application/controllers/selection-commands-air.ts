@@ -1,16 +1,17 @@
-import { requireIndex } from '@/kernel/record-entry';
+import { entryOf, requireIndex } from '@/kernel/record-entry';
 /**
  * Air commands: intercept, rebase, air missions, paradrop and air assault (#1223 typed failures) (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey } from '@/kernel/hex-utils';
-import { AIR_MISSION_FAILURE_MESSAGES, startIntercept, getInterceptCoverage, getLegalRebaseDestinations, getAirBaseRoster, getAirBaseCapacity, rebaseAircraft, getLegalAirMissionTargets } from '@/systems/air-operations-system';
+import { AIR_MISSION_FAILURE_MESSAGES, getInterceptCoverage, getLegalRebaseDestinations, getAirBaseRoster, getAirBaseCapacity, getLegalAirMissionTargets } from '@/systems/air-operations-system';
 import {
   getParadropLaunchState, getParadropTargets, PARADROP_FAILURE_MESSAGES,
   getAirAssaultTargets, getAirAssaultLaunchState, AIR_ASSAULT_FAILURE_MESSAGES,
 } from '@/systems/airborne-system';
 import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
 export function createAirCommands(
@@ -27,12 +28,13 @@ export function createAirCommands(
   return {
     onStartIntercept: uid => {
       if (!ownsAircraft(uid)) return;
-      const result = startIntercept(session.getState(), uid);
+      const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'air-operation', unitId: uid, op: 'intercept' },
+      });
       if (!result.ok) {
-        if (result.reason === 'already-acted') deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
+        if (result.reason === 'already-acted') deps.showNotification(AIR_MISSION_FAILURE_MESSAGES['already-acted'], 'warning');
         return;
       }
-      session.commit(result.state);
       deps.audio.playCue('airScramble');
       core.selectUnit(uid);
       renderLoop.setHighlights(getInterceptCoverage(session.getState(), uid).map(coord => ({ coord, type: 'air-intercept' as const })));
@@ -46,12 +48,14 @@ export function createAirCommands(
     }),
     onRebaseAircraft: (uid, base) => {
       if (!ownsAircraft(uid)) return;
-      const result = rebaseAircraft(session.getState(), uid, base);
+      const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'air-operation', unitId: uid, op: 'rebase', base },
+      });
       if (!result.ok) {
-        deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
+        const msg = entryOf(AIR_MISSION_FAILURE_MESSAGES, result.reason) ?? 'Rebase unavailable.';
+        deps.showNotification(msg, 'warning');
         return;
       }
-      session.commit(result.state);
       deps.audio.playCue('airRebase');
       core.selectUnit(uid);
     },

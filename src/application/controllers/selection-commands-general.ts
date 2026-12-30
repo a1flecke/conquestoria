@@ -3,12 +3,11 @@
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { getRallyPreview, issueRally, getSeizeTheMomentEligibleUnits, issueSeizeTheMoment, getBreachPreview, getBreachTargetCityIds, issueBreach } from '@/systems/great-general-abilities';
+import { getRallyPreview, getSeizeTheMomentEligibleUnits, getBreachPreview, getBreachTargetCityIds } from '@/systems/great-general-abilities';
 import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
-import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
-import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
 export function createGeneralCommands(
@@ -52,11 +51,9 @@ export function createGeneralCommands(
           if (decisionState !== 'pending') return;
           decisionState = 'settled';
           if (!stillInCommand()) return;
-          const before = session.getState();
-          const after = issueRally(before, generalUnitId);
-          session.commit(after);
-          const moment = describeGeneralAbilityMoment('rally', before, after, generalUnitId);
-          if (moment) deps.bus.emit('general:command-used', { moment });
+          dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+            action: { kind: 'general-ability', generalUnitId, ability: 'rally' },
+          });
           core.selectUnit(generalUnitId); // refresh the panel so charges/cooldown reflect immediately
         },
         () => {
@@ -94,13 +91,11 @@ export function createGeneralCommands(
           if (launchState !== 'pending') return;
           launchState = 'settled';
           if (!stillCurrent()) return;
-          const live = session.getState();
-          const targetCivId = live.cities[targetCityId]?.owner;
-          const result = executeStrategicLaunch(live, openingViewerId, targetCityId);
-          if (result.ok && targetCivId) {
-            session.commit(result.state);
+          const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+            action: { kind: 'strategic-launch', targetCityId },
+          });
+          if (result.ok) {
             deps.showNotification('Strategic strike launched.', 'warning');
-            deps.bus.emit('city:strategic-strike', { cityId: targetCityId, recipientCivId: targetCivId, actorCivId: openingViewerId, goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor });
           }
         },
         onClose: () => {},
@@ -121,16 +116,14 @@ export function createGeneralCommands(
           if (decisionState !== 'pending') return;
           decisionState = 'settled';
           if (!stillInCommand()) return;
-          const before = session.getState();
-          const after = issueSeizeTheMoment(before, generalUnitId, selectedUnitIds);
-          session.commit(after);
-          const moment = describeGeneralAbilityMoment('seize', before, after, generalUnitId);
-          if (moment) deps.bus.emit('general:command-used', { moment });
+          const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+            action: { kind: 'general-ability', generalUnitId, ability: 'seize', targetUnitIds: selectedUnitIds },
+          });
           // #1807: the issuance drops candidates the grant cannot serve and refuses to
           // burn the charge when none can — a stale picker callback (state changed since
           // the pool was listed) must tell the player why nothing happened, not pass
           // silently (the same refusal-copy pattern as Breach's panel above).
-          else deps.showNotification('None of the selected units can act on the Moment.', 'warning');
+          if (!result.ok) deps.showNotification('None of the selected units can act on the Moment.', 'warning');
           core.selectUnit(generalUnitId);
         },
         () => {
@@ -153,12 +146,10 @@ export function createGeneralCommands(
           if (decisionState !== 'pending') return;
           decisionState = 'settled';
           if (!stillInCommand()) return;
-          const before = session.getState();
-          const after = issueBreach(before, generalUnitId, cityId);
-          session.commit(after);
-          const moment = describeGeneralAbilityMoment('breach', before, after, generalUnitId);
-          if (moment) deps.bus.emit('general:command-used', { moment });
-          else deps.showNotification('That city can no longer be breached.', 'warning');
+          const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+            action: { kind: 'general-ability', generalUnitId, ability: 'breach', targetCityId: cityId },
+          });
+          if (!result.ok) deps.showNotification('That city can no longer be breached.', 'warning');
           core.selectUnit(generalUnitId);
         },
         () => {

@@ -2,17 +2,18 @@
  * Unit action commands: network intent, propagandist, found city, worker, preach, rest, skip, delete, fortify, pillage, automation, stack, upgrade, outpost, route, improvement replacement (#1243), split out of `selection-unit-commands.ts`.
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
-import { publish } from '@/kernel/event-bus';
-import { applyUnitPromotion, getWorkerReplacementOffer, performEstablishOutpost } from '@/domain/units';
+import { getWorkerReplacementOffer } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
-import { usePropagandistAction } from '@/systems/propagandist-system';
 import { canInspectCityForViewer } from '@/domain/visibility';
-import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
 import { getPlayerPillageOffer, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
+import type { PropagandistActionDenial } from '@/systems/propagandist-system';
 import { formatImprovementYieldLabel, getImprovementDisplayName, type OutpostFoundingDenial } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
+import { hexKey } from '@/kernel/hex-utils';
+import { entryOf } from '@/kernel/record-entry';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 
 // Site checks can depend on an unrevealed resource, so all site denials have the same copy.
@@ -44,10 +45,11 @@ export function createUnitActionCommands(
       if (state.units[uid]?.owner !== state.currentPlayer || !canInspectCityForViewer(state, state.currentPlayer, cityId)) {
         return 'unavailable-to-viewer';
       }
-      const result = usePropagandistAction(state, uid, action, cityId);
-      if (!result.ok) return result.reason;
-      session.commit(result.state);
-      deps.showNotification(result.message, action === 'rally' ? 'success' : 'warning');
+      const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'propagandist', unitId: uid, action, cityId },
+      });
+      if (!result.ok) return result.reason as PropagandistActionDenial;
+      deps.showNotification(result.outcome.message ?? '', action === 'rally' ? 'success' : 'warning');
       core.selectUnit(uid);
     },
     onFoundCity: () => deps.foundCityAction(),
@@ -59,18 +61,23 @@ export function createUnitActionCommands(
     onFortify: uid => {
       const unit = session.getState().units[uid];
       if (!unit || unit.owner !== session.getState().currentPlayer) return;
-      if (unit.isFortified) {
-        session.commit(unfortifyUnitInState(session.getState(), session.getState().currentPlayer, uid));
-        deps.showNotification('Unit unfortified.', 'info');
-      } else {
-        session.commit(fortifyUnitInState(session.getState(), session.getState().currentPlayer, uid));
-        deps.showNotification('Unit fortified. +25% defense until unfortified or moved.', 'info');
-      }
+      const nextFortified = !unit.isFortified;
+      const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'fortify', unitId: uid, fortified: nextFortified },
+      });
+      if (!result.ok) return;
+      deps.showNotification(
+        nextFortified ? 'Unit fortified. +25% defense until unfortified or moved.' : 'Unit unfortified.',
+        'info',
+      );
       core.selectUnit(uid);
     },
     onPillage: uid => {
-      const offer = getPlayerPillageOffer(session.getState(), uid);
+      const before = session.getState();
+      const offer = getPlayerPillageOffer(before, uid);
       if (!offer.ok) return;
+      const expectedUnit = before.units[uid];
+      const expectedTileKey = expectedUnit ? hexKey(expectedUnit.position) : undefined;
       const { gold: goldPreview, improvement } = offer;
       const targetLabel = improvement ? getImprovementDisplayName(improvement) : 'the road';
       const warWarning = !offer.requiresWar
@@ -85,17 +92,23 @@ export function createUnitActionCommands(
       if (!target.ok) return;
       if (target.warTarget) deps.ensurePlayerWarState(target.warTarget);
 
-      const result = offer.execute(session.getState());
+      // Revalidate the bound offer terms before executing the command so a mid-dialog change refuses cleanly.
+      const boundCheck = offer.getWarTarget(session.getState());
+      if (!boundCheck.ok) return;
+
+      const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'pillage', unitId: uid, expectedTileKey },
+      });
       if (!result.ok) {
         if (result.reason === 'confirmation-changed') return;
         // #1755: a refusal is typed and explained, never a silent no-op (the war may be impossible, e.g. a vassal).
-        deps.showNotification(PILLAGE_BLOCKER_MESSAGES[result.reason ?? 'nothing-to-pillage'], 'warning');
+        const msg = entryOf(PILLAGE_BLOCKER_MESSAGES, result.reason) ?? PILLAGE_BLOCKER_MESSAGES['nothing-to-pillage'];
+        deps.showNotification(msg, 'warning');
         return;
       }
-      publish(deps.bus, result.events);
-      session.commit(result.state);
+      const goldAwarded = result.outcome.goldAwarded ?? 0;
       deps.showNotification(
-        result.goldAwarded! > 0 ? `Pillaged ${targetLabel} for ${result.goldAwarded} gold.` : `Pillaged ${targetLabel}.`,
+        goldAwarded > 0 ? `Pillaged ${targetLabel} for ${goldAwarded} gold.` : `Pillaged ${targetLabel}.`,
         'success',
       );
       core.selectUnit(uid);
@@ -125,21 +138,23 @@ export function createUnitActionCommands(
       const state = session.getState();
       const unit = state.units[uid];
       if (!unit || unit.owner !== state.currentPlayer) return;
-      const chosen = applyUnitPromotion(state, uid, promotionId);
+      const chosen = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'choose-promotion', unitId: uid, promotionId },
+      });
       if (!chosen.ok) return;
-      session.commit(chosen.state);
       deps.saves.autoSave(session.getState()).catch(() => {});
       core.selectUnit(uid);
     },
     onEstablishOutpost: (unitId) => {
       const state = session.getState();
       if (state.units[unitId]?.owner !== state.currentPlayer) return;
-      const result = performEstablishOutpost(state, { civId: state.currentPlayer, unitId });
+      const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+        action: { kind: 'establish-outpost', unitId },
+      });
       if (!result.ok) {
-        deps.showNotification(OUTPOST_DENIAL_MESSAGES[result.reason], 'warning');
+        deps.showNotification(entryOf(OUTPOST_DENIAL_MESSAGES, result.reason) ?? OUTPOST_SITE_UNAVAILABLE, 'warning');
         return;
       }
-      session.commit(result.state);
       deps.saves.autoSave(session.getState()).catch(() => {});
       core.deselectUnit();
       deps.showNotification('Expedition planted a flag! Outpost completes in 2 turns.', 'success');
@@ -147,8 +162,12 @@ export function createUnitActionCommands(
     onEstablishRoute: deps.handleEstablishRoute,
     onReplaceImprovement: (action) => {
       if (selection.getSelectedUnitId() !== unitId) return;
-      const offer = getWorkerReplacementOffer(session.getState(), unitId, action);
-      if (!offer.ok) return;
+      const openingState = session.getState();
+      const openingUnit = openingState.units[unitId];
+      const offer = getWorkerReplacementOffer(openingState, unitId, action);
+      if (!offer.ok || !openingUnit) return;
+      const expectedTileKey = hexKey(openingUnit.position);
+      const expectedExistingImprovement = offer.existingImprovement;
       const existingName = getImprovementDisplayName(offer.existingImprovement);
       const newName = getImprovementDisplayName(action);
       const existingYield = formatImprovementYieldLabel(offer.existingImprovement) || undefined;
@@ -168,24 +187,24 @@ export function createUnitActionCommands(
         onConfirm: () => {
           if (decisionState !== 'pending') return;
           decisionState = 'settled';
-          const result = offer.confirm(session.getState());
+          if (!offer.isCurrent(session.getState())) return;
+          const result = dispatchPlayerUnitActionCommand({ session, bus: deps.bus }, {
+            action: {
+              kind: 'worker-action',
+              unitId,
+              action,
+              allowReplacement: true,
+              expectedTileKey,
+              expectedExistingImprovement,
+            },
+          });
           if (!result.ok) return;
-          session.commit(result.state);
-          for (const event of result.events) {
-            if (event.type === 'improvement:started') {
-              deps.bus.emit('improvement:started', event.payload);
-            } else if (event.type === 'road:started') {
-              deps.bus.emit('road:started', event.payload);
-            } else {
-              deps.bus.emit('unit:destroyed', event.payload);
-            }
-          }
-          if (result.workerConsumed || result.workerLost || !session.getState().units[unitId]) {
+          if (result.outcome.unitConsumed || result.outcome.workerLost || !session.getState().units[unitId]) {
             core.deselectUnit();
           } else {
             core.selectUnit(unitId);
           }
-          deps.showNotification(result.message, result.workerLost ? 'warning' : 'info');
+          deps.showNotification(result.outcome.message ?? '', result.outcome.workerLost ? 'warning' : 'info');
         },
       });
     },

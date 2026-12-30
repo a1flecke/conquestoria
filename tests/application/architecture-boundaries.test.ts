@@ -1183,9 +1183,9 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
 
   it('a camp under a defeated unit is destroyed only by the shared outcome; the remaining callers occupy an EMPTY camp', () => {
     expect(filesMentioning('applyCampDestructionAtTarget')).toEqual([
-      'src/application/controllers/player-combat-actions.ts', // same, the player's move onto a camp
       'src/engine/ai/ai-major-turn.ts',          // occupy-an-undefended-camp, not a fight result
       'src/engine/ai/ai-tactics-prediction.ts',  // same, as a tactical action
+      'src/engine/commands/unit-action-reducers.ts', // #2467: player camp assault via unit:action
       'src/systems/barbarian-system.ts',
       'src/systems/combat-reward-system.ts',
     ]);

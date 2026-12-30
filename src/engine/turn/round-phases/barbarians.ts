@@ -1,11 +1,10 @@
-import { publish, published } from '@/kernel/event-bus';
+import { published } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { createUnit, removeUnits, resetUnitTurn } from '@/domain/units';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
-import { applyPillageToState } from '@/systems/pillage-system';
-import { engineCombatCommandPort, engineMovementCommandPort } from '@/engine/commands';
+import { dispatchEngineUnitAction, engineCombatCommandPort, engineMovementCommandPort } from '@/engine/commands';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
 import { resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -66,8 +65,11 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
   // queues a pillageOrder spends its turn pillaging and waits until next turn
   // to emit its withdrawal moveOrder (#541, #2251).
   for (const order of barbResult.pillageOrders) {
-    const result = applyPillageToState(newState, order.unitId);
-    publish(bus, result.events);
+    const result = dispatchEngineUnitAction(newState, {
+      actor: { kind: 'world' },
+      action: { kind: 'pillage', unitId: order.unitId },
+      bus,
+    });
     if (result.ok) newState = result.state;
   }
 

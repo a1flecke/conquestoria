@@ -5,14 +5,11 @@
 import type { UnitType } from '@/core/types/unit-type';
 import type { WorkerActionType } from '@/core/types/resources';
 import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
-import { applyRestOrder, applyWorkerAction } from '@/domain/units';
-import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
-import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
-import { canInspectCityForViewer } from '@/domain/visibility';
 import { dispatchPlayerDiplomacyCommand } from './command-diplomacy-crisis-dispatch';
 import { dispatchPlayerFoundCityCommand } from './command-move-dispatch';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
 export interface PlayerUnitActions {
@@ -33,6 +30,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       getState: () => deps.session.getState(),
       commit: nextState => { deps.session.commit(nextState); },
       batch: fn => deps.session.batch(fn),
+      dispatchUnitAction: action => dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, { action }),
       getSelectedUnitId: () => deps.selection.getSelectedUnitId(),
       selectUnit: deps.selectionController.selectUnit,
       deselectUnit: deps.selectionController.deselectUnit,
@@ -50,28 +48,18 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     const selectedUnitId = deps.selection.getSelectedUnitId();
     if (!selectedUnitId) return;
 
-    const result = applyWorkerAction(deps.session.getState(), selectedUnitId, action);
+    const result = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'worker-action', unitId: selectedUnitId, action },
+    });
     if (!result.ok) return;
 
-    deps.session.commit(result.state);
-    for (const event of result.events) {
-      if (event.type === 'improvement:started') {
-        deps.bus.emit('improvement:started', event.payload);
-      } else if (event.type === 'road:started') {
-        deps.bus.emit('road:started', event.payload);
-      } else {
-        deps.bus.emit('unit:destroyed', event.payload);
-      }
-    }
-
-
-    if (result.workerConsumed || result.workerLost || !deps.session.getState().units[selectedUnitId]) {
+    if (result.outcome.unitConsumed || result.outcome.workerLost || !deps.session.getState().units[selectedUnitId]) {
       deps.selectionController.deselectUnit();
     } else {
       deps.selectionController.selectUnit(selectedUnitId);
     }
 
-    deps.showNotification(result.message, result.workerLost ? 'warning' : 'info');
+    deps.showNotification(result.outcome.message ?? '', result.outcome.workerLost ? 'warning' : 'info');
   }
 
   // #592 MR5: preach action. Mirrors performWorkerAction's state-apply + rerender pattern,
@@ -82,23 +70,20 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     const state = deps.session.getState();
     const unit = state.units[unitId];
     if (unit?.type !== 'missionary' || unit.owner !== state.currentPlayer) return;
-    const result = preach(state, unitId, cityId, deps.bus);
+    const result = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'preach', unitId, cityId },
+    });
     if (!result.ok) {
-      const message = canInspectCityForViewer(state, state.currentPlayer, cityId)
-        ? PREACH_FAILURE_MESSAGES[result.reason]
-        : 'Preach is no longer available.';
-      deps.showNotification(message, 'warning');
+      deps.showNotification(result.message ?? 'Preach is no longer available.', 'warning');
       return;
     }
 
-    deps.session.commit(result.state);
-
     const cityName = state.cities[cityId]?.name ?? cityId;
-    const message = result.converted
+    const message = result.outcome.converted
       ? `${cityName} has converted to your faith!`
       : `You preached in ${cityName}.`;
 
-    if (result.unitConsumed) {
+    if (result.outcome.unitConsumed) {
       deps.selectionController.deselectUnit();
       // #787 phase 12 (#794): same existing-panel guard as unit-turn-flow.ts's
       // showDeleteUnitConfirmation -- both call sites share this panel/overlay id.
@@ -124,7 +109,7 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       });
     } else {
       deps.selectionController.selectUnit(unitId);
-      deps.showNotification(message, result.converted ? 'success' : 'info');
+      deps.showNotification(message, result.outcome.converted ? 'success' : 'info');
     }
   }
 
@@ -155,21 +140,24 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
   function restAction(): void {
     const selectedUnitId = deps.selection.getSelectedUnitId();
     if (!selectedUnitId) return;
-    const rest = applyRestOrder(deps.session.getState(), selectedUnitId);
+    const unitBefore = deps.session.getState().units[selectedUnitId];
+    const rest = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'rest', unitId: selectedUnitId },
+    });
     if (!rest.ok) {
-      if (rest.reason) deps.showNotification(rest.reason, 'warning');
+      if (rest.message && rest.message !== rest.reason) deps.showNotification(rest.message, 'warning');
       return;
     }
-    deps.session.commit(rest.state);
-    deps.showNotification(`${UNIT_DEFINITIONS[rest.unit.type].name} is resting and will heal +15 HP next turn`, 'info');
+    const unitType = rest.state.units[selectedUnitId]?.type ?? unitBefore?.type ?? 'warrior';
+    deps.showNotification(`${UNIT_DEFINITIONS[unitType].name} is resting and will heal +15 HP next turn`, 'info');
     deps.selectionController.deselectUnit();
   }
 
   function executeUpgrade(unitId: string, targetType: UnitType): boolean {
-    const result = applyUnitUpgradeToState(deps.session.getState(), unitId, targetType);
-    if (!result.upgraded) return false;
-    deps.session.commit(result.state);
-    return true;
+    const result = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'upgrade', unitId, targetType },
+    });
+    return result.ok;
   }
 
   function foundCityAction(): void {

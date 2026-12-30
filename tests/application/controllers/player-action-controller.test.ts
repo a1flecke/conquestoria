@@ -1292,7 +1292,7 @@ describe('#910 vassal war ownership', () => {
     controller.executeMinorCivConquest('m21-conqueror', minorCity.position, minorCivId, minorCity.id);
 
     const recorded = getAcceptedCommandsForSession(deps.session);
-    expect(recorded).toHaveLength(1);
+    expect(recorded).toHaveLength(2);
     expect(recorded[0]!.command).toMatchObject({
       type: 'unit:move',
       actor: { kind: 'human', civId: 'player' },
@@ -1301,6 +1301,12 @@ describe('#910 vassal war ownership', () => {
       foreignCityEntryId: minorCity.id,
     });
     expect(recorded[0]!.resultingSequence).toBe(startSeq + 1);
+    expect(recorded[1]!.command).toMatchObject({
+      type: 'unit:action',
+      actor: { kind: 'human', civId: 'player' },
+      action: { kind: 'conquer-minor-civ', minorCivId, unitId: 'm21-conqueror' },
+    });
+    expect(recorded[1]!.resultingSequence).toBe(startSeq + 2);
     expect(deps.session.getState().units['m21-conqueror']?.position).toEqual(minorCity.position);
   });
 });

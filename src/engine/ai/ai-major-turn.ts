@@ -5,8 +5,6 @@ import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { isMinorCivAtWar, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import type { GameState, Unit } from './ai-game-records';
 import type { AIStrategicRole, AIStrategicPlan } from '@/core/types/ai';
-import { rebaseAircraft, resolveAirStrike, resolveReconMission, resolvePatrolMission, startIntercept } from '@/systems/air-operations-system';
-import { executeParadrop, executeAirAssault } from '@/systems/airborne-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import {
@@ -18,16 +16,12 @@ import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import {
-  applyWorkerAction,
   buildUnitOccupancy,
   canUnitFulfillAIStrategicRole,
   countAIStrategicRoleCapabilities,
   detachCargoForEmbarkedAssault,
   getAIStrategicRoles,
-  getRestAvailability,
   getUnitIdsAtCoord,
-  performEstablishOutpost,
-  restUnit,
 } from '@/domain/units';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import {
@@ -36,6 +30,7 @@ import {
   dispatchEngineEmbark,
   dispatchEngineFoundCity,
   dispatchEngineMove,
+  dispatchEngineUnitAction,
 } from '@/engine/commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { spendSeizeGrantsForAI } from './ai-general-command';
@@ -214,19 +209,35 @@ export function executeAction(
 } {
   switch (action.kind) {
     case 'air-recon': {
-      const result = resolveReconMission(state, action.unitId, action.target);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'recon', target: action.target },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'air-intercept': {
-      const result = startIntercept(state, action.unitId);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'intercept' },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'air-rebase': {
-      const result = rebaseAircraft(state, action.unitId, action.base);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'rebase', base: action.base },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'air-strike': {
-      const result = resolveAirStrike(state, action.unitId, action.target, bus);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'strike', target: action.target },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'attack': {
@@ -330,22 +341,20 @@ export function executeAction(
       };
     }
     case 'establish-outpost': {
-      const result = performEstablishOutpost(state, { civId, unitId: action.unitId });
-      return { state: result.state, succeeded: result.ok, followUps: [] };
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'establish-outpost', unitId: action.unitId },
+        bus,
+      });
+      return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'worker-action': {
-      const result = applyWorkerAction(state, action.unitId, action.action);
-      if (!result.ok) return { state, succeeded: false, followUps: [] };
-      for (const event of result.events) {
-        if (event.type === 'improvement:started') {
-          bus.emit('improvement:started', event.payload);
-        } else if (event.type === 'road:started') {
-          bus.emit('road:started', event.payload);
-        } else {
-          bus.emit('unit:destroyed', event.payload);
-        }
-      }
-      return { state: result.state, succeeded: true, followUps: [] };
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'worker-action', unitId: action.unitId, action: action.action },
+        bus,
+      });
+      return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'load': {
       const result = dispatchEngineEmbark(state, {
@@ -379,30 +388,36 @@ export function executeAction(
       };
     }
     case 'paradrop': {
-      const result = executeParadrop(state, action.unitId, action.destination, bus);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'paradrop', target: action.destination },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'air-assault': {
-      const result = executeAirAssault(state, action.unitId, action.destination, bus);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'air-assault', target: action.destination },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'patrol': {
-      const result = resolvePatrolMission(state, action.unitId, action.center);
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'air-operation', unitId: action.unitId, op: 'patrol', target: action.center },
+        bus,
+      });
       return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'rest': {
-      const unit = state.units[action.unitId];
-      // #544 "Rest UX": the executor re-runs the candidate gate — an unsupported
-      // unit's rest is a wasted action (the round-end heal loop denies it), so a
-      // stale candidate list can never commit one.
-      if (!unit || unit.owner !== civId || unit.hasActed || !getRestAvailability(unit.landSupply).canRest) {
-        return { state, succeeded: false, followUps: [] };
-      }
-      return {
-        state: withUnit(state, restUnit(unit)),
-        succeeded: true,
-        followUps: [],
-      };
+      const result = dispatchEngineUnitAction(state, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'rest', unitId: action.unitId, allowPostMove: true },
+        bus,
+      });
+      return { state: result.ok ? result.state : state, succeeded: result.ok, followUps: [] };
     }
     case 'hold': {
       const unit = state.units[action.unitId];
