@@ -16,7 +16,7 @@
 // inventing a third shape.
 import type { ActiveEventChain, EventChainCancellationReason, GameState } from '@/core/types';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
-import { runStagedLifecycleTurnOutcome } from './staged-lifecycle-engine';
+import { runStagedLifecycleTurnOutcome } from '@/kernel/staged-lifecycle';
 import { tickEventChainByKind } from './event-chain-progression';
 
 export function processEventChainTurn(state: GameState): CommandOutcome<GameState> {

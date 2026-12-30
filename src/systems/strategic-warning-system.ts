@@ -13,8 +13,8 @@ import {
 } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { getCivAvailableResources, isResourceTileDeniedByHostileOccupation } from '@/domain/resources';
-import { buildDominationKnowledge } from '@/systems/domination-knowledge';
-import { getDominationThreats } from '@/systems/domination-presentation';
+import { buildDominationKnowledge } from '@/domain/victory';
+import { getDominationThreats } from '@/domain/victory';
 import { resolveBarbarianArchetype, type BarbarianArchetype } from '@/systems/barbarian-archetype';
 import { emptyPressureLedger } from '@/systems/threat-pressure-system';
 

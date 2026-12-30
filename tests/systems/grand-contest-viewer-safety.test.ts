@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { describe, it } from 'vitest';
-import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
+import { buildGrandContestPanelView } from '@/domain/victory/grand-contest.view';
 import { expectHotSeatDifferential, expectViewerSafety, type ViewerSurface } from '../helpers/viewer-safety';
 import { ERA_8_TECHS, createContestGame, entrant, majorIds, setActiveContest } from '../helpers/grand-contest-fixture';
 import { ownedContest } from '../helpers/owned-state';

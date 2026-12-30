@@ -22,7 +22,7 @@ import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { setFederalismStance } from '@/systems/faction-federalism';
 import { setGovernancePolicy } from '@/systems/governance-policy-system';
 import { assignGovernor, moveGovernor, removeGovernor } from '@/systems/governor-system';
-import { donateToContest } from '@/systems/grand-contest-actions';
+import { donateToContest } from '@/domain/victory';
 import { spawnGeneralForCiv } from '@/systems/great-general-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';

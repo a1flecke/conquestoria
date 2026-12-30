@@ -12,7 +12,7 @@ import * as planning from '@/domain/cities/production-queue.commands';
 import * as completion from '@/systems/unit-production-completion';
 import * as rush from '@/systems/rush-buy-system';
 import * as production from '@/engine/ai/ai-production';
-import * as donations from '@/systems/grand-contest-actions';
+import * as donations from '@/domain/victory/grand-contest-actions.queries';
 import * as upgrades from '@/systems/unit-upgrade-system';
 import * as healing from '@/domain/units/healing.commands';
 import * as diplomacy from '@/domain/diplomacy/diplomacy.commands';

@@ -1,6 +1,6 @@
 import { publish, published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory } from '@/systems/victory-system';
+import { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory } from '@/domain/victory';
 import { applyPendingOpponentChallenge } from '@/domain/civs';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { civilizationLivenessTransitionEvents, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';

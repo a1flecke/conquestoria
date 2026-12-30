@@ -4,11 +4,11 @@ import { createNewGame } from '@/engine/setup/game-state';
 import type { } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { withEconomicStage } from '../helpers/grand-contest-fixture';
-import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from '@/systems/legacy-victory-system';
+import { evaluateLegacyPath, getEconomicStage3TreasuryThreshold } from '@/domain/victory/legacy-victory.queries';
 import {
   canDonateToContest, donateToContest, GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY,
   type DonateRefusal, type DonateWarning,
-} from '@/systems/grand-contest-actions';
+} from '@/domain/victory/grand-contest-actions.queries';
 
 // Grand Exhibition's entry tech (Engineering Exhibition) is era 8, so every tech up to era 8 is fully eligible.
 const ERA_8_TECHS = TECH_TREE.filter(t => t.era <= 8).map(t => t.id);

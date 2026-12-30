@@ -5,7 +5,7 @@ import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/domain/diploma
 import {
   buildDominationActorFacts,
   getDominationActorFact,
-} from '@/systems/domination-sovereignty';
+} from '@/domain/victory/domination-sovereignty.queries';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';

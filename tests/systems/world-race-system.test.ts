@@ -8,7 +8,7 @@ import {
   isWorldRaceUnlocked,
   buildWorldRaceIntelSnapshot,
   processWorldRacesTurn,
-} from '@/systems/world-race-system';
+} from '@/domain/victory/world-race.queries';
 
 const UNLOCK_TECH = 'space-exploration';
 const COMPONENT_BUILDING = 'space_program_initiative';

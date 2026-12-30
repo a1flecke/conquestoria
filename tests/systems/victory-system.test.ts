@@ -1,6 +1,6 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
-import { checkDominationVictory } from '@/systems/victory-system';
+import { checkDominationVictory } from '@/domain/victory/victory.queries';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
@@ -130,7 +130,7 @@ describe('processTurn victory wiring', () => {
   });
 
   it('finalizeScienceVictory does not award victory to an eliminated civilization', async () => {
-    const { finalizeScienceVictory } = await import('@/systems/victory-system');
+    const { finalizeScienceVictory } = await import('@/domain/victory/victory.queries');
     const state = createNewGame('egypt', 'science-victory-eliminated-guard', 'small');
     owned(state.civilizations, 'player').isEliminated = true;
     const withEliminatedWinner = {

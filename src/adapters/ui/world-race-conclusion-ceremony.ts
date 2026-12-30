@@ -1,4 +1,4 @@
-import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
+import type { WorldRaceConclusionMomentItem } from '@/domain/victory';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
 import type { WorldRaceConclusionCeremonyCallbacks } from '@/application/panel-views-port';

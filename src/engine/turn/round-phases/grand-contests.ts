@@ -1,5 +1,5 @@
 import { published } from '@/kernel/event-bus';
-import { processGrandContestsTurn } from '@/systems/grand-contest-system';
+import { processGrandContestsTurn } from '@/domain/victory';
 import type { RoundPhase } from './types';
 
 /**

@@ -40,7 +40,7 @@ import {
 import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { getCivilizationStatusForViewer, requireMajorCiv } from '@/domain/civs';
 import { hasRequiredTurnChoices } from './turn-required-choices';
-import { buildGrandContestMedalCase, getGrandContestBadge } from '@/systems/grand-contest-presentation';
+import { buildGrandContestMedalCase, getGrandContestBadge } from '@/domain/victory';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type HudRenderer = Pick<MapRenderer, 'isAirDefenseOverlayEnabled' | 'toggleAirDefenseOverlay' | 'resizeCanvas'>;

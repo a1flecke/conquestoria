@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { projectDominationOutcome } from '@/systems/domination-presentation';
+import { projectDominationOutcome } from '@/domain/victory/domination.view';
 import { makeLivenessGame } from './helpers/civilization-liveness-fixture';
 
 describe('Domination outcome projection', () => {

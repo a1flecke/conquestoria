@@ -1,14 +1,14 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { getDominationActorFact } from './domination-sovereignty';
+import { getDominationActorFact } from './domination-sovereignty.queries';
 import type {
   DominationActorFact,
   DominationDisposition,
   DominationKnownActorFact,
   DominationKnowledge,
   DominationPoliticalReport,
-} from './domination-types';
+} from './domination.types';
 import { getOwnersWithVisibleTerritory, shouldListMajorCivForViewer } from '@/domain/visibility';
 import { compareIds } from '@/kernel/compare';
 

@@ -2,10 +2,10 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
 import { calculateCivEconomy } from '@/domain/economy/economy.queries';
-import { donateToContest } from '@/systems/grand-contest-actions';
+import { donateToContest } from '@/domain/victory/grand-contest-actions.queries';
 import { getGrandContestPrizeStrength } from '@/domain/cities/grand-contest-prizes.queries';
-import { computeContestWealth } from '@/systems/grand-contest-scoring';
-import { processGrandContestsTurn } from '@/systems/grand-contest-system';
+import { computeContestWealth } from '@/domain/victory/grand-contest-scoring.queries';
+import { processGrandContestsTurn } from '@/domain/victory/grand-contest.turn';
 import {
   createContestGame, entrant, EXHIBITION_ONLY_TECHS, giveCapital, majorIds, recordContestEvents, setActiveContest,
   setGold, setTechs,

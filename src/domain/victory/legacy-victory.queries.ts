@@ -15,7 +15,7 @@ type GameState = Parameters<typeof getEconomyStatusForCiv>[0];
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import { hasAllianceTreaty, hasTreatyBetween, isAtWar } from '@/domain/civs';
 import { getLeagueForCiv } from '@/domain/diplomacy';
-import { computeLegacyThresholds, getLegacyPathDefinition, type LegacyThresholds } from './legacy-victory-definitions';
+import { computeLegacyThresholds, getLegacyPathDefinition, type LegacyThresholds } from './legacy-victory.catalog';
 import { compareIds } from '@/kernel/compare';
 import { getRecordedStage, hasCompetitiveFoundingRecords } from '@/domain/civs';
 export {

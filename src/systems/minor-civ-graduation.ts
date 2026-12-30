@@ -7,7 +7,7 @@ import { evaluateMinorCivEconomyPosture, getMinorCivPopulationCeiling } from '@/
 import { getMinorCivLeagueForMember } from '@/systems/minor-civ-league-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from '@/domain/research';
-import { getDominationProgress } from '@/systems/victory-system';
+import { getDominationProgress } from '@/domain/victory';
 import {
   GRADUATION_CADENCE_TURNS,
   GRADUATION_MAX_LIVING_MAJORS,

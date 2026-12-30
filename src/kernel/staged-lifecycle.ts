@@ -1,29 +1,19 @@
 // #990: the ONE reusable staged-lifecycle turn loop, generalized from
 // crisis-lifecycle.ts's pre-#990 `processCrisisTurn` (see #1012). Deliberately
 // domain-free — no import of ActiveCrisis, ActiveEventChain, or any other
-// concrete record shape — so this is genuinely one engine with two consumers
-// (`crisis-lifecycle.ts` and `event-chain-lifecycle.ts`), not a copy-pasted
-// twin. Do not add a third, parallel "iterate active X, tick, keep-or-drop"
-// loop anywhere else in the codebase; extend this one's callers instead.
-//
-// What is NOT generalized here, deliberately (per #990's own "do not erase
-// useful crisis-specific type safety" guardrail): the record shape itself
-// (`ActiveCrisis` and `ActiveEventChain` stay distinct types), scheduling/
-// eligibility policy, and dynamic-invalidation policy (each domain's own
-// `handleCityLeftCiv`-shaped helper decides what "invalidated" means for its
-// own records — see event-chain-lifecycle.ts's header comment).
-import type { GameState } from '@/core/types';
+// concrete record shape — so this is genuinely one engine with multiple consumers
+// (`crisis-turn`, `event-chain-lifecycle`, `grand-contest`), not copy-pasted twins.
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 
-export interface StagedLifecycleAccessor<TRecord> {
-  get: (state: GameState) => Record<string, TRecord> | undefined;
-  set: (state: GameState, records: Record<string, TRecord>) => GameState;
+export interface StagedLifecycleAccessor<TState, TRecord> {
+  get: (state: TState) => Record<string, TRecord> | undefined;
+  set: (state: TState, records: Record<string, TRecord>) => TState;
 }
 
-export type StagedLifecycleOutcomeTick<TRecord> = (
-  state: GameState,
+export type StagedLifecycleOutcomeTick<TState, TRecord> = (
+  state: TState,
   record: TRecord,
-) => { record: TRecord | null; state: GameState; events: readonly PendingEvent[] };
+) => { record: TRecord | null; state: TState; events: readonly PendingEvent[] };
 
 /**
  * Iterates every active record in stable (sorted-id) order, ticks each one,
@@ -34,11 +24,11 @@ export type StagedLifecycleOutcomeTick<TRecord> = (
  * save/reload boundary).
  */
 
-export function runStagedLifecycleTurnOutcome<TRecord>(
-  state: GameState,
-  accessor: StagedLifecycleAccessor<TRecord>,
-  tick: StagedLifecycleOutcomeTick<TRecord>,
-): CommandOutcome<GameState> {
+export function runStagedLifecycleTurnOutcome<TState, TRecord>(
+  state: TState,
+  accessor: StagedLifecycleAccessor<TState, TRecord>,
+  tick: StagedLifecycleOutcomeTick<TState, TRecord>,
+): CommandOutcome<TState> {
   let nextState = state;
   const events: PendingEvent[] = [];
   const ids = Object.keys(accessor.get(state) ?? {}).sort();

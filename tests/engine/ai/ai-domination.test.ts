@@ -6,7 +6,7 @@ import {
   getDominationCounterplay,
 } from '@/engine/ai/ai-domination';
 import type { PersonalityTraits } from '@/core/types';
-import type { DominationKnowledge } from '@/systems/domination-types';
+import type { DominationKnowledge } from '@/domain/victory/domination.types';
 
 function knowledge(overrides: Partial<DominationKnowledge> = {}): DominationKnowledge {
   return {

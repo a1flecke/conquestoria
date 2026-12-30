@@ -1,7 +1,7 @@
 import type { NotificationCityAction, NotificationLogState } from './notification-log';
 import type { CommerceMarketState, CommercePermissionsState, FreightProject, FreightVoyageReceipt, LuxuryServiceState, ReserveLedger, ResourceManifest, ResourceProcurementTerms, TradeRouteInterruptionReason, TradeRouteModeId } from './types/commerce';
 import type { PirateState } from './pirate-state';
-import type { DominationIntelState } from '@/systems/domination-types';
+import type { DominationIntelState } from '@/domain/victory/domination.types';
 import type { GovernancePolicyId } from '@/systems/governance-types';
 
 // Compatibility re-exports: the definitions live in bounded-context leaves (#1361). New production code imports

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
-import { getEarliestReopenTurn, selectNextContest } from '@/systems/grand-contest-calendar';
-import { processGrandContestsTurn } from '@/systems/grand-contest-system';
-import { getGrandContestEligibility } from '@/systems/grand-contest-eligibility';
+import { getEarliestReopenTurn, selectNextContest } from '@/domain/victory/grand-contest-calendar.queries';
+import { processGrandContestsTurn } from '@/domain/victory/grand-contest.turn';
+import { getGrandContestEligibility } from '@/domain/victory/grand-contest-eligibility.queries';
 import {
   createContestGame, entrant, ERA_8_TECHS, EXHIBITION_ONLY_TECHS, majorIds, recordContestEvents, setActiveContest, setTechs,
 } from '../helpers/grand-contest-fixture';
@@ -129,7 +129,7 @@ describe('Grand Contest calendar (#1693)', () => {
   });
 
   it('guards non-finite turns in selectNextContest and computeGrandContestHalfwayTurn', async () => {
-    const { computeGrandContestHalfwayTurn } = await import('@/systems/grand-contest-calendar');
+    const { computeGrandContestHalfwayTurn } = await import('@/domain/victory/grand-contest-calendar.queries');
     const state = createContestGame();
     const [p1] = majorIds(state);
     setTechs(state, p1!, ERA_8_TECHS);

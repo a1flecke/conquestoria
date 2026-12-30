@@ -1,12 +1,12 @@
 import type { GameState } from '@/core/types';
-import { buildDominationKnowledge } from './domination-knowledge';
+import { buildDominationKnowledge } from './domination-knowledge.queries';
 import type {
   DominationKnowledge,
   DominationKnownActorFact,
   DominationPanelModel,
   DominationPanelRow,
   DominationPoliticalReport,
-} from './domination-types';
+} from './domination.types';
 
 const RULE_TEXT = 'To win, be the last independent empire.';
 const RECENT_REPORT_MAX_AGE = 5;

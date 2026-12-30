@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DonateCheck, DonateWarning } from '@/systems/grand-contest-actions';
-import { GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY } from '@/systems/grand-contest-actions';
-import type { GrandContestPanelView } from '@/systems/grand-contest-presentation';
+import type { DonateCheck, DonateWarning } from '@/domain/victory/grand-contest-actions.queries';
+import { GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY } from '@/domain/victory/grand-contest-actions.queries';
+import type { GrandContestPanelView } from '@/domain/victory/grand-contest.view';
 import { createGrandContestPanel } from '@/adapters/ui/grand-contest-panel';
 import { createGrandContestMedalCeremony } from '@/adapters/ui/grand-contest-medal-ceremony';
 

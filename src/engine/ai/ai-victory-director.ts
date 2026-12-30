@@ -7,11 +7,11 @@ import { BUILDINGS, readLegendaryWonderDefinitions } from '@/domain/production';
 import { estimateCityBuildOutput } from '@/domain/cities';
 import { buildDiplomaticStrengthEstimates, buildViewerMilitaryIntel } from '@/domain/diplomacy';
 import { getEconomyStatusForCiv } from '@/domain/economy';
-import { getShownEconomicTreasuryTargetForViewer, projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
+import { getShownEconomicTreasuryTargetForViewer, projectLegacyVictoryHubForViewer } from '@/domain/victory';
 import { calculateCivResearchOutput } from '@/domain/economy';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
+import { getWorldRaceDefinition } from '@/domain/victory';
 import { getPersonalityLegacyAffinities } from './ai-legacy-pursuit';
 
 /**

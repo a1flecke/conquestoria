@@ -4,7 +4,7 @@ import type {
   DominationDefeatFact,
   DominationObserverIntel,
   DominationPoliticalReport,
-} from '@/systems/domination-types';
+} from '@/domain/victory';
 import { isRecord } from '@/kernel/guards';
 
 

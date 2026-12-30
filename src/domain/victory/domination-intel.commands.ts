@@ -3,8 +3,8 @@ import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { isUnitConcealedFrom, isVisible, shouldListMajorCivForViewer } from '@/domain/visibility';
-import { getDominationActorFact } from './domination-sovereignty';
-import type { DominationObserverIntel, DominationPoliticalReport } from './domination-types';
+import { getDominationActorFact } from './domination-sovereignty.queries';
+import type { DominationObserverIntel, DominationPoliticalReport } from './domination.types';
 import { compareIds } from '@/kernel/compare';
 
 export function recordDominationPoliticalReport(

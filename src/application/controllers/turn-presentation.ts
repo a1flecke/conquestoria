@@ -4,9 +4,9 @@ import { worldAgeFromNumber } from '@/domain/civs';
 import { isCivUnitInBeastTerritory } from '@/systems/beast-system';
 import { getCouncilInterrupt } from '@/systems/council-system';
 import { withCollectedCouncilInterrupt } from '@/engine/turn/hotseat-events';
-import { projectDominationOutcome } from '@/systems/domination-presentation';
-import { projectScienceVictoryOutcome } from '@/systems/science-victory-presentation';
-import { isLegacyVictoryReason, projectLegacyVictoryOutcome } from '@/systems/legacy-victory-presentation';
+import { projectDominationOutcome } from '@/domain/victory';
+import { projectScienceVictoryOutcome } from '@/domain/victory';
+import { isLegacyVictoryReason, projectLegacyVictoryOutcome } from '@/domain/victory';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
 
 export interface TurnPresentation {

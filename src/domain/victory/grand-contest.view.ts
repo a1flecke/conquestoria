@@ -3,10 +3,10 @@ import { requireIndex } from '@/kernel/record-entry';
 import { sanitizeHexColor } from '@/kernel/html-safety';
 import type { GrandContestEffect, GrandContestId, GrandContestMedal } from '@/core/types/grand-contests';
 import { getVisibility, hasMetCivilization } from '@/domain/visibility';
-import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions';
+import { canDonateToContest, getOpenGrandContest, type DonateWarning } from './grand-contest-actions.queries';
 import { getActiveGrandContestPrizes, GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
-import { getGrandContestEligibility } from './grand-contest-eligibility';
-import { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring';
+import { getGrandContestEligibility } from './grand-contest-eligibility.queries';
+import { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring.queries';
 import { TECH_TREE } from '@/domain/research';
 
 type GameState = Parameters<typeof canDonateToContest>[0];

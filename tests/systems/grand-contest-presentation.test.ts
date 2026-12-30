@@ -6,8 +6,8 @@ import {
   buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeActiveGrandContestPrizes,
   describeGrandContestEffect,
   formatEditionLabel, getGrandContestTrophyMapEntries,
-} from '@/systems/grand-contest-presentation';
-import { getGoldToReachShare } from '@/systems/grand-contest-scoring';
+} from '@/domain/victory/grand-contest.view';
+import { getGoldToReachShare } from '@/domain/victory/grand-contest-scoring.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GrandContestAward } from '@/core/types/grand-contests';
@@ -320,7 +320,7 @@ describe('active Grand Contest prizes, as the city panel lists them (#2045)', ()
   });
 
   it('sanitizes non-finite closesAfterTurn in getGrandContestBadge and buildGrandContestPanelView', async () => {
-    const { getGrandContestBadge, buildGrandContestPanelView } = await import('@/systems/grand-contest-presentation');
+    const { getGrandContestBadge, buildGrandContestPanelView } = await import('@/domain/victory/grand-contest.view');
     const state = createContestGame('grand-contest-nan-turns');
     state.grandContests = {
       ...state.grandContests!,

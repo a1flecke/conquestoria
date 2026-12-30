@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
+import type { WorldRaceConclusionMomentItem } from '@/domain/victory/world-race.view';
 import { createWorldRaceConclusionCeremony } from '@/adapters/ui/world-race-conclusion-ceremony';
 
 function item(overrides: Partial<WorldRaceConclusionMomentItem> = {}): WorldRaceConclusionMomentItem {

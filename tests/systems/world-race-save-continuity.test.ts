@@ -4,7 +4,7 @@ import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-t
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
+import { getWorldRacePresentationForViewer } from '@/domain/victory/world-race.view';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { owned } from '../helpers/owned-state';
 

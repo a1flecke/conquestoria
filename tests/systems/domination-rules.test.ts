@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   evaluateDominationFacts,
   type DominationActorFact,
-} from '@/systems/domination-rules';
+} from '@/domain/victory/domination-rules.queries';
 
 const independent = (civId: string): DominationActorFact => ({
   civId,

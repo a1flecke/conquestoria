@@ -8,7 +8,7 @@ import type { CurtainView, PlayerView } from '@/engine/views';
 import type { HexCoord } from '@/kernel/hex';
 import type { OwnerKind } from '@/kernel/owner-kind';
 import type { ResolvedAirDefenseProvider } from '@/systems/air-defense-system';
-import type { GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
+import type { GrandContestTrophyMapEntry } from '@/domain/victory';
 import type { HerdRoutePresentation } from '@/systems/stampede-route-system';
 import type { SupplyOverlayPresentation } from '@/systems/supply-overlay-presentation';
 import type { FreightCoursePresentation, TilePresentationKind } from './tile-presentation';

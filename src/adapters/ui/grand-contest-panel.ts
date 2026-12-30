@@ -1,9 +1,9 @@
 import type { GrandContestMedal } from '@/core/types/grand-contests';
 import {
   GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY,
-} from '@/systems/grand-contest-actions';
+} from '@/domain/victory';
 import { GRAND_CONTEST_RULES } from '@/domain/cities';
-import type { GrandContestPanelView, GrandContestRowView } from '@/systems/grand-contest-presentation';
+import type { GrandContestPanelView, GrandContestRowView } from '@/domain/victory';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { GrandContestPanelCallbacks } from '@/application/panel-views-port';

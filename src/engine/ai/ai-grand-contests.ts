@@ -5,9 +5,9 @@ import type { GrandContestEntrant } from '@/core/types/grand-contests';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
 import { dispatchEngineEmpireAction } from '@/engine/commands';
-import { getOpenGrandContest } from '@/systems/grand-contest-actions';
+import { getOpenGrandContest } from '@/domain/victory';
 import { GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
-import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/systems/grand-contest-scoring';
+import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/domain/victory';
 import { openGoldBudget } from './ai-gold-budget';
 
 type GameState = Parameters<typeof getOpenGrandContest>[0];

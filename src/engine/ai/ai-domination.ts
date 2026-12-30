@@ -1,7 +1,7 @@
 import type { PersonalityTraits } from '@/domain/civs';
 import type { AIPlanReason, DemandSource, OpponentChallenge } from '@/core/types/ai';
-import { getDominationThreats } from '@/systems/domination-presentation';
-import type { DominationKnowledge } from '@/systems/domination-types';
+import { getDominationThreats } from '@/domain/victory';
+import type { DominationKnowledge } from '@/domain/victory';
 
 export interface DominationDoctrine {
   pursuit: boolean;

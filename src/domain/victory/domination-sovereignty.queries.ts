@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
-import type { DominationActorFact } from './domination-types';
+import type { DominationActorFact } from './domination.types';
 import { compareIds } from '@/kernel/compare';
 
 interface SovereigntyContext {

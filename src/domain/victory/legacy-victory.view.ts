@@ -4,11 +4,11 @@ import { LEGACY_PATH_IDS, type LegacyPathId, type LegacyStage } from '@/core/typ
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { hasMetCivilization } from '@/domain/visibility';
 import { hasAllianceTreaty, hasTreatyBetween } from '@/domain/civs';
-import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
-import { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victory-definitions';
+import { getWorldRacePresentationForViewer } from './world-race.view';
+import { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victory.catalog';
 import {
   evaluateLegacyPath, getEconomicStage3TreasuryThreshold, getLegacyVictoryTitle, type LegacyCriterionStatus,
-} from './legacy-victory-system';
+} from './legacy-victory.queries';
 import { compareIds } from '@/kernel/compare';
 
 type GameState = Parameters<typeof evaluateLegacyPath>[0];

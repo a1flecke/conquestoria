@@ -48,12 +48,23 @@ export const sourceOwnership = {
         && declaration.parent.name.text === 'GameState' && declaration.getSourceFile().fileName.endsWith('/src/core/types.ts'));
     }
 
+    const authoritativeVictorySymbols = new Set([
+      'getDominationActorFact', 'buildDominationActorFacts', 'getDominationProgress',
+      'checkDominationVictory', 'getDominationResolutionBlocker',
+      'finalizeDominationVictory', 'finalizeScienceVictory', 'finalizeLegacyVictory', 'evaluateVictory',
+    ]);
+
     function checkImport(node) {
       if (!node.source || typeof node.source.value !== 'string') return;
-      const module = node.source.value.split('/').at(-1).replace(/\.[cm]?tsx?$/, '');
+      const spec = node.source.value;
+      const module = spec.split('/').at(-1).replace(/\.[cm]?tsx?$/, '');
       if (cityAndCatalogPaths.test(path) && module.startsWith('espionage-')) report(node, 'catalog');
-      if ((path.startsWith('src/adapters/ui/') || path.startsWith('src/application/notification-routes/') || path.startsWith('src/engine/ai/'))
-        && (module === 'domination-sovereignty' || module === 'victory-system')) report(node, 'observer');
+      if (path.startsWith('src/adapters/ui/') || path.startsWith('src/application/notification-routes/') || path.startsWith('src/engine/ai/')) {
+        if (module === 'domination-sovereignty.queries' || module === 'victory.queries'
+          || module === 'domination-sovereignty' || module === 'victory-system') report(node, 'observer');
+        else if (spec === '@/domain/victory' && Array.isArray(node.specifiers)
+          && node.specifiers.some(s => authoritativeVictorySymbols.has(s.imported?.name ?? s.local?.name))) report(node, 'observer');
+      }
     }
 
     return {
@@ -71,7 +82,7 @@ export const sourceOwnership = {
           if (collection === 'units' && path !== 'src/domain/civs/unit-ownership.queries.ts'
             && nameOf(node.object.object) !== 'snapshot') report(node, 'unitCount');
         }
-        if (path === 'src/systems/victory-system.ts' && (key === 'cities' || key === 'units')
+        if (path === 'src/domain/victory/victory.queries.ts' && (key === 'cities' || key === 'units')
           && nameOf(node.object.object) === 'civilizations') report(node, 'victory');
         if (key === 'era' && diplomacyPaths.has(path) && isWorldAge(node)) report(node, 'worldAge');
       },

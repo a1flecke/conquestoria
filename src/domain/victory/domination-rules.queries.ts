@@ -1,7 +1,7 @@
-import type { DominationActorFact, DominationProgress } from './domination-types';
+import type { DominationActorFact, DominationProgress } from './domination.types';
 import { compareIds } from '@/kernel/compare';
 
-export type { DominationActorFact, DominationProgress } from './domination-types';
+export type { DominationActorFact, DominationProgress } from './domination.types';
 
 export function evaluateDominationFacts(
   facts: readonly DominationActorFact[],

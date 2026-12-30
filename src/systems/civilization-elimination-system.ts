@@ -5,7 +5,7 @@ import type { GameState, LegendaryWonderTacticalEffectState, MinorCivState } fro
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import type { PendingEvent } from '@/kernel/event-bus';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
-import { recordDominationDefeat } from './domination-intel';
+import { recordDominationDefeat } from '@/domain/victory';
 import { recordParticipantEliminated } from '@/domain/diplomacy';
 import { removeUnits, scrubPortfolio } from '@/domain/units';
 import { endTradeRoutesForEliminatedPartner } from '@/domain/economy';

@@ -1,0 +1,15 @@
+export { recordDominationDefeat, recordDominationPoliticalReport } from './domination-intel.commands';
+export { buildDominationKnowledge } from './domination-knowledge.queries';
+export type { DominationDefeatFact, DominationKnowledge, DominationObserverIntel, DominationPanelModel, DominationPoliticalReport } from './domination.types';
+export { getDominationThreats, projectDominationOutcome, projectDominationProgressForViewer } from './domination.view';
+export { GRAND_CONTEST_REFUSAL_COPY, GRAND_CONTEST_WARNING_COPY, canDonateToContest, donateToContest, getOpenGrandContest, type DonateCheck } from './grand-contest-actions.queries';
+export { getContestShare, getGoldToReachShare, getMedalForShare } from './grand-contest-scoring.queries';
+export { processGrandContestsTurn } from './grand-contest.turn';
+export { buildGrandContestMedalCase, buildGrandContestMedalMomentItem, buildGrandContestPanelView, describeActiveGrandContestPrizes, describeGrandContestResultForViewer, formatEditionLabel, getGrandContestBadge, getGrandContestTrophyMapEntries, type GrandContestMedalCaseEntry, type GrandContestMedalMomentItem, type GrandContestPanelView, type GrandContestRowView, type GrandContestTrophyMapEntry } from './grand-contest.view';
+export { getLegacyPathDefinition, type LegacyActionRoute } from './legacy-victory.catalog';
+export { getShownEconomicTreasuryTargetForViewer, isLegacyVictoryReason, projectLegacyVictoryHubForViewer, projectLegacyVictoryOutcome, type LegacyPathCardModel, type LegacyVictoryHubModel } from './legacy-victory.view';
+export { projectScienceVictoryOutcome } from './science-victory.view';
+export { finalizeDominationVictory, finalizeLegacyVictory, finalizeScienceVictory, getDominationProgress } from './victory.queries';
+export { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race.catalog';
+export { buildWorldRaceIntelSnapshot, hasCompletedWorldRaceComponent, processWorldRacesTurn } from './world-race.queries';
+export { buildWorldRaceConclusionMomentItem, getWorldRacePresentationForViewer, type WorldRaceConclusionMomentItem } from './world-race.view';
