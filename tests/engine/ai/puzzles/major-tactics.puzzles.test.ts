@@ -385,6 +385,19 @@ const traps: Puzzle[] = [
     }), 'ai-1'),
     solved: run => distanceTo(run, 'guard', at(6, 5)) === 0 && moved(run, 'second') && moved(run, 'third'),
   },
+  // #2570: with a second enemy near, the guard left its city open to shoot the first, or did not shoot at all.
+  ...([['warrior', 'warrior'], ['swordsman', 'musketeer'], ['horseman', 'musketeer']] as const).map(([near, other]): Puzzle => ({
+    name: `an archer shoots the wounded ${near} at its gate from inside the city, with a ${other} on the other side`,
+    turn: 'major',
+    board: () => scene({
+      player: { ...THEIR_HOME, ...WAR }, ai: { cities: [at(6, 5)] },
+      pieces: [
+        piece('guard', 'archer', 'ai-1', at(6, 5)),
+        piece('foe', near, 'player', at(5, 5), 20), piece('foe2', other, 'player', at(7, 3)),
+      ],
+    }),
+    solved: run => gone(run, 'foe') && distanceTo(run, 'guard', at(6, 5)) === 0,
+  })),
   // #2570: the last one in a city was often a scout, and it left to explore. Another scout was often a turn or two away.
   {
     name: 'a scout stays in a city no soldier can reach in time',
