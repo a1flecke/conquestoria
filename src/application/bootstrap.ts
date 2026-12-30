@@ -52,6 +52,8 @@ import { createPanelRouter, type PanelRouter } from '@/application/panel-router'
 import { installPanelFocusManager } from '@/application/panel-focus-manager';
 import { installBundledGeoMapDataFetcher } from '@/application/geo-map-asset-fetcher';
 import { installInvariantThrowDefault, setInvariantViolationSink } from '@/kernel/invariant';
+import { installPublishedStateFreezeDefault } from '@/kernel/published-state-freeze';
+import { installDevelopmentOracleDefault } from '@/engine/state-invariants/development-oracle';
 import {
   createDiagnosticsJournal,
   setActiveDiagnosticsJournal,
@@ -94,8 +96,11 @@ export interface AppServices {
 }
 
 export async function bootstrap(services: AppServices): Promise<void> {
-  // #1994: invariant() throws in dev and e2e (Vite dev server) builds and records in production builds.
+  // #1994 / #1995 / #1996: dev and e2e (Vite dev server) builds throw on invariants, freeze
+  // published state, and run the development oracle; production builds skip them.
   installInvariantThrowDefault(import.meta.env.DEV);
+  installPublishedStateFreezeDefault(import.meta.env.DEV);
+  installDevelopmentOracleDefault(import.meta.env.DEV);
   // #1456: how a geographic map's bulk data is fetched (a browser-side asset URL; the core loader has none).
   installBundledGeoMapDataFetcher();
   registerAllPresentation(services.bus, services.presentationContext);
