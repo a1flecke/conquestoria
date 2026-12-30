@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { GameState, HexCoord, HotSeatConfig } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import {
@@ -14,12 +14,21 @@ import {
   engineMovementCommandPort,
   type GameCommand,
 } from '@/engine/commands';
-import { dispatchPlayerAttackCommand, getAcceptedCommandsForSession } from '@/application/controllers/command-move-dispatch';
+import * as commandDispatchModule from '@/engine/commands/dispatch';
+import {
+  dispatchPlayerAttackCommand,
+  dispatchPlayerBombardCityCommand,
+  getAcceptedCommandsForSession,
+} from '@/application/controllers/command-move-dispatch';
 import { createGameSession } from '@/application/game-session';
 import { handleCombatResolvedEvent } from '@/application/notifications/combat-resolved-presentation';
+import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
+import { estimateCombatOutcome } from '@/application/view-models/combat-forecast-estimate';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
+import { applyHoldSiegeOrder } from '@/engine/turn/round-phases/per-civ/standing-orders';
+import { resolveCityInteraction } from '@/systems/city-interaction';
 import { EventBus } from '@/kernel/event-bus';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
@@ -900,7 +909,8 @@ describe('#2462 (M2.3) — unified unit:attack-target command across human, AI, 
     expect(humanRes.ok).toBe(true);
     expect(aiRes.ok).toBe(true);
     if (!humanRes.ok || !aiRes.ok) return;
-    if (humanRes.outcome.kind !== 'unit:attack-target' || aiRes.outcome.kind !== 'unit:attack-target') return;
+    if (humanRes.outcome.kind !== 'unit:attack-target' || humanRes.outcome.targetKind !== 'unit') return;
+    if (aiRes.outcome.kind !== 'unit:attack-target' || aiRes.outcome.targetKind !== 'unit') return;
 
     expect(humanRes.outcome.combatResult.attackerDamage).toBe(aiRes.outcome.combatResult.attackerDamage);
     expect(humanRes.outcome.combatResult.defenderDamage).toBe(aiRes.outcome.combatResult.defenderDamage);
@@ -950,7 +960,8 @@ describe('#2462 (M2.3) — unified unit:attack-target command across human, AI, 
     expect(hKillReplay.ok).toBe(true);
     expect(aKillRes.ok).toBe(true);
     if (!hKillRes.ok || !hKillReplay.ok || !aKillRes.ok) return;
-    if (hKillRes.outcome.kind !== 'unit:attack-target' || aKillRes.outcome.kind !== 'unit:attack-target') return;
+    if (hKillRes.outcome.kind !== 'unit:attack-target' || hKillRes.outcome.targetKind !== 'unit') return;
+    if (aKillRes.outcome.kind !== 'unit:attack-target' || aKillRes.outcome.targetKind !== 'unit') return;
 
     expect(canonicalHash(hKillReplay.state)).toBe(canonicalHash(hKillRes.state));
     expect(hKillRes.outcome.defenderDefeated).toBe(true);
@@ -989,7 +1000,8 @@ describe('#2462 (M2.3) — unified unit:attack-target command across human, AI, 
     expect(hCounterRes.ok).toBe(true);
     expect(aCounterRes.ok).toBe(true);
     if (!hCounterRes.ok || !aCounterRes.ok) return;
-    if (hCounterRes.outcome.kind !== 'unit:attack-target' || aCounterRes.outcome.kind !== 'unit:attack-target') return;
+    if (hCounterRes.outcome.kind !== 'unit:attack-target' || hCounterRes.outcome.targetKind !== 'unit') return;
+    if (aCounterRes.outcome.kind !== 'unit:attack-target' || aCounterRes.outcome.targetKind !== 'unit') return;
 
     expect(hCounterRes.outcome.attackerDefeated).toBe(true);
     expect(aCounterRes.outcome.attackerDefeated).toBe(true);
@@ -1334,5 +1346,430 @@ describe('#2462 (M2.3) — unified unit:attack-target command across human, AI, 
     expect(discarded.ok).toBe(false);
     expect(discarded.state.units['pl-def']).toBeDefined();
     expect(leakedEvents).toEqual([]);
+  });
+});
+
+describe('#2464 (M2.4) — disambiguated ranged city attacks and pure read-only combat forecasts', () => {
+  const m24Counters = { nextUnitId: 6000, nextCityId: 6000, nextCampId: 6000, nextQuestId: 6000 };
+
+  function buildSiegeArena(options: {
+    atWar?: boolean;
+    visibleToPlayer?: boolean;
+    visibleToAi?: boolean;
+    seaAt?: readonly HexCoord[];
+  } = {}) {
+    const state = workingStateOf(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm24-siege-arena',
+      gameTitle: 'M2.4 Siege Arena',
+    }));
+    state.gameId = 'm24-siege-arena-game';
+    state.turn = 14;
+    state.currentPlayer = 'player';
+    state.units = {};
+    state.cities = {};
+    const map = owned(state, 'map');
+    map.wrapsHorizontally = false;
+    map.rivers = [];
+    for (const tile of Object.values(map.tiles)) {
+      map.tiles[hexKey(tile.coord)] = {
+        ...tile,
+        terrain: 'grassland',
+        elevation: 'lowland',
+        owner: null,
+        improvement: 'none',
+        improvementTurnsLeft: 0,
+        resource: null,
+        hasRiver: false,
+        wonder: null,
+      };
+    }
+    for (const coord of options.seaAt ?? []) {
+      const existing = map.tiles[hexKey(coord)];
+      if (existing) map.tiles[hexKey(coord)] = { ...existing, terrain: 'coast' };
+    }
+    for (const civId of Object.keys(state.civilizations)) {
+      const civ = owned(state.civilizations, civId);
+      civ.units = [];
+      civ.cities = [];
+      civ.visibility = { tiles: {} };
+      civ.knownCivilizations = Object.keys(state.civilizations).filter(id => id !== civId);
+      ownedDiplomacy(civ).atWarWith = [];
+    }
+    const pCap = foundCity('player', { q: 0, r: 0 }, state.map, m24Counters);
+    const aCap = foundCity('ai-1', { q: 9, r: 9 }, state.map, m24Counters);
+    state.cities[pCap.id] = pCap;
+    state.cities[aCap.id] = aCap;
+    owned(state.civilizations, 'player').cities.push(pCap.id);
+    owned(state.civilizations, 'ai-1').cities.push(aCap.id);
+    if (options.atWar) {
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+    }
+    const revealAll = (civId: string) => {
+      owned(owned(state.civilizations, civId), 'visibility').tiles = Object.fromEntries(
+        Object.keys(state.map.tiles).map(k => [k, 'visible' as const]),
+      );
+    };
+    if (options.visibleToPlayer !== false) revealAll('player');
+    if (options.visibleToAi !== false) revealAll('ai-1');
+    return state;
+  }
+
+  function addCity(
+    state: ReturnType<typeof buildSiegeArena>,
+    id: string,
+    owner: string,
+    position: HexCoord,
+    overrides: Partial<GameState['cities'][string]> = {},
+  ): void {
+    const city = foundCity(owner, position, state.map, m24Counters);
+    state.cities[id] = { ...city, id, owner, hp: 100, buildings: [], ...overrides };
+    if (state.civilizations[owner] && !owned(state.civilizations, owner).cities.includes(id)) {
+      owned(state.civilizations, owner).cities.push(id);
+    }
+  }
+
+  function addUnit(
+    state: ReturnType<typeof buildSiegeArena>,
+    id: string,
+    owner: string,
+    type: GameState['units'][string]['type'],
+    position: HexCoord,
+    overrides: Partial<GameState['units'][string]> = {},
+  ): void {
+    const unit = createUnit(type, owner, position, m24Counters);
+    state.units[id] = { ...unit, id, owner, ...overrides };
+    if (state.civilizations[owner] && !owned(state.civilizations, owner).units.includes(id)) {
+      owned(state.civilizations, owner).units.push(id);
+    }
+  }
+
+  it('disambiguates artillery/naval city bombardment vs garrison unit attack, enforces visibility/range/mode/war atomicity, and preserves human-AI parity', () => {
+    // 1. Human vs AI artillery bombardment parity at range 2 on a garrisoned city
+    const humanArena = buildSiegeArena({ atWar: true });
+    addCity(humanArena, 'target-city', 'ai-1', { q: 5, r: 3 }, { hp: 100 });
+    addUnit(humanArena, 'garrison-1', 'ai-1', 'swordsman', { q: 5, r: 3 }, { health: 100 });
+    addUnit(humanArena, 'arty-1', 'player', 'artillery', { q: 3, r: 3 }, { health: 100 });
+
+    const aiArena = buildSiegeArena({ atWar: true });
+    addCity(aiArena, 'target-city', 'player', { q: 5, r: 3 }, { hp: 100 });
+    addUnit(aiArena, 'garrison-1', 'player', 'swordsman', { q: 5, r: 3 }, { health: 100 });
+    addUnit(aiArena, 'arty-1', 'ai-1', 'artillery', { q: 3, r: 3 }, { health: 100 });
+
+    const humanBombardCmd = createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanArena.turn, commandSequence: humanArena.commandSequence ?? 0 },
+      attackerId: 'arty-1',
+      mode: 'ranged',
+      target: { kind: 'city', cityId: 'target-city' },
+    });
+    const aiBombardCmd = createAttackTargetCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiArena.turn, commandSequence: aiArena.commandSequence ?? 0 },
+      attackerId: 'arty-1',
+      mode: 'ranged',
+      target: { kind: 'city', cityId: 'target-city' },
+    });
+
+    const hBombard = dispatchCommand(freezePublishedState(humanArena), humanBombardCmd);
+    const hReplay = dispatchCommand(freezePublishedState(humanArena), JSON.parse(JSON.stringify(humanBombardCmd)) as GameCommand);
+    const aBombard = dispatchCommand(freezePublishedState(aiArena), aiBombardCmd);
+
+    expect(hBombard.ok).toBe(true);
+    expect(hReplay.ok).toBe(true);
+    expect(aBombard.ok).toBe(true);
+    if (!hBombard.ok || !hReplay.ok || !aBombard.ok) return;
+    if (hBombard.outcome.kind !== 'unit:attack-target' || hBombard.outcome.targetKind !== 'city') return;
+    if (aBombard.outcome.kind !== 'unit:attack-target' || aBombard.outcome.targetKind !== 'city') return;
+
+    expect(canonicalHash(hReplay.state)).toBe(canonicalHash(hBombard.state));
+    expect(hBombard.outcome.hpLost).toBeGreaterThan(0);
+    expect(hBombard.outcome.hpLost).toBe(aBombard.outcome.hpLost);
+    expect(hBombard.outcome.counterFireDamage).toBe(0);
+    expect(aBombard.outcome.counterFireDamage).toBe(0);
+    expect(hBombard.state.cities['target-city']?.hp).toBe(100 - hBombard.outcome.hpLost);
+    // Garrison stays completely untouched when targeting the city!
+    expect(hBombard.state.units['garrison-1']?.health).toBe(100);
+    expect(hBombard.state.units['arty-1']?.hasActed).toBe(true);
+    expect(hBombard.commandSequence).toBe(aBombard.commandSequence);
+    expect(hBombard.events.map(e => e.type)).toEqual(['city:bombarded']);
+    expect(aBombard.events.map(e => e.type)).toEqual(['city:bombarded']);
+
+    // Same artillery on the same garrisoned hex targeting the garrison UNIT instead of the city
+    const unitHit = dispatchCommand(freezePublishedState(humanArena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanArena.turn, commandSequence: humanArena.commandSequence ?? 0 },
+      attackerId: 'arty-1',
+      mode: 'ranged',
+      target: { kind: 'unit', unitId: 'garrison-1' },
+    }));
+    expect(unitHit.ok).toBe(true);
+    if (unitHit.ok && unitHit.outcome.kind === 'unit:attack-target' && unitHit.outcome.targetKind === 'unit') {
+      expect(unitHit.outcome.combatResult.defenderDamage).toBeGreaterThan(0);
+      expect(unitHit.state.cities['target-city']?.hp).toBe(100);
+      expect(unitHit.events.filter(e => e.type === 'combat:resolved')).toHaveLength(1);
+    }
+
+    // 2. Naval bombardment from adjacent coast against walled city + coastal battery counterfire
+    const navalArena = buildSiegeArena({ atWar: true, seaAt: [{ q: 4, r: 3 }] });
+    addCity(navalArena, 'port-city', 'ai-1', { q: 5, r: 3 }, { hp: 100, buildings: ['walls', 'coastal_battery'] });
+    addUnit(navalArena, 'ship-1', 'player', 'frigate', { q: 4, r: 3 }, { health: 100 });
+    const navalRes = dispatchCommand(freezePublishedState(navalArena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: navalArena.turn, commandSequence: navalArena.commandSequence ?? 0 },
+      attackerId: 'ship-1',
+      mode: 'ranged',
+      target: { kind: 'city', cityId: 'port-city' },
+    }));
+    expect(navalRes.ok).toBe(true);
+    if (navalRes.ok && navalRes.outcome.kind === 'unit:attack-target' && navalRes.outcome.targetKind === 'city') {
+      expect(navalRes.outcome.hpLost).toBeGreaterThan(0);
+      expect(navalRes.outcome.counterFireDamage).toBeGreaterThan(0);
+      expect(navalRes.events.filter(e => e.type === 'city:bombarded')).toHaveLength(1);
+      expect(navalRes.events.filter(e => e.type === 'city:coastal-battery-fired')).toHaveLength(1);
+      expect(navalRes.state.units['ship-1']?.health).toBeLessThan(100);
+    }
+
+    // 3. Rejections: fogged city, out of range, melee mode on city, ranged mode by melee unit, unknown city, neutral + rollback
+    const fogArena = buildSiegeArena({ atWar: true, visibleToPlayer: false });
+    addCity(fogArena, 'fog-city', 'ai-1', { q: 5, r: 3 }, { hp: 100 });
+    addUnit(fogArena, 'arty-1', 'player', 'artillery', { q: 3, r: 3 }, { health: 100 });
+    const fogFrozen = freezePublishedState(fogArena);
+    const fogRes = dispatchCommand(fogFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: fogFrozen.turn, commandSequence: fogFrozen.commandSequence ?? 0 },
+      attackerId: 'arty-1',
+      mode: 'ranged',
+      target: { kind: 'city', cityId: 'fog-city' },
+    }));
+    expect(fogRes.ok).toBe(false);
+    if (!fogRes.ok) {
+      expect(fogRes.reason).toBe('illegal-attack');
+      expect(fogRes.attackRejection?.reason).toBe('not-visible');
+      expect(fogRes.state).toBe(fogFrozen);
+    }
+
+    // Neutral city without war authorization is denied; war authorization on fogged neutral rolls back atomically
+    const neutralFog = buildSiegeArena({ atWar: false, visibleToPlayer: false });
+    addCity(neutralFog, 'n-city', 'ai-1', { q: 5, r: 3 }, { hp: 100 });
+    addUnit(neutralFog, 'arty-1', 'player', 'artillery', { q: 3, r: 3 }, { health: 100 });
+    const neutralFogFrozen = freezePublishedState(neutralFog);
+    const rollbackRes = dispatchCommand(neutralFogFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: neutralFogFrozen.turn, commandSequence: neutralFogFrozen.commandSequence ?? 0 },
+      attackerId: 'arty-1',
+      mode: 'ranged',
+      target: { kind: 'city', cityId: 'n-city' },
+      authorizeWarDeclaration: true,
+    }));
+    expect(rollbackRes.ok).toBe(false);
+    if (!rollbackRes.ok) {
+      expect(rollbackRes.attackRejection?.reason).toBe('not-visible');
+      expect(rollbackRes.state).toBe(neutralFogFrozen);
+      expect(rollbackRes.state.civilizations.player?.diplomacy.atWarWith).toEqual([]);
+      expect(rollbackRes.events).toEqual([]);
+    }
+
+    // Melee unit issuing mode: 'ranged' on a unit target is rejected
+    const meleeArena = buildSiegeArena({ atWar: true });
+    addUnit(meleeArena, 'w1', 'player', 'warrior', { q: 3, r: 3 });
+    addUnit(meleeArena, 'w2', 'ai-1', 'warrior', { q: 4, r: 3 });
+    const badModeRes = dispatchCommand(freezePublishedState(meleeArena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: meleeArena.turn, commandSequence: meleeArena.commandSequence ?? 0 },
+      attackerId: 'w1',
+      mode: 'ranged',
+      target: { kind: 'unit', unitId: 'w2' },
+    }));
+    expect(badModeRes.ok).toBe(false);
+    if (!badModeRes.ok) {
+      expect(badModeRes.reason).toBe('illegal-attack');
+      expect(badModeRes.attackRejection?.reason).toBe('unsupported-target');
+    }
+
+    // Malformed melee mode targeting a city is rejected structurally
+    const malformedCityMelee = dispatchCommand(freezePublishedState(humanArena), {
+      type: 'unit:attack-target',
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanArena.turn, commandSequence: humanArena.commandSequence ?? 0 },
+      attackerId: 'arty-1',
+      mode: 'melee',
+      target: { kind: 'city', cityId: 'target-city' },
+    } as unknown as GameCommand);
+    expect(malformedCityMelee.ok).toBe(false);
+    if (!malformedCityMelee.ok) expect(malformedCityMelee.reason).toBe('malformed-command');
+
+    // Hold-siege automation routes through dispatchCommand and increments commandSequence
+    const holdBus = new EventBus();
+    const holdEvents: string[] = [];
+    holdBus.on('city:bombarded', () => holdEvents.push('city:bombarded'));
+    const afterHold = applyHoldSiegeOrder(humanArena, 'arty-1', 'target-city', holdBus);
+    expect(afterHold.commandSequence).toBe((humanArena.commandSequence ?? 0) + 1);
+    expect(afterHold.cities['target-city']?.hp).toBeLessThan(100);
+    expect(holdEvents).toEqual(['city:bombarded']);
+  });
+
+  it('keeps estimateCombatOutcome pure, viewer-safe (no enemy tech leak), handles ambiguity/fog/changed defender/illegal range, and proves 0 vs 25 preview cycles yield identical execution without calling dispatchCommand', () => {
+    const arena = buildSiegeArena({ atWar: true });
+    addCity(arena, 'garrisoned-city', 'ai-1', { q: 5, r: 3 }, { hp: 100, buildings: ['walls'] });
+    addUnit(arena, 'garrison-1', 'ai-1', 'swordsman', { q: 5, r: 3 }, { health: 100 });
+    addUnit(arena, 'arty-1', 'player', 'artillery', { q: 3, r: 3 }, { health: 100 });
+    addUnit(arena, 'melee-1', 'player', 'swordsman', { q: 4, r: 3 }, { health: 100 });
+    addCity(arena, 'open-city', 'ai-1', { q: 4, r: 4 }, { hp: 100 });
+
+    const frozen = freezePublishedState(arena);
+
+    // 1. Ambiguous garrisoned hex: 'auto' returns both options; explicit intent selects exact branch
+    const autoGarrison = estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'arty-1', { q: 5, r: 3 }, 'auto');
+    expect(autoGarrison.ok).toBe(true);
+    if (autoGarrison.ok) {
+      expect(autoGarrison.kind).toBe('ambiguous');
+      if (autoGarrison.kind === 'ambiguous') {
+        expect(autoGarrison.options.map(o => o.kind)).toEqual(['unit-combat', 'city-bombardment']);
+      }
+    }
+    const explicitBombard = estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'arty-1', { q: 5, r: 3 }, 'bombard-city');
+    expect(explicitBombard.ok).toBe(true);
+    if (explicitBombard.ok) expect(explicitBombard.kind).toBe('city-bombardment');
+
+    const explicitDefender = estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'arty-1', { q: 5, r: 3 }, 'attack-defender');
+    expect(explicitDefender.ok).toBe(true);
+    if (explicitDefender.ok) expect(explicitDefender.kind).toBe('unit-combat');
+
+    // Undefended adjacent city supports capture-city intent
+    const explicitCapture = estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'melee-1', { q: 4, r: 4 }, 'capture-city');
+    expect(explicitCapture.ok).toBe(true);
+    if (explicitCapture.ok && explicitCapture.kind === 'city-capture') {
+      expect(explicitCapture.winProbability).toBeGreaterThan(0);
+      expect(explicitCapture.winProbability).toBeLessThan(1);
+    }
+
+    // 2. Fog, illegal range, and changed defender
+    const fogged = buildSiegeArena({ atWar: true, visibleToPlayer: false });
+    addCity(fogged, 'fog-city', 'ai-1', { q: 5, r: 3 }, { hp: 100 });
+    addUnit(fogged, 'arty-1', 'player', 'artillery', { q: 3, r: 3 });
+    const fogEst = estimateCombatOutcome({ viewerId: 'player', state: freezePublishedState(fogged) }, 'arty-1', { q: 5, r: 3 });
+    expect(fogEst.ok).toBe(false);
+    if (!fogEst.ok) expect(fogEst.reason).toBe('not-visible');
+
+    const oorEst = estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'melee-1', { q: 9, r: 9 }, 'attack-defender');
+    expect(oorEst.ok).toBe(false);
+    if (!oorEst.ok) expect(oorEst.reason).toBe('out-of-range');
+
+    const swapped = structuredClone(arena);
+    delete swapped.units['garrison-1'];
+    addUnit(swapped, 'garrison-tank', 'ai-1', 'tank', { q: 5, r: 3 }, { health: 100 });
+    const swappedEst = estimateCombatOutcome({ viewerId: 'player', state: freezePublishedState(swapped) }, 'arty-1', { q: 5, r: 3 }, 'attack-defender');
+    expect(swappedEst.ok).toBe(true);
+    if (swappedEst.ok && swappedEst.kind === 'unit-combat') {
+      expect(swappedEst.defenderId).toBe('garrison-tank');
+      expect(swappedEst.forecast.them.name).toBe('Tank');
+    }
+
+    // 3. Viewer safety: mutating enemy private defensive techs changes ZERO numbers in estimateCombatOutcome
+    const secretTechs = structuredClone(arena);
+    owned(owned(secretTechs.civilizations, 'ai-1'), 'techState').completed = [
+      'masonry', 'engineering', 'fortification-engineering', 'steel', 'gunpowder', 'ballistics',
+    ];
+    const secretFrozen = freezePublishedState(secretTechs);
+    expect(estimateCombatOutcome({ viewerId: 'player', state: secretFrozen }, 'arty-1', { q: 5, r: 3 }, 'bombard-city'))
+      .toEqual(estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'arty-1', { q: 5, r: 3 }, 'bombard-city'));
+    expect(estimateCombatOutcome({ viewerId: 'player', state: secretFrozen }, 'arty-1', { q: 5, r: 3 }, 'attack-defender'))
+      .toEqual(estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'arty-1', { q: 5, r: 3 }, 'attack-defender'));
+    expect(estimateCombatOutcome({ viewerId: 'player', state: secretFrozen }, 'melee-1', { q: 4, r: 4 }, 'capture-city'))
+      .toEqual(estimateCombatOutcome({ viewerId: 'player', state: frozen }, 'melee-1', { q: 4, r: 4 }, 'capture-city'));
+
+    // 4. 0 vs 25 hover/cancel/re-open preview cycles before the exact same command (both city bombard & unit attack)
+    const navalWithCounter = buildSiegeArena({ atWar: true, seaAt: [{ q: 4, r: 3 }] });
+    addCity(navalWithCounter, 'port-city', 'ai-1', { q: 5, r: 3 }, { hp: 100, buildings: ['walls', 'coastal_battery'] });
+    addUnit(navalWithCounter, 'garrison-1', 'ai-1', 'swordsman', { q: 5, r: 3 }, { health: 100 });
+    addUnit(navalWithCounter, 'ship-1', 'player', 'frigate', { q: 4, r: 3 }, { health: 100 });
+    const zeroPreviewState = freezePublishedState(structuredClone(navalWithCounter));
+    const manyPreviewState = freezePublishedState(structuredClone(navalWithCounter));
+
+    const bombardCmd = createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: zeroPreviewState.turn, commandSequence: zeroPreviewState.commandSequence ?? 0 },
+      attackerId: 'ship-1',
+      mode: 'ranged',
+      target: { kind: 'city', cityId: 'port-city' },
+    });
+    const unitCmd = createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: zeroPreviewState.turn, commandSequence: zeroPreviewState.commandSequence ?? 0 },
+      attackerId: 'ship-1',
+      mode: 'ranged',
+      target: { kind: 'unit', unitId: 'garrison-1' },
+    });
+
+    const zeroBombard = dispatchCommand(zeroPreviewState, bombardCmd);
+    const zeroUnit = dispatchCommand(zeroPreviewState, unitCmd);
+
+    const dispatchSpy = vi.spyOn(commandDispatchModule, 'dispatchCommand');
+    try {
+      const intents = ['auto', 'attack-defender', 'bombard-city', 'capture-city'] as const;
+      for (let cycle = 0; cycle < 25; cycle++) {
+        const intent = intents[cycle % intents.length]!;
+        estimateCombatOutcome({ viewerId: 'player', state: manyPreviewState }, 'ship-1', { q: 5, r: 3 }, intent);
+        resolveCityInteraction(manyPreviewState, manyPreviewState.units['ship-1']!, manyPreviewState.cities['port-city']!, { viewerId: 'player' });
+        buildBattleForecastView({
+          state: manyPreviewState,
+          viewerId: 'player',
+          attacker: manyPreviewState.units['ship-1']!,
+          defender: manyPreviewState.units['garrison-1']!,
+          ownerName: 'AI',
+        });
+      }
+      // Pure previews NEVER invoke dispatchCommand
+      expect(dispatchSpy).toHaveBeenCalledTimes(0);
+    } finally {
+      dispatchSpy.mockRestore();
+    }
+
+    const manyBombard = dispatchCommand(manyPreviewState, bombardCmd);
+    const manyUnit = dispatchCommand(manyPreviewState, unitCmd);
+
+    expect(zeroBombard.ok).toBe(true);
+    expect(manyBombard.ok).toBe(true);
+    expect(zeroUnit.ok).toBe(true);
+    expect(manyUnit.ok).toBe(true);
+    if (!zeroBombard.ok || !manyBombard.ok || !zeroUnit.ok || !manyUnit.ok) return;
+
+    expect(canonicalHash(manyBombard.state)).toBe(canonicalHash(zeroBombard.state));
+    expect(manyBombard.state.rngState).toEqual(zeroBombard.state.rngState);
+    expect(manyBombard.commandSequence).toBe(zeroBombard.commandSequence);
+    expect(manyBombard.events).toEqual(zeroBombard.events);
+    expect(manyBombard.outcome).toEqual(zeroBombard.outcome);
+
+    expect(canonicalHash(manyUnit.state)).toBe(canonicalHash(zeroUnit.state));
+    expect(manyUnit.state.rngState).toEqual(zeroUnit.state.rngState);
+    expect(manyUnit.commandSequence).toBe(zeroUnit.commandSequence);
+    expect(manyUnit.events).toEqual(zeroUnit.events);
+    expect(manyUnit.outcome).toEqual(zeroUnit.outcome);
+
+    // Player bombardment dispatch helper records the typed command once and emits events once
+    const session = createGameSession(freezePublishedState(structuredClone(navalWithCounter)));
+    const bus = new EventBus();
+    const bombardedEvents: number[] = [];
+    const batteryEvents: number[] = [];
+    bus.on('city:bombarded', ev => bombardedEvents.push(ev.hpLost));
+    bus.on('city:coastal-battery-fired', ev => batteryEvents.push(ev.damage));
+    const playerBombard = dispatchPlayerBombardCityCommand({ session, bus }, {
+      attackerId: 'ship-1',
+      cityId: 'port-city',
+    });
+    expect(playerBombard.ok).toBe(true);
+    expect(bombardedEvents).toHaveLength(1);
+    expect(batteryEvents).toHaveLength(1);
+    const ledger = getAcceptedCommandsForSession(session);
+    expect(ledger).toHaveLength(1);
+    expect(ledger[0]?.command.type).toBe('unit:attack-target');
+    if (ledger[0]?.command.type === 'unit:attack-target') {
+      expect(ledger[0].command.mode).toBe('ranged');
+      expect(ledger[0].command.target).toEqual({ kind: 'city', cityId: 'port-city' });
+    }
   });
 });

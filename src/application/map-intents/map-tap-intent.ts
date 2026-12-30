@@ -197,7 +197,7 @@ export function resolveMapTapIntent(
         hexKey(city.position) === key && city.owner !== unit.owner,
       );
     if (hostileCityAtTap) {
-      const interaction = resolveCityInteraction(state, unit, hostileCityAtTap);
+      const interaction = resolveCityInteraction(state, unit, hostileCityAtTap, { viewerId: unit.owner });
       // A minor-civ city keeps its dedicated conquest flow (confirm-war-minor-civ /
       // assault-minor-civ), which has its own executor -- so it only takes this route when
       // bombardment is the thing on offer.

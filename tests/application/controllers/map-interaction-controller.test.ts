@@ -33,7 +33,11 @@ import {
 import * as airOperations from '@/systems/air-operations-system';
 import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
-import { dispatchPlayerMoveCommand, getAcceptedCommandsForSession } from '@/application/controllers/command-move-dispatch';
+import {
+  dispatchPlayerBombardCityCommand,
+  dispatchPlayerMoveCommand,
+  getAcceptedCommandsForSession,
+} from '@/application/controllers/command-move-dispatch';
 import { dispatchCommand } from '@/engine/commands';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { canonicalHash } from '@/kernel/canonical-serialization';
@@ -1441,6 +1445,91 @@ describe('MapInteractionController', () => {
 
         const recorded = getAcceptedCommandsForSession(harness.session);
         expect(recorded.map(r => r.command.type)).toEqual(['unit:move', 'unit:embark', 'unit:disembark']);
+      } finally {
+        infoPanel.remove();
+      }
+    });
+
+    it('#2464 (M2.4): garrisoned city exposes both attack-defender and bombard-city, repeated open/cancel cycles mutate nothing, firing refreshes health/availability immediately, and second action revalidates eligibility', () => {
+      const state = makeFixture();
+      const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [aiCivId];
+      ownedDiplomacy(owned(state.civilizations, aiCivId)).atWarWith = ['player'];
+      const map = owned(state, 'map');
+      for (const tile of Object.values(map.tiles)) {
+        tile.terrain = 'grassland';
+        tile.elevation = 'lowland';
+        tile.hasRiver = false;
+      }
+      const cityCoord = { q: 4, r: 2 };
+      const artyCoord = { q: 2, r: 2 };
+      const city = placeCity(state, 'enemy-port', aiCivId, cityCoord);
+      city.hp = 100;
+      placeEnemyUnit(state, 'garrison-u', aiCivId, { type: 'swordsman', position: cityCoord, health: 100 });
+      placePlayerUnit(state, 'player-arty', { type: 'artillery', position: artyCoord, health: 100 });
+      makeVisible(state, artyCoord);
+      makeVisible(state, cityCoord);
+
+      document.body.innerHTML = '<div id="info-panel"></div>';
+      const infoPanel = document.getElementById('info-panel')!;
+
+      try {
+        const bus = new EventBus();
+        const bombardedEvents: number[] = [];
+        bus.on('city:bombarded', ev => bombardedEvents.push(ev.hpLost));
+
+        const session = createGameSession(freezePublishedState(state));
+        const selection = createSelectionStore();
+        const selectionController = makeRealSelectionController(session, selection);
+        const harness = baseDeps(state, {
+          session,
+          selection,
+          selectionController,
+          bus,
+          bombardCity: (attackerId, cityId) => {
+            dispatchPlayerBombardCityCommand({ session, bus }, { attackerId, cityId });
+            selectionController.refreshSelectedUnitAfterCombat();
+          },
+        });
+        const controller = createMapInteractionController(harness.deps);
+
+        const baselineHash = canonicalHash(session.getState());
+        const baselineSeq = session.getState().commandSequence ?? 0;
+
+        // 5 open/cancel preview cycles on the garrisoned city: both options stay reachable, zero mutations
+        for (let i = 0; i < 5; i++) {
+          selectionController.selectUnit('player-arty');
+          controller.handleHexTap(cityCoord);
+          expect(infoPanel.querySelector('#btn-attack-defender')).not.toBeNull();
+          expect(infoPanel.querySelector('#btn-bombard-city')).not.toBeNull();
+          (infoPanel.querySelector('#btn-cancel-assault') as HTMLButtonElement).click();
+        }
+        expect(canonicalHash(session.getState())).toBe(baselineHash);
+        expect(session.getState().commandSequence ?? 0).toBe(baselineSeq);
+        expect(getAcceptedCommandsForSession(session)).toHaveLength(0);
+        expect(bombardedEvents).toEqual([]);
+
+        // Open once more and fire ranged city bombardment
+        selectionController.selectUnit('player-arty');
+        controller.handleHexTap(cityCoord);
+        (infoPanel.querySelector('#btn-bombard-city') as HTMLButtonElement).click();
+
+        const afterFire = session.getState();
+        expect(afterFire.cities['enemy-port']?.hp).toBeLessThan(100);
+        expect(afterFire.units['garrison-u']?.health).toBe(100);
+        expect(afterFire.units['player-arty']?.hasActed).toBe(true);
+        expect(afterFire.commandSequence).toBe(baselineSeq + 1);
+        expect(bombardedEvents).toHaveLength(1);
+
+        // Second bombardment attempt immediately revalidates current eligibility and is rejected cleanly
+        const secondAttempt = dispatchPlayerBombardCityCommand({ session, bus }, {
+          attackerId: 'player-arty',
+          cityId: 'enemy-port',
+        });
+        expect(secondAttempt.ok).toBe(false);
+        if (!secondAttempt.ok) expect(secondAttempt.reason).toBe('no-action-points');
+        expect(bombardedEvents).toHaveLength(1);
+        expect(getAcceptedCommandsForSession(session)).toHaveLength(1);
       } finally {
         infoPanel.remove();
       }

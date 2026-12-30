@@ -5,7 +5,13 @@ import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { isBasedAirUnit } from '@/systems/air-base-state';
 import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system';
-import { calculateCityAssaultStrengths, getCityIntrinsicStrength, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
+import {
+  calculateCityAssaultStrengths,
+  getCityIntrinsicStrength,
+  getCityOwnerBonus,
+  getFailedAssaultHpLossRange,
+  MINOR_CIV_SIEGE_OWNER,
+} from '@/systems/city-siege-system';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo, requireMajorCiv } from '@/domain/civs';
 import { describeCitySiegeRole, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -52,7 +58,8 @@ export interface CityInteraction {
  * A minor civ (city-state) has no `Civilization` record and therefore no `techState`, so
  * `?? []` is what makes a city-state resolvable at all rather than a silent no-op.
  */
-function getCityDefenderTechs(state: GameState, city: City): readonly string[] {
+function getCityDefenderTechs(state: GameState, city: City, viewerId?: string): readonly string[] {
+  if (viewerId !== undefined && city.owner !== viewerId) return [];
   return state.civilizations[city.owner]?.techState.completed ?? [];
 }
 
@@ -63,6 +70,11 @@ export interface CityInteractionOptions {
    * odds the player is shown and the odds this resolver reports never diverge.
    */
   attackerMultiplier?: number;
+  /**
+   * #2464 (M2.4): when set, redacts hidden enemy technologies and concealed defenders for
+   * viewer-facing previews so enemy private research never leaks through preview numbers.
+   */
+  viewerId?: string;
 }
 
 export function resolveCityInteraction(
@@ -93,7 +105,12 @@ export function resolveCityInteraction(
   // zero and burn the turn.
   const bombardLegality = canUnitBombardCity(state, unit, city, { requireVisibility: true });
   if (bombardLegality.ok) {
-    const preview = previewUnitCityBombardment(state, unit, city);
+    const preview = previewUnitCityBombardment(
+      state,
+      unit,
+      city,
+      options.viewerId !== undefined ? { viewerId: options.viewerId } : undefined,
+    );
     if (preview.hpLoss > 0) {
       available.push({
         kind: 'bombard',
@@ -124,15 +141,19 @@ export function resolveCityInteraction(
     return { available, denied };
   }
 
-  const techs = getCityDefenderTechs(state, city);
+  const techs = getCityDefenderTechs(state, city, options.viewerId);
   const strengths = calculateCityAssaultStrengths(unit, city, techs, state.map, {
     attackerMultiplier: options.attackerMultiplier,
     defenderBonus: getCityOwnerBonus(state, city),
   });
+  const redactEnemy = options.viewerId !== undefined && city.owner !== options.viewerId;
+  const ownerForPreview = redactEnemy
+    ? MINOR_CIV_SIEGE_OWNER
+    : requireMajorCiv(state.civilizations, city.owner, 'resolveCityInteraction');
   available.push({
     kind: 'capture',
     winProbability: strengths.winProbability,
-    failureHpLoss: getFailedAssaultHpLossRange(city, requireMajorCiv(state.civilizations, city.owner, 'resolveCityInteraction'), unit, strengths.attackerStrength),
+    failureHpLoss: getFailedAssaultHpLossRange(city, ownerForPreview, unit, strengths.attackerStrength),
     attackerStrength: strengths.attackerStrength,
     defenseBefore: getCityIntrinsicStrength(city, techs, 'land'),
     defenseAfter: strengths.intrinsicStrength,

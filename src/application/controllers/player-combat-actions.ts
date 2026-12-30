@@ -11,7 +11,6 @@ import { hexKey, parseHexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { getCaptureNotificationLabel } from '@/systems/combat-reward-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
@@ -19,7 +18,11 @@ import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-s
 import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
 import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { dispatchPlayerAttackCommand, dispatchPlayerMoveCommand } from './command-move-dispatch';
+import {
+  dispatchPlayerAttackCommand,
+  dispatchPlayerBombardCityCommand,
+  dispatchPlayerMoveCommand,
+} from './command-move-dispatch';
 import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
@@ -60,29 +63,28 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
   }
 
   /**
-   * #974: a unit spends its action shelling a hostile city. Never captures, never razes --
-   * ownership changes only through beginPlayerCityAssault. Declaring war first goes through
-   * the same ensurePlayerWarState the assault path uses, so bombarding can never start a war
-   * more quietly than storming would.
+   * #974, #2464: a unit spends its action shelling a hostile city through the unified
+   * `unit:attack-target` (`mode: 'ranged'`, `target: { kind: 'city', cityId }`) command.
+   * Never captures or razes — ownership changes only through `beginPlayerCityAssault`.
+   * War declaration is authorized atomically inside the reducer and rolled back if the
+   * bombardment itself fails validation.
    */
   function runBombardCity(attackerId: string, cityId: string): boolean {
     const city = deps.session.getState().cities[cityId];
     if (!city) return false;
-    cross.ensurePlayerWarState(city.owner);
 
-    const bombardment = resolveUnitCityBombardment(deps.session.getState(), {
-      attackerUnitId: attackerId,
+    const bombardment = dispatchPlayerBombardCityCommand({ session: deps.session, bus: deps.bus }, {
+      attackerId,
       cityId,
-      source: 'player',
+      authorizeWarDeclaration: true,
     });
     if (!bombardment.ok) {
       deps.showNotification('That bombardment is no longer possible.', 'warning');
+      const currentlySelected = deps.selection.getSelectedUnitId();
+      if (currentlySelected) deps.selectionController.selectUnit(currentlySelected);
       return false;
     }
 
-    deps.session.commit(bombardment.state);
-    if (bombardment.cityEvent) deps.bus.emit('city:bombarded', bombardment.cityEvent);
-    if (bombardment.batteryEvent) deps.bus.emit('city:coastal-battery-fired', bombardment.batteryEvent);
     // Bombardment gets its own duller cue, distinct from a unit-vs-unit exchange (#974).
     deps.audio.playCue('bombard');
     fireFirstBombardmentTip(deps.session.getState(), deps.bus);
@@ -288,23 +290,7 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     }
 
     if (!amphibiousAssault && legality.targetType === 'city') {
-      const city = deps.session.getState().cities[legality.cityId];
-      if (!city) return;
-      cross.ensurePlayerWarState(city.owner);
-      const bombardment = resolveUnitCityBombardment(deps.session.getState(), {
-        attackerUnitId: initialAttacker.id,
-        cityId: city.id,
-        source: 'player',
-      });
-      if (!bombardment.ok) {
-        deps.showNotification('That city cannot be bombarded by this unit.', 'warning');
-        return;
-      }
-      deps.session.commit(bombardment.state);
-      if (bombardment.cityEvent) deps.bus.emit('city:bombarded', bombardment.cityEvent);
-      if (bombardment.batteryEvent) deps.bus.emit('city:coastal-battery-fired', bombardment.batteryEvent);
-      deps.selectionController.refreshSelectedUnitAfterCombat();
-      deps.selectionController.selectNextUnit();
+      runBombardCity(initialAttacker.id, legality.cityId);
       return;
     }
 

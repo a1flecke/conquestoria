@@ -7,12 +7,14 @@ import {
   createEmbarkUnitCommand,
   createMoveUnitCommand,
   dispatchCommand,
+  resolveAttackModeForAttacker,
   type AcceptedCommandRecord,
   type CommandRevision,
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
+import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
 import type { TransportActionResult } from '@/systems/transport-system';
-import type { UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
+import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 
 export interface PlayerMoveDispatchDeps {
@@ -48,6 +50,36 @@ export interface PlayerAttackDispatchInput {
   readonly expectedRevision?: CommandRevision;
   readonly authorizeWarDeclaration?: boolean;
   readonly embarkedAssault?: boolean;
+}
+
+export interface PlayerBombardCityDispatchInput {
+  readonly attackerId: string;
+  readonly cityId: string;
+  readonly expectedRevision?: CommandRevision;
+  readonly authorizeWarDeclaration?: boolean;
+}
+
+const CITY_BOMBARDMENT_FAILURE_REASONS: ReadonlySet<string> = new Set<CityBombardmentFailure>([
+  'missing-attacker-or-city',
+  'missing-city-owner',
+  'not-bombard-capable',
+  'no-action-points',
+  'out-of-range',
+  'not-hostile',
+  'not-visible',
+  'no-damage',
+]);
+
+function isCityBombardmentFailureReason(reason: string): reason is CityBombardmentFailure {
+  return CITY_BOMBARDMENT_FAILURE_REASONS.has(reason);
+}
+
+function isUnitAttackFailureReason(reason: string): reason is UnitAttackExecutionFailure {
+  return !isCityBombardmentFailureReason(reason)
+    || reason === 'no-action-points'
+    || reason === 'out-of-range'
+    || reason === 'not-hostile'
+    || reason === 'not-visible';
 }
 
 interface SessionCommandLedger {
@@ -284,14 +316,15 @@ export function dispatchPlayerAttackCommand(
     actor: { kind: 'human', civId: state.currentPlayer },
     expectedRevision,
     attackerId: input.attackerId,
-    targetUnitId: input.targetUnitId,
+    mode: resolveAttackModeForAttacker(state, input.attackerId),
+    target: { kind: 'unit', unitId: input.targetUnitId },
     ...(input.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
     ...(input.embarkedAssault === true ? { embarkedAssault: true } : {}),
   });
 
   const result = dispatchCommand(state, command);
   if (!result.ok) {
-    if (result.attackRejection) {
+    if (result.attackRejection && isUnitAttackFailureReason(result.attackRejection.reason)) {
       return {
         ok: false,
         reason: result.attackRejection.reason,
@@ -304,8 +337,8 @@ export function dispatchPlayerAttackCommand(
       message: result.detail ?? result.reason,
     };
   }
-  if (result.outcome.kind !== 'unit:attack-target') {
-    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target`);
+  if (result.outcome.kind !== 'unit:attack-target' || result.outcome.targetKind !== 'unit') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target (unit)`);
   }
 
   const acceptedRecord: AcceptedCommandRecord = {
@@ -341,5 +374,72 @@ export function dispatchPlayerAttackCommand(
     beastsSlain: outcome.beastsSlain,
     ...(outcome.campDestroyed !== undefined ? { campDestroyed: outcome.campDestroyed } : {}),
     ...(outcome.spyIdentifications !== undefined ? { spyIdentifications: outcome.spyIdentifications } : {}),
+  };
+}
+
+export function dispatchPlayerBombardCityCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerBombardCityDispatchInput,
+): CityBombardmentResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createAttackTargetCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    attackerId: input.attackerId,
+    mode: 'ranged',
+    target: { kind: 'city', cityId: input.cityId },
+    ...(input.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.attackRejection && isCityBombardmentFailureReason(result.attackRejection.reason)) {
+      return {
+        ok: false,
+        state,
+        reason: result.attackRejection.reason,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: result.reason === 'unknown-unit' || result.reason === 'unknown-city'
+        ? 'missing-attacker-or-city'
+        : 'not-hostile',
+    };
+  }
+  if (result.outcome.kind !== 'unit:attack-target' || result.outcome.targetKind !== 'city') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target (city)`);
+  }
+
+  const acceptedRecord: AcceptedCommandRecord = {
+    command,
+    resultingSequence: result.commandSequence,
+    turn: result.state.turn,
+  };
+  const eventBuffer = new GameEventBuffer();
+  eventBuffer.enqueue(result.events);
+  deps.session.batch(() => {
+    deps.session.commit(result.state);
+    recordAcceptedCommandForSession(deps.session, result.state.playthroughId, acceptedRecord);
+    // Flush inside batch so RenderLoop still holds pre-bombardment snapshots if counterfire
+    // destroys the attacker, while session.getState() reflects updated HP and availability.
+    eventBuffer.commitTo(deps.bus);
+  });
+  deps.onAcceptedCommand?.(structuredClone(acceptedRecord));
+
+  const { outcome } = result;
+  return {
+    ok: true,
+    state: result.state,
+    hpLost: outcome.hpLost,
+    counterFireDamage: outcome.counterFireDamage,
+    attackerDied: outcome.attackerDied,
+    ...(outcome.cityEvent !== undefined ? { cityEvent: outcome.cityEvent } : {}),
+    ...(outcome.batteryEvent !== undefined ? { batteryEvent: outcome.batteryEvent } : {}),
   };
 }

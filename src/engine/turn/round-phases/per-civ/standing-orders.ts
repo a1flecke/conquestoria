@@ -1,9 +1,8 @@
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { engineMovementCommandPort } from '@/engine/commands';
+import { dispatchEngineBombardCity, engineMovementCommandPort } from '@/engine/commands';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import { computeAdministrativeExploreLeash } from '@/engine/ai/ai-exploration';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { advanceJourney } from '@/systems/unit-journey';
 import type { CivTurn } from './types';
@@ -53,15 +52,18 @@ export function applyHoldSiegeOrder(
     return nextState;
   }
 
-  const result = resolveUnitCityBombardment(nextState, { attackerUnitId: unitId, cityId, source: 'player' });
+  const result = dispatchEngineBombardCity(nextState, {
+    actor: { kind: 'automation', civId: unit.owner },
+    attackerId: unitId,
+    cityId,
+    bus,
+  });
   if (!result.ok) {
     clear(`Your unit can no longer bombard ${city.name}.`);
     return nextState;
   }
 
   nextState = result.state;
-  if (result.cityEvent) bus.emit('city:bombarded', result.cityEvent);
-  if (result.batteryEvent) bus.emit('city:coastal-battery-fired', result.batteryEvent);
 
   // Taking return fire (walls or Coastal Battery) ends the order: a standing order must not
   // quietly grind a unit to death while the player is looking elsewhere.

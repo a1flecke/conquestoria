@@ -99,7 +99,7 @@ function buildWorkerGuidanceHighlights(
 /** True when the resolver has any legal action for this unit against this city. */
 function cityOffersAnAction(state: GameState, unit: GameState['units'][string], cityId: string): boolean {
   const city = state.cities[cityId];
-  return city !== undefined && resolveCityInteraction(state, unit, city).available.length > 0;
+  return city !== undefined && resolveCityInteraction(state, unit, city, { viewerId: unit.owner }).available.length > 0;
 }
 
 export function buildSelectedUnitHighlights(state: GameState, unitId: string): SelectedUnitHighlightResult {

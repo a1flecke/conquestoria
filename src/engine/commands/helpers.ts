@@ -2,11 +2,13 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import type { PirateFactionId } from '@/core/pirate-state';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
+import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
 import type { CombatCommandPort, WorldCombatRule } from '@/systems/combat-command-port';
 import type { MovementCommandPort } from '@/systems/movement-command-port';
 import type { PirateMutationResult } from '@/systems/pirate-behavior';
 import type { TransportActionResult } from '@/systems/transport-system';
-import type { UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
+import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { dispatchCommand } from './dispatch';
 import {
@@ -16,6 +18,7 @@ import {
   createEmbarkUnitCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  type AttackTargetMode,
   type CommandActor,
   type CommandResult,
 } from './types';
@@ -241,12 +244,45 @@ export function dispatchEnginePirateArmadaRelocate(
   };
 }
 
+const CITY_BOMBARDMENT_FAILURES: ReadonlySet<string> = new Set<CityBombardmentFailure>([
+  'missing-attacker-or-city',
+  'missing-city-owner',
+  'not-bombard-capable',
+  'no-action-points',
+  'out-of-range',
+  'not-hostile',
+  'not-visible',
+  'no-damage',
+]);
+
+function isCityBombardmentFailure(reason: string): reason is CityBombardmentFailure {
+  return CITY_BOMBARDMENT_FAILURES.has(reason);
+}
+
+function isUnitAttackExecutionFailure(reason: string): reason is UnitAttackExecutionFailure {
+  return !isCityBombardmentFailure(reason)
+    || reason === 'no-action-points'
+    || reason === 'out-of-range'
+    || reason === 'not-hostile'
+    || reason === 'not-visible';
+}
+
+export function resolveAttackModeForAttacker(
+  state: EngineGameState,
+  attackerId: string,
+): AttackTargetMode {
+  const attacker = state.units[attackerId];
+  if (!attacker) return 'melee';
+  return getUnitAttackProfile(attacker.type).kind === 'melee' ? 'melee' : 'ranged';
+}
+
 export function dispatchEngineAttackTarget(
   state: EngineGameState,
   params: {
     readonly actor: CommandActor;
     readonly attackerId: string;
     readonly targetUnitId: string;
+    readonly mode?: AttackTargetMode;
     readonly authorizeWarDeclaration?: boolean;
     readonly embarkedAssault?: boolean;
     readonly worldRule?: WorldCombatRule;
@@ -255,11 +291,13 @@ export function dispatchEngineAttackTarget(
     readonly emitCombatResolved?: boolean;
   },
 ): UnitAttackExecutionResult {
+  const mode = params.mode ?? resolveAttackModeForAttacker(state, params.attackerId);
   const command = createAttackTargetCommand({
     actor: params.actor,
     expectedRevision: currentRevision(state),
     attackerId: params.attackerId,
-    targetUnitId: params.targetUnitId,
+    mode,
+    target: { kind: 'unit', unitId: params.targetUnitId },
     ...(params.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
     ...(params.embarkedAssault === true ? { embarkedAssault: true } : {}),
     ...(params.worldRule !== undefined ? { worldRule: params.worldRule } : {}),
@@ -267,7 +305,7 @@ export function dispatchEngineAttackTarget(
   });
   const result = dispatchCommand(state, command);
   if (!result.ok) {
-    if (result.attackRejection) {
+    if (result.attackRejection && isUnitAttackExecutionFailure(result.attackRejection.reason)) {
       return {
         ok: false,
         reason: result.attackRejection.reason,
@@ -280,8 +318,8 @@ export function dispatchEngineAttackTarget(
       message: result.detail ?? result.reason,
     };
   }
-  if (result.outcome.kind !== 'unit:attack-target') {
-    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target`);
+  if (result.outcome.kind !== 'unit:attack-target' || result.outcome.targetKind !== 'unit') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target (unit)`);
   }
   const eventsToFlush = params.emitCombatResolved === false
     ? result.events.filter(event => event.type !== 'combat:resolved')
@@ -304,6 +342,57 @@ export function dispatchEngineAttackTarget(
     beastsSlain: outcome.beastsSlain,
     ...(outcome.campDestroyed !== undefined ? { campDestroyed: outcome.campDestroyed } : {}),
     ...(outcome.spyIdentifications !== undefined ? { spyIdentifications: outcome.spyIdentifications } : {}),
+  };
+}
+
+export function dispatchEngineBombardCity(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly attackerId: string;
+    readonly cityId: string;
+    readonly authorizeWarDeclaration?: boolean;
+    readonly bus?: EventBus;
+  },
+): CityBombardmentResult {
+  const command = createAttackTargetCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    attackerId: params.attackerId,
+    mode: 'ranged',
+    target: { kind: 'city', cityId: params.cityId },
+    ...(params.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.attackRejection && isCityBombardmentFailure(result.attackRejection.reason)) {
+      return {
+        ok: false,
+        state,
+        reason: result.attackRejection.reason,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: result.reason === 'unknown-unit' || result.reason === 'unknown-city'
+        ? 'missing-attacker-or-city'
+        : 'not-hostile',
+    };
+  }
+  if (result.outcome.kind !== 'unit:attack-target' || result.outcome.targetKind !== 'city') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target (city)`);
+  }
+  flushEvents(params.bus, result.events);
+  const { outcome } = result;
+  return {
+    ok: true,
+    state: result.state,
+    hpLost: outcome.hpLost,
+    counterFireDamage: outcome.counterFireDamage,
+    attackerDied: outcome.attackerDied,
+    ...(outcome.cityEvent !== undefined ? { cityEvent: outcome.cityEvent } : {}),
+    ...(outcome.batteryEvent !== undefined ? { batteryEvent: outcome.batteryEvent } : {}),
   };
 }
 

@@ -2326,6 +2326,35 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
         expect(content, `${rel} must inject engineCombatCommandPort`).toContain('engineCombatCommandPort');
       }
     });
+
+    it('restricts direct resolveUnitCityBombardment calls to the command reducer, its defining system, and hypothetical AI lookahead (#2464)', () => {
+      const allowedBombardmentCallers = new Set([
+        'src/systems/city-bombardment-system.ts',
+        'src/engine/commands/dispatch.ts',
+        'src/engine/ai/ai-tactics-prediction.ts',
+      ]);
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (allowedBombardmentCallers.has(rel)) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (/\bresolveUnitCityBombardment\s*\(/.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+
+      expect(readFileSync(resolve(srcRootDir, 'application/controllers/player-combat-actions.ts'), 'utf8'))
+        .toContain('dispatchPlayerBombardCityCommand(');
+      for (const rel of [
+        'engine/turn/round-phases/per-civ/standing-orders.ts',
+        'engine/ai/ai-major-turn.ts',
+        'engine/ai/ai-general-command.ts',
+      ]) {
+        expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route city bombardment through dispatchEngineBombardCity`)
+          .toContain('dispatchEngineBombardCity(');
+      }
+    });
   });
 });
 
