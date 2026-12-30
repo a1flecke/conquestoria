@@ -328,6 +328,22 @@ printf '%s' "$web_smoke_job" | grep -Fq "github.event_name == 'workflow_dispatch
   echo "GitHub web smoke job cannot run during manual validation"
   exit 1
 }
+printf '%s' "$web_smoke_job" | grep -Fq 'timeout-minutes: 15' || {
+  echo "GitHub web smoke job has no bounded timeout"
+  exit 1
+}
+if printf '%s' "$web_smoke_job" | grep -vE '^[[:space:]]*#' | grep -Fq 'playwright install --with-deps'; then
+  echo "GitHub web smoke job unconditionally runs playwright install --with-deps (hits apt mirrors even when runner libs are satisfied)"
+  exit 1
+fi
+printf '%s' "$web_smoke_job" | grep -Fq 'yarn playwright install chromium' || {
+  echo "GitHub web smoke job does not install the Chromium browser binary"
+  exit 1
+}
+printf '%s' "$web_smoke_job" | grep -Fq 'yarn playwright install-deps chromium' || {
+  echo "GitHub web smoke job has no fallback to install missing Chromium OS dependencies"
+  exit 1
+}
 
 tauri_frontend_build_job="$(
   sed -n '/^  tauri-frontend-build:/,/^  merge-gate:/p' "$ROOT/.github/workflows/deploy.yml"
