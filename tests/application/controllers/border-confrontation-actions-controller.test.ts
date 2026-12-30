@@ -26,6 +26,7 @@ describe('BorderConfrontationActionsController (#1766)', () => {
   it('sends the demand through the canonical executor and reports the AI answer', () => {
     const state = makeBorderConfrontationState();
     state.currentPlayer = HOST;
+    owned(state.civilizations, HOST).isHuman = true;
     owned(state.civilizations, INTRUDER).civType = 'greece';
     const deps = makeDeps(state);
     const controller = createBorderConfrontationActionsController(deps);
@@ -43,6 +44,7 @@ describe('BorderConfrontationActionsController (#1766)', () => {
   it('surfaces an aggressive refusal as a warning and records the immediate penalty', () => {
     const state = makeBorderConfrontationState();
     state.currentPlayer = HOST;
+    owned(state.civilizations, HOST).isHuman = true;
     owned(state.civilizations, INTRUDER).civType = 'rome';
     const deps = makeDeps(state);
     const controller = createBorderConfrontationActionsController(deps);
@@ -59,6 +61,7 @@ describe('BorderConfrontationActionsController (#1766)', () => {
   it('accepts an incoming demand and re-renders with the deadline; a stale click is a typed warning', () => {
     const state = makeBorderConfrontationState();
     state.currentPlayer = HOST;
+    owned(state.civilizations, HOST).isHuman = true;
     // A demand addressed to the viewer: the request lifecycle is the source of truth, not the UI's stale render.
     state.pendingDiplomacyRequests = [{
       id: 'withdrawal:rival:host:10',

@@ -1,4 +1,3 @@
-import { announced, published } from '@/kernel/event-bus';
 /**
  * Player unit actions (#1243), split out of `player-action-controller.ts`: unit turn flow,
  * worker action, preach, rest, war-state guard, upgrade and found-city. Bodies verbatim.
@@ -10,14 +9,9 @@ import { applyRestOrder, applyWorkerAction } from '@/domain/units';
 import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { declareMajorWar } from '@/systems/diplomacy-system';
-import { resolveOpponentKind } from '@/systems/diplomacy-war';
-import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { canInspectCityForViewer } from '@/domain/visibility';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
+import { dispatchPlayerDiplomacyCommand } from './command-diplomacy-crisis-dispatch';
 import { dispatchPlayerFoundCityCommand } from './command-move-dispatch';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
@@ -139,10 +133,9 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     // A refusal (a vassal's overlord controls war) leaves the state at peace, and the pillage executor then
     // refuses with `not-at-war`.
     if (classifyOwner(targetCivId) === 'minor') {
-      const war = announced(deps.bus, setMinorCivWarState(deps.session.getState(), deps.session.getState().currentPlayer, targetCivId, true));
-      if (!war.ok) return;
-      deps.session.commit(war.state);
-      emitMinorCivQuestTransitions(deps.bus, war.transitions);
+      dispatchPlayerDiplomacyCommand(deps, {
+        action: { kind: 'minor-civ-war-peace', minorCivId: targetCivId, atWar: true },
+      });
       return;
     }
     const targetCiv = deps.session.getState().civilizations[targetCivId];
@@ -154,15 +147,9 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
       || targetCiv.diplomacy.atWarWith.includes(cp);
     if (alreadyAtWar) return;
 
-    const before = deps.session.getState();
-    const declared = published(deps.bus, declareMajorWar(before, cp, targetCivId));
-    if (declared === before) return;
-    // Publish before the primary notification, whose reason reads current relationships.
-    deps.session.commit(declared);
-    deps.bus.emit('diplomacy:war-declared', { attackerId: cp, defenderId: targetCivId, opponentKind: resolveOpponentKind(targetCivId) });
-    const after = published(deps.bus, applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId));
-    deps.session.commit(after);
-    emitMinorCivLeagueNotices(before, after, deps.bus);
+    dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'diplomatic-action', targetCivId, action: 'declare_war' },
+    });
   }
 
   function restAction(): void {

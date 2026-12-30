@@ -4,15 +4,13 @@
  * assault and the busy-worker move warning. Bodies are moved verbatim.
  */
 import type { ImprovementType } from '@/core/types/resources';
-import { announced } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { describeFailedCityAssault } from '@/application/city-assault-flow';
 import { beginConfirmedForeignCityEntry } from '@/application/map-intents/foreign-city-entry-flow';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getImprovementDisplayName } from '@/domain/resources';
+import { dispatchPlayerDiplomacyCommand } from './command-diplomacy-crisis-dispatch';
 import { dispatchPlayerMoveCommand } from './command-move-dispatch';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
@@ -112,14 +110,11 @@ export function confirmWarOnMinorCiv(deps: MapInteractionControllerDeps, intent:
     onConfirm: () => {
       if (!claim()) return;
       if (!context.isSameContext()) return;
-      const war = announced(bus, setMinorCivWarState(session.getState(), context.viewerId, intent.minorCivId, true));
+      const war = dispatchPlayerDiplomacyCommand(
+        { session, bus },
+        { action: { kind: 'minor-civ-war-peace', minorCivId: intent.minorCivId, atWar: true } },
+      );
       if (!war.ok) return;
-      // Publishes immediately: a declared war changes how a foreign stack picks its
-      // lead sprite on the canvas (unit-map-presentation's chooseLead reads
-      // atWarWith), and executeMinorCivConquest below can return early with no
-      // refresh of its own (#787 phase 14, #1015).
-      session.commit(war.state);
-      emitMinorCivQuestTransitions(bus, war.transitions);
       deps.executeMinorCivConquest(selectedId, coord, intent.minorCivId, intent.cityId);
     },
     onCancel: () => {

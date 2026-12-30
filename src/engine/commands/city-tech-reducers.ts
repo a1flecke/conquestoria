@@ -28,6 +28,7 @@ import type {
   CommandRejectionReason,
   CommandResult,
   CrisisChoiceCommandRejection,
+  DiplomacyCommandRejection,
   FoundCityCommand,
   FoundCityCommandRejection,
   FoundCityOutcome,
@@ -56,6 +57,7 @@ export function rejectCommand(
     readonly productionRejection?: ProductionCommandRejection;
     readonly techRejection?: TechCommandRejection;
     readonly crisisChoiceRejection?: CrisisChoiceCommandRejection;
+    readonly diplomacyRejection?: DiplomacyCommandRejection;
   },
 ): Extract<CommandResult, { ok: false }> {
   return {
@@ -72,6 +74,7 @@ export function rejectCommand(
     ...(extras?.productionRejection !== undefined ? { productionRejection: extras.productionRejection } : {}),
     ...(extras?.techRejection !== undefined ? { techRejection: extras.techRejection } : {}),
     ...(extras?.crisisChoiceRejection !== undefined ? { crisisChoiceRejection: extras.crisisChoiceRejection } : {}),
+    ...(extras?.diplomacyRejection !== undefined ? { diplomacyRejection: extras.diplomacyRejection } : {}),
   };
 }
 

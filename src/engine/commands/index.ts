@@ -20,11 +20,14 @@ export {
 } from './helpers';
 export {
   dispatchEngineCrisisChoice,
+  dispatchEngineDiplomacyAction,
   type EngineCrisisChoiceResult,
+  type EngineDiplomacyActionResult,
 } from './diplomacy-crisis-helpers';
 export {
   createAttackTargetCommand,
   createBeastMoveCommand,
+  createDiplomacyActionCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
   createFoundCityCommand,
@@ -37,6 +40,7 @@ export {
   type CityProductionEdit,
   type CommandRevision,
   type CrisisChoiceAction,
+  type DiplomacyCommandAction,
   type GameCommand,
   type TechQueueEdit,
 } from './types';

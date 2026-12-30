@@ -1,9 +1,12 @@
 import {
+  createDiplomacyActionCommand,
   createResolveCrisisChoiceCommand,
   dispatchCommand,
   type CommandRevision,
   type CrisisChoiceAction,
+  type DiplomacyCommandAction,
   type EngineCrisisChoiceResult,
+  type EngineDiplomacyActionResult,
 } from '@/engine/commands';
 import {
   commitAcceptedCommand,
@@ -67,5 +70,54 @@ export function dispatchPlayerCrisisChoiceCommand(
     ...(result.outcome.homelandOptionCoord !== undefined
       ? { homelandOptionCoord: result.outcome.homelandOptionCoord }
       : {}),
+  };
+}
+
+export interface PlayerDiplomacyDispatchInput {
+  readonly action: DiplomacyCommandAction;
+  readonly expectedRevision?: CommandRevision;
+}
+
+export function dispatchPlayerDiplomacyCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerDiplomacyDispatchInput,
+): EngineDiplomacyActionResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createDiplomacyActionCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    action: input.action,
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.diplomacyRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.diplomacyRejection.reason,
+        message: result.diplomacyRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'diplomacy:action') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for diplomacy:action`);
+  }
+
+  commitAcceptedCommand(deps, result, command);
+  return {
+    ok: true,
+    state: result.state,
+    resolved: result.outcome.resolved,
   };
 }

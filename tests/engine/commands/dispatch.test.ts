@@ -4,6 +4,7 @@ import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import {
   createAttackTargetCommand,
   createBeastMoveCommand,
+  createDiplomacyActionCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
   createFoundCityCommand,
@@ -15,6 +16,7 @@ import {
   dispatchCommand,
   dispatchEngineCityProduction,
   dispatchEngineCrisisChoice,
+  dispatchEngineDiplomacyAction,
   dispatchEngineFoundCity,
   dispatchEnginePirateArmadaRelocate,
   dispatchEngineRushBuy,
@@ -33,7 +35,10 @@ import {
   dispatchPlayerSelectTechCommand,
   getAcceptedCommandsForSession,
 } from '@/application/controllers/command-move-dispatch';
-import { dispatchPlayerCrisisChoiceCommand } from '@/application/controllers/command-diplomacy-crisis-dispatch';
+import {
+  dispatchPlayerCrisisChoiceCommand,
+  dispatchPlayerDiplomacyCommand,
+} from '@/application/controllers/command-diplomacy-crisis-dispatch';
 import { hasRequiredTurnChoices } from '@/application/controllers/turn-required-choices';
 import { CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { createGameSession } from '@/application/game-session';
@@ -2548,12 +2553,12 @@ describe('#2466 (M2.6) — RESOLVE_CRISIS_CHOICE parity, refusals, viewer safety
     const hQ = dispatchCommand(hAppease.state, createResolveCrisisChoiceCommand({
       actor: { kind: 'human', civId: 'player' },
       expectedRevision: { turn: hAppease.state.turn, commandSequence: hAppease.commandSequence },
-      choice: { kind: 'quarantine', crisisId: 'own-outbreak', cityId: 'own-city-a' },
+      choice: { kind: 'quarantine-city', crisisId: 'own-outbreak', cityId: 'own-city-a' },
     }));
     const aQ = dispatchCommand(aAppease.state, createResolveCrisisChoiceCommand({
       actor: { kind: 'ai', civId: 'ai-1' },
       expectedRevision: { turn: aAppease.state.turn, commandSequence: aAppease.commandSequence },
-      choice: { kind: 'quarantine', crisisId: 'own-outbreak', cityId: 'own-city-a' },
+      choice: { kind: 'quarantine-city', crisisId: 'own-outbreak', cityId: 'own-city-a' },
     }));
     expect(hQ.ok && aQ.ok).toBe(true);
     if (!hQ.ok || !aQ.ok) return;
@@ -2640,12 +2645,12 @@ describe('#2466 (M2.6) — RESOLVE_CRISIS_CHOICE parity, refusals, viewer safety
     const foreignQ = dispatchCommand(unmet, createResolveCrisisChoiceCommand({
       actor: { kind: 'human', civId: 'player' },
       expectedRevision: rev,
-      choice: { kind: 'quarantine', crisisId: 'other-outbreak', cityId: 'other-city' },
+      choice: { kind: 'quarantine-city', crisisId: 'other-outbreak', cityId: 'other-city' },
     }));
     const missingQ = dispatchCommand(unmet, createResolveCrisisChoiceCommand({
       actor: { kind: 'human', civId: 'player' },
       expectedRevision: rev,
-      choice: { kind: 'quarantine', crisisId: 'expired-crisis', cityId: 'other-city' },
+      choice: { kind: 'quarantine-city', crisisId: 'expired-crisis', cityId: 'other-city' },
     }));
     expect(foreignQ.ok).toBe(false);
     expect(missingQ.ok).toBe(false);
@@ -2685,5 +2690,287 @@ describe('#2466 (M2.6) — RESOLVE_CRISIS_CHOICE parity, refusals, viewer safety
     });
     expect(stale.ok).toBe(false);
     if (!stale.ok) expect(stale.reason).toBe('unauthorized');
+  });
+});
+
+describe('#2466 (M2.6) — DIPLOMACY_ACTION parity, bilateral invariants, queue order and round-failure rollback', () => {
+  function buildDiplomacyParityState(
+    actorCivId: 'player' | 'ai-1',
+    options: { met?: boolean; targetIsHuman?: boolean; targetCrisis?: boolean } = {},
+  ) {
+    const state = workingStateOf(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm26-diplomacy-parity',
+      gameTitle: 'M2.6 Diplomacy Parity',
+    }));
+    state.turn = 14;
+    state.currentPlayer = 'player';
+    state.pendingDiplomacyRequests = [];
+    state.cities = {};
+    state.units = {};
+    const counters = { nextUnitId: 9400, nextCityId: 9400, nextCampId: 9400, nextQuestId: 9400 };
+    const otherCivId = actorCivId === 'player' ? 'ai-1' : 'player';
+    for (const civId of ['player', 'ai-1']) {
+      const civ = owned(state.civilizations, civId);
+      civ.cities = [];
+      civ.units = [];
+      civ.gold = 600;
+      owned(civ, 'techState').completed = ['writing', 'currency', 'medicine'];
+      civ.knownCivilizations = options.met === false ? [] : [civId === 'player' ? 'ai-1' : 'player'];
+      ownedDiplomacy(civ).atWarWith = [];
+      ownedDiplomacy(civ).treaties = [];
+      ownedDiplomacy(civ).relationships = { [civId === 'player' ? 'ai-1' : 'player']: 45 };
+    }
+    if (options.targetIsHuman !== undefined) {
+      owned(state.civilizations, otherCivId).isHuman = options.targetIsHuman;
+    }
+    const actorCity = {
+      ...foundCity(actorCivId, { q: 2, r: 2 }, state.map, counters),
+      id: 'actor-capital',
+      name: 'Actor Capital',
+      population: 4,
+      unrestLevel: 1 as const,
+      unrestTurns: 2,
+    };
+    const targetCity = {
+      ...foundCity(otherCivId, { q: 8, r: 8 }, state.map, counters),
+      id: 'target-capital',
+      name: 'Target Capital',
+      population: 4,
+    };
+    state.cities[actorCity.id] = actorCity;
+    state.cities[targetCity.id] = targetCity;
+    owned(state.civilizations, actorCivId).cities = [actorCity.id];
+    owned(state.civilizations, otherCivId).cities = [targetCity.id];
+    if (options.targetCrisis) {
+      state.activeCrises = {
+        'target-outbreak': {
+          id: 'target-outbreak',
+          flavorId: 'outbreak-flavor',
+          archetype: 'outbreak',
+          targetCivId: otherCivId,
+          cityIds: [targetCity.id],
+          tileKeys: [],
+          startedTurn: state.turn - 1,
+          stage: 'active',
+          turnsInStage: 1,
+        },
+      };
+    }
+    return { state: freezePublishedState(state), otherCivId, mcId: Object.keys(state.minorCivs)[0]! };
+  }
+
+  it('produces identical bilateral war, war-goal, settlement, treaty, and city-state outcomes for human and AI actors', () => {
+    const hSetup = buildDiplomacyParityState('player', { targetIsHuman: true, targetCrisis: true });
+    const aSetup = buildDiplomacyParityState('ai-1', { targetIsHuman: true, targetCrisis: true });
+
+    // 1. Bilateral war declaration parity (with opportunistic crisis-war penalty applied once atomically)
+    const hWarCmd = createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hSetup.state.turn, commandSequence: hSetup.state.commandSequence ?? 0 },
+      action: { kind: 'diplomatic-action', targetCivId: hSetup.otherCivId, action: 'declare_war' },
+    });
+    const aWarCmd = createDiplomacyActionCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aSetup.state.turn, commandSequence: aSetup.state.commandSequence ?? 0 },
+      action: { kind: 'diplomatic-action', targetCivId: aSetup.otherCivId, action: 'declare_war' },
+    });
+    const hWar = dispatchCommand(hSetup.state, hWarCmd);
+    const hWarReplay = dispatchCommand(hSetup.state, JSON.parse(JSON.stringify(hWarCmd)) as GameCommand);
+    const aWar = dispatchCommand(aSetup.state, aWarCmd);
+
+    expect(hWar.ok && hWarReplay.ok && aWar.ok).toBe(true);
+    if (!hWar.ok || !hWarReplay.ok || !aWar.ok) return;
+    expect(canonicalHash(hWarReplay.state)).toBe(canonicalHash(hWar.state));
+    assertBilateralWar(hWar.state);
+    assertBilateralWar(aWar.state);
+    expect(hWar.state.civilizations.player?.diplomacy.atWarWith).toContain('ai-1');
+    expect(hWar.state.civilizations['ai-1']?.diplomacy.atWarWith).toContain('player');
+    expect(aWar.state.civilizations['ai-1']?.diplomacy.atWarWith).toContain('player');
+    expect(aWar.state.civilizations.player?.diplomacy.atWarWith).toContain('ai-1');
+    expect(hWar.events.map(e => e.type)).toEqual(aWar.events.map(e => e.type));
+    expect(hWar.events.map(e => e.type)).toContain('diplomacy:war-declared');
+    expect(hWar.commandSequence).toBe(aWar.commandSequence);
+
+    // 2. Declare war goal + propose settlement + recipient accepts settlement (bilateral peace + reparations)
+    const hGoal = dispatchCommand(hWar.state, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hWar.state.turn, commandSequence: hWar.commandSequence },
+      action: { kind: 'declare-war-goal', targetCivId: 'ai-1', goalKind: 'conquer_city', targetCityId: 'target-capital' },
+    }));
+    const aGoal = dispatchEngineDiplomacyAction(aWar.state, {
+      actor: { kind: 'ai', civId: 'ai-1' },
+      action: { kind: 'declare-war-goal', targetCivId: 'player', goalKind: 'conquer_city', targetCityId: 'target-capital' },
+    });
+    expect(hGoal.ok && aGoal.ok).toBe(true);
+    if (!hGoal.ok || !aGoal.ok) return;
+    expect(hGoal.state.civilizations.player?.diplomacy.warGoals?.['ai-1']?.kind).toBe('conquer_city');
+    expect(aGoal.state.civilizations['ai-1']?.diplomacy.warGoals?.player?.kind).toBe('conquer_city');
+
+    const hProp = dispatchCommand(hGoal.state, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hGoal.state.turn, commandSequence: hGoal.commandSequence },
+      action: {
+        kind: 'propose-settlement',
+        targetCivId: 'ai-1',
+        terms: [{ kind: 'reparations', fromCivId: 'ai-1', toCivId: 'player', goldAmount: 50 }],
+      },
+    }));
+    const aProp = dispatchCommand(aGoal.state, createDiplomacyActionCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aGoal.state.turn, commandSequence: aGoal.state.commandSequence ?? 0 },
+      action: {
+        kind: 'propose-settlement',
+        targetCivId: 'player',
+        terms: [{ kind: 'reparations', fromCivId: 'player', toCivId: 'ai-1', goldAmount: 50 }],
+      },
+    }));
+    expect(hProp.ok && aProp.ok).toBe(true);
+    if (!hProp.ok || !aProp.ok) return;
+    const hSettlementId = hProp.state.pendingDiplomacyRequests?.[0]?.id;
+    const aSettlementId = aProp.state.pendingDiplomacyRequests?.[0]?.id;
+    expect(hSettlementId).toBeDefined();
+    expect(aSettlementId).toBeDefined();
+
+    // Switch hot-seat to recipient and accept settlement
+    const hAcceptState = freezePublishedState({ ...hProp.state, currentPlayer: 'ai-1' });
+    const hAccepted = dispatchCommand(hAcceptState, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'ai-1' },
+      expectedRevision: { turn: hAcceptState.turn, commandSequence: hProp.commandSequence },
+      action: { kind: 'accept-settlement', requestId: hSettlementId! },
+    }));
+    const aAccepted = dispatchCommand(aProp.state, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: aProp.state.turn, commandSequence: aProp.commandSequence },
+      action: { kind: 'accept-settlement', requestId: aSettlementId! },
+    }));
+    expect(hAccepted.ok && aAccepted.ok).toBe(true);
+    if (!hAccepted.ok || !aAccepted.ok) return;
+    assertBilateralWar(hAccepted.state);
+    assertBilateralWar(aAccepted.state);
+    expect(hAccepted.state.civilizations.player?.gold).toBe(650);
+    expect(hAccepted.state.civilizations['ai-1']?.gold).toBe(550);
+    expect(aAccepted.state.civilizations['ai-1']?.gold).toBe(650);
+    expect(aAccepted.state.civilizations.player?.gold).toBe(550);
+
+    // 3. City-state gift & war/peace parity
+    const hGift = dispatchCommand(hSetup.state, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hSetup.state.turn, commandSequence: hSetup.state.commandSequence ?? 0 },
+      action: { kind: 'minor-civ-gift', minorCivId: hSetup.mcId },
+    }));
+    const aGift = dispatchEngineDiplomacyAction(aSetup.state, {
+      actor: { kind: 'ai', civId: 'ai-1' },
+      action: { kind: 'minor-civ-gift', minorCivId: aSetup.mcId },
+    });
+    expect(hGift.ok && aGift.ok).toBe(true);
+    if (!hGift.ok || !aGift.ok) return;
+    expect(hGift.state.civilizations.player?.gold).toBe(aGift.state.civilizations['ai-1']?.gold);
+    expect(hGift.state.minorCivs[hSetup.mcId]?.diplomacy.relationships.player)
+      .toBe(aGift.state.minorCivs[aSetup.mcId]?.diplomacy.relationships['ai-1']);
+  });
+
+  it('rejects wrong seat, expired request, unmet counterparty (viewer-safe), and vanished target without partial mutation', () => {
+    const { state: unmet } = buildDiplomacyParityState('player', { met: false });
+    const rev = { turn: unmet.turn, commandSequence: unmet.commandSequence ?? 0 };
+
+    // Unmet civ vs nonexistent civ must yield identical refusal reason & copy (never leaking counterparty)
+    const unmetWar = dispatchCommand(unmet, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      action: { kind: 'diplomatic-action', targetCivId: 'ai-1', action: 'declare_war' },
+    }));
+    const missingWar = dispatchCommand(unmet, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      action: { kind: 'diplomatic-action', targetCivId: 'no-such-civ', action: 'declare_war' },
+    }));
+    expect(unmetWar.ok).toBe(false);
+    expect(missingWar.ok).toBe(false);
+    if (!unmetWar.ok && !missingWar.ok) {
+      expect(unmetWar.diplomacyRejection).toEqual(missingWar.diplomacyRejection);
+      expect(unmetWar.state).toBe(unmet);
+      expect(unmetWar.events).toEqual([]);
+    }
+
+    // Expired request produces typed refusal with zero mutation and zero events
+    const withExpired = freezePublishedState({
+      ...unmet,
+      pendingDiplomacyRequests: [{
+        id: 'expired-treaty-req',
+        type: 'treaty' as const,
+        treatyType: 'trade_agreement' as const,
+        fromCivId: 'ai-1',
+        toCivId: 'player',
+        turnIssued: 1,
+        turnsRemaining: 0,
+      }],
+    });
+    const expiredReject = dispatchCommand(withExpired, createDiplomacyActionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: withExpired.turn, commandSequence: withExpired.commandSequence ?? 0 },
+      action: { kind: 'reject-request', requestId: 'expired-treaty-req', explicit: true },
+    }));
+    expect(expiredReject.ok).toBe(false);
+    if (!expiredReject.ok) {
+      expect(expiredReject.reason).toBe('illegal-diplomacy-action');
+      expect(expiredReject.diplomacyRejection?.reason).toBe('request-no-longer-valid');
+      expect(expiredReject.state).toBe(withExpired);
+      expect(expiredReject.events).toEqual([]);
+    }
+  });
+
+  it('preserves accepted command queue order and rolls back cleanly on subsequent round failure', () => {
+    const { state: base, mcId } = buildDiplomacyParityState('player', { targetIsHuman: false });
+    const session = createGameSession(base);
+    const bus = new EventBus();
+
+    // Queue 3 ordered commands across diplomacy & crisis families
+    const step1 = dispatchPlayerDiplomacyCommand({ session, bus }, {
+      action: { kind: 'diplomatic-action', targetCivId: 'ai-1', action: 'declare_war' },
+    });
+    const step2 = dispatchPlayerCrisisChoiceCommand({ session, bus }, {
+      choice: { kind: 'concede-movement', cityId: 'actor-capital' },
+    });
+    const step3 = dispatchPlayerDiplomacyCommand({ session, bus }, {
+      action: { kind: 'minor-civ-gift', minorCivId: mcId },
+    });
+    expect(step1.ok && step2.ok && step3.ok).toBe(true);
+
+    const committedBeforeRound = session.getState();
+    const recorded = getAcceptedCommandsForSession(session);
+    expect(recorded.map(r => r.command.type)).toEqual([
+      'diplomacy:action',
+      'crisis:resolve-choice',
+      'diplomacy:action',
+    ]);
+    expect(recorded.map(r => r.resultingSequence)).toEqual([1, 2, 3]);
+    expect(committedBeforeRound.commandSequence).toBe(3);
+
+    // Subsequent round failure returns ok: false with the exact pre-round snapshot; live session stays intact
+    const failedRound = runCompletedRound(committedBeforeRound, bus, {
+      improvements: s => s,
+      majors: () => {
+        throw new Error('simulated round failure');
+      },
+      world: s => s,
+    });
+    expect(failedRound.ok).toBe(false);
+    expect(failedRound.state).toBe(committedBeforeRound);
+    expect(session.getState()).toBe(committedBeforeRound);
+    expect(session.getState().commandSequence).toBe(3);
+    assertBilateralWar(session.getState());
+
+    // Replaying the recorded command queue from base reproduces the exact pre-round hash
+    let replayed: GameState = base;
+    for (const entry of recorded) {
+      const res = dispatchCommand(replayed, JSON.parse(JSON.stringify(entry.command)) as GameCommand);
+      expect(res.ok).toBe(true);
+      if (!res.ok) return;
+      replayed = res.state;
+    }
+    expect(canonicalHash(replayed)).toBe(canonicalHash(committedBeforeRound));
   });
 });

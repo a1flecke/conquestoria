@@ -26,15 +26,23 @@ import {
 } from './command-core-types';
 import type {
   CrisisChoiceCommandRejection,
+  DiplomacyActionCommand,
+  DiplomacyActionOutcome,
+  DiplomacyCommandRejection,
   ResolveCrisisChoiceCommand,
   ResolveCrisisChoiceOutcome,
 } from './diplomacy-crisis-types';
 
 export type { CommandActor, CommandRevision, DomainEvent } from './command-core-types';
 export {
+  createDiplomacyActionCommand,
   createResolveCrisisChoiceCommand,
   type CrisisChoiceAction,
   type CrisisChoiceCommandRejection,
+  type DiplomacyActionCommand,
+  type DiplomacyActionOutcome,
+  type DiplomacyCommandAction,
+  type DiplomacyCommandRejection,
   type ResolveCrisisChoiceCommand,
   type ResolveCrisisChoiceOutcome,
 } from './diplomacy-crisis-types';
@@ -152,7 +160,8 @@ export type GameCommand =
   | FoundCityCommand
   | SetCityProductionCommand
   | SelectTechCommand
-  | ResolveCrisisChoiceCommand;
+  | ResolveCrisisChoiceCommand
+  | DiplomacyActionCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -290,7 +299,8 @@ export type CommandOutcome =
   | FoundCityOutcome
   | SetCityProductionOutcome
   | SelectTechOutcome
-  | ResolveCrisisChoiceOutcome;
+  | ResolveCrisisChoiceOutcome
+  | DiplomacyActionOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -311,7 +321,8 @@ export type CommandRejectionReason =
   | 'illegal-found-city'
   | 'illegal-production'
   | 'illegal-tech-selection'
-  | 'illegal-crisis-choice';
+  | 'illegal-crisis-choice'
+  | 'illegal-diplomacy-action';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
@@ -388,6 +399,7 @@ export interface CommandRejectedPayload {
   readonly productionRejection?: ProductionCommandRejection;
   readonly techRejection?: TechCommandRejection;
   readonly crisisChoiceRejection?: CrisisChoiceCommandRejection;
+  readonly diplomacyRejection?: DiplomacyCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<

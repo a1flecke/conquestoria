@@ -116,6 +116,7 @@ export function makeBorderConfrontationState(options: BorderFixtureOptions = {})
       [INTRUDER]: civ(INTRUDER, [intruderCity.id], [unit.id], options.intruderRelationship ?? 0),
     },
     cities: { [hostCity.id]: hostCity, [intruderCity.id]: intruderCity },
+    minorCivs: {},
     units: { [unit.id]: unit },
     pendingDiplomacyRequests: [],
     borderConfrontations: [],

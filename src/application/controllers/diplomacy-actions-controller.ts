@@ -1,30 +1,3 @@
-import { announced, publish, published } from '@/kernel/event-bus';
-/**
- * Owns the diplomacy, minor-civ, and crisis-interaction handlers that mutate
- * state on behalf of the player's diplomacy panel and city/city-overview
- * panels (#787 phase 10b-a): `handleDiplomaticAction`,
- * `handleAcceptPeaceRequest`, `handleRejectPeaceRequest`,
- * `handleAcceptTreatyProposal`, `handleDeclineTreatyProposal`,
- * `handleBreakTreaty`, `handleGiftGold`, `handleSponsorFestival`,
- * `handleMinorCivReparations`, `handleSendAid`, `handleMinorCivWarPeace`,
- * `handleAppeaseFaction`, `handleConcedeToMovement`, `handleEstablishRoute`.
- *
- * Most of these end by calling `openDiplomacyPanel()` to refresh the open
- * panel with post-mutation state -- that function belongs to
- * `PanelActionsController` (phase 10b-b/c/d), so it arrives here as an
- * injected dep rather than a direct import, avoiding a forward reference
- * regardless of which sub-phase lands first. `handleAppeaseFaction` and
- * `handleConcedeToMovement` are the exception: they return `GameState` and
- * let their caller (the city panel or city-overview panel) decide whether
- * and how to re-render -- preserve that return-value contract verbatim,
- * `createCityPanel`'s `onAppeaseFaction`/`onConcedeToMovement` callbacks
- * depend on it.
- *
- * Everything this file calls that is a pure `@/systems/*` or `@/adapters/ui/*` helper
- * is imported directly, matching the precedent set by every prior controller
- * in this arc. Only concrete platform services, sibling controllers, and the
- * main.ts-local `openDiplomacyPanel` function are threaded through as deps.
- */
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameSession, SaveRepository } from '@/application/ports';
 import type { PanelViews } from '@/application/panel-views-port';
@@ -33,34 +6,16 @@ import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
 import { CONSENT_TREATY_TYPES, getPendingIndependenceRequestForPair, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
-import {
-  acceptDiplomaticRequest,
-  applyDiplomaticAction,
-  DIPLOMATIC_ACTION_DENIAL_MESSAGES,
-  DIPLOMATIC_REQUEST_DENIAL_MESSAGES,
-  rejectDiplomaticRequest,
-} from '@/systems/diplomacy-system';
-import { breakTreaty } from '@/systems/diplomacy-treaties';
-import { accessLossNotices } from '@/domain/units';
 import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
-import { declareWarGoal, canDeclareWarGoal } from '@/systems/war-goal-system';
-import { proposeSettlement, acceptSettlementOffer } from '@/systems/settlement-system';
 import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import {
-  performMinorCivFestival,
-  performMinorCivGift,
-  performMinorCivReparations,
-  setMinorCivWarState,
-} from '@/systems/minor-civ-actions';
-import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
-import { applyReabsorbBreakawayAction } from '@/systems/breakaway-system';
-import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
+import {
+  dispatchPlayerCrisisChoiceCommand,
+  dispatchPlayerDiplomacyCommand,
+} from './command-diplomacy-crisis-dispatch';
 import { saveTradeRouteChange } from './trade-route-save';
 
 export interface DiplomacyActionsController {
@@ -104,43 +59,23 @@ const CONSENT_TREATY_ACTIONS = new Set<string>(CONSENT_TREATY_TYPES);
 
 export function createDiplomacyActionsController(deps: DiplomacyActionsControllerDeps): DiplomacyActionsController {
   function handleDiplomaticAction(targetCivId: string, action: DiplomaticAction): void {
-    const cp = deps.session.getState().currentPlayer;
     const before = deps.session.getState();
+    const cp = before.currentPlayer;
     const targetWasHuman = before.civilizations[targetCivId]?.isHuman === true;
-    // #1221: the executor re-checks the same eligibility the panel was built from. A refusal is typed and carries
-    // copy; the panel is rebuilt so a stale button disappears instead of staying clickable.
-    const attempt = announced(
-      deps.bus,
-      action === 'reabsorb_breakaway'
-        ? applyReabsorbBreakawayAction(before, cp, targetCivId)
-        : applyDiplomaticAction(before, cp, targetCivId, action),
-    );
+    const attempt = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'diplomatic-action', targetCivId, action },
+    });
     if (!attempt.ok) {
       const awaitingAnswer = attempt.reason === 'treaty-proposal-pending' || attempt.reason === 'independence-petition-pending';
       const severity = awaitingAnswer ? 'info' : 'warning';
-      deps.showNotification(DIPLOMATIC_ACTION_DENIAL_MESSAGES[attempt.reason], severity);
+      deps.showNotification(attempt.message, severity);
       deps.openDiplomacyPanel();
       return;
     }
-    const after = deps.session.batch(() => {
-      deps.session.commit(reconcileMinorCivLeagues(attempt.state));
-      if (action === 'declare_war' && deps.session.getState() !== before) {
-        deps.session.commit(published(deps.bus, applyOpportunisticWarPenaltyIfCrisisStruck(deps.session.getState(), cp, targetCivId)));
-      }
-      const settled = deps.session.getState();
-      emitMinorCivLeagueNotices(before, settled, deps.bus);
-      return settled;
-    });
+    const after = deps.session.getState();
     deps.openDiplomacyPanel();
 
-    // #901: bilateral treaties/peace now route through propose -> consent ->
-    // commit. `applyDiplomaticAction` returns the same state object when nothing
-    // happened. The acting player's immediate feedback must match what the panel
-    // now shows: a proposal queued for a human, an AI's same-turn accept/decline,
-    // or a refusal from the shared eligibility check above. The *other*
-    // party's notification is delivered recipient-scoped from the routing events
-    // (treaty-proposed / treaty-accepted), never from here.
-    const resolved = after !== before;
+    const resolved = attempt.resolved;
     const targetName = after.civilizations[targetCivId]?.name ?? 'They';
 
     if (action === 'offer_vassalage' || action === 'petition_independence') {
@@ -166,8 +101,6 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
         deps.showNotification(`Peace requested from ${targetName}.`, 'info');
       }
     } else if (action === 'demand_tribute') {
-      // The acting player's own feedback: a pending demand for a human target, or the AI's same-turn answer. The other
-      // party's notice is delivered recipient-scoped from the tribute-* routing events, never from here.
       const queued = (after.pendingDiplomacyRequests ?? []).some(r => r.type === 'tribute' && r.fromCivId === cp && r.toCivId === targetCivId);
       if (queued) deps.showNotification(`Tribute demand sent to ${targetName}. Awaiting their answer.`, 'info');
       else if (!resolved) deps.showNotification('That demand is no longer available.', 'warning');
@@ -187,50 +120,54 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   }
 
   function handleAcceptPeaceRequest(requestId: string): void {
-    const before = deps.session.getState();
-    const accepted = announced(deps.bus, acceptDiplomaticRequest(before, before.currentPlayer, requestId));
+    const accepted = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'accept-request', requestId },
+    });
     if (!accepted.ok) {
-      // #1221: a stale accept used to fall through to a silent rejection and still announce "Peace accepted."
-      deps.showNotification(DIPLOMATIC_REQUEST_DENIAL_MESSAGES[accepted.reason], 'warning');
+      deps.showNotification(accepted.message, 'warning');
       deps.openDiplomacyPanel();
       return;
     }
-    const acceptedState = reconcileMinorCivLeagues(accepted.state);
-    deps.session.commit(acceptedState);
-    emitMinorCivLeagueNotices(before, acceptedState, deps.bus);
     deps.openDiplomacyPanel();
     deps.showNotification('Peace accepted.', 'success');
   }
 
   function handleRejectPeaceRequest(requestId: string): void {
-    deps.session.commit(rejectDiplomaticRequest(deps.session.getState(), deps.session.getState().currentPlayer, requestId).state);
+    const rejected = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'reject-request', requestId, explicit: false },
+    });
     deps.openDiplomacyPanel();
+    if (!rejected.ok) {
+      deps.showNotification(rejected.message, 'warning');
+      return;
+    }
     deps.showNotification('Peace request rejected.', 'info');
   }
 
   function respondToProposal(requestId: string, accept: boolean): void {
     const before = deps.session.getState();
     const request = before.pendingDiplomacyRequests?.find(r => r.id === requestId && r.toCivId === before.currentPlayer);
-    const accepted = accept ? announced(deps.bus, acceptDiplomaticRequest(before, before.currentPlayer, requestId)) : null;
-    if (accepted && !accepted.ok) {
-      deps.showNotification(DIPLOMATIC_REQUEST_DENIAL_MESSAGES[accepted.reason], 'warning');
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: accept
+        ? { kind: 'accept-request', requestId }
+        : { kind: 'reject-request', requestId, explicit: true },
+    });
+    if (!result.ok) {
+      deps.showNotification(result.message, 'warning');
       deps.openDiplomacyPanel();
+      const panel = deps.uiLayer.querySelector<HTMLElement>('#diplomacy-panel');
+      if (panel) { panel.tabIndex = -1; panel.focus(); }
       return;
     }
-    const after = reconcileMinorCivLeagues(
-      accepted ? accepted.state : published(deps.bus, rejectDiplomaticRequest(before, before.currentPlayer, requestId, true)),
-    );
-    deps.session.commit(after);
-    emitMinorCivLeagueNotices(before, after, deps.bus);
+    const after = deps.session.getState();
     deps.openDiplomacyPanel();
     const panel = deps.uiLayer.querySelector<HTMLElement>('#diplomacy-panel');
     if (panel) { panel.tabIndex = -1; panel.focus(); }
     if (request?.type === 'tribute') {
-      // #1334: a tribute answer has its own truth, not the treaty check below (which would misreport it).
       const terms = request.tribute;
       const live = isDiplomaticRequestLive(before, request);
       const contract = after.civilizations[request.toCivId]?.diplomacy.treaties.some(t => t.type === 'tribute' && t.civB === request.fromCivId);
-      if (!live || (accept && !contract) || (!accept && after === before)) deps.showNotification('This demand is no longer available.', 'warning');
+      if (!live || (accept && !contract) || (!accept && !result.resolved)) deps.showNotification('This demand is no longer available.', 'warning');
       else if (accept && terms) deps.showNotification(`You agreed to pay ${terms.goldPerRound} gold per round for ${terms.rounds} rounds.`, 'success');
       else deps.showNotification('Demand refused. Relations worsened; no war was declared.', 'info');
       return;
@@ -239,10 +176,10 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     const vassalage = request?.treatyType === 'vassalage';
     const petition = request?.type === 'independence';
     const valid = live && (accept
-      ? petition ? after.civilizations[request.fromCivId]?.diplomacy.vassalage.overlord !== request.toCivId && after !== before
+      ? petition ? after.civilizations[request.fromCivId]?.diplomacy.vassalage.overlord !== request.toCivId && result.resolved
         : after.civilizations[request.toCivId]?.diplomacy.treaties.some(t => t.type === request.treatyType
           && (t.civA === request.fromCivId || t.civB === request.fromCivId))
-      : petition ? after.civilizations[request.fromCivId]?.diplomacy.vassalage.overlord !== request.toCivId && after !== before : after !== before);
+      : petition ? after.civilizations[request.fromCivId]?.diplomacy.vassalage.overlord !== request.toCivId && result.resolved : result.resolved);
     if (!valid) deps.showNotification('This proposal is no longer available.', 'warning');
     else if (!vassalage && !petition) deps.showNotification(accept ? 'Treaty signed.' : 'Proposal declined.', accept ? 'success' : 'info');
     else if (!accept && !petition) deps.showNotification('Proposal declined.', 'info');
@@ -253,59 +190,47 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   function handleDeclineTreatyProposal(requestId: string): void { respondToProposal(requestId, false); }
 
   function handleBreakTreaty(civId: string, treatyType: TreatyType): void {
-    if (treatyType === 'vassalage' || treatyType === 'tribute') return;
-    const actorId = deps.session.getState().currentPlayer;
-    const actor = deps.session.getState().civilizations[actorId];
-    const target = deps.session.getState().civilizations[civId];
-    if (!actor || !target) return;
-    const beforeBreak = deps.session.getState();
-    deps.session.commit({
-      ...beforeBreak,
-      civilizations: {
-        ...beforeBreak.civilizations,
-        [actorId]: { ...actor, diplomacy: breakTreaty(actor.diplomacy, civId, treatyType, beforeBreak.turn) },
-        [civId]: { ...target, diplomacy: breakTreaty(target.diplomacy, actorId, treatyType, beforeBreak.turn) },
-      },
+    const targetName = deps.session.getState().civilizations[civId]?.name;
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'break-treaty', targetCivId: civId, treatyType },
     });
-    // #871: breaking Open Borders / an alliance ends passage; tell whoever has units inside.
-    publish(deps.bus, accessLossNotices(beforeBreak, deps.session.getState()));
+    if (!result.ok) return;
     deps.openDiplomacyPanel();
-    deps.showNotification(`${TREATY_LABELS[treatyType]} broken with ${target.name}.`, 'warning');
+    deps.showNotification(`${TREATY_LABELS[treatyType]} broken with ${targetName ?? 'them'}.`, 'warning');
   }
 
   function handleGiftGold(mcId: string): void {
-    const result = performMinorCivGift(deps.session.getState(), deps.session.getState().currentPlayer, mcId);
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'minor-civ-gift', minorCivId: mcId },
+    });
     if (!result.ok) {
-      deps.showNotification(result.reason ?? 'Gift unavailable.', 'warning');
+      deps.showNotification(result.message, 'warning');
       return;
     }
-    deps.session.commit(result.state);
-    emitMinorCivQuestTransitions(deps.bus, result.transitions);
     deps.showNotification('Gift delivered.', 'info');
     deps.openDiplomacyPanel();
   }
 
   function handleSponsorFestival(mcId: string): void {
-    const result = performMinorCivFestival(deps.session.getState(), deps.session.getState().currentPlayer, mcId);
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'minor-civ-festival', minorCivId: mcId },
+    });
     if (!result.ok) {
-      deps.showNotification(result.reason ?? 'Festival unavailable.', 'warning');
+      deps.showNotification(result.message, 'warning');
       return;
     }
-    deps.session.commit(result.state);
-    emitMinorCivQuestTransitions(deps.bus, result.transitions);
     deps.showNotification('Festival sponsored.', 'success');
     deps.openDiplomacyPanel();
   }
 
   function handleMinorCivReparations(mcId: string): void {
-    const before = deps.session.getState();
-    const result = performMinorCivReparations(before, before.currentPlayer, mcId);
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'minor-civ-reparations', minorCivId: mcId },
+    });
     if (!result.ok) {
-      deps.showNotification(result.reason ?? 'Reparations unavailable.', 'warning');
+      deps.showNotification(result.message, 'warning');
       return;
     }
-    deps.session.commit(result.state);
-    emitMinorCivLeagueNotices(before, result.state, deps.bus);
     deps.showNotification('Reparations paid.', 'success');
     deps.openDiplomacyPanel();
   }
@@ -323,12 +248,10 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   }
 
   function handleMinorCivWarPeace(mcId: string, currentlyAtWar: boolean): void {
-    const before = deps.session.getState();
-    const result = announced(deps.bus, setMinorCivWarState(before, before.currentPlayer, mcId, !currentlyAtWar));
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'minor-civ-war-peace', minorCivId: mcId, atWar: !currentlyAtWar },
+    });
     if (!result.ok) return;
-    deps.session.commit(result.state);
-    emitMinorCivLeagueNotices(before, result.state, deps.bus);
-    emitMinorCivQuestTransitions(deps.bus, result.transitions);
     deps.showNotification(currentlyAtWar ? 'Peace with city-state' : 'War declared on city-state!', currentlyAtWar ? 'success' : 'warning');
     deps.openDiplomacyPanel();
   }
@@ -417,36 +340,44 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
     });
   }
 
-  // #988: state a purpose for an ongoing war. A no-op (canDeclareWarGoal fails)
-  // gets a plain "no longer available" notice -- same convention as every
-  // other proposal above -- rather than a silent failure.
   function handleDeclareWarGoal(targetCivId: string, kind: WarGoalKind, targetCityId?: string): void {
-    const before = deps.session.getState();
-    const cp = before.currentPlayer;
-    if (!canDeclareWarGoal(before, cp, targetCivId, kind, targetCityId).ok) {
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: {
+        kind: 'declare-war-goal',
+        targetCivId,
+        goalKind: kind,
+        ...(targetCityId !== undefined ? { targetCityId } : {}),
+      },
+    });
+    if (!result.ok) {
       deps.showNotification('That war goal is no longer available.', 'warning');
       return;
     }
-    deps.session.commit(declareWarGoal(before, cp, targetCivId, kind, targetCityId, before.turn));
     deps.openDiplomacyPanel();
   }
 
-  // #988: the real negotiated-peace path -- typed terms bundled with the war's
-  // end, executed atomically or not at all. Mirrors handleDiplomaticAction's
-  // request_peace branch for player feedback.
   function handleProposeSettlement(targetCivId: string, terms: SettlementTerm[]): void {
     const before = deps.session.getState();
     const cp = before.currentPlayer;
     const targetWasHuman = before.civilizations[targetCivId]?.isHuman === true;
     const targetName = before.civilizations[targetCivId]?.name ?? 'They';
     const relationship = before.civilizations[cp]?.diplomacy.relationships[targetCivId] ?? 0;
-    const after = published(deps.bus, proposeSettlement(before, cp, targetCivId, terms, { relationship }));
-    deps.session.commit(after);
-    emitMinorCivLeagueNotices(before, after, deps.bus);
+    const proposed = dispatchPlayerDiplomacyCommand(deps, {
+      action: {
+        kind: 'propose-settlement',
+        targetCivId,
+        terms,
+        aiConsentContext: { relationship },
+      },
+    });
     deps.openDiplomacyPanel();
-    const resolved = after !== before;
+    if (!proposed.ok) {
+      deps.showNotification(`${targetName} rejected the terms, or the offer was no longer legal.`, 'warning');
+      return;
+    }
+    const after = deps.session.getState();
     const stillAtWar = isAtWar(after.civilizations[cp]?.diplomacy ?? requireMajorCiv(before.civilizations, cp, 'handleProposeSettlement').diplomacy, targetCivId);
-    if (!resolved) {
+    if (!proposed.resolved) {
       deps.showNotification(`${targetName} rejected the terms, or the offer was no longer legal.`, 'warning');
     } else if (!stillAtWar) {
       deps.showNotification(`Settlement signed with ${targetName}.`, 'success');
@@ -456,19 +387,23 @@ export function createDiplomacyActionsController(deps: DiplomacyActionsControlle
   }
 
   function handleAcceptSettlementOffer(requestId: string): void {
-    const before = deps.session.getState();
-    const result = acceptSettlementOffer(before, before.currentPlayer, requestId);
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'accept-settlement', requestId },
+    });
     if (!result.ok) return;
-    deps.session.commit(result.state);
-    publish(deps.bus, result.events);
-    emitMinorCivLeagueNotices(before, result.state, deps.bus);
     deps.openDiplomacyPanel();
     deps.showNotification('Settlement accepted.', 'success');
   }
 
   function handleRejectSettlementOffer(requestId: string): void {
-    deps.session.commit(published(deps.bus, rejectDiplomaticRequest(deps.session.getState(), deps.session.getState().currentPlayer, requestId, true)));
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'reject-request', requestId, explicit: true },
+    });
     deps.openDiplomacyPanel();
+    if (!result.ok) {
+      deps.showNotification(result.message, 'warning');
+      return;
+    }
     deps.showNotification('Settlement offer rejected.', 'info');
   }
 
