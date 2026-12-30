@@ -1,9 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HeroicAbilityId, Unit } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import type { GeneralAbilityKind } from '@/core/types/general-presentation';
 import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
-import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
@@ -18,15 +16,11 @@ import {
   getLastStandPreview,
   getRallyPreview,
   getSeizeTheMomentEligibleUnits,
-  issueBreach,
-  issueLastStand,
-  issueRally,
-  issueSeizeTheMoment,
   SEIZE_GRANT_MOVEMENT_POINTS,
 } from '@/systems/great-general-abilities';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { hasAICombatRole } from '@/domain/units';
-import { dispatchEngineBombardCity } from '@/engine/commands';
+import { dispatchEngineBombardCity, dispatchEngineUnitAction } from '@/engine/commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { getAttackTargets } from '@/systems/attack-targeting';
 import { canUnitBombardCity } from '@/systems/city-bombardment-system';
@@ -43,7 +37,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 export interface GeneralCommandOpportunity {
   ability: HeroicAbilityId;
   score: number;
-  execute: (state: GameState) => GameState;
+  execute: (state: GameState, bus?: EventBus) => GameState;
 }
 
 /** Every `great_general` unit `civId` owns with a resolvable definition -- a
@@ -115,7 +109,15 @@ export function evaluateRallyOpportunity(state: GameState, generalUnitId: string
     return sum + healthGain + stageRelief;
   }, 0);
 
-  return { ability: 'rally', score, execute: s => issueRally(s, generalUnitId) };
+  return {
+    ability: 'rally',
+    score,
+    execute: (s, bus) => dispatchEngineUnitAction(s, {
+      actor: { kind: s.civilizations[general.owner]?.isHuman ? 'human' : 'ai', civId: general.owner },
+      action: { kind: 'general-ability', generalUnitId, ability: 'rally' },
+      bus,
+    }).state,
+  };
 }
 
 /**
@@ -153,10 +155,15 @@ export function evaluateSeizeOpportunity(
     .slice(0, capacity);
   if (activated.length === 0) return null;
 
+  const ownerId = state.units[generalUnitId]?.owner ?? '';
   return {
     ability: 'seize_the_moment',
     score: activated.length * SEIZE_COMBAT_UNIT_VALUE,
-    execute: s => issueSeizeTheMoment(s, generalUnitId, activated.map(entry => entry.unitId)),
+    execute: (s, bus) => dispatchEngineUnitAction(s, {
+      actor: { kind: s.civilizations[ownerId]?.isHuman ? 'human' : 'ai', civId: ownerId },
+      action: { kind: 'general-ability', generalUnitId, ability: 'seize', targetUnitIds: activated.map(entry => entry.unitId) },
+      bus,
+    }).state,
   };
 }
 
@@ -223,7 +230,11 @@ export function evaluateLastStandOpportunity(state: GameState, generalUnitId: st
   return {
     ability: 'last_stand',
     score: best.score,
-    execute: s => issueLastStand(s, generalUnitId, chosenHex),
+    execute: (s, bus) => dispatchEngineUnitAction(s, {
+      actor: { kind: s.civilizations[general.owner]?.isHuman ? 'human' : 'ai', civId: general.owner },
+      action: { kind: 'general-ability', generalUnitId, ability: 'last-stand', targetCoord: chosenHex },
+      bus,
+    }).state,
   };
 }
 
@@ -262,7 +273,15 @@ export function evaluateBreachOpportunity(state: GameState, generalUnitId: strin
   }
   if (!best) return null;
   const chosenCityId = best.cityId;
-  return { ability: 'breach', score: best.score, execute: s => issueBreach(s, generalUnitId, chosenCityId) };
+  return {
+    ability: 'breach',
+    score: best.score,
+    execute: (s, bus) => dispatchEngineUnitAction(s, {
+      actor: { kind: s.civilizations[general.owner]?.isHuman ? 'human' : 'ai', civId: general.owner },
+      action: { kind: 'general-ability', generalUnitId, ability: 'breach', targetCityId: chosenCityId },
+      bus,
+    }).state,
+  };
 }
 
 const GENERAL_DANGER_SCORE_PENALTY = 15;
@@ -326,14 +345,6 @@ export function chooseGeneralCommandAction(
   const requiredScore = MINIMUM_OPPORTUNITY_VALUE / profile.heroicCommandEagernessWeight;
   return winner.opportunity.score >= requiredScore ? winner.opportunity : null;
 }
-
-/** The canonical moment kind for each command id (the command ids are the AI's own vocabulary). */
-const ABILITY_MOMENT_KIND: Readonly<Record<HeroicAbilityId, GeneralAbilityKind>> = {
-  rally: 'rally',
-  seize_the_moment: 'seize',
-  last_stand: 'last-stand',
-  breach: 'breach',
-};
 
 /**
  * #1807: a successful AI Seize is followed through in the same round. Without this pass
@@ -447,12 +458,8 @@ export function processAIGeneralCommand(
     if (phase === 'pre-tactical' && chosen.ability === 'seize_the_moment') continue;
     if (phase === 'post-tactical' && chosen.ability !== 'seize_the_moment') continue;
     const before = working;
-    const after = chosen.execute(before);
+    const after = chosen.execute(before, bus);
     if (after !== before) {
-      const moment = describeGeneralAbilityMoment(ABILITY_MOMENT_KIND[chosen.ability], before, after, general.id);
-      // The observed event is feedback only: keep the map/audio fields, but never put the owner-only name or result
-      // sentence on the AI round bus. A viewer who cannot see the General must not learn who acted or what it did.
-      if (moment) bus?.emit('general:ai-command-used', { moment: { ...moment, generalName: '', summary: '' } });
       // #1807 / #1903: when called standalone (without a round scheduler), spend grants
       // immediately. When called from the round scheduler (`deferSeizeSpending: true`),
       // let `processSeizedUnitActions` spend them through the plan-aware tactical ranker

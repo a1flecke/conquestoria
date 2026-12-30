@@ -7,11 +7,8 @@
  *
  * No behaviour change: same commits, same panels, same copy.
  */
-import { engineMovementCommandPort } from '@/engine/commands';
-import { applyAutoExploreOrder } from '@/domain/units';
-import { publish } from '@/kernel/event-bus';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
-import { withUnit } from '@/domain/civs';
 
 export interface SelectionAutomationSlice {
   startAutoExplore(unitId: string): void;
@@ -28,28 +25,13 @@ export function createSelectionAutomationSlice(
     const unit = deps.session.getState().units[unitId];
     if (!unit || unit.owner !== deps.session.getState().currentPlayer) return;
 
-    const withAutomation = {
-      ...unit,
-      automation: {
-        mode: 'auto-explore' as const,
-        startedTurn: deps.session.getState().turn,
-        lastTargets: unit.automation?.mode === 'auto-explore' ? unit.automation.lastTargets : [],
+    dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: {
+        kind: 'set-automation',
+        unitId,
+        automation: { mode: 'auto-explore', executeImmediately: true },
       },
-    };
-    deps.session.commit(withUnit(deps.session.getState(), withAutomation));
-
-    if (withAutomation.movementPointsLeft > 0 && !withAutomation.hasActed) {
-      const armed = deps.session.getState();
-      const explored = applyAutoExploreOrder(armed, unitId, {
-        movementPort: engineMovementCommandPort,
-      });
-      if (explored) {
-        if (explored.ok) publish(deps.bus, explored.events);
-        if (explored.state !== armed) {
-          deps.session.commit(explored.state);
-        }
-      }
-    }
+    });
 
     core.selectUnit(unitId);
   }
@@ -58,8 +40,9 @@ export function createSelectionAutomationSlice(
     const state = deps.session.getState();
     const unit = state.units[unitId];
     if (!unit || unit.owner !== state.currentPlayer || unit.automation?.mode !== 'auto-explore') return;
-    const { automation: _removed, ...withoutAutomation } = unit;
-    deps.session.commit(withUnit(state, withoutAutomation));
+    dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'set-automation', unitId, automation: { mode: 'none' } },
+    });
     if (deps.selection.getSelectedUnitId() === unitId) {
       core.selectUnit(unitId);
     }
@@ -69,7 +52,9 @@ export function createSelectionAutomationSlice(
     const state = deps.session.getState();
     const unit = state.units[unitId];
     if (!unit || unit.owner !== state.currentPlayer || unit.automation?.mode !== 'journey') return;
-    deps.session.commit(withUnit(state, { ...unit, automation: undefined }));
+    dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'set-automation', unitId, automation: { mode: 'none' } },
+    });
     deps.renderLoop.setJourneyPath(null);
     if (deps.selection.getSelectedUnitId() === unitId) {
       core.selectUnit(unitId);

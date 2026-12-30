@@ -24,9 +24,8 @@ import { hasMetCivilization } from '@/domain/visibility';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { validateSettlementOffer } from '@/systems/settlement-system';
 import { getEligibleStrategicLaunchPlatforms, hasManhattanProject, isStrategicStrikeRetaliation } from '@/domain/superweapons';
-import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { resolveCivilizationEra } from '@/domain/research';
-import { dispatchEngineDiplomacyAction } from '@/engine/commands';
+import { dispatchEngineDiplomacyAction, dispatchEngineUnitAction } from '@/engine/commands';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
 import {
   applyAiCityStateWar,
@@ -528,18 +527,16 @@ function considerStrategicLaunch(state: GameState, turn: AITurn): GameState {
     if (targetCityId) {
       const targetCivId = next.cities[targetCityId]?.owner;
       const answering = targetCivId !== undefined && isStrategicStrikeRetaliation(next, civId, targetCivId);
-      const result = executeStrategicLaunch(next, civId, targetCityId);
-      if (result.ok && targetCivId) {
+      const result = dispatchEngineUnitAction(next, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'strategic-launch', targetCityId },
+        bus,
+      });
+      if (result.ok) {
         recordFor(state, turn)('strategic_launch', targetCityId, because({
           [answering ? 'a strike to answer' : 'a war the first strike can end']: 1,
         }, 'points'));
         next = result.state;
-        bus.emit('city:strategic-strike', {
-          cityId: targetCityId,
-          recipientCivId: targetCivId,
-          actorCivId: civId,
-          goldLost: result.goldLost, garrisonHpLost: result.garrison?.hpLost, garrisonObservedByActor: result.garrison?.observedByActor,
-        });
       }
     }
   }

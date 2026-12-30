@@ -1,11 +1,10 @@
-import { publish } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { isAtWar } from '@/domain/civs';
-import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
-import { chooseAiBoon, preach } from '@/systems/religion-system';
+import { canPillageTile } from '@/systems/pillage-system';
+import { chooseAiBoon } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { dispatchEngineCrisisChoice, dispatchEngineMove } from '@/engine/commands';
-import { applyWorkerAction, isWorkerBusy } from '@/domain/units';
+import { dispatchEngineCrisisChoice, dispatchEngineMove, dispatchEngineUnitAction } from '@/engine/commands';
+import { isWorkerBusy } from '@/domain/units';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { chooseMissionaryStep } from './ai-missionaries';
 import { ownCiv, type AITurn, type AITurnStep, type GameState, type Unit, type UnitHolder } from './ai-turn-agenda';
@@ -44,7 +43,11 @@ export function directWorkers(state: GameState, { civId, bus, units }: AITurn): 
     const tile = next.map.tiles[assignment.tileKey];
     if (!tile) continue;
     if (hexKey(worker.position) === assignment.tileKey) {
-      const result = applyWorkerAction(next, worker.id, 'restore_land');
+      const result = dispatchEngineUnitAction(next, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'worker-action', unitId: worker.id, action: 'restore_land' },
+        bus,
+      });
       if (result.ok) next = result.state;
     } else if (worker.movementPointsLeft > 0 && assignment.nextStep) {
       const movement = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: worker.id, to: assignment.nextStep, bus });
@@ -83,7 +86,11 @@ export function sendMissionaries(state: GameState, { civId, bus, units }: AITurn
 
     const step = chooseMissionaryStep(next, civId, current.id);
     if (step?.kind === 'preach') {
-      const result = preach(next, current.id, step.cityId, bus);
+      const result = dispatchEngineUnitAction(next, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'preach', unitId: current.id, cityId: step.cityId },
+        bus,
+      });
       if (result.ok) next = result.state;
     } else if (step) {
       const movement = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: current.id, to: step.to, bus });
@@ -122,8 +129,11 @@ function pillageUnderfoot(
     if (tile.owner && !isAtWar(currentCiv.diplomacy, tile.owner)) continue;
     if (!canPillageTile(tile, civId)) continue;
     if (units.claim([current.id], 'raider').length === 0 && !holders.includes(units.holderOf(current.id) ?? 'raider')) continue;
-    const result = applyPillageToState(next, current.id);
-    publish(bus, result.events);
+    const result = dispatchEngineUnitAction(next, {
+      actor: { kind: 'ai', civId },
+      action: { kind: 'pillage', unitId: current.id },
+      bus,
+    });
     if (result.ok) next = result.state;
   }
   return next;

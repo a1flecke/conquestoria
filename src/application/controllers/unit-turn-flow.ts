@@ -1,10 +1,12 @@
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
 import { getCivilizationLiveness } from '@/domain/civs';
-import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState, skipUnitInState } from '@/systems/unit-lifecycle-system';
+import { dispatchEngineUnitAction, type UnitCommandAction } from '@/engine/commands';
+import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
 import type { UnitTurnPanelViews } from '@/application/panel-views-port';
+import type { PlayerUnitActionDispatchResult } from './command-unit-action-dispatch';
 
 export interface UnitTurnFlowDeps {
   uiLayer: HTMLElement;
@@ -15,6 +17,7 @@ export interface UnitTurnFlowDeps {
   commit: (state: GameState) => void;
   /** `GameSession.batch`: coalesce several writes into one publication. */
   batch: <T>(fn: () => T) => T;
+  dispatchUnitAction?: (action: UnitCommandAction) => PlayerUnitActionDispatchResult;
   getSelectedUnitId: () => string | null;
   selectUnit: (unitId: string) => void;
   deselectUnit: () => void;
@@ -49,8 +52,18 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
     const unit = state.units[unitId];
     if (!unit || unit.owner !== state.currentPlayer) return;
 
-    const nextState = skipUnitInState(state, state.currentPlayer, unitId);
-    deps.commit(nextState);
+    if (deps.dispatchUnitAction) {
+      const dispatched = deps.dispatchUnitAction({ kind: 'skip', unitId });
+      if (!dispatched.ok) return;
+    } else {
+      const dispatched = dispatchEngineUnitAction(state, {
+        actor: { kind: 'human', civId: state.currentPlayer },
+        action: { kind: 'skip', unitId },
+        bus: deps.bus,
+      });
+      if (!dispatched.ok) return;
+      deps.commit(dispatched.state);
+    }
     deps.showNotification(`${UNIT_DEFINITIONS[unit.type].name} will hold position this turn.`, 'info');
 
     if (deps.getSelectedUnitId() === unitId) {
@@ -132,13 +145,19 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
           const deletedName = UNIT_DEFINITIONS[currentUnit.type].name;
           // One publication, after visibility is recomputed for the smaller roster.
           deps.batch(() => {
-            // #1198: removal itself ends a caravan's route; there is no pre-step to remember.
-            deps.commit(removePlayerUnitFromState(
-              deps.getState(),
-              deps.getState().currentPlayer,
-              unitId,
-              deps.bus,
-            ));
+            // #1198 + #2467: disband goes through `unit:action` (`disband`), which cascades
+            // removal, reconciles liveness, and refreshes visibility atomically.
+            if (deps.dispatchUnitAction) {
+              deps.dispatchUnitAction({ kind: 'disband', unitId });
+            } else {
+              const live = deps.getState();
+              const dispatched = dispatchEngineUnitAction(live, {
+                actor: { kind: 'human', civId: live.currentPlayer },
+                action: { kind: 'disband', unitId },
+                bus: deps.bus,
+              });
+              if (dispatched.ok) deps.commit(dispatched.state);
+            }
             if (deps.getSelectedUnitId() === unitId) {
               deps.deselectUnit();
             }

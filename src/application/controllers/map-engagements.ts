@@ -7,11 +7,12 @@ import type { ImprovementType } from '@/core/types/resources';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { describeFailedCityAssault } from '@/application/city-assault-flow';
-import { beginConfirmedForeignCityEntry } from '@/application/map-intents/foreign-city-entry-flow';
+import type { MajorCityAssaultFailureReason } from '@/systems/city-capture-system';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { getImprovementDisplayName } from '@/domain/resources';
 import { dispatchPlayerDiplomacyCommand } from './command-diplomacy-crisis-dispatch';
 import { dispatchPlayerMoveCommand } from './command-move-dispatch';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 
 type EngagementDecisionState = 'active' | 'resolved';
@@ -53,16 +54,36 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
     onConfirm: () => {
       if (!claim()) return;
       if (!context.isSameContext()) return;
-      const begun = beginConfirmedForeignCityEntry(session.getState(), selectedId, intent.cityId, bus);
-      session.commit(begun.state);
+      const liveCity = session.getState().cities[intent.cityId];
+      if (!liveCity) return;
+      const liveAttacker = session.getState().civilizations[session.getState().currentPlayer];
+      if (liveAttacker && !liveAttacker.diplomacy.atWarWith.includes(liveCity.owner)) {
+        dispatchPlayerDiplomacyCommand({ session, bus }, {
+          action: { kind: 'diplomatic-action', targetCivId: liveCity.owner, action: 'declare_war' },
+        });
+      }
+      const begun = dispatchPlayerUnitActionCommand({ session, bus }, {
+        action: { kind: 'begin-city-assault', attackerId: selectedId, cityId: intent.cityId },
+      });
       if (!begun.ok) {
         deps.showNotification(
-          describeFailedCityAssault(begun),
+          describeFailedCityAssault({ reason: begun.reason as MajorCityAssaultFailureReason }),
           'warning',
         );
         return;
       }
-      selection.setPendingIntent({ kind: 'city-capture', choice: begun.pending });
+      const pending = begun.outcome.pendingCityCapture;
+      if (!pending) {
+        deps.showNotification(
+          describeFailedCityAssault({
+            reason: begun.outcome.assaultFailureReason ?? 'repelled-by-city-defense',
+            attackerHpLost: begun.outcome.attackerHpLost,
+          }),
+          'warning',
+        );
+        return;
+      }
+      selection.setPendingIntent({ kind: 'city-capture', choice: pending });
       const captureCity = session.getState().cities[intent.cityId];
       if (captureCity) {
         let captureState: EngagementDecisionState = 'active';
@@ -74,8 +95,8 @@ export function confirmWarOnCity(deps: MapInteractionControllerDeps, intent: { r
         };
         deps.panelViews.mapEngagements.cityCapture(uiLayer, {
           cityName: captureCity.name,
-          occupiedPopulation: begun.pending.occupiedPopulation,
-          razeGold: begun.pending.razeGold,
+          occupiedPopulation: pending.occupiedPopulation,
+          razeGold: pending.razeGold,
           onOccupy: () => resolveCapture('occupy'),
           onRaze: () => resolveCapture('raze'),
         });

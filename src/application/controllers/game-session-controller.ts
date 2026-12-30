@@ -38,7 +38,7 @@ import type { CeremonyCoordinator } from '@/application/controllers/ceremony-coo
 import type { City, GameState, HexCoord } from '@/core/types';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { hexToPixel } from '@/kernel/hex-utils';
-import { fortifyUnitInState, unfortifyUnitInState } from '@/systems/unit-lifecycle-system';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { installGlobalShortcuts } from '@/application/global-shortcuts';
 import { reportHandledFailure } from '@/application/diagnostics-journal';
 import {
@@ -545,13 +545,15 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           if (!selectedUnitId) return;
           const unit = deps.session.getState().units[selectedUnitId];
           if (!unit || unit.hasActed || unit.owner !== deps.session.getState().currentPlayer) return;
-          if (unit.isFortified) {
-            deps.session.commit(unfortifyUnitInState(deps.session.getState(), deps.session.getState().currentPlayer, selectedUnitId));
-            deps.showNotification('Unit unfortified.', 'info');
-          } else {
-            deps.session.commit(fortifyUnitInState(deps.session.getState(), deps.session.getState().currentPlayer, selectedUnitId));
-            deps.showNotification('Unit fortified. +25% defense until unfortified or moved.', 'info');
-          }
+          const nextFortified = !unit.isFortified;
+          const result = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+            action: { kind: 'fortify', unitId: selectedUnitId, fortified: nextFortified },
+          });
+          if (!result.ok) return;
+          deps.showNotification(
+            nextFortified ? 'Unit fortified. +25% defense until unfortified or moved.' : 'Unit unfortified.',
+            'info',
+          );
           deps.selectionController.selectUnit(selectedUnitId);
         },
         onSettle: () => {

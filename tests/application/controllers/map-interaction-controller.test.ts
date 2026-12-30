@@ -1448,7 +1448,7 @@ describe('MapInteractionController', () => {
         assertCargoReciprocity(harness.session.getState());
 
         const recorded = getAcceptedCommandsForSession(harness.session);
-        expect(recorded.map(r => r.command.type)).toEqual(['unit:move', 'unit:embark', 'unit:disembark']);
+        expect(recorded.map(r => r.command.type)).toEqual(['unit:move', 'unit:embark', 'unit:action', 'unit:disembark']);
       } finally {
         infoPanel.remove();
       }

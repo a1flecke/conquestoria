@@ -9,29 +9,22 @@ import type { CivBonusEffect, CombatResult, HexCoord } from '@/core/types';
 import {
   buildUnitOccupancy,
   canSpendUnitAction,
-  detachCargoForEmbarkedAssault,
-  getBlockingMapEntityAt,
   hasHostileUnitAtCoord,
 } from '@/domain/units';
-import { hexKey, parseHexKey, mapDistance } from '@/kernel/hex-utils';
-import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { getCaptureNotificationLabel } from '@/systems/combat-reward-system';
-import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
-import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';
-import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
-import { canUnitOccupyCity } from '@/systems/city-capture-system';
+import { describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
+import { canUnitOccupyCity, type MajorCityAssaultFailureReason } from '@/systems/city-capture-system';
 import {
   dispatchPlayerAttackCommand,
   dispatchPlayerBombardCityCommand,
   dispatchPlayerMoveCommand,
 } from './command-move-dispatch';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
+import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { getCurrentCivDef } from '@/application/cross-cutting-helpers';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
-import { withUnit } from '@/domain/civs';
 
 export interface PlayerCombatActions {
   executeMinorCivConquest: PlayerActionController['executeMinorCivConquest'];
@@ -52,15 +45,9 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
         foreignCityEntryId: cityId,
       }));
     if (!movement.ok) return;
-    const movedUnit = movement.state.units[unitId];
-    const stateAfterMove = movedUnit
-      ? withUnit(movement.state, { ...movedUnit, movementPointsLeft: 0 })
-      : movement.state;
-    const conquered = conquestMinorCiv(stateAfterMove, minorCivId, stateAfterMove.currentPlayer);
-    deps.session.commit(conquered.state);
-    emitMinorCivLeagueNotices(stateAfterMove, conquered.state, deps.bus);
-    emitMinorCivQuestTransitions(deps.bus, conquered.transitions);
-    if (conquered.conquered) deps.bus.emit('minor-civ:destroyed', { minorCivId, conquerorId: deps.session.getState().currentPlayer });
+    dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'conquer-minor-civ', minorCivId, unitId },
+    });
     deps.showNotification(`${cityName} has been conquered!`, 'success');
     deps.audio.playCue('tap');
   }
@@ -122,7 +109,9 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     // The unit may have died to counter-fire, or the city may already be gone.
     if (!unit || !city || unit.owner !== state.currentPlayer) return;
 
-    deps.session.commit(withUnit(state, { ...unit, automation: { mode: 'hold-siege', cityId, startedTurn: state.turn } }));
+    dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'set-automation', unitId: attackerId, automation: { mode: 'hold-siege', cityId } },
+    });
     deps.showNotification(`Your unit will keep bombarding ${city.name}.`, 'info');
   }
 
@@ -139,42 +128,39 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     if (!attacker || !canUnitOccupyCity(attacker)) return 'resolved';
 
     cross.ensurePlayerWarState(city.owner);
-    let attackerMultiplier: number | undefined;
-    if (embarkedAssault && !precedingCombat) {
-      // A direct assault from the ship: re-check the embarked-attack legality and detach the
-      // cargo. A follow-up to an embarked attack (precedingCombat) has already done both in
-      // executeAttack, so re-asking getEmbarkedAssaultTarget here would look for a transportId
-      // the detach deliberately removed and abort the capture of a city whose last defender
-      // the attack just killed.
-      const legality = getEmbarkedAssaultTarget(deps.session.getState(), attackerId, city.position, { viewerId: deps.session.getState().currentPlayer });
-      if (!legality.ok || legality.targetType !== 'city') {
-        deps.showNotification('That coastal assault is no longer possible.', 'warning');
-        return 'resolved';
-      }
-      attackerMultiplier = getAmphibiousAssaultMultiplier(deps.session.getState(), attacker, city.position);
-      const detached = detachCargoForEmbarkedAssault(deps.session.getState(), attackerId);
-      if (!detached.ok) return 'resolved';
-      deps.session.commit(detached.state);
-    }
-    const begun = beginPlayerCityAssaultChoice(
-      deps.session.getState(),
-      attackerId,
-      cityId,
-      deps.bus,
-      precedingCombat,
-      attackerMultiplier,
-    );
-    deps.session.commit(begun.state);
-
+    const begun = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: {
+        kind: 'begin-city-assault',
+        attackerId,
+        cityId,
+        embarkedAssault,
+        ...(precedingCombat !== undefined ? { precedingCombat } : {}),
+      },
+    });
     if (!begun.ok) {
+      if (begun.reason === 'coastal-assault-unavailable') {
+        deps.showNotification('That coastal assault is no longer possible.', 'warning');
+      } else {
+        deps.showNotification(
+          describeFailedCityAssault({ reason: begun.reason as MajorCityAssaultFailureReason }),
+          'warning',
+        );
+      }
+      return 'resolved';
+    }
+    const pending = begun.outcome.pendingCityCapture;
+    if (!pending) {
       deps.showNotification(
-        describeFailedCityAssault(begun),
+        describeFailedCityAssault({
+          reason: begun.outcome.assaultFailureReason ?? 'repelled-by-city-defense',
+          attackerHpLost: begun.outcome.attackerHpLost,
+        }),
         'warning',
       );
       return 'resolved';
     }
 
-    deps.selection.setPendingIntent({ kind: 'city-capture', choice: begun.pending });
+    deps.selection.setPendingIntent({ kind: 'city-capture', choice: pending });
     if (!shouldPromptForPlayerCityCapture(city)) {
       deps.turnFlow.finalizePendingCityCaptureChoice('raze', attackerBonus);
       return 'resolved';
@@ -201,73 +187,34 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     };
     deps.panelViews.mapEngagements.cityCapture(deps.uiLayer, {
       cityName: city.name,
-      occupiedPopulation: begun.pending.occupiedPopulation,
-      razeGold: begun.pending.razeGold,
+      occupiedPopulation: pending.occupiedPopulation,
+      razeGold: pending.razeGold,
       onOccupy: () => resolveCapture('occupy'),
       onRaze: () => resolveCapture('raze'),
     });
     return 'pending';
   }
 
-  /**
-   * Destroys an undefended barbarian camp the attacker is directly adjacent to (#845).
-   * Unlike `beginPlayerCityAssault`, a camp has no capture/raze choice -- `destroyCamp`
-   * always produces the same flat-gold outcome, so this consumes the unit's action and
-   * calls `applyCampDestructionAtTarget` in one step, mirroring the exact notification/
-   * quest-transition/advisor/diplomatic-reaction sequence `executeAttack` already runs
-   * when a camp's last defender dies (see below) -- this is just that same sequence
-   * reached without a defending unit to fight first.
-   */
   function beginPlayerCampAssault(attackerId: string, campId: string): void {
     const state = deps.session.getState();
     const attacker = state.units[attackerId];
     const camp = state.barbarianCamps[campId];
     if (!attacker || !camp) return;
 
-    const blockingEntity = getBlockingMapEntityAt(state, attacker, camp.position);
-    const distance = mapDistance(state.map, attacker.position, camp.position);
-    // Defense-in-depth (matching executeAttack's own hasActed re-check comment): a garrisoned
-    // camp must go through ordinary combat against its defender instead, not this direct
-    // one-step destroy path. The normal tap-intent flow already routes a garrisoned camp to
-    // combat-preview before it ever reaches resolveSelectedUnitTapIntent's camp check, but this
-    // execution-layer check must not trust that UI precedence alone.
-    const occupancy = buildUnitOccupancy(state.units);
-    const hasDefender = hasHostileUnitAtCoord(occupancy, camp.position, attacker.owner);
-    if (
-      // #1807: the action-points check is canSpendUnitAction (the one gate that honours
-      // an unspent Seize grant), keeping this execution-layer guard in vocabulary with
-      // executeAttack's own re-check below. Depth preserved: a UI precedence change can
-      // never smuggle an acted unit through the direct destroy path.
-      !canSpendUnitAction(attacker, state.turn)
-      || blockingEntity?.reason !== 'barbarian-camp'
-      || blockingEntity.entityId !== campId
-      || distance !== 1
-      || hasDefender
-    ) {
-      deps.showNotification('That camp is no longer within reach.', 'warning');
+    const banditLordName = camp.banditLordName;
+    const assaulted = dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+      action: { kind: 'assault-camp', attackerId, campId },
+    });
+    if (!assaulted.ok) {
+      deps.showNotification(assaulted.message ?? 'That camp is no longer within reach.', 'warning');
       return;
     }
 
-    const banditLordName = camp.banditLordName;
-    deps.session.commit(withUnit(state, { ...attacker, hasActed: true, hasMoved: true, movementPointsLeft: 0 }));
-
-    const destroyedCamp = applyCampDestructionAtTarget(
-      deps.session.getState(),
-      deps.session.getState().currentPlayer,
-      camp.position,
-      deps.session.getState().turn,
-    );
-    if (destroyedCamp.campId) {
-      deps.session.commit(destroyedCamp.state);
-      emitMinorCivQuestTransitions(deps.bus, destroyedCamp.questTransitions);
+    if (assaulted.outcome.campId) {
       const label = banditLordName ? `${banditLordName}'s camp` : 'Barbarian camp';
-      deps.showNotification(`${label} destroyed! +${destroyedCamp.reward} gold`, 'success');
+      deps.showNotification(`${label} destroyed! +${assaulted.outcome.goldAwarded ?? 0} gold`, 'success');
       deps.advisorSystem.resetMessage('treasurer_camp_reward');
       deps.advisorSystem.check(deps.session.getState());
-      deps.session.update(state => Object.keys(state.minorCivs).reduce(
-        (next, mcId) => applyDiplomaticReaction(next, 'camp_destroyed_nearby', next.currentPlayer, mcId),
-        state,
-      ));
     }
 
     deps.audio.playCue('combat');
@@ -355,10 +302,6 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
           deps.showNotification(`Barbarian camp destroyed! +${applied.campDestroyed.reward} gold`, 'success');
           deps.advisorSystem.resetMessage('treasurer_camp_reward');
           deps.advisorSystem.check(deps.session.getState());
-          deps.session.update(state => Object.keys(state.minorCivs).reduce(
-            (next, mcId) => applyDiplomaticReaction(next, 'camp_destroyed_nearby', next.currentPlayer, mcId),
-            state,
-          ));
         }
 
         const cityAtTarget = Object.values(deps.session.getState().cities).find(c => hexKey(c.position) === targetKey);
@@ -368,14 +311,9 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
           if (!remainingHostileDefenders) {
             if (cityAtTarget.owner.startsWith('mc-')) {
               const conqueredCityName = cityAtTarget.name;
-              const beforeConquest = deps.session.getState();
-              const conquered = conquestMinorCiv(beforeConquest, cityAtTarget.owner, beforeConquest.currentPlayer);
-              deps.session.commit(conquered.state);
-              emitMinorCivLeagueNotices(beforeConquest, conquered.state, deps.bus);
-              emitMinorCivQuestTransitions(deps.bus, conquered.transitions);
-              if (conquered.conquered) {
-                deps.bus.emit('minor-civ:destroyed', { minorCivId: cityAtTarget.owner, conquerorId: deps.session.getState().currentPlayer });
-              }
+              dispatchPlayerUnitActionCommand({ session: deps.session, bus: deps.bus }, {
+                action: { kind: 'conquer-minor-civ', minorCivId: cityAtTarget.owner },
+              });
               deps.showNotification(`${conqueredCityName} has been conquered!`, 'success');
             }
             if (!cityAtTarget.owner.startsWith('mc-') && cityAtTarget.owner !== deps.session.getState().currentPlayer) {

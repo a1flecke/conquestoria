@@ -14,7 +14,7 @@ import { entryOf } from '@/kernel/record-entry';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { getRestAvailability, hasAICombatRole, restUnit } from '@/domain/units';
-import { fortifyUnitInState } from '@/systems/unit-lifecycle-system';
+import { dispatchEngineUnitAction } from '@/engine/commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getMajorCiv } from '@/domain/civs';
 import type { GameState } from './ai-turn-agenda';
@@ -90,7 +90,11 @@ export function fortifyIdleAIGarrisons(state: GameState, civId: string): GameSta
     if (!unit || unit.owner !== civId || unit.isFortified || unit.hasMoved || unit.hasActed || unit.transportId) continue;
     if (!cityTiles.has(hexKey(unit.position)) || !hasAICombatRole(unit.type)) continue;
     if ((UNIT_DEFINITIONS[unit.type].domain ?? 'land') !== 'land') continue;
-    next = fortifyUnitInState(next, civId, unitId);
+    const fortified = dispatchEngineUnitAction(next, {
+      actor: { kind: 'ai', civId },
+      action: { kind: 'fortify', unitId, fortified: true },
+    });
+    if (fortified.ok) next = fortified.state;
   }
   return next;
 }
