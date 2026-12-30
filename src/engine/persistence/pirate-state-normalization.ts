@@ -292,6 +292,12 @@ export function normalizePirateState(state: GameState): Draft<PirateState> {
           ...(Number.isFinite(transitionGuards.lastFlagshipAttackedRound)
             ? { lastFlagshipAttackedRound: Math.max(0, Number(transitionGuards.lastFlagshipAttackedRound)) }
             : {}),
+          ...(Number.isFinite(transitionGuards.rebuildProgress) && Number(transitionGuards.rebuildProgress) > 0
+            ? { rebuildProgress: Math.max(0, Number(transitionGuards.rebuildProgress)) }
+            : {}),
+          ...(Number.isFinite(transitionGuards.rebuildPausedUntilRound)
+            ? { rebuildPausedUntilRound: Math.max(0, Number(transitionGuards.rebuildPausedUntilRound)) }
+            : {}),
         },
         ...(isRecord(rawFaction.blockadeStreakByCity) ? { blockadeStreakByCity } : {}),
       };

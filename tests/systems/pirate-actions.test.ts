@@ -14,10 +14,11 @@ import {
   getPirateTributeQuote,
   hirePirateFlotilla,
   recordPirateContractRaid,
+  recordPirateShipLoss,
   refreshPirateTributeDemand,
   payPirateTribute,
 } from '@/systems/pirate-actions';
-import { getPirateBounty, getPirateTributeCost } from '@/systems/pirate-definitions';
+import { getPirateBounty, getPirateTributeCost, PIRATE_REBUILD } from '@/systems/pirate-definitions';
 import { owned, ownedAll, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 
 function mapWith(entries: Array<[number, number, GameMap['tiles'][string]['terrain']]>): Draft<GameMap> {
@@ -520,5 +521,33 @@ describe('enclave assault and canonical destruction', () => {
     expect(getPirateContractQuote(nanTurnInput, factionWithNan.id, 'player', 'ai-1').available).toBe(false);
     expect(payPirateTribute(nanTurnInput, factionWithNan.id, 'player').ok).toBe(false);
   });
+
+  it('funds pirate rebuild progress when tribute is paid and applies setbacks on ship loss or enclave assault (#2333 F5)', () => {
+    const state = stateFixture();
+    const current = addFaction(state, faction('raiding'));
+    current.demandByCiv.player = { demandedRound: state.turn - 1, lastReminderRound: state.turn - 1, quotedCost: 30 };
+
+    const paid = payPirateTribute(state, current.id, 'player');
+    expect(paid.ok).toBe(true);
+    expect(paid.state.pirates!.factions[current.id]?.transitionGuards.rebuildProgress)
+      .toBe(PIRATE_REBUILD.tributeBonus);
+
+    const afterLoss = recordPirateShipLoss(paid.state, current.id);
+    const lossGuards = afterLoss.pirates!.factions[current.id]?.transitionGuards;
+    expect(lossGuards?.rebuildProgress).toBeUndefined();
+    expect(lossGuards?.rebuildPausedUntilRound).toBe(state.turn + PIRATE_REBUILD.shipLossCooldownRounds);
+
+    const assaultState = stateFixture();
+    const enclave = addFaction(assaultState, faction('raiding'));
+    enclave.transitionGuards = { emittedEventKeys: [], rebuildProgress: 5 };
+    addUnit(assaultState, 'attacker', 'trireme', 'player', { q: 5, r: 4 });
+    const assaulted = assaultPirateEnclave(assaultState, enclave.id, 'attacker');
+    expect(assaulted.ok).toBe(true);
+    expect(assaulted.destroyed).toBe(false);
+    const assaultGuards = assaulted.state.pirates!.factions[enclave.id]?.transitionGuards;
+    expect(assaultGuards?.rebuildProgress).toBe(5 - PIRATE_REBUILD.enclaveAssaultPenalty);
+    expect(assaultGuards?.rebuildPausedUntilRound).toBe(assaultState.turn + PIRATE_REBUILD.enclaveAssaultCooldownRounds);
+  });
 });
+
 

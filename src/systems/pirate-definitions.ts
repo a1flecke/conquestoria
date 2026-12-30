@@ -132,6 +132,19 @@ export const PIRATE_FLEET_SIZE_BY_BEHAVIOR = {
   besieging: { min: 3, max: 4 },
 } as const satisfies Record<PirateBehavior, { min: number; max: number }>;
 
+export const PIRATE_REBUILD = {
+  threshold: 6,
+  passiveGainPerRound: 1,
+  raidBonus: 2,
+  tributeBonus: 2,
+  shipLossPenalty: 3,
+  shipLossCooldownRounds: 2,
+  enclaveAssaultPenalty: 2,
+  enclaveAssaultCooldownRounds: 2,
+  damagedEnclaveThreshold: 0.75,
+  criticalEnclaveThreshold: 0.35,
+} as const;
+
 export const PIRATE_TRIBUTE_BASE = { patrolling: 15, raiding: 30, blockading: 50, besieging: 60 } as const;
 export const PIRATE_STAGE_SURCHARGE = [0, 0, 5, 10, 15, 20, 25, 30, 35, 40] as const;
 export const PIRATE_PLUNDER_CAP = [0, 5, 8, 12, 16, 20, 24, 28, 32, 36] as const;

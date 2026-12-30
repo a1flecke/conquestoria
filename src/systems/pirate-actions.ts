@@ -8,7 +8,7 @@ import { calculateCivEconomy } from './economy-system';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { applyRegionalSuppression } from './pirate-ecology';
-import { PIRATE_ACTION_RULES, getPirateBounty, getPirateTributeCost } from './pirate-definitions';
+import { PIRATE_ACTION_RULES, PIRATE_REBUILD, getPirateBounty, getPirateTributeCost } from './pirate-definitions';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { canSpendUnitAction, removeUnits } from '@/domain/units';
 import { getOwnedCityCount, requireMajorCiv, withMajorCiv } from '@/domain/civs';
@@ -133,6 +133,10 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
   const demandByCiv = { ...faction.demandByCiv };
   delete demandByCiv[civId];
   const intent = faction.intent?.targetCivId === civId ? null : faction.intent;
+  const currentRebuild = Number.isFinite(faction.transitionGuards.rebuildProgress)
+    ? Math.max(0, faction.transitionGuards.rebuildProgress!)
+    : 0;
+  const nextRebuild = Math.min(PIRATE_REBUILD.threshold * 2, currentRebuild + PIRATE_REBUILD.tributeBonus);
   const nextFaction: PirateFactionState = {
     ...faction,
     demandByCiv,
@@ -140,6 +144,10 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
     tributeByCiv: {
       ...faction.tributeByCiv,
       [civId]: { paidRound: state.turn, protectedUntilRound: state.turn + PIRATE_ACTION_RULES.tributeDurationRounds },
+    },
+    transitionGuards: {
+      ...faction.transitionGuards,
+      rebuildProgress: nextRebuild,
     },
   };
   return {
@@ -152,6 +160,49 @@ export function payPirateTribute(state: GameState, factionId: string, civId: str
     cost: quote.cost,
     events: [{ type: 'tribute-paid', factionId, civId, cost: quote.cost }],
   };
+}
+
+function applyPirateRebuildSetback(
+  state: GameState,
+  factionId: string,
+  progressPenalty: number,
+  cooldownRounds: number,
+): GameState {
+  const faction = state.pirates?.factions[factionId];
+  if (!faction || !Number.isFinite(state.turn)) return state;
+  const currentProgress = Number.isFinite(faction.transitionGuards.rebuildProgress)
+    ? Math.max(0, faction.transitionGuards.rebuildProgress!)
+    : 0;
+  const nextProgress = Math.max(0, currentProgress - progressPenalty);
+  const existingPause = Number.isFinite(faction.transitionGuards.rebuildPausedUntilRound)
+    ? Math.max(0, faction.transitionGuards.rebuildPausedUntilRound!)
+    : 0;
+  const pausedUntil = Math.max(existingPause, state.turn + cooldownRounds);
+  const { rebuildProgress: _prevProgress, ...restGuards } = faction.transitionGuards;
+  const nextGuards = {
+    ...restGuards,
+    ...(nextProgress > 0 ? { rebuildProgress: nextProgress } : {}),
+    rebuildPausedUntilRound: pausedUntil,
+  };
+  return {
+    ...state,
+    pirates: {
+      ...state.pirates!,
+      factions: {
+        ...state.pirates!.factions,
+        [factionId]: { ...faction, transitionGuards: nextGuards },
+      },
+    },
+  };
+}
+
+export function recordPirateShipLoss(state: GameState, factionId: string): GameState {
+  return applyPirateRebuildSetback(
+    state,
+    factionId,
+    PIRATE_REBUILD.shipLossPenalty,
+    PIRATE_REBUILD.shipLossCooldownRounds,
+  );
 }
 
 export function breakPirateTributeOnAttack(state: GameState, factionId: string, attackerOwnerId: string): GameState {
@@ -546,6 +597,12 @@ export function assaultPirateEnclave(state: GameState, factionId: string, unitId
   };
   if (preview.integrityAfter > 0) {
     nextState = breakPirateTributeOnAttack(nextState, factionId, attacker.owner);
+    nextState = applyPirateRebuildSetback(
+      nextState,
+      factionId,
+      PIRATE_REBUILD.enclaveAssaultPenalty,
+      PIRATE_REBUILD.enclaveAssaultCooldownRounds,
+    );
     return {
       ok: true, state: nextState, reason: null,
       damageToHeadquarters: preview.damageToHeadquarters,
