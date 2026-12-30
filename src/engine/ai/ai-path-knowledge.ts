@@ -1,69 +1,162 @@
-import type { GameMap, GameState, HexCoord, HexTile, UnitType } from '@/core/types';
+import type { GameMap, GameState, HexCoord, HexTile, ResourceType, UnitType } from '@/core/types';
 import { getMajorCiv } from '@/domain/civs';
+import { getResourceDefinition } from '@/domain/resources';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { getMovementCost, getMovementCostForUnitInContext, getSeenForeignOccupiedKeys } from '@/domain/units';
 import { getVisibility, isTrustedObservedLastSeenTile, type KnownMap } from '@/domain/visibility';
-import { mapTileCoordKeys, mapTileKeys } from '@/domain/world';
-import { entryOf, requireIndex } from '@/kernel/record-entry';
+import type { PlayerView } from '@/engine/views';
+import { compareIds } from '@/kernel/compare';
+import { entryOf } from '@/kernel/record-entry';
 
-/** Terrain and ownership actually observed by this actor, shared by planning and tactics. */
-export function buildKnownPathMap(state: Readonly<GameState>, civId: string): KnownMap {
-  const actor = state.civilizations[civId];
+function resolveRevealedResource(
+  rawResource: string | null | undefined,
+  completedTechs: ReadonlySet<string>,
+): ResourceType | null {
+  if (!rawResource) return null;
+  const definition = getResourceDefinition(rawResource as ResourceType);
+  return definition && completedTechs.has(definition.tech) ? definition.id : null;
+}
+
+function copyAuthorizedFreightPassage(
+  passage: HexTile['freightPassage'],
+  civId: string,
+): HexTile['freightPassage'] {
+  if (
+    !passage
+    || !(passage.ownerId === civId
+      || (Array.isArray(passage.allowedOperatorIds) && passage.allowedOperatorIds.includes(civId)))
+    || !Array.isArray(passage.approaches)
+  ) {
+    return undefined;
+  }
+  return {
+    id: passage.id,
+    ownerId: passage.ownerId,
+    open: passage.open,
+    allowedOperatorIds: [...passage.allowedOperatorIds],
+    approaches: [
+      { q: passage.approaches[0].q, r: passage.approaches[0].r },
+      { q: passage.approaches[1].q, r: passage.approaches[1].r },
+    ] as [HexCoord, HexCoord],
+  };
+}
+
+/**
+ * Terrain and ownership actually observed by this actor, aligned with M3.1 `PlayerView` (#2469 / M3.2).
+ * Masks unrevealed strategic resources on both visible and fogged tiles, excludes untrusted fog snapshots
+ * and unexplored tiles, and restricts river edges to tiles currently in view.
+ */
+export function buildKnownPathMap(
+  state: Readonly<GameState>,
+  civId: string,
+  playerView?: PlayerView,
+): KnownMap {
+  if (playerView && playerView.viewerId === civId) {
+    if (!playerView.viewerExists) return { ...state.map, tiles: {}, rivers: [] } as GameMap as KnownMap;
+    // Last-seen tiles remember the presence of a river, not its exact edge. Never
+    // consult a hidden live edge to optimize a belief route.
+    const rivers = state.map.rivers.filter(edge =>
+      entryOf(playerView.tiles, hexKey(edge.from))?.visibility === 'visible'
+      || entryOf(playerView.tiles, hexKey(edge.to))?.visibility === 'visible');
+
+    const known: Record<string, HexTile> = {};
+    const liveTiles = state.map.tiles;
+    for (const [key, tileView] of Object.entries(playerView.tiles)) {
+      const liveTile = entryOf(liveTiles, key);
+      if (tileView.visibility === 'visible') {
+        const visiblePassage = copyAuthorizedFreightPassage(liveTile?.freightPassage, civId);
+        known[key] = {
+          coord: { q: tileView.coord.q, r: tileView.coord.r },
+          terrain: tileView.terrain,
+          elevation: tileView.elevation,
+          resource: tileView.resource,
+          improvement: tileView.improvement,
+          improvementTurnsLeft: tileView.improvementTurnsLeft,
+          owner: tileView.owner,
+          hasRiver: tileView.hasRiver,
+          wonder: tileView.wonder,
+          hasRoad: tileView.hasRoad,
+          ...(tileView.roadTurnsLeft > 0 ? { roadTurnsLeft: tileView.roadTurnsLeft } : {}),
+          ...(liveTile?.regionKey !== undefined ? { regionKey: liveTile.regionKey } : {}),
+          ...(visiblePassage ? { freightPassage: visiblePassage } : {}),
+        };
+        continue;
+      }
+      if (!tileView.trusted || !tileView.observation) continue;
+      const obs = tileView.observation;
+      known[key] = {
+        coord: { q: tileView.coord.q, r: tileView.coord.r },
+        terrain: obs.terrain,
+        elevation: obs.elevation,
+        resource: obs.resource,
+        improvement: obs.improvement,
+        improvementTurnsLeft: obs.improvementTurnsLeft,
+        owner: obs.owner,
+        hasRiver: obs.hasRiver,
+        wonder: obs.wonder,
+        hasRoad: obs.hasRoad,
+        // The landmass key is fixed at map generation. This hex was already observed.
+        ...(liveTile?.regionKey !== undefined ? { regionKey: liveTile.regionKey } : {}),
+      };
+    }
+    return { ...state.map, tiles: known, rivers } as GameMap as KnownMap;
+  }
+
+  // Fast path matching `PlayerView` tile rules byte-for-byte without hashing/freezing non-tile view sections
+  // during high-frequency tactical lookahead queries.
+  const actor = getMajorCiv(state.civilizations, civId);
   if (!actor) return { ...state.map, tiles: {}, rivers: [] } as GameMap as KnownMap;
-  // Last-seen tiles remember the presence of a river, not its exact edge. Never
-  // consult a hidden live edge to optimize a belief route.
-  const rivers = state.map.rivers.filter(edge =>
-    getVisibility(actor.visibility, edge.from) === 'visible'
-    || getVisibility(actor.visibility, edge.to) === 'visible');
-  // #1934: this runs for every routing question of every AI turn. It walks the round's saved tile key list (the keys
-  // of `Object.entries`, in the same order, `map-tile-keys.queries.ts`) and copies a visible tile with `copyPlainValue`
-  // rather than `structuredClone`.
   const visibilityTiles = actor.visibility.tiles;
   const lastSeen = actor.visibility.lastSeen;
-  const tiles = state.map.tiles;
+  const completedTechSet = new Set<string>(actor.techState.completed);
+  const rivers = state.map.rivers.filter(edge =>
+    visibilityTiles[hexKey(edge.from)] === 'visible'
+    || visibilityTiles[hexKey(edge.to)] === 'visible');
   const known: Record<string, HexTile> = {};
-  const keys = mapTileKeys(tiles);
-  const coordKey = mapTileCoordKeys(tiles);
-  for (let index = 0; index < keys.length; index++) {
-    const key = requireIndex(keys, index);
-    const tile = requireIndex(tiles, key);
-    const visibility = visibilityTiles[coordKey(index, key, tile)] ?? 'unexplored';
-    if (visibility === 'visible') {
-      known[key] = copyPlainValue(tile) as HexTile;
+  const liveTiles = state.map.tiles;
+  const exploredKeys = Object.keys(visibilityTiles)
+    .filter(key => visibilityTiles[key] === 'visible' || visibilityTiles[key] === 'fog')
+    .sort(compareIds);
+  for (const key of exploredKeys) {
+    const status = visibilityTiles[key];
+    const liveTile = entryOf(liveTiles, key);
+    if (status === 'visible') {
+      if (!liveTile) continue;
+      const visiblePassage = copyAuthorizedFreightPassage(liveTile.freightPassage, civId);
+      known[key] = {
+        coord: { q: liveTile.coord.q, r: liveTile.coord.r },
+        terrain: liveTile.terrain,
+        elevation: liveTile.elevation,
+        resource: resolveRevealedResource(liveTile.resource, completedTechSet),
+        improvement: liveTile.improvement,
+        improvementTurnsLeft: liveTile.improvementTurnsLeft,
+        owner: liveTile.owner,
+        hasRiver: liveTile.hasRiver,
+        wonder: liveTile.wonder,
+        hasRoad: Boolean(liveTile.hasRoad),
+        ...(liveTile.roadTurnsLeft && liveTile.roadTurnsLeft > 0 ? { roadTurnsLeft: liveTile.roadTurnsLeft } : {}),
+        ...(liveTile.regionKey !== undefined ? { regionKey: liveTile.regionKey } : {}),
+        ...(visiblePassage ? { freightPassage: visiblePassage } : {}),
+      };
       continue;
     }
-    if (visibility !== 'fog') continue;
-    const snapshot = lastSeen?.[key];
+    const snapshot = lastSeen ? entryOf(lastSeen, key) : undefined;
     if (!isTrustedObservedLastSeenTile(snapshot)) continue;
     known[key] = {
-      coord: { ...snapshot.coord },
+      coord: { q: snapshot.coord.q, r: snapshot.coord.r },
       terrain: snapshot.terrain,
       elevation: snapshot.elevation,
-      resource: snapshot.resource,
+      resource: resolveRevealedResource(snapshot.resource, completedTechSet),
       improvement: snapshot.improvement,
       improvementTurnsLeft: snapshot.improvementTurnsLeft,
       owner: snapshot.owner,
       hasRiver: snapshot.hasRiver,
       wonder: snapshot.wonder,
-      hasRoad: snapshot.hasRoad,
-      // The landmass key is fixed at map generation. This hex was already observed.
-      regionKey: tile.regionKey,
+      hasRoad: Boolean(snapshot.hasRoad),
+      ...(liveTile?.regionKey !== undefined ? { regionKey: liveTile.regionKey } : {}),
     };
   }
   return { ...state.map, tiles: known, rivers } as GameMap as KnownMap;
-}
-
-/**
- * A deep copy of plain JSON data, equal to `structuredClone` for what a `GameState` holds: the same keys in the same
- * order (an own key holding `undefined` included), arrays and records copied, primitives kept.
- */
-function copyPlainValue(value: unknown): unknown {
-  if (value === null || typeof value !== 'object') return value;
-  if (Array.isArray(value)) return value.map(copyPlainValue);
-  const source = value as Record<string, unknown>;
-  const copy: Record<string, unknown> = {};
-  for (const key in source) copy[key] = copyPlainValue(source[key]);
-  return copy;
 }
 
 /**
@@ -173,8 +266,14 @@ export function visibleForeignUnitKeys(state: GameState, civId: string): Set<str
   return getSeenForeignOccupiedKeys(state, civId, civId);
 }
 
-/** #1693: the barbarian camps this civ has explored. It remembers a camp like a city, in sight or not. */
-export function knownCampKeys(state: GameState, civId: string): Set<string> {
+/** #1693 / #2469: the barbarian camps this civ has explored, via `PlayerView` when available. */
+export function knownCampKeys(state: GameState, civId: string, playerView?: PlayerView): Set<string> {
+  if (playerView && playerView.viewerId === civId) {
+    if (!playerView.viewerExists) return new Set();
+    return new Set(Object.values(state.barbarianCamps)
+      .filter(camp => Object.prototype.hasOwnProperty.call(playerView.tiles, hexKey(camp.position)))
+      .map(camp => hexKey(camp.position)));
+  }
   const visibility = getMajorCiv(state.civilizations, civId)?.visibility;
   if (!visibility) return new Set();
   return new Set(Object.values(state.barbarianCamps)

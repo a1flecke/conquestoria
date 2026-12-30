@@ -289,6 +289,10 @@ function buildKnownPerception(state: GameState, owner: string, routing: AIOperat
       factions: Object.fromEntries(Object.entries(state.pirates.factions).filter(([, faction]) =>
         faction.headquarters.kind !== 'coastal-enclave' || visible(faction.headquarters.position))),
     } : state.pirates,
+    ...(state.patrolReveals ? {
+      patrolReveals: state.patrolReveals.filter(reveal =>
+        reveal.ownerCivId === owner || visible(reveal.center)),
+    } : {}),
   };
   const occupancy = new Map<string, number>();
   const foreign = new Set<string>();
@@ -299,6 +303,15 @@ function buildKnownPerception(state: GameState, owner: string, routing: AIOperat
     if (other.owner !== owner) foreign.add(key);
   }
   return { known, occupancy, foreign };
+}
+
+/** #2469 (M3.2): perceived `GameState` for `owner` (known map + visible, non-concealed foreign entities). */
+export function getKnownPerceivedState(
+  state: GameState,
+  owner: string,
+  routing: AIOperationalRouting,
+): GameState {
+  return knownPerception(state, owner, routing).known;
 }
 
 export function getKnownPathMap(state: GameState, owner: string, routing: AIOperationalRouting): KnownMap {

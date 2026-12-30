@@ -5,6 +5,7 @@ export {
   createPlayerViewCache,
   getPlayerViewTile,
   invalidatePlayerViewCache,
+  projectPlayerTile,
   projectPlayerView,
   type PlayerViewCache,
 } from './player-view';

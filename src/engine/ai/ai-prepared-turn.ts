@@ -66,6 +66,7 @@ import { getAvailableActions } from '@/domain/diplomacy';
 import { hasArmsControlTreaty } from '@/domain/diplomacy';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { estimatePerceivedCivStrength } from '@/domain/diplomacy';
+import { buildPlayerView } from '@/engine/views';
 import {
   buildMajorCivPerception,
 } from './ai-perception';
@@ -919,9 +920,10 @@ export function prepareMajorCivStrategicPlan(
 ): PreparedMajorCivPlan {
   const state = planningSnapshot as GameState;
   const civ = requireMajorCiv(state.civilizations, civId, 'prepareMajorCivStrategicPlan');
+  const playerView = buildPlayerView(state, civId);
   const actorEra = resolveCivilizationEra(civ.techState.completed);
-  const perception = buildMajorCivPerception(state, civId);
-  const knownMap = buildKnownPathMap(state, civId);
+  const perception = buildMajorCivPerception(state, civId, playerView);
+  const knownMap = buildKnownPathMap(state, civId, playerView);
   const knowledge = buildDominationKnowledge(state, civId);
   const personality = resolveCivDefinition(state, civ.civType)?.personality ?? {
     traits: [], warLikelihood: 0.5, diplomacyFocus: 0.5, expansionDrive: 0.5,
@@ -1050,7 +1052,11 @@ export function prepareMajorCivStrategicPlan(
         ...deployedCombat.map(unit => UNIT_DEFINITIONS[unit.type].strength),
       ),
       actorEra,
-      globalEra: worldAgeFromNumber(state.era),
+      // #2469 (M3.2): derive perceived era ceiling from own era and observed rival units — never global `state.era`.
+      globalEra: worldAgeFromNumber(Math.max(
+        actorEra,
+        ...Object.values(perception.knownOpponentCapabilities).map(capability => capability.inferredEraMin),
+      )),
       knownRivalMaxStrength: Math.max(
         0,
         ...perception.units

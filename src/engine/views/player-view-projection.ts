@@ -44,6 +44,7 @@ import type {
   PlayerRememberedUnitSnapshot,
   PlayerSeatSummary,
   PlayerTerritoryFrontierView,
+  PlayerTileView,
   PlayerUnitView,
   PlayerView,
   PlayerVisibleTileView,
@@ -358,6 +359,72 @@ function projectFogTile(
       observation: null,
     },
   };
+}
+
+/**
+ * O(1) single-tile seat projection matching `getPlayerViewTile(buildPlayerView(state, viewerId), coord)` (#2469).
+ * Uses the exact same reveal-tech and trusted-fog rules as full `PlayerView` without projecting the whole map.
+ */
+export function projectPlayerTileView(
+  state: ViewGameState,
+  viewerId: string,
+  rawCoord: HexCoord,
+): PlayerTileView {
+  const coord = state.map.wrapsHorizontally
+    ? wrapHexCoord(rawCoord, state.map.width)
+    : { q: rawCoord.q, r: rawCoord.r };
+  const viewer = getMajorCiv(state.civilizations, viewerId);
+  if (!viewer) return { visibility: 'unexplored', coord };
+  const key = hexKey(coord);
+  const vis = optionalVisibility(viewer);
+  const status = entryOf(optionalRecord(vis?.tiles), key);
+  if (status !== 'visible' && status !== 'fog') {
+    return { visibility: 'unexplored', coord };
+  }
+  const completedTechSet = new Set<string>(optionalArray(optionalTechState(viewer)?.completed));
+  if (status === 'visible') {
+    const liveTile = entryOf(optionalRecord(state.map.tiles), key);
+    if (!liveTile) return { visibility: 'unexplored', coord };
+    const ownerCiv = liveTile.owner ? getMajorCiv(state.civilizations, liveTile.owner) : undefined;
+    const hasRail = resolveTileHasRail(Boolean(liveTile.hasRoad), liveTile.owner, optionalTechState(ownerCiv)?.completed);
+    let cityId: string | null = null;
+    for (const city of Object.values(optionalRecord(state.cities))) {
+      if (hexKey(city.position) === key) {
+        cityId = city.id;
+        break;
+      }
+    }
+    const unitIds: string[] = [];
+    for (const unit of Object.values(optionalRecord(state.units))) {
+      if (unit.transportId || unit.airBase) continue;
+      const pos = state.map.wrapsHorizontally ? wrapHexCoord(unit.position, state.map.width) : unit.position;
+      if (hexKey(pos) !== key) continue;
+      if (unit.owner === viewerId || getObservedUnitForViewer(state, viewerId, unit) !== undefined) {
+        unitIds.push(unit.id);
+      }
+    }
+    unitIds.sort(compareIds);
+    return {
+      visibility: 'visible',
+      coord: { q: liveTile.coord.q, r: liveTile.coord.r },
+      terrain: liveTile.terrain,
+      elevation: liveTile.elevation,
+      resource: resolveRevealedResource(liveTile.resource, completedTechSet),
+      improvement: liveTile.improvement,
+      improvementTurnsLeft: liveTile.improvementTurnsLeft,
+      owner: liveTile.owner,
+      hasRiver: liveTile.hasRiver,
+      wonder: liveTile.wonder,
+      hasRoad: Boolean(liveTile.hasRoad),
+      roadTurnsLeft: liveTile.roadTurnsLeft ?? 0,
+      hasRail,
+      cityId,
+      unitIds,
+      observedTurn: state.turn,
+    };
+  }
+  const snapshot = entryOf(optionalRecord(vis?.lastSeen), key);
+  return projectFogTile(key, state, snapshot, completedTechSet).tile;
 }
 
 /**

@@ -7,7 +7,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getMovementRangeDetails, getNavalPorts } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
+import { createOperationalRouting, getKnownOperationalRange, knownBlockedHexKeys } from './ai-operational-routing';
 
 export function isAIHostileOwner(
   state: Readonly<GameState>,
@@ -118,8 +118,13 @@ export function chooseSaferAnchorage(state: GameState, civId: string, hull: Read
     ? mapDistance(state.map, hull.position, position)
     // straight-line: ranks tiles the unit can already reach this turn by how close they leave it to a port
     : Math.min(...ports.map(port => mapDistance(state.map, port, position)));
-  const blocked = knownBlockedHexKeys(state, hull, createOperationalRouting()).keys;
-  const safe = getMovementRangeDetails(state, hull.id).reachable
+  const routing = createOperationalRouting();
+  const blocked = knownBlockedHexKeys(state, hull, routing).keys;
+  const hasFog = Object.keys(state.civilizations[civId]?.visibility.tiles ?? {}).length > 0;
+  const reachable = hasFog
+    ? getKnownOperationalRange(state, hull, routing)
+    : getMovementRangeDetails(state, hull.id).reachable;
+  const safe = reachable
     .filter(position => !blocked.has(hexKey(position)))
     .filter(position => hexKey(position) !== hexKey(hull.position) && !inReach(state, threats, position))
     .map(position => ({ position, key: hexKey(position), rank: nearestPort(position) }))

@@ -4,6 +4,7 @@ import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { canFoundCityAt } from '@/domain/cities';
 import { isCityCenterTerrain } from '@/domain/world';
 import { getVisibility } from '@/domain/visibility';
+import { buildPlayerView } from '@/engine/views';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { findPath, getDeniedTerritoryOwners, getUnloadDestinations } from '@/domain/units';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
@@ -28,9 +29,7 @@ function visibleFoundingSites(state: GameState, civId: string, settler: Unit): H
 
 function visibleEscapeSites(state: GameState, civId: string, settler: Unit): HexCoord[] {
   const map = planningMap(state, civId, settler);
-  const visibility = requireMajorCiv(state.civilizations, civId, 'visibleEscapeSites').visibility;
-  const cities = Object.values(state.cities).filter(city =>
-    getVisibility(visibility, city.position) !== 'unexplored');
+  const cities = Object.values(buildPlayerView(state, civId).cities);
   const minCityDist = (coord: HexCoord): number => (
     cities.length === 0
       ? Number.POSITIVE_INFINITY

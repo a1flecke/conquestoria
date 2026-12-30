@@ -4,6 +4,7 @@ import { createEmptyMajorCivPlanPortfolio, getCivilizationLiveness } from '@/dom
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { GameState } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
+import { projectPlayerTile } from '@/engine/views';
 import { buildMajorCivKnownCities, refreshMajorCivIntel, withMapTileKeyCache } from './ai-perception';
 import { assignNetworkIntentsForAI } from './ai-network-intents';
 import { usePropagandistActionsForAI } from './ai-propagandist';
@@ -77,13 +78,18 @@ function planTargetIsStale(
     case 'camp':
       return state.barbarianCamps[plan.target.id] === undefined;
     case 'resource': {
-      const tile = state.map.tiles[hexKey(plan.target.position)];
-      if (!tile || tile.resource !== plan.target.resource) return true;
-      if (tile.owner === null) return false;
-      if (tile.owner === civId) return true;
-      const atWar = state.civilizations[civId]?.diplomacy.atWarWith.includes(tile.owner) === true
-        || state.civilizations[tile.owner]?.diplomacy.atWarWith.includes(civId) === true
-        || state.minorCivs[tile.owner]?.diplomacy.atWarWith.includes(civId) === true;
+      const tile = projectPlayerTile(state, civId, plan.target.position);
+      const observed = tile.visibility === 'visible'
+        ? { resource: tile.resource, owner: tile.owner }
+        : tile.visibility === 'fog' && tile.trusted && tile.observation
+          ? { resource: tile.observation.resource, owner: tile.observation.owner }
+          : null;
+      if (!observed || observed.resource !== plan.target.resource) return true;
+      if (observed.owner === null) return false;
+      if (observed.owner === civId) return true;
+      const atWar = state.civilizations[civId]?.diplomacy.atWarWith.includes(observed.owner) === true
+        || state.civilizations[observed.owner]?.diplomacy.atWarWith.includes(civId) === true
+        || state.minorCivs[observed.owner]?.diplomacy.atWarWith.includes(civId) === true;
       return !atWar;
     }
     case 'region':
