@@ -116,7 +116,8 @@ export function buildMovePresentationByViewer(
     }
     if (current.length > 0) segments.push(current);
     if (segments.length === 0) continue;
-    const firstCoord = segments[0]![0]!;
+    const firstCoord = segments[0]?.[0];
+    if (!firstCoord) continue;
     const projectedUnit = projectObservedUnitSnapshot(state, viewerId, unit, firstCoord);
     if (!projectedUnit) continue;
     const origin = path[0];
