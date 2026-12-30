@@ -70,6 +70,7 @@ export { getQueueableProductionForCity } from './queueable-production.queries';
 export { activateNextQueuedResearch, enqueueResearch, moveQueuedResearch, removeQueuedResearch } from './research-queue.commands';
 export {
   canMoveQueuedResearch,
+  getQueueableResearchIds,
   hasReachedResearchFrontier,
   needsResearchChoice,
   simulateResearchQueueTiming,

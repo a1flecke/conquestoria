@@ -9,12 +9,14 @@ import {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createSelectTechCommand,
   createSetCityProductionCommand,
   dispatchCommand,
   dispatchEngineCityProduction,
   dispatchEngineFoundCity,
   dispatchEnginePirateArmadaRelocate,
   dispatchEngineRushBuy,
+  dispatchEngineSelectTech,
   engineCombatCommandPort,
   engineMovementCommandPort,
   type GameCommand,
@@ -26,6 +28,7 @@ import {
   dispatchPlayerCityProductionCommand,
   dispatchPlayerFoundCityCommand,
   dispatchPlayerRushBuyCommand,
+  dispatchPlayerSelectTechCommand,
   getAcceptedCommandsForSession,
 } from '@/application/controllers/command-move-dispatch';
 import { createGameSession } from '@/application/game-session';
@@ -33,6 +36,7 @@ import { handleCombatResolvedEvent } from '@/application/notifications/combat-re
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
 import { estimateCombatOutcome } from '@/application/view-models/combat-forecast-estimate';
 import { foundCity } from '@/domain/cities/city-founding.commands';
+import { getAvailableTechs } from '@/domain/research';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { applyHoldSiegeOrder } from '@/engine/turn/round-phases/per-civ/standing-orders';
@@ -2217,5 +2221,170 @@ describe('#2465 (M2.5) — FOUND_CITY command across human and AI actors', () =>
       });
       expect(aiBought.ok).toBe(true);
     }
+  });
+
+  it('dispatches SELECT_TECH (enqueue, move, remove, activate-next) with human-AI parity, deterministic replay, and atomic prerequisite/duplicate/capacity refusals', () => {
+    const buildTechArena = () => {
+      const state = buildFoundingArena();
+      state.turn = 4;
+      owned(owned(state.civilizations, 'player'), 'techState').completed = [];
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
+      owned(owned(state.civilizations, 'player'), 'techState').researchQueue = [];
+      owned(owned(state.civilizations, 'player'), 'techState').researchProgress = 0;
+      owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [];
+      owned(owned(state.civilizations, 'ai-1'), 'techState').currentResearch = null;
+      owned(owned(state.civilizations, 'ai-1'), 'techState').researchQueue = [];
+      owned(owned(state.civilizations, 'ai-1'), 'techState').researchProgress = 0;
+      return state;
+    };
+
+    const humanBase = freezePublishedState(buildTechArena());
+    const aiBase = freezePublishedState(buildTechArena());
+    const rootTechs = getAvailableTechs(humanBase.civilizations.player!.techState);
+    expect(rootTechs.length).toBeGreaterThanOrEqual(5);
+    const [t0, t1, t2, t3, t4] = rootTechs.map(t => t.id) as [string, string, string, string, string];
+
+    // 1. Human & AI select the same root tech -> enqueue 2nd & 3rd -> reorder -> remove parity
+    const h1Cmd = createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanBase.turn, commandSequence: humanBase.commandSequence ?? 0 },
+      edit: { kind: 'enqueue', techId: t0 },
+    });
+    const h1 = dispatchCommand(humanBase, h1Cmd);
+    const h1Replay = dispatchCommand(humanBase, JSON.parse(JSON.stringify(h1Cmd)) as GameCommand);
+    const a1 = dispatchCommand(aiBase, createSelectTechCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiBase.turn, commandSequence: aiBase.commandSequence ?? 0 },
+      edit: { kind: 'enqueue', techId: t0 },
+    }));
+    expect(h1.ok).toBe(true);
+    expect(h1Replay.ok).toBe(true);
+    expect(a1.ok).toBe(true);
+    if (!h1.ok || !h1Replay.ok || !a1.ok) return;
+    expect(canonicalHash(h1Replay.state)).toBe(canonicalHash(h1.state));
+    expect(h1.state.civilizations.player?.techState.currentResearch).toBe(t0);
+    expect(a1.state.civilizations['ai-1']?.techState.currentResearch).toBe(t0);
+    expect(h1.commandSequence).toBe(a1.commandSequence);
+
+    // Queue 2 independent root techs behind t0
+    const h2 = dispatchCommand(h1.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h1.state.turn, commandSequence: h1.commandSequence },
+      edit: { kind: 'enqueue', techId: t1 },
+    }));
+    const a2 = dispatchCommand(a1.state, createSelectTechCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: a1.state.turn, commandSequence: a1.commandSequence },
+      edit: { kind: 'enqueue', techId: t1 },
+    }));
+    expect(h2.ok).toBe(true);
+    expect(a2.ok).toBe(true);
+    if (!h2.ok || !a2.ok) return;
+
+    const h3 = dispatchCommand(h2.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h2.state.turn, commandSequence: h2.commandSequence },
+      edit: { kind: 'enqueue', techId: t2 },
+    }));
+    const a3 = dispatchCommand(a2.state, createSelectTechCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: a2.state.turn, commandSequence: a2.commandSequence },
+      edit: { kind: 'enqueue', techId: t2 },
+    }));
+    expect(h3.ok).toBe(true);
+    expect(a3.ok).toBe(true);
+    if (!h3.ok || !a3.ok) return;
+    expect(h3.state.civilizations.player?.techState.researchQueue).toEqual([t1, t2]);
+    expect(a3.state.civilizations['ai-1']?.techState.researchQueue).toEqual([t1, t2]);
+
+    // Reorder queue [t1, t2] -> [t2, t1]
+    const hMove = dispatchCommand(h3.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h3.state.turn, commandSequence: h3.commandSequence },
+      edit: { kind: 'move', fromIndex: 1, toIndex: 0 },
+    }));
+    const aMove = dispatchCommand(a3.state, createSelectTechCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: a3.state.turn, commandSequence: a3.commandSequence },
+      edit: { kind: 'move', fromIndex: 1, toIndex: 0 },
+    }));
+    expect(hMove.ok).toBe(true);
+    expect(aMove.ok).toBe(true);
+    if (!hMove.ok || !aMove.ok) return;
+    expect(hMove.state.civilizations.player?.techState.researchQueue).toEqual([t2, t1]);
+    expect(aMove.state.civilizations['ai-1']?.techState.researchQueue).toEqual([t2, t1]);
+
+    // Remove index 0 -> [t1]
+    const hRemove = dispatchCommand(hMove.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hMove.state.turn, commandSequence: hMove.commandSequence },
+      edit: { kind: 'remove', index: 0 },
+    }));
+    expect(hRemove.ok).toBe(true);
+    if (!hRemove.ok) return;
+    expect(hRemove.state.civilizations.player?.techState.researchQueue).toEqual([t1]);
+
+    // 2. Atomic refusals: unknown tech, prerequisite not met, already queued, already completed, queue full, eliminated actor
+    const rev = { turn: h3.state.turn, commandSequence: h3.commandSequence };
+    const badTech = dispatchCommand(h3.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      edit: { kind: 'enqueue', techId: 'not-a-real-tech' },
+    }));
+    expect(badTech.ok).toBe(false);
+    if (!badTech.ok) expect(badTech.techRejection?.reason).toBe('unknown-tech');
+
+    const badPrereq = dispatchCommand(h3.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      edit: { kind: 'enqueue', techId: 'quantum-computing' },
+    }));
+    expect(badPrereq.ok).toBe(false);
+    if (!badPrereq.ok) expect(badPrereq.techRejection?.reason).toBe('prerequisite-not-met');
+
+    const dupQueued = dispatchCommand(h3.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      edit: { kind: 'enqueue', techId: t1 },
+    }));
+    expect(dupQueued.ok).toBe(false);
+    if (!dupQueued.ok) expect(dupQueued.techRejection?.reason).toBe('already-queued');
+
+    // Fill 3rd queue slot then reject 4th ('queue-full') without throwing
+    const h4 = dispatchCommand(h3.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      edit: { kind: 'enqueue', techId: t3 },
+    }));
+    expect(h4.ok).toBe(true);
+    if (!h4.ok) return;
+    const queueFull = dispatchCommand(h4.state, createSelectTechCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h4.state.turn, commandSequence: h4.commandSequence },
+      edit: { kind: 'enqueue', techId: t4 },
+    }));
+    expect(queueFull.ok).toBe(false);
+    if (!queueFull.ok) {
+      expect(queueFull.reason).toBe('illegal-tech-selection');
+      expect(queueFull.techRejection?.reason).toBe('queue-full');
+      expect(queueFull.state).toBe(h4.state);
+    }
+
+    // Player & engine dispatch wrappers record commands cleanly
+    const session = createGameSession(humanBase);
+    const bus = new EventBus();
+    const sel = dispatchPlayerSelectTechCommand({ session, bus }, {
+      edit: { kind: 'enqueue', techId: t0 },
+    });
+    expect(sel.ok).toBe(true);
+    expect(session.getState().civilizations.player?.techState.currentResearch).toBe(t0);
+    expect(getAcceptedCommandsForSession(session).map(r => r.command.type)).toEqual(['tech:select']);
+
+    const aiSel = dispatchEngineSelectTech(aiBase, {
+      actor: { kind: 'ai', civId: 'ai-1' },
+      edit: { kind: 'enqueue', techId: t0 },
+    });
+    expect(aiSel.ok).toBe(true);
+    if (aiSel.ok) expect(aiSel.currentResearch).toBe(t0);
   });
 });

@@ -1,7 +1,6 @@
 /** The idle-city / research chooser and the religion-boon gate that block ending a turn. */
 import { chooseBoon } from '@/systems/religion-system';
 import {
-  enqueueResearch,
   getIdleCityIds,
   getRecommendedIdleCityChoice,
   needsResearchChoice,
@@ -9,9 +8,11 @@ import {
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { estimateTurnsToComplete, getProductionDisplayName } from '@/domain/production';
-import { dispatchPlayerCityProductionCommand } from './command-move-dispatch';
+import {
+  dispatchPlayerCityProductionCommand,
+  dispatchPlayerSelectTechCommand,
+} from './command-move-dispatch';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
-import { withMajorCiv } from '@/domain/civs';
 
 type GameState = ReturnType<TurnFlowControllerDeps['session']['getState']>;
 
@@ -202,17 +203,15 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
             closeRequiredChoicePanel();
             return;
           }
-          const civ = deps.currentCiv();
-          let nextTechState;
-          try {
-            nextTechState = enqueueResearch(civ.techState, techId);
-          } catch (error) {
-            const message = error instanceof Error ? error.message : 'That research choice is no longer available.';
-            deps.showNotification(message, 'warning');
+          const result = dispatchPlayerSelectTechCommand(
+            { session, bus: deps.bus },
+            { edit: { kind: 'enqueue', techId } },
+          );
+          if (!result.ok) {
+            deps.showNotification(result.message, 'warning');
             refreshRequiredChoicesAfterAction();
             return;
           }
-          session.commit(withMajorCiv(session.getState(), session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
           deps.showNotification(`Researching ${getTechById(techId)?.name ?? techId}...`, 'info');
           refreshRequiredChoicesAfterAction();
         },

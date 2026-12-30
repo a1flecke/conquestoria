@@ -18,12 +18,11 @@ import { getNotificationsForPlayer } from '@/core/notification-log';
 import { markNotificationRead, resolvePirateNotificationReview } from '@/application/notifications/pirate-notification-listeners';
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderEligibility } from '@/domain/wonders';
-import { enqueueResearch, moveQueuedResearch, removeQueuedResearch } from '@/domain/cities';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
+import { dispatchPlayerSelectTechCommand } from './command-move-dispatch';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
-import { withMajorCiv } from '@/domain/civs';
 
 export interface KnowledgePanelActionsController {
   openPacingDebugPanel(): void;
@@ -350,16 +349,14 @@ export function createKnowledgePanelActionsController(
     views.tech(deps.uiLayer, opening, {
       onQueueResearch: (techId) => {
         if (!guardTechSession()) return;
-        const civ = deps.currentCiv();
-        let nextTechState;
-        try {
-          nextTechState = enqueueResearch(civ.techState, techId);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : 'Queue limit reached';
-          deps.showNotification(message, 'warning');
-          return;
+        const result = dispatchPlayerSelectTechCommand(
+          { session: deps.session, bus: deps.bus },
+          { edit: { kind: 'enqueue', techId } },
+        );
+        if (!result.ok) {
+          deps.showNotification(result.message, 'warning');
+          return result.reason === 'queue-full' ? undefined : deps.session.getState();
         }
-        deps.session.commit(withMajorCiv(deps.session.getState(), deps.session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
         deps.showNotification(`Queued research: ${getTechById(techId)?.name ?? techId}`, 'info');
         // Return fresh state so the open panel reopens from the committed object,
         // not the pre-click reference it captured (#915).
@@ -367,20 +364,18 @@ export function createKnowledgePanelActionsController(
       },
       onMoveQueuedResearch: (fromIndex, toIndex) => {
         if (!guardTechSession()) return;
-        const civ = deps.currentCiv();
-        const nextTechState = moveQueuedResearch(civ.techState, fromIndex, toIndex);
-        if (nextTechState !== civ.techState) {
-          deps.session.commit(withMajorCiv(deps.session.getState(), deps.session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
-        }
+        dispatchPlayerSelectTechCommand(
+          { session: deps.session, bus: deps.bus },
+          { edit: { kind: 'move', fromIndex, toIndex } },
+        );
         return deps.session.getState();
       },
       onRemoveQueuedResearch: (index) => {
         if (!guardTechSession()) return;
-        const civ = deps.currentCiv();
-        const nextTechState = removeQueuedResearch(civ.techState, index);
-        if (nextTechState !== civ.techState) {
-          deps.session.commit(withMajorCiv(deps.session.getState(), deps.session.getState().currentPlayer, current => ({ ...current, techState: nextTechState })));
-        }
+        dispatchPlayerSelectTechCommand(
+          { session: deps.session, bus: deps.bus },
+          { edit: { kind: 'remove', index } },
+        );
         return deps.session.getState();
       },
       onClose: () => {
