@@ -152,7 +152,11 @@ export function processBeasts(
   // every other caller keeps its exact behavior.
   occupyingUnits: readonly Unit[] = [...beastUnits, ...intruderUnits],
 ): BeastProcessResult {
-  const empty: BeastProcessResult = { updatedLairs: lairs, spawnOrders: [], moveOrders: [], attackOrders: [], awakenings: [], regenOrders: [] };
+  const compareById = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const orderedLairs = [...lairs].sort(compareById);
+  const orderedBeastUnits = [...beastUnits].sort(compareById);
+  const orderedIntruderUnits = [...intruderUnits].sort(compareById);
+  const empty: BeastProcessResult = { updatedLairs: orderedLairs, spawnOrders: [], moveOrders: [], attackOrders: [], awakenings: [], regenOrders: [] };
   if (mode === 'off') return empty;
 
   const rng = lehmerRng(mixSeed(seed));
@@ -169,7 +173,7 @@ export function processBeasts(
     if (UNIT_DEFINITIONS[u.type].domain !== 'air') occupied.set(hexKey(u.position), u.id);
   }
 
-  for (const lair of lairs) {
+  for (const lair of orderedLairs) {
     const def = BEAST_DEFINITIONS[lair.beastId];
     const lairEra = typeof era === 'function' ? era(lair) : era;
     if (lair.status === 'dormant' && lairEra >= def.awakenEra && rng() < AWAKEN_CHANCE_PER_TURN) {
@@ -193,7 +197,7 @@ export function processBeasts(
   }
 
   const regenOrders: Array<{ unitId: string; amount: number }> = [];
-  for (const beast of beastUnits) {
+  for (const beast of orderedBeastUnits) {
     if (typeof beast.health === 'number' && (!Number.isFinite(beast.health) || beast.health <= 0)) continue;
     const def = getBeastDefinitionByUnitType(beast.type);
     if (def?.regenPerTurn && beast.health < 100) {
@@ -205,14 +209,14 @@ export function processBeasts(
     return { updatedLairs, spawnOrders, moveOrders: [], attackOrders: [], awakenings, regenOrders };
   }
 
-  const unitsById = new Map(beastUnits.map(unit => [unit.id, unit]));
+  const unitsById = new Map(orderedBeastUnits.map(unit => [unit.id, unit]));
   for (const lair of updatedLairs) {
     const pack = lair.unitIds
       .flatMap(id => unitsById.get(id) ?? [])
       .filter(beast => isAlive(beast) && Number.isFinite(beast.movementPointsLeft) && beast.movementPointsLeft > 0)
-      .sort((a, b) => a.id.localeCompare(b.id));
+      .sort(compareById);
     if (pack.length === 0) continue;
-    const view = perceiveLocally('beast', map, intruderUnits, {
+    const view = perceiveLocally('beast', map, orderedIntruderUnits, {
       actorId: lair.id,
       origins: [lair.position],
       radius: BEAST_DEFINITIONS[lair.beastId].leashRadius,
