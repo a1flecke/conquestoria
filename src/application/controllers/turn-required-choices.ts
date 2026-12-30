@@ -1,5 +1,4 @@
 /** The idle-city / research chooser and the religion-boon gate that block ending a turn. */
-import { chooseBoon } from '@/systems/religion-system';
 import {
   getIdleCityIds,
   getRecommendedIdleCityChoice,
@@ -8,6 +7,7 @@ import {
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { estimateTurnsToComplete, getProductionDisplayName } from '@/domain/production';
+import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
 import {
   dispatchPlayerCityProductionCommand,
   dispatchPlayerSelectTechCommand,
@@ -98,9 +98,16 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
             closeReligionBoonModal();
             return;
           }
-          session.commit(chooseBoon(liveState, ownReligion.id, boon));
+          const result = dispatchPlayerCrisisChoiceCommand(deps, {
+            choice: { kind: 'choose-religion-boon', religionId: ownReligion.id, boon },
+          });
           closeReligionBoonModal();
-          deps.showNotification(`${ownReligion.name} now grants ${boon}.`, 'success');
+          if (!result.ok) {
+            deps.showNotification(result.message, 'warning');
+            showReligionBoonIfNeeded();
+            return;
+          }
+          deps.showNotification(result.message, 'success');
         },
       });
     } catch (error) {

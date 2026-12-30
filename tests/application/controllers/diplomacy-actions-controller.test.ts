@@ -456,10 +456,13 @@ describe('DiplomacyActionsController', () => {
   });
 
   describe('handleSendAid', () => {
-    function crisisFixture(seed: string, overrides: { actorGold?: number; actorTechs?: string[] } = {}) {
+    function crisisFixture(seed: string, overrides: { actorGold?: number; actorTechs?: string[]; met?: boolean } = {}) {
       const { state, aiCivId } = makeFixture(seed);
       const targetCityId = 'crisis-city';
       placeCity(state, targetCityId, aiCivId, { q: 3, r: 3 });
+      if (overrides.met !== false) {
+        owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+      }
       owned(state.civilizations, 'player').gold = overrides.actorGold ?? 99999;
       owned(owned(state.civilizations, 'player'), 'techState').completed = overrides.actorTechs ?? ['medicine'];
       state.activeCrises = {
@@ -496,6 +499,18 @@ describe('DiplomacyActionsController', () => {
 
       controller.handleSendAid(crisisId);
 
+      expect(deps.openDiplomacyPanel).not.toHaveBeenCalled();
+      expect(deps.showNotification).toHaveBeenCalledWith('Send Aid unavailable.', 'warning');
+    });
+
+    it('refuses aid for an unmet civilization crisis with identical generic copy and no gold debit (#2466)', () => {
+      const { state, crisisId } = crisisFixture('send-aid-unmet', { met: false });
+      const goldBefore = fixtureValue(state.civilizations.player).gold;
+      const { deps, controller } = build(state);
+
+      controller.handleSendAid(crisisId);
+
+      expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBe(goldBefore);
       expect(deps.openDiplomacyPanel).not.toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith('Send Aid unavailable.', 'warning');
     });

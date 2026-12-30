@@ -148,7 +148,7 @@ export function getAcceptedCommandsForSession(session: GameSession): readonly Ac
   return ledger.records.map(record => structuredClone(record));
 }
 
-function commitAcceptedCommand(
+export function commitAcceptedCommand(
   deps: PlayerMoveDispatchDeps,
   accepted: Extract<ReturnType<typeof dispatchCommand>, { ok: true }>,
   command: AcceptedCommandRecord['command'],

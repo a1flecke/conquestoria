@@ -3,8 +3,8 @@ import type { ActiveCrisis, City, GameState, Unit } from '@/core/types';
 import { getChallengeProfileForCiv, resolveChallengeForCiv } from '@/domain/civs';
 import { getPirateFleetLeader } from '@/systems/pirate-behavior';
 import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
-import { announced, type EventBus } from '@/kernel/event-bus';
-import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
+import type { EventBus } from '@/kernel/event-bus';
+import { dispatchEngineCrisisChoice } from '@/engine/commands';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { canRestoreLand } from '@/domain/resources';
 import { findPath, getWorkerChargesRemaining, resolveUnitMoveIntent } from '@/domain/units';
@@ -360,9 +360,25 @@ export function applyCrisisResponses(state: GameState, bus: EventBus): GameState
     for (const action of getCrisisResponseActions(next, civId)) {
       // 'restore' requires unit movement to reach the tile — it's executed via
       // the AI tactical worker-assignment layer (ai-tactics.ts), not here.
-      if (action.kind === 'quarantine') next = applyQuarantine(next, action.crisisId, action.cityId).state;
-      else if (action.kind === 'fund-remedy') next = applyRemedy(next, action.crisisId, action.cityId).state;
-      else if (action.kind === 'empire-contain') next = announced(bus, applyEmpireContainment(next, action.crisisId)).state; // #919 MR1
+      if (action.kind === 'quarantine') {
+        next = dispatchEngineCrisisChoice(next, {
+          actor: { kind: 'ai', civId },
+          choice: { kind: 'quarantine', crisisId: action.crisisId, cityId: action.cityId },
+          bus,
+        }).state;
+      } else if (action.kind === 'fund-remedy') {
+        next = dispatchEngineCrisisChoice(next, {
+          actor: { kind: 'ai', civId },
+          choice: { kind: 'fund-remedy', crisisId: action.crisisId, cityId: action.cityId },
+          bus,
+        }).state;
+      } else if (action.kind === 'empire-contain') {
+        next = dispatchEngineCrisisChoice(next, {
+          actor: { kind: 'ai', civId },
+          choice: { kind: 'empire-contain', crisisId: action.crisisId },
+          bus,
+        }).state; // #919 MR1
+      }
     }
   }
   return next;

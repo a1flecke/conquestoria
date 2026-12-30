@@ -193,7 +193,9 @@ export function applyPirateActionResult(
     deps.showNotification(result.reason ?? 'That pirate action is no longer available.', 'warning');
     return;
   }
-  deps.session.commit(result.state);
+  if (deps.session.getState() !== result.state) {
+    deps.session.commit(result.state);
+  }
   for (const event of result.events) {
     if (event.type === 'tribute-paid') {
       deps.bus.emit('pirate:audio-cue', { cue: 'tribute', factionId: event.factionId, viewerIds: [event.civId] });

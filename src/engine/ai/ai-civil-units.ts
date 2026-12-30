@@ -2,9 +2,9 @@ import { publish } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { isAtWar } from '@/domain/civs';
 import { applyPillageToState, canPillageTile } from '@/systems/pillage-system';
-import { chooseAiBoon, chooseBoon, preach } from '@/systems/religion-system';
+import { chooseAiBoon, preach } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { dispatchEngineMove } from '@/engine/commands';
+import { dispatchEngineCrisisChoice, dispatchEngineMove } from '@/engine/commands';
 import { applyWorkerAction, isWorkerBusy } from '@/domain/units';
 import { getCrisisRestoreAssignments } from './ai-crisis-response';
 import { chooseMissionaryStep } from './ai-missionaries';
@@ -16,7 +16,11 @@ export function chooseReligionBoon(state: GameState, { civId }: AITurn): GameSta
   let next = state;
   const ownReligion = Object.values(next.religions ?? {}).find(r => r.ownerCivId === civId);
   if (ownReligion && ownReligion.boon === undefined) {
-    next = chooseBoon(next, ownReligion.id, chooseAiBoon(next, civId));
+    const chosen = dispatchEngineCrisisChoice(next, {
+      actor: { kind: 'ai', civId },
+      choice: { kind: 'choose-religion-boon', religionId: ownReligion.id, boon: chooseAiBoon(next, civId) },
+    });
+    if (chosen.ok) next = chosen.state;
   }
   return next;
 }

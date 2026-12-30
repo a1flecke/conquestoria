@@ -9,10 +9,12 @@ import {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createResolveCrisisChoiceCommand,
   createSelectTechCommand,
   createSetCityProductionCommand,
   dispatchCommand,
   dispatchEngineCityProduction,
+  dispatchEngineCrisisChoice,
   dispatchEngineFoundCity,
   dispatchEnginePirateArmadaRelocate,
   dispatchEngineRushBuy,
@@ -31,6 +33,9 @@ import {
   dispatchPlayerSelectTechCommand,
   getAcceptedCommandsForSession,
 } from '@/application/controllers/command-move-dispatch';
+import { dispatchPlayerCrisisChoiceCommand } from '@/application/controllers/command-diplomacy-crisis-dispatch';
+import { hasRequiredTurnChoices } from '@/application/controllers/turn-required-choices';
+import { CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
 import { createGameSession } from '@/application/game-session';
 import { handleCombatResolvedEvent } from '@/application/notifications/combat-resolved-presentation';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
@@ -2384,5 +2389,301 @@ describe('#2465 (M2.5) — FOUND_CITY command across human and AI actors', () =>
     });
     expect(aiSel.ok).toBe(true);
     if (aiSel.ok) expect(aiSel.currentResearch).toBe(t0);
+  });
+});
+
+describe('#2466 (M2.6) — RESOLVE_CRISIS_CHOICE parity, refusals, viewer safety and required choices', () => {
+  function buildCrisisParityState(actorCivId: 'player' | 'ai-1', options: { met?: boolean } = {}) {
+    const state = workingStateOf(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm26-crisis-parity',
+      gameTitle: 'M2.6 Crisis Parity',
+    }));
+    state.turn = 12;
+    state.currentPlayer = 'player';
+    state.cities = {};
+    state.units = {};
+    const counters = { nextUnitId: 9100, nextCityId: 9100, nextCampId: 9100, nextQuestId: 9100 };
+    const otherCivId = actorCivId === 'player' ? 'ai-1' : 'player';
+    for (const civId of ['player', 'ai-1']) {
+      const civ = owned(state.civilizations, civId);
+      civ.cities = [];
+      civ.units = [];
+      civ.gold = 1000;
+      owned(civ, 'techState').completed = ['medicine'];
+      civ.knownCivilizations = options.met === false ? [] : [civId === 'player' ? 'ai-1' : 'player'];
+    }
+    const ownCityA = {
+      ...foundCity(actorCivId, { q: 2, r: 2 }, state.map, counters),
+      id: 'own-city-a',
+      name: 'Alpha',
+      population: 4,
+      unrestLevel: 2 as const,
+      unrestTurns: 3,
+      spyUnrestBonus: 1,
+    };
+    const ownCityB = {
+      ...foundCity(actorCivId, { q: 5, r: 2 }, state.map, counters),
+      id: 'own-city-b',
+      name: 'Beta',
+      population: 3,
+      unrestLevel: 1 as const,
+      unrestTurns: 2,
+    };
+    const otherCity = {
+      ...foundCity(otherCivId, { q: 8, r: 8 }, state.map, counters),
+      id: 'other-city',
+      name: 'Gamma',
+      population: 4,
+    };
+    state.cities[ownCityA.id] = ownCityA;
+    state.cities[ownCityB.id] = ownCityB;
+    state.cities[otherCity.id] = otherCity;
+    owned(state.civilizations, actorCivId).cities = [ownCityA.id, ownCityB.id];
+    owned(state.civilizations, otherCivId).cities = [otherCity.id];
+    state.activeCrises = {
+      'own-outbreak': {
+        id: 'own-outbreak',
+        flavorId: 'outbreak-flavor',
+        archetype: 'outbreak',
+        targetCivId: actorCivId,
+        cityIds: [ownCityA.id, ownCityB.id],
+        tileKeys: [],
+        startedTurn: state.turn - 2,
+        stage: 'active',
+        turnsInStage: 2,
+      },
+      'other-outbreak': {
+        id: 'other-outbreak',
+        flavorId: 'outbreak-flavor',
+        archetype: 'outbreak',
+        targetCivId: otherCivId,
+        cityIds: [otherCity.id],
+        tileKeys: [],
+        startedTurn: state.turn - 1,
+        stage: 'active',
+        turnsInStage: 1,
+      },
+    };
+    state.religions = {
+      'rel-1': {
+        id: 'rel-1',
+        name: 'Solar Way',
+        ownerCivId: actorCivId,
+        foundedTurn: state.turn,
+      },
+    };
+    return freezePublishedState(state);
+  }
+
+  it('produces equivalent state, gold debit, concession immunity, sequence and ordered events for human and AI crisis choices', () => {
+    const hBase = buildCrisisParityState('player');
+    const aBase = buildCrisisParityState('ai-1');
+
+    // 1. Concede to movement parity (charter immunity, gold cost, ordered events)
+    const hConcedeCmd = createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hBase.turn, commandSequence: hBase.commandSequence ?? 0 },
+      choice: { kind: 'concede-movement', cityId: 'own-city-a' },
+    });
+    const aConcedeCmd = createResolveCrisisChoiceCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aBase.turn, commandSequence: aBase.commandSequence ?? 0 },
+      choice: { kind: 'concede-movement', cityId: 'own-city-a' },
+    });
+    const hConcede = dispatchCommand(hBase, hConcedeCmd);
+    const hConcedeReplay = dispatchCommand(hBase, JSON.parse(JSON.stringify(hConcedeCmd)) as GameCommand);
+    const aConcede = dispatchCommand(aBase, aConcedeCmd);
+
+    expect(hConcede.ok).toBe(true);
+    expect(hConcedeReplay.ok).toBe(true);
+    expect(aConcede.ok).toBe(true);
+    if (!hConcede.ok || !hConcedeReplay.ok || !aConcede.ok) return;
+
+    expect(canonicalHash(hConcedeReplay.state)).toBe(canonicalHash(hConcede.state));
+    expect(hConcede.state.cities['own-city-a']?.unrestLevel).toBe(0);
+    expect(aConcede.state.cities['own-city-a']?.unrestLevel).toBe(0);
+    expect(hConcede.state.cities['own-city-a']?.concessionImmunityUntilTurn).toBe(hBase.turn + CONCESSION_IMMUNITY_TURNS);
+    expect(aConcede.state.cities['own-city-a']?.concessionImmunityUntilTurn).toBe(aBase.turn + CONCESSION_IMMUNITY_TURNS);
+    expect(hConcede.state.civilizations.player?.gold).toBe(aConcede.state.civilizations['ai-1']?.gold);
+    expect(hConcede.commandSequence).toBe(aConcede.commandSequence);
+    expect(hConcede.events.map(e => e.type)).toEqual(['faction:unrest-resolved', 'faction:concession-made']);
+    expect(aConcede.events.map(e => e.type)).toEqual(hConcede.events.map(e => e.type));
+
+    // Repeated tap on same city produces typed refusal, no double-debit, no events
+    const repeatConcede = dispatchCommand(hConcede.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hConcede.state.turn, commandSequence: hConcede.commandSequence },
+      choice: { kind: 'concede-movement', cityId: 'own-city-a' },
+    }));
+    expect(repeatConcede.ok).toBe(false);
+    if (!repeatConcede.ok) {
+      expect(repeatConcede.reason).toBe('illegal-crisis-choice');
+      expect(repeatConcede.crisisChoiceRejection?.reason).toBe('no-unrest');
+      expect(repeatConcede.state).toBe(hConcede.state);
+      expect(repeatConcede.events).toEqual([]);
+    }
+
+    // 2. Appease parity
+    const hAppease = dispatchCommand(hConcede.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hConcede.state.turn, commandSequence: hConcede.commandSequence },
+      choice: { kind: 'appease-faction', cityId: 'own-city-b' },
+    }));
+    const aAppease = dispatchCommand(aConcede.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aConcede.state.turn, commandSequence: aConcede.commandSequence },
+      choice: { kind: 'appease-faction', cityId: 'own-city-b' },
+    }));
+    expect(hAppease.ok).toBe(true);
+    expect(aAppease.ok).toBe(true);
+    if (!hAppease.ok || !aAppease.ok) return;
+    expect(hAppease.state.civilizations.player?.gold).toBe(aAppease.state.civilizations['ai-1']?.gold);
+    expect(hAppease.state.cities['own-city-b']?.appeasedOnTurn).toBe(hBase.turn);
+    expect(aAppease.state.cities['own-city-b']?.appeasedOnTurn).toBe(aBase.turn);
+
+    // 3. Quarantine + empire containment + send-aid parity
+    const hQ = dispatchCommand(hAppease.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hAppease.state.turn, commandSequence: hAppease.commandSequence },
+      choice: { kind: 'quarantine', crisisId: 'own-outbreak', cityId: 'own-city-a' },
+    }));
+    const aQ = dispatchCommand(aAppease.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aAppease.state.turn, commandSequence: aAppease.commandSequence },
+      choice: { kind: 'quarantine', crisisId: 'own-outbreak', cityId: 'own-city-a' },
+    }));
+    expect(hQ.ok && aQ.ok).toBe(true);
+    if (!hQ.ok || !aQ.ok) return;
+    expect(hQ.state.activeCrises?.['own-outbreak']?.quarantinedCityIds).toEqual(['own-city-a']);
+    expect(aQ.state.activeCrises?.['own-outbreak']?.quarantinedCityIds).toEqual(['own-city-a']);
+
+    const hContain = dispatchCommand(hQ.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hQ.state.turn, commandSequence: hQ.commandSequence },
+      choice: { kind: 'empire-contain', crisisId: 'own-outbreak' },
+    }));
+    const aContain = dispatchCommand(aQ.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aQ.state.turn, commandSequence: aQ.commandSequence },
+      choice: { kind: 'empire-contain', crisisId: 'own-outbreak' },
+    }));
+    expect(hContain.ok && aContain.ok).toBe(true);
+    if (!hContain.ok || !aContain.ok) return;
+    expect(hContain.events.map(e => e.type)).toEqual(['crisis:contained']);
+    expect(aContain.events.map(e => e.type)).toEqual(['crisis:contained']);
+    expect(hContain.state.civilizations.player?.gold).toBe(aContain.state.civilizations['ai-1']?.gold);
+
+    const hAid = dispatchCommand(hContain.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hContain.state.turn, commandSequence: hContain.commandSequence },
+      choice: { kind: 'send-aid', crisisId: 'other-outbreak' },
+    }));
+    const aAid = dispatchCommand(aContain.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aContain.state.turn, commandSequence: aContain.commandSequence },
+      choice: { kind: 'send-aid', crisisId: 'other-outbreak' },
+    }));
+    expect(hAid.ok && aAid.ok).toBe(true);
+    if (!hAid.ok || !aAid.ok) return;
+    expect(hAid.events.map(e => e.type)).toEqual(['crisis:aid-sent']);
+    expect(aAid.events.map(e => e.type)).toEqual(['crisis:aid-sent']);
+    expect(hAid.state.civilizations.player?.gold).toBe(aAid.state.civilizations['ai-1']?.gold);
+    expect(hAid.state.civilizations['ai-1']?.diplomacy.relationships.player)
+      .toBe(aAid.state.civilizations.player?.diplomacy.relationships['ai-1']);
+    expect(hAid.commandSequence).toBe(aAid.commandSequence);
+
+    // 4. Choosing a religion boon resolves only the religion boon and preserves remaining required turn choices
+    const hBoon = dispatchCommand(hAid.state, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hAid.state.turn, commandSequence: hAid.commandSequence },
+      choice: { kind: 'choose-religion-boon', religionId: 'rel-1', boon: 'serenity' },
+    }));
+    const aBoon = dispatchEngineCrisisChoice(aAid.state, {
+      actor: { kind: 'ai', civId: 'ai-1' },
+      choice: { kind: 'choose-religion-boon', religionId: 'rel-1', boon: 'serenity' },
+    });
+    expect(hBoon.ok && aBoon.ok).toBe(true);
+    if (!hBoon.ok || !aBoon.ok) return;
+    expect(hBoon.state.religions?.['rel-1']?.boon).toBe('serenity');
+    expect(aBoon.state.religions?.['rel-1']?.boon).toBe('serenity');
+    // Idle cities / research required choices remain reachable after religion boon is resolved
+    expect(hasRequiredTurnChoices(hBoon.state)).toBe(true);
+  });
+
+  it('rejects wrong seat, stale revision, foreign/expired crisis, and unmet counterparties with viewer-safe copy', () => {
+    const unmet = buildCrisisParityState('player', { met: false });
+    const rev = { turn: unmet.turn, commandSequence: unmet.commandSequence ?? 0 };
+
+    // Unmet civ crisis aid vs nonexistent crisis aid must return identical viewer-safe refusal
+    const unmetAid = dispatchCommand(unmet, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      choice: { kind: 'send-aid', crisisId: 'other-outbreak' },
+    }));
+    const missingAid = dispatchCommand(unmet, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      choice: { kind: 'send-aid', crisisId: 'no-such-crisis' },
+    }));
+    expect(unmetAid.ok).toBe(false);
+    expect(missingAid.ok).toBe(false);
+    if (!unmetAid.ok && !missingAid.ok) {
+      expect(unmetAid.crisisChoiceRejection).toEqual(missingAid.crisisChoiceRejection);
+      expect(unmetAid.state).toBe(unmet);
+      expect(unmetAid.events).toEqual([]);
+    }
+
+    // Foreign crisis quarantine refuses identically to expired/missing crisis
+    const foreignQ = dispatchCommand(unmet, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      choice: { kind: 'quarantine', crisisId: 'other-outbreak', cityId: 'other-city' },
+    }));
+    const missingQ = dispatchCommand(unmet, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      choice: { kind: 'quarantine', crisisId: 'expired-crisis', cityId: 'other-city' },
+    }));
+    expect(foreignQ.ok).toBe(false);
+    expect(missingQ.ok).toBe(false);
+    if (!foreignQ.ok && !missingQ.ok) {
+      expect(foreignQ.crisisChoiceRejection).toEqual(missingQ.crisisChoiceRejection);
+      expect(foreignQ.state).toBe(unmet);
+    }
+
+    // Wrong seat in hot-seat
+    const hsState = workingStateOf(buildCrisisParityState('player'));
+    owned(hsState.civilizations, 'ai-1').isHuman = true;
+    hsState.currentPlayer = 'ai-1';
+    const frozenHs = freezePublishedState(hsState);
+    const wrongSeat = dispatchCommand(frozenHs, createResolveCrisisChoiceCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: frozenHs.turn, commandSequence: frozenHs.commandSequence ?? 0 },
+      choice: { kind: 'appease-faction', cityId: 'own-city-a' },
+    }));
+    expect(wrongSeat.ok).toBe(false);
+    if (!wrongSeat.ok) {
+      expect(wrongSeat.reason).toBe('wrong-seat');
+      expect(wrongSeat.state).toBe(frozenHs);
+      expect(wrongSeat.events).toEqual([]);
+    }
+
+    // Player dispatch wrapper records command and rejects stale revision
+    const session = createGameSession(buildCrisisParityState('player'));
+    const bus = new EventBus();
+    const ok = dispatchPlayerCrisisChoiceCommand({ session, bus }, {
+      choice: { kind: 'appease-faction', cityId: 'own-city-b' },
+    });
+    expect(ok.ok).toBe(true);
+    expect(getAcceptedCommandsForSession(session).map(r => r.command.type)).toEqual(['crisis:resolve-choice']);
+    const stale = dispatchPlayerCrisisChoiceCommand({ session, bus }, {
+      choice: { kind: 'appease-faction', cityId: 'own-city-a' },
+      expectedRevision: { turn: session.getState().turn, commandSequence: 0 },
+    });
+    expect(stale.ok).toBe(false);
+    if (!stale.ok) expect(stale.reason).toBe('unauthorized');
   });
 });

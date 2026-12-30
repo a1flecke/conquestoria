@@ -1,4 +1,4 @@
-import { announced, published } from '@/kernel/event-bus';
+import { published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /**
  * City / empire-management panel openers (#1242), split out of the monolithic
@@ -27,9 +27,9 @@ import {
   setCityWorkedTile,
 } from '@/domain/cities';
 import { setCityLevy } from '@/systems/city-levy-system';
-import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
+import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';
 import {
   dispatchPlayerCityProductionCommand,
   dispatchPlayerRushBuyCommand,
@@ -622,29 +622,33 @@ export function createCityPanelActionsController(
       },
       onQuarantineCrisis: (crisisId, cityId) => {
         if (!guardCitySession()) return deps.session.getState();
-        const result = applyQuarantine(deps.session.getState(), crisisId, cityId);
+        const result = dispatchPlayerCrisisChoiceCommand(deps, {
+          choice: { kind: 'quarantine', crisisId, cityId },
+        });
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
         }
-        deps.session.commit(result.state);
         deps.showNotification(result.message, 'success');
         return deps.session.getState();
       },
       onRemedyCrisis: (crisisId, cityId) => {
         if (!guardCitySession()) return deps.session.getState();
-        const result = applyRemedy(deps.session.getState(), crisisId, cityId);
+        const result = dispatchPlayerCrisisChoiceCommand(deps, {
+          choice: { kind: 'fund-remedy', crisisId, cityId },
+        });
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
         }
-        deps.session.commit(result.state);
         deps.showNotification(result.message, 'success');
         return deps.session.getState();
       },
       onEmpireContainment: (crisisId) => {
         if (!guardCitySession()) return deps.session.getState();
-        const result = announced(deps.bus, applyEmpireContainment(deps.session.getState(), crisisId));
+        const result = dispatchPlayerCrisisChoiceCommand(deps, {
+          choice: { kind: 'empire-contain', crisisId },
+        });
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return deps.session.getState();
@@ -652,7 +656,6 @@ export function createCityPanelActionsController(
         // Success feedback comes from the crisis:contained event via routeCrisisContained
         // (delivered immediately to the acting player, queued for a non-active hot-seat
         // player) — a showNotification here would double it.
-        deps.session.commit(result.state);
         return deps.session.getState();
       },
       onFindResources: (highlights, toasts) => {
