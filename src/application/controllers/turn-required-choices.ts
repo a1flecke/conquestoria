@@ -4,7 +4,7 @@ import {
   getRecommendedIdleCityChoice,
   needsResearchChoice,
 } from '@/domain/cities';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { estimateTurnsToComplete, getProductionDisplayName } from '@/domain/production';
 import { dispatchPlayerCrisisChoiceCommand } from './command-diplomacy-crisis-dispatch';

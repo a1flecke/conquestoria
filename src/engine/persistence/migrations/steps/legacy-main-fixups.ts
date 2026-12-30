@@ -2,7 +2,7 @@ import type { City, Civilization, GameState, MinorCivState, TradeRoute } from '@
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { INITIAL_CITY_FOCUS, INITIAL_CITY_MATURITY } from '@/domain/cities';
 import { createTechState } from '@/domain/research';
-import { createMarketplaceState } from '@/systems/marketplace-system';
+import { createMarketplaceState } from '@/domain/economy';
 import { createDiplomacyState } from '@/domain/diplomacy';
 import { isRecord } from '@/kernel/guards';
 

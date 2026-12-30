@@ -27,13 +27,13 @@ import { spawnGeneralForCiv } from '@/systems/great-general-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import {
+  applyRouteControl,
   getMarketProcurementPolicy,
   refreshMarketOffers,
   setCommerceResourcePolicy,
   setMarketProcurementPolicy,
-} from '@/systems/resource-market-offers';
-import { setRouteProcurement } from '@/systems/resource-procurement';
-import { applyRouteControl } from '@/systems/trade-route-lifecycle';
+  setRouteProcurement,
+} from '@/domain/economy';
 import { rejectCommand } from './city-tech-reducers';
 import type {
   EmpireActionCommand,

@@ -4,7 +4,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import { withNotification } from '@/core/notification-log';
 import { createEmptyPirateState, type PirateFactionState, type PirateHistoryEntry } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { calculateCivEconomy } from './economy-system';
+import { calculateCivEconomy } from '@/domain/economy';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { applyRegionalSuppression } from './pirate-ecology';

@@ -30,10 +30,10 @@ const FACTION_MODULES = [
 const FACTION_ABOVE = (...names) => names.map((name) => `${S}/faction-${name}`);
 
 const TRADE_MODULES = [
-  `${S}/marketplace-system`,
-  `${S}/trade-route-economy`,
-  `${S}/trade-route-lifecycle`,
-  `${S}/trade-caravan-system`,
+  'src/domain/economy/marketplace.queries',
+  'src/domain/economy/trade-route-economy.queries',
+  'src/domain/economy/trade-route-lifecycle.commands',
+  'src/domain/economy/trade-caravan.commands',
 ];
 
 const KERNEL_HELPERS = [
@@ -101,7 +101,7 @@ export const MODULE_RULES = [
     id: 'faction-model-is-a-leaf',
     kind: 'forbidden-import',
     from: `${S}/faction-unrest-model`,
-    to: [...FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'), `${S}/religion-loyalty-system`, `${S}/economy-system`, 'src/domain/cities/**'],
+    to: [...FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'), `${S}/religion-loyalty-system`, 'src/domain/economy/**', 'src/domain/cities/**'],
     why: 'The unrest model is the import-light leaf religion-loyalty and the faction layers all read (canGarrisonCity breaks the old faction-system <-> religion-loyalty cycle); reaching up or into the economy/city graph reintroduces it.',
   },
   {
@@ -170,7 +170,7 @@ export const MODULE_RULES = [
   {
     id: 'trade-siblings-are-independent',
     kind: 'forbidden-import',
-    from: [`${S}/marketplace-system`, `${S}/trade-route-economy`, `${S}/trade-route-lifecycle`],
+    from: ['src/domain/economy/marketplace.queries', 'src/domain/economy/trade-route-economy.queries', 'src/domain/economy/trade-route-lifecycle.commands'],
     to: TRADE_MODULES,
     why: 'Pricing, route value and route lifecycle are three separate questions; only the caravan module composes them, so none may reach a sibling (or the caravan module above them).',
   },
@@ -357,7 +357,7 @@ export const MODULE_RULES = [
   {
     id: 'economy-model-does-not-import-unit-completion',
     kind: 'forbidden-import',
-    from: `${S}/economy-system`,
+    from: 'src/domain/economy/economy.queries',
     to: `${S}/unit-production-completion`,
     why: 'The treasury model (quotes, maintenance, projections) is read by pirates, quests, pricing and the AI treasury; the gold rush-buy *command* that completes a unit lives in rush-buy-system, so the model never imports the air, espionage and world-actor systems that completion pulls in (#1248).',
   },

@@ -1,6 +1,6 @@
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
-import { createMarketplaceState } from '@/systems/marketplace-system';
+import { createMarketplaceState } from '@/domain/economy/marketplace.queries';
 import { hexKey } from '@/kernel/hex-utils';
 
 function makeTile(coord: HexCoord, owner: string | null): HexTile {

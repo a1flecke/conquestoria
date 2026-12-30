@@ -10,7 +10,7 @@ import { completeBuildingProduction } from './building-production-completion';
 import type { GameState } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
 import { completeCityProductionItem } from '@/domain/cities';
-import { projectActiveProduction } from './production-decision';
+import { projectActiveProduction } from '@/domain/economy';
 import { completeUnitProduction } from './unit-production-completion';
 import { beginCityMaterialOccurrence, getCityMaterialProjection, spendActiveMaterialRecipe } from '@/domain/production';
 import {
@@ -20,7 +20,7 @@ import {
   toResolvedEconomyStatus,
   type EconomyProjection,
   type RushBuyDisabledReason,
-} from './economy-system';
+} from '@/domain/economy';
 import { requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 
 /**

@@ -22,7 +22,7 @@ import {
   type MaterialFundingRow,
   ownCommitmentByGood,
 } from '@/domain/production';
-import { getProductionDecision } from './production-decision';
+import { getProductionDecision } from './production-decision.queries';
 import { getQueueableProductionForCity } from '@/domain/cities';
 import {
   countNativeSourcesByGood,

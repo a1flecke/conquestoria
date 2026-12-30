@@ -57,7 +57,7 @@ import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNotificationLog } from '@/core/notification-log';
 import { createEmptyOpponentAIState, getPlayableCivDefinitions, resolveCivDefinition } from '@/domain/civs';
 import { createDiplomacyState } from '@/domain/diplomacy';
-import { createMarketplaceState } from '@/systems/marketplace-system';
+import { createMarketplaceState } from '@/domain/economy';
 import { createCommercePermissionsState } from '@/domain/diplomacy';
 import { placeWonders } from '@/domain/wonders';
 import { placeBeastLairs } from '@/systems/beast-system';

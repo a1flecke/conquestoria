@@ -9,7 +9,7 @@ import {
 } from './faction-relief';
 import { canGarrisonCity, CONQUEST_UNREST_DURATION, type UnrestPressureRow } from './faction-unrest-model';
 import { getAvailableBuildings, getReservedNationalProjectKeys } from '@/domain/cities';
-import { getEconomyStatusForCiv, getRushBuyQuote } from './economy-system';
+import { getEconomyStatusForCiv, getRushBuyQuote } from '@/domain/economy';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

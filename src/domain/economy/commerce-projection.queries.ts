@@ -14,9 +14,9 @@ import {
   isTradeTraderType,
   resolveTradeOrigin,
   type TradeRouteDenialReason,
-} from '@/systems/trade-route-contract';
-import { getTradeRouteQuote } from '@/systems/trade-route-economy';
-import { getRouteLegRounds } from '@/systems/trade-route-travel';
+} from './trade-route-contract.queries';
+import { getTradeRouteQuote } from './trade-route-economy.queries';
+import { getRouteLegRounds } from './trade-route-travel.queries';
 
 export interface EntitledTradeDestination {
   cityId: string;

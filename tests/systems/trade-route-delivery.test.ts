@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { applyTradeRouteDeliveries } from '@/systems/trade-route-delivery';
+import { applyTradeRouteDeliveries } from '@/domain/economy/trade-route-delivery.queries';
 
 /**
  * #1504 MR07: a delivery is credited once, to its one named recipient, through the same city/research

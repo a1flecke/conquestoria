@@ -10,7 +10,7 @@ import {
   refreshMarketOffers,
   setCommerceResourcePolicy,
   setMarketProcurementPolicy,
-} from '@/systems/resource-market-offers';
+} from '@/domain/economy/resource-market-offers.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import { completeCivs } from '../../helpers/complete-civs';
 

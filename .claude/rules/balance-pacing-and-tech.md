@@ -1,7 +1,7 @@
 ---
 paths:
   - "src/domain/cities/tech-*.ts"
-  - "src/systems/research-*.ts"
+  - "src/domain/economy/research-output.queries.ts"
   - "src/domain/production/buildings.catalog.ts"
   - "src/domain/production/trainable-units.catalog.ts"
   - "src/domain/production/legendary-wonders.*.ts"
@@ -20,7 +20,7 @@ paths:
   - "tests/systems/research-pacing*"
   - "tests/systems/tech-strategic*"
   - "tests/fixtures/research-pacing-characterization.json"
-  - "src/systems/trade-route-economy.ts"
+  - "src/domain/economy/trade-route-economy.queries.ts"
 ---
 
 # Balance: Pacing and Technology Effects

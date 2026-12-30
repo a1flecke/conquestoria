@@ -20,10 +20,10 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, TradeRoute, Unit } from '@/core/types';
 import type { TradeGoodDefinition } from '@/domain/resources';
 import type { EventBus } from '@/kernel/event-bus';
-import type { TradeRouteNonOperatingReason } from './trade-route-economy';
-import { getTradeRouteQuote } from './trade-route-economy';
-import { removeRouteById } from './trade-route-lifecycle';
-import { deliverRouteManifest, loadRouteManifest } from './resource-shipment-system';
+import type { TradeRouteNonOperatingReason } from './trade-route-economy.queries';
+import { getTradeRouteQuote } from './trade-route-economy.queries';
+import { removeRouteById } from './trade-route-lifecycle.commands';
+import { deliverRouteManifest, loadRouteManifest } from './resource-shipment.commands';
 import {
   MAX_ROUTE_DETOUR_ROUNDS,
   canServeFromCityTile,
@@ -31,7 +31,7 @@ import {
   getRouteLegPath,
   getRouteLegRounds,
   isAtRouteServicePoint,
-} from './trade-route-travel';
+} from './trade-route-travel.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { clamp } from '@/kernel/compare';
 import { withUnit } from '@/domain/civs';

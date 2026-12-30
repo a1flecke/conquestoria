@@ -18,7 +18,7 @@ import {
   hasResourceExportGrant,
   setCommerceResourcePolicy,
 } from '@/domain/diplomacy';
-import { settleGoldTransfers } from './economy-system';
+import { settleGoldTransfers } from './economy.queries';
 import {
   claimIncomingStock,
   creditImportedStock,
@@ -39,7 +39,7 @@ import {
   getLuxuryServiceCapacity,
   getSupplierServiceContracts,
   isLuxuryServiceGood,
-} from './luxury-service-system';
+} from './luxury-service.commands';
 import type { TradeGoodId } from '@/core/types/commerce';
 import { holdsTerritory } from '@/domain/diplomacy';
 import { clamp } from '@/kernel/compare';

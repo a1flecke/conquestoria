@@ -30,7 +30,7 @@ import { createTechState } from '@/domain/research/research.commands';
 import { processIndependentThreatPressure } from '@/systems/threat-pressure-system';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import { isWithinRangeOfNeuralRehabilitationCenter } from '@/domain/units/healing-bonus.queries';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { simTimeout } from '../../helpers/sim-timeout';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import { owned, ownedAll, ownedAutonomy, ownedDiplomacy, ownedOpponentAI } from '../../helpers/owned-state';

@@ -29,7 +29,7 @@ import { initializeEspionage } from '@/systems/espionage-state';
 import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
-import { createMarketplaceState } from '@/systems/marketplace-system';
+import { createMarketplaceState } from '@/domain/economy/marketplace.queries';
 import { createDefaultMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';

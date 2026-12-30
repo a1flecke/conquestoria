@@ -9,7 +9,7 @@ import {
   establishTradeRoute,
   getTradeRouteEligibility,
   resolveTradeOrigin,
-} from './trade-route-contract';
+} from './trade-route-contract.queries';
 
 // --- S5: FROM city resolution ---
 

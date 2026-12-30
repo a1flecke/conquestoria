@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { findPath } from '@/domain/units/pathfinding.queries';
 import { createNewGame } from '@/engine/setup/game-state';
-import * as economySystem from '@/systems/economy-system';
+import * as economySystem from '@/domain/economy/economy.queries';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { callSiteFromStack, withPerfProbe } from './perf-probe';
 

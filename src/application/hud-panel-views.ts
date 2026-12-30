@@ -3,8 +3,8 @@
  * HUD's anti-aircraft and research controls. Split from `panel-views-port.ts`, which imports the group from here, to
  * keep that file under the 1,000-line ceiling; this module imports nothing from it.
  */
-import type { EconomyProjection } from '@/systems/economy-system';
-import type { ResearchOutputBreakdown } from '@/systems/research-output-system';
+import type { EconomyProjection } from '@/domain/economy';
+import type { ResearchOutputBreakdown } from '@/domain/economy';
 
 export interface TreasuryDrawer {
   element: HTMLElement;

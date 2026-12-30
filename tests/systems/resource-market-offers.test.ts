@@ -16,7 +16,7 @@ import {
   refreshMarketOffers,
   setCommerceResourcePolicy,
   setMarketProcurementPolicy,
-} from '@/systems/resource-market-offers';
+} from '@/domain/economy/resource-market-offers.commands';
 import { resourceGoodId, type TradeGoodDefinition } from '@/domain/resources/trade-goods.catalog';
 import { getReserveBalance, getStoredQuantity } from '@/domain/resources/reserve-ledger.queries';
 import { readdirSync, readFileSync } from 'node:fs';

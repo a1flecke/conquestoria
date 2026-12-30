@@ -4,7 +4,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { canFoundCityAt } from '@/domain/cities';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility';
-import { setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { setMarketProcurementPolicy } from '@/domain/economy';
 import { resolveWorldAge, TECH_TREE } from '@/domain/research';
 import { resourceGoodId } from '@/domain/resources';
 import { COAST_SITES, getCoastStudySite, type FreightCoast } from './freight-study-sites';

@@ -19,11 +19,11 @@ import { calculateCityPressureForTile, getTerritoryRadiusForCity } from '@/domai
 import { getCityGrowthThreshold } from '@/domain/cities/growth.queries';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { calculateCombatStrengths, getHealthStrengthFactor } from '@/systems/combat-system';
-import { projectCivGrossGold } from '@/systems/economy-system';
+import { projectCivGrossGold } from '@/domain/economy/economy.queries';
 import { getCivCityVisionBonus } from '@/domain/visibility/sight.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { calculateCivResearchOutput } from '@/systems/research-output-system';
+import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
 import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { grantFreeTech } from '@/domain/research/research.commands';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';

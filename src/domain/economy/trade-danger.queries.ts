@@ -21,7 +21,7 @@
 // Everything a *viewer* is shown goes through `getEntitledRouteDanger`, which only ever reports a
 // blockade of the viewer's own cities — a fleet the viewer cannot see never changes what it is told.
 import type { GameState, TradeRoute, Unit } from '@/core/types';
-import { getBlockadedCityIds } from './blockade-system';
+import { getBlockadedCityIds } from './blockade.queries';
 
 /** Why a route's service is interrupted. `combat-loss` is terminal. */
 export type TradeDangerSource = 'obstruction' | 'blockade' | 'combat-loss';

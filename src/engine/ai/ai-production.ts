@@ -23,7 +23,7 @@ import { getAvailableTechs, resolveCivilizationEra } from '@/domain/research';
 import { directTowardVictory, victoryGrowthScore } from './ai-victory-director';
 import {
   getEconomyStatusForCiv,
-} from '@/systems/economy-system';
+} from '@/domain/economy';
 import {
   accrueNativeStockForCompletedRound,
   getCityFuelDemands,
@@ -39,8 +39,8 @@ import { needsFreeQueue, standingSourcesAccept } from './ai-demand-sources';
 import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole } from '@/domain/units';
 import { weightProductionRoles } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE } from './ai-national-intent-posture';
-import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/systems/research-output-system';
-import type { ResearchScoringBaseline } from '@/systems/research-output-system';
+import { computeResearchScoringBaseline, getMarginalCivResearchGain } from '@/domain/economy';
+import type { ResearchScoringBaseline } from '@/domain/economy';
 import { getOwnedCities } from '@/domain/civs';
 import { missionaryTargets } from './ai-missionaries';
 import { isCityUnheld, isForceEnvelopeFull, isLandSoldierType } from './ai-force-lifecycle';

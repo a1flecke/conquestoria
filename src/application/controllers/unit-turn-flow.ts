@@ -3,7 +3,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import type { UnitCommandAction } from '@/engine/commands';
 import { getUnmovedUnitsForEndTurn, previewPlayerUnitDisband } from '@/systems/unit-lifecycle-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
+import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/domain/economy';
 import type { UnitTurnPanelViews } from '@/application/panel-views-port';
 import {
   dispatchStandaloneHumanUnitAction,

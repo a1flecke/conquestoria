@@ -3,10 +3,10 @@ import type { GameState } from '@/core/types';
 import { joinEmbargo, cleanupEmbargoes } from '@/domain/diplomacy';
 import { processVassalageTurn } from '@/domain/diplomacy';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
-import { scrubStaleForeignRoutes, scrubEmbargoedRoutes, scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
+import { scrubStaleForeignRoutes, scrubEmbargoedRoutes, scrubUnpermittedRoutes } from '@/domain/economy';
 import { pruneExpiredRouteAllowances } from '@/domain/diplomacy';
 import { engineMovementCommandPort } from '@/engine/commands';
-import { advanceRouteRunners } from '@/systems/trade-route-runner';
+import { advanceRouteRunners } from '@/domain/economy';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

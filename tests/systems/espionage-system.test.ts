@@ -2445,7 +2445,7 @@ describe('notices as delivered (#419)', () => {
   });
 
   it('a lockout alert quotes the live rush-buy price, equal to getRushBuyQuote', async () => {
-    const { getRushBuyQuote } = await import('@/systems/economy-system');
+    const { getRushBuyQuote } = await import('@/domain/economy/economy.queries');
     const { base, attackerId, targetId, cityId } = makeFixture('incident-hint');
     const state: GameState = { ...base, cities: { ...base.cities, [cityId]: { ...fixtureValue(base.cities[cityId]), productionDisabledTurns: 3 } } };
     const event: OperationLandedEvent = { civId: attackerId, targetCivId: targetId, missionType: 'cyber_attack', cityId, effect: { kind: 'production-lockout', turns: 3 } };

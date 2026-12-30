@@ -1,8 +1,8 @@
 import { publish } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { applyEconomyTurn, economyStrainNotices } from '@/systems/economy-system';
-import type { PirateEconomyModifiers } from '@/systems/economy-system';
-import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
+import { applyEconomyTurn, economyStrainNotices } from '@/domain/economy';
+import type { PirateEconomyModifiers } from '@/domain/economy';
+import { getMajorCivBlockadeCityIds } from '@/domain/economy';
 import { getCivilizationLiveness } from '@/domain/civs';
 import type { RoundPhase, RoundPhaseContext } from './types';
 

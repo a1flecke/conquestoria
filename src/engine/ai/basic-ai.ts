@@ -1,5 +1,5 @@
 import type { EventBus } from '@/kernel/event-bus';
-import { isCombatWarship } from '@/systems/blockade-system';
+import { isCombatWarship } from '@/domain/economy';
 import { withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { applyAiPromotions, hasAITradeRole, updateAndRefreshVisibility } from '@/domain/units';
 import { initializeLegendaryWonderProjectsForAllCities } from '@/domain/wonders';

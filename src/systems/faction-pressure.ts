@@ -4,7 +4,7 @@
 // reads the relief table but never imports the commands or the turn orchestration.
 import type { GameState, City } from '../core/types';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getEconomyStatusForCiv } from './economy-system';
+import { getEconomyStatusForCiv } from '@/domain/economy';
 import { getCapitalCity, getChallengeProfileForCiv, getOwnedCityCount } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { BUILDINGS } from '@/domain/production';

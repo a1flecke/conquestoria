@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { calculateCivEconomy, getRushBuyQuote } from '@/systems/economy-system';
+import { calculateCivEconomy, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { getAITreasuryReserve } from '@/engine/ai/ai-gold-budget';
 import { captureAIUsage } from '../ai-action-usage';

@@ -3,7 +3,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestAward, GrandContestState } from '@/core/types/grand-contests';
 import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
-import { calculateCivEconomy } from './economy-system';
+import { calculateCivEconomy } from '@/domain/economy';
 import {
   computeGrandContestHalfwayTurn, isGrandContestAwardInForce, selectNextContest,
 } from './grand-contest-calendar';

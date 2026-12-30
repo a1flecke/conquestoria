@@ -36,7 +36,7 @@ import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { cityDistance } from '@/domain/cities/city-coords.queries';
 import { isCityCenterTerrain, MIN_CITY_CENTER_DISTANCE } from '@/domain/world/city-sites.queries';
 import { hexKey } from '@/kernel/hex-utils';
-import { getMajorCivBlockadeCityIds } from '@/systems/blockade-system';
+import { getMajorCivBlockadeCityIds } from '@/domain/economy/blockade.queries';
 import { canUnloadUnitFromTransport } from '@/domain/units/transport.queries';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';

@@ -5,7 +5,7 @@ import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { getCapitalCityId } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { findTradeGood, getCivAvailableResources, resourceGoodId } from '@/domain/resources';
-import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { getMarketOfferForBuyer, getMarketProcurementPolicy, setMarketProcurementPolicy } from '@/domain/economy';
 import type { ResourceProcurementTerms } from '@/core/types/commerce';
 import { clamp } from '@/kernel/compare';
 import { openGoldBudget } from './ai-gold-budget';

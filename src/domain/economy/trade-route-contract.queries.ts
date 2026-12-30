@@ -20,14 +20,14 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, TradeRoute, TradeRouteModeId, Unit, UnitType } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
 import { isTradeUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
+import { getRoutePathBetween, isAtRouteServicePoint } from './trade-route-travel.queries';
 import { hasDiscoveredCity, hasExploredCoord } from '@/domain/visibility';
 import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/domain/diplomacy';
-import { getTradeRouteModeEligibility } from '@/systems/trade-route-modes';
+import { getTradeRouteModeEligibility } from './trade-route-modes.queries';
 import {
   getRouteCapacity,
   getTradeRouteQuote,
-} from '@/systems/trade-route-economy';
+} from './trade-route-economy.queries';
 import { withUnit } from '@/domain/civs';
 
 /** Why a trade assignment was refused. Copy names no civilization. */

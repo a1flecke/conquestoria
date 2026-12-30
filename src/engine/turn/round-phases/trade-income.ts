@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
-import { settleTradeRouteForCiv } from '@/systems/trade-route-economy';
-import { applyTradeRouteDeliveries } from '@/systems/trade-route-delivery';
+import { settleTradeRouteForCiv } from '@/domain/economy';
+import { applyTradeRouteDeliveries } from '@/domain/economy';
 import { getCivilizationLiveness } from '@/domain/civs';
 import type { RoundPhase, RoundPhaseContext } from './types';
 

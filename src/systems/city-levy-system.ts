@@ -4,7 +4,7 @@ import type { City, GameState } from '@/core/types';
 import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
 import { FEDERALISM_TECH_ID } from './faction-federalism';
 import { withCity } from '@/domain/civs';
-import { CITY_LEVY_GOLD_BONUS } from './economy-gold-sources';
+import { CITY_LEVY_GOLD_BONUS } from '@/domain/economy';
 export { CITY_LEVY_GOLD_BONUS };
 
 /**

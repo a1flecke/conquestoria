@@ -9,9 +9,9 @@
 //
 // The sets are deliberately short (a handful each). They reorder attention, not the catalog.
 import type { GameState, TradeRouteModeId } from '@/core/types';
-import { getEntitledTradeDestinations, type EntitledTradeDestination } from './commerce-projection';
-import { getEntitledRouteDanger, getTradeDangerFacts, type TradeDangerFacts } from './trade-danger-adapters';
-import { getTradeRouteMode } from './trade-route-modes';
+import { getEntitledTradeDestinations, type EntitledTradeDestination } from './commerce-projection.queries';
+import { getEntitledRouteDanger, getTradeDangerFacts, type TradeDangerFacts } from './trade-danger.queries';
+import { getTradeRouteMode } from './trade-route-modes.queries';
 
 export type TradeRouteRecommendationKind = 'profitable' | 'useful-development' | 'lower-known-danger';
 

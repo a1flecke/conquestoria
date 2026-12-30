@@ -1,9 +1,9 @@
 import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { getEntitledTradeDestinations, getEntitledTradeOrigins } from '@/systems/commerce-projection';
-import { establishTradeRoute } from '@/systems/trade-route-contract';
-import { processTradeRouteIncome } from '@/systems/trade-route-economy';
+import { getEntitledTradeDestinations, getEntitledTradeOrigins } from '@/domain/economy/commerce-projection.queries';
+import { establishTradeRoute } from '@/domain/economy/trade-route-contract.queries';
+import { processTradeRouteIncome } from '@/domain/economy/trade-route-economy.queries';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**

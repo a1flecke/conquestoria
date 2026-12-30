@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import type { ResearchOutputBreakdown } from '@/systems/research-output-system';
+import type { ResearchOutputBreakdown } from '@/domain/economy/research-output.queries';
 import { createResearchBreakdown } from '@/adapters/ui/research-breakdown';
 
 const breakdown: ResearchOutputBreakdown = {

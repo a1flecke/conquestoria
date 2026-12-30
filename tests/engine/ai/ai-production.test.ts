@@ -20,9 +20,9 @@ import { getAvailableBuildings, getTrainableUnitsForCity } from '@/domain/cities
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
-import * as researchOutput from '@/systems/research-output-system';
-import * as economy from '@/systems/economy-system';
-import { calculateMaintenance } from '@/systems/economy-system';
+import * as researchOutput from '@/domain/economy/research-output.queries';
+import * as economy from '@/domain/economy/economy.queries';
+import { calculateMaintenance } from '@/domain/economy/economy.queries';
 import { projectedBuildingMaintenanceImpact } from '@/engine/ai/ai-production-scoring';
 import { createMicroBoard } from '../../helpers/micro-board';
 import { workingStateOf } from '@/core/working-state';

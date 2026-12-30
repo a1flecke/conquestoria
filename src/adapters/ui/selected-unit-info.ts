@@ -56,8 +56,8 @@ import {
 } from '@/domain/resources';
 import { hexKey } from '@/kernel/hex-utils';
 import { canFoundCityAt, formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
-import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
-import { calculateCivUnitMaintenance } from '@/systems/economy-system';
+import { getTradeRouteAssignmentReadiness, isTradeTraderType, resolveTradeOrigin, TRADE_ROUTE_DENIAL_MESSAGES } from '@/domain/economy';
+import { calculateCivUnitMaintenance } from '@/domain/economy';
 import { isAutonomyActivated } from '@/domain/networks';
 import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } from '@/systems/propagandist-system';
 import { getAirBaseCapacity, getAirBaseRoster, resolveInterceptStance } from '@/systems/air-operations-system';

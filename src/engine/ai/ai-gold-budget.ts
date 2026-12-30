@@ -5,7 +5,7 @@ import { getMajorCiv, getOwnedCities } from '@/domain/civs';
 import { getCatalogProductionCost, TRAINABLE_UNITS } from '@/domain/production';
 import {
   calculateCivEconomy, calculateMaintenance, getRushBuyQuote, type EconomyProjection,
-} from '@/systems/economy-system';
+} from '@/domain/economy';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { getCivAvailableResources } from '@/domain/resources';
 import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';

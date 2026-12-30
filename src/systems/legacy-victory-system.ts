@@ -10,7 +10,7 @@ import {
   type LegacyVictoryState,
 } from '@/core/types/legacy-victory';
 import { isMajorCivOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { getEconomyStatusForCiv } from './economy-system';
+import { getEconomyStatusForCiv } from '@/domain/economy';
 type GameState = Parameters<typeof getEconomyStatusForCiv>[0];
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import { hasAllianceTreaty, hasTreatyBetween, isAtWar } from '@/domain/civs';

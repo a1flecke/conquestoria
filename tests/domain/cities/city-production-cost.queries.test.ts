@@ -19,7 +19,7 @@ import {
   getContextualProductionCost,
   getProductionCostForCivItem,
 } from '@/domain/cities/city-production-cost.queries';
-import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
+import { ECONOMY_RULES, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { getRecommendedIdleCityChoice } from '@/domain/cities/idle-cities.queries';
 import { estimateCaravanReadyTurns } from '@/systems/quest-objective-system';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';

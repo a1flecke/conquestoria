@@ -9,7 +9,7 @@ import {
 } from './espionage-notification-audience';
 import { TECH_TREE } from '@/domain/research';
 import { getOperationAttribution } from '@/systems/espionage-presentation';
-import { getRushBuyQuote } from '@/systems/economy-system';
+import { getRushBuyQuote } from '@/domain/economy';
 import type { OperationEffect } from '@/core/types/espionage-incident';
 import type { NotificationSink } from './notification-sink';
 

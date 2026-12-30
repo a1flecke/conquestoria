@@ -1,7 +1,7 @@
 import { fc } from '@fast-check/vitest';
 import { expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { calculateCivEconomy } from '@/systems/economy-system';
+import { calculateCivEconomy } from '@/domain/economy/economy.queries';
 import { getGovernanceLoad } from '@/systems/governance-capacity';
 import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';

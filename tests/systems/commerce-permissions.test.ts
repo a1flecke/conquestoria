@@ -18,7 +18,7 @@ import {
 } from '@/domain/diplomacy/commerce-permissions.commands';
 import { commitTreatyAgreement, breakTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { enqueueTreatyProposal, getPendingTreatyProposalsFor } from '@/domain/diplomacy/diplomacy-requests.commands';
-import { scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
+import { scrubUnpermittedRoutes } from '@/domain/economy/trade-route-lifecycle.commands';
 import { migrateCommercePermissions } from '@/engine/persistence/migrations/steps/commerce-permissions';
 
 /**

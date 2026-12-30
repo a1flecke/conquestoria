@@ -18,7 +18,7 @@ import {
   getMarketProcurementPolicy,
   quoteMarketLoad,
   refreshMarketOffers,
-} from './resource-market-offers';
+} from './resource-market-offers.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import {
   deliverIncomingStock,
@@ -28,16 +28,16 @@ import {
   type TradeGoodDefinition,
   withCivMaterialLedger,
 } from '@/domain/resources';
-import { getProcurementRemaining, getRouteCargoCapacity } from './resource-procurement';
-import { isRouteServiceSuspended } from './trade-danger-adapters';
+import { getProcurementRemaining, getRouteCargoCapacity } from './resource-procurement.commands';
+import { isRouteServiceSuspended } from './trade-danger.queries';
 import {
   LUXURY_SERVICE_CAP_MULTIPLIER,
   getLuxuryServiceCoverageTurns,
   grantLuxuryCoverage,
   isLuxuryServiceGood,
-} from './luxury-service-system';
+} from './luxury-service.commands';
 import { movementStepCostParamsForType } from '@/domain/units';
-import { isAtRouteServicePoint } from './trade-route-travel';
+import { isAtRouteServicePoint } from './trade-route-travel.queries';
 
 function routeById(state: GameState, routeId: string): TradeRoute | undefined {
   return state.marketplace?.tradeRoutes.find(route => route.id === routeId);

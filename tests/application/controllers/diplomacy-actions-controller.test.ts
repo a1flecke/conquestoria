@@ -14,7 +14,7 @@ import { signTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { ALLIANCE_TECHS } from '@/domain/diplomacy/diplomacy-actions.rules';
 import { DIPLOMATIC_ACTION_DENIAL_MESSAGES, DIPLOMATIC_REQUEST_DENIAL_MESSAGES } from '@/domain/diplomacy/diplomacy.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { getMarketProcurementPolicy, refreshMarketOffers, setMarketProcurementPolicy } from '@/systems/resource-market-offers';
+import { getMarketProcurementPolicy, refreshMarketOffers, setMarketProcurementPolicy } from '@/domain/economy/resource-market-offers.commands';
 import * as saveManager from '@/adapters/storage/save-manager';
 import type { City, GameState, HexCoord } from '@/core/types';
 import {

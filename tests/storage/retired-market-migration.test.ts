@@ -6,7 +6,7 @@ import {
   type PersistedLegacyPurchasedResourceEntry,
 } from '@/engine/persistence/migrations/legacy-save-shapes';
 import { migrateRetiredMarketAccess } from '@/engine/persistence/migrations/steps/retired-market-access';
-import { getLuxuryCoverage } from '@/systems/luxury-service-system';
+import { getLuxuryCoverage } from '@/domain/economy/luxury-service.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { getReserveBalance } from '@/domain/resources/reserve-ledger.queries';
 

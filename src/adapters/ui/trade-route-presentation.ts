@@ -1,15 +1,15 @@
 import type { GameState, TradeRoute, City, Unit } from '@/core/types';
-import { getRouteCapacity, getRouteOperatingStatus, type TradeRouteNonOperatingReason } from '@/systems/trade-route-economy';
-import { getRouteControlOptions, type RouteControlAction } from '@/systems/trade-route-lifecycle';
-import { getEntitledRouteDanger, getTradeDangerFacts, type TradeDangerFacts } from '@/systems/trade-danger-adapters';
-import { getRouteManifestQuantity } from '@/systems/resource-shipment-system';
-import { getProcurementRemaining, getRouteManifestPaid } from '@/systems/resource-procurement';
+import { getRouteCapacity, getRouteOperatingStatus, type TradeRouteNonOperatingReason } from '@/domain/economy';
+import { getRouteControlOptions, type RouteControlAction } from '@/domain/economy';
+import { getEntitledRouteDanger, getTradeDangerFacts, type TradeDangerFacts } from '@/domain/economy';
+import { getRouteManifestQuantity } from '@/domain/economy';
+import { getProcurementRemaining, getRouteManifestPaid } from '@/domain/economy';
 import {
   getRouteLegRounds,
   getTraderUnitDisplayName,
   getUncommittedTradeUnits,
   isNavalRouteRunner,
-} from '@/systems/trade-route-travel';
+} from '@/domain/economy';
 import { findTradeGood } from '@/domain/resources';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 

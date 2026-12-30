@@ -1,7 +1,7 @@
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '../../../core/types';
 import type { CivilizationEra } from '@/domain/civs';
-import type { PirateEconomyModifiers } from '@/systems/economy-system';
+import type { PirateEconomyModifiers } from '@/domain/economy';
 import { resolveCivilizationEra } from '@/domain/research';
 
 /**

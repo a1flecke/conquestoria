@@ -7,7 +7,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
 import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
-import { getEconomyStatusForCiv } from '@/systems/economy-system';
+import { getEconomyStatusForCiv } from '@/domain/economy/economy.queries';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
 import type { GameState } from '@/core/types';
 

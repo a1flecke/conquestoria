@@ -4,7 +4,7 @@ import {
   getTradeRouteQuote,
   getRouteOperatingStatus,
   settleTradeRouteForCiv,
-} from '@/systems/trade-route-economy';
+} from '@/domain/economy/trade-route-economy.queries';
 
 /** Flat corridor: origin at (0,0), destination at (3,0) — three steps for a land trader. */
 function makeState(overrides: {
@@ -205,7 +205,7 @@ describe('settleTradeRouteForCiv — paid once, only for live service', () => {
   });
 
   it('isRoutePositioning ignores dead/embarked/based runners and getTradeRouteQuote rejects dead traders or eliminated civs', async () => {
-    const { isRoutePositioning } = await import('@/systems/trade-route-economy');
+    const { isRoutePositioning } = await import('@/domain/economy/trade-route-economy.queries');
     const base = makeState();
     const route = base.marketplace!.tradeRoutes[0]!;
     const deadState = {

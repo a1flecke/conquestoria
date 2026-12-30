@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, Tech, TechTrack } from '@/core/types';
 import { BUILDINGS, estimateTurnsToComplete, evaluateProductionPrerequisites, getTrainableUnit } from '@/domain/production';
-import { calculateCivResearchOutput, type ResearchOutputBreakdown } from '@/systems/research-output-system';
+import { calculateCivResearchOutput, type ResearchOutputBreakdown } from '@/domain/economy';
 import {
   buildTechProgressionView,
   canMoveQueuedResearch,

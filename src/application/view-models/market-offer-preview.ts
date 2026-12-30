@@ -1,4 +1,4 @@
-import { getMarketOffersForBuyer, refreshMarketOffers } from '@/systems/resource-market-offers';
+import { getMarketOffersForBuyer, refreshMarketOffers } from '@/domain/economy';
 
 /**
  * The offers a trader loading now would see. Before anyone loads this round this is the same snapshot the loader would

@@ -3,7 +3,7 @@
 // textContent), kept out of city-panel.ts so the wording is unit-testable and cannot drift from the numbers: every
 // sentence is built from the decision's own fields and says "about"/"expected" because the per-turn figure is an
 // estimate. Nothing here decides anything; a rule change belongs in the systems query, not in this copy.
-import type { ProductionDecision } from '@/systems/production-decision';
+import type { ProductionDecision } from '@/domain/economy';
 import { countLabel } from '@/kernel/text';
 
 export interface ProductionDecisionNotes {

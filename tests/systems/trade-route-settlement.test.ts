@@ -2,12 +2,12 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { CombatResult, GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { advanceRouteRunners } from '@/systems/trade-route-runner';
+import { advanceRouteRunners } from '@/domain/economy/trade-route-runner.turn';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
-import { settleTradeRouteForCiv, getRouteOperatingStatus } from '@/systems/trade-route-economy';
-import { getEntitledTradeDestinations } from '@/systems/commerce-projection';
+import { settleTradeRouteForCiv, getRouteOperatingStatus } from '@/domain/economy/trade-route-economy.queries';
+import { getEntitledTradeDestinations } from '@/domain/economy/commerce-projection.queries';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { applyTradeRouteDeliveries } from '@/systems/trade-route-delivery';
+import { applyTradeRouteDeliveries } from '@/domain/economy/trade-route-delivery.queries';
 import { completeCivs } from '../helpers/complete-civs';
 
 /**
@@ -334,7 +334,7 @@ describe('#1503 MR06 — a trader lost in combat stops payment exactly once, who
   });
 
   it('getRouteDiplomacy reports atWar when only the foreign major civ records the war', async () => {
-    const { getRouteDiplomacy } = await import('@/systems/trade-route-lifecycle');
+    const { getRouteDiplomacy } = await import('@/domain/economy/trade-route-lifecycle.commands');
     const base = makeRouteState();
     const state: GameState = {
       ...base,

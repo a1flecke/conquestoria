@@ -14,7 +14,7 @@ import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from '@/domain/visibility';
 import { removeUnits } from '@/domain/units';
-import { getReligionTithesGold } from './economy-gold-sources';
+import { getReligionTithesGold } from '@/domain/economy';
 export { getReligionTithesGold };
 
 function pickReligionName(civType: string, rng: () => number): string {

@@ -8,7 +8,7 @@ import type { CityBombardmentEvent, CityBombardmentFailure } from '@/systems/cit
 import type { CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import type { CombatOutcomeApplication } from '@/systems/combat-reward-system';
 import type { WorldCombatRule } from '@/systems/combat-command-port';
-import type { EconomyProjection, RushBuyDisabledReason } from '@/systems/economy-system';
+import type { EconomyProjection, RushBuyDisabledReason } from '@/domain/economy';
 import type {
   UnitAttackCombatPresentation,
   UnitAttackCombatResult,

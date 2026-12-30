@@ -3,7 +3,7 @@ import {
   isCityHeldByRecentConquest,
 } from '@/systems/city-levy-system';
 import { getOwnedCities } from '@/domain/civs';
-import { getEconomyStatusForCiv } from '@/systems/economy-system';
+import { getEconomyStatusForCiv } from '@/domain/economy';
 import { dispatchEngineCrisisChoice, dispatchEngineEmpireAction } from '@/engine/commands';
 import { canToggleFederalism, FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';

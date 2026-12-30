@@ -14,7 +14,7 @@ import { getNetworkCityYieldBonus } from '@/domain/networks/network-bonuses.quer
 import {
   computeResearchScoringBaseline,
   getMarginalCivResearchGain,
-} from '@/systems/research-output-system';
+} from '@/domain/economy/research-output.queries';
 import { owned, ownedAutonomy } from '../helpers/owned-state';
 
 const CIV = 'player';

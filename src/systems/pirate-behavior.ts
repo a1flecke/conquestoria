@@ -21,7 +21,7 @@ import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath, getMovementStepCost, moveUnitWithZoneOfControl } from '@/domain/units';
 import { canTurnIndependentThreatOn } from './threat-pressure-system';
 import { isPirateTributeInForce } from './pirate-lapse';
-import { derivePirateBlockades, type PirateBlockade } from './blockade-system';
+import { derivePirateBlockades, type PirateBlockade } from '@/domain/economy';
 import { isSubmarineType, isUnitConcealedFrom, perceiveLocally, type PirateFactionView } from '@/domain/visibility';
 
 export type PirateIntent = PirateIntentState;

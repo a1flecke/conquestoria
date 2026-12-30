@@ -29,7 +29,7 @@ import type { City, CivDefinition, Civilization, UnitType } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
-import { ROUTE_CONTROL_DENIAL_MESSAGES, ROUTE_CONTROL_NOTIFICATIONS, type RouteControlAction } from '@/systems/trade-route-lifecycle';
+import { ROUTE_CONTROL_DENIAL_MESSAGES, ROUTE_CONTROL_NOTIFICATIONS, type RouteControlAction } from '@/domain/economy';
 import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { saveTradeRouteChange } from './trade-route-save';
 

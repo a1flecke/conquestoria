@@ -3,7 +3,7 @@ import type { GameMap, GameState, HexCoord, HexTile, TerrainType } from '@/core/
 import { getVisibility, type LastSeenTilePresentation, type VisibilityMap } from '@/domain/visibility';
 import { hexKey, mapNeighborEdges, wrapHexCoord } from '@/kernel/hex-utils';
 import { resolveTileHasRail } from '@/domain/world';
-import { getRoutePathBetween, isNavalRouteRunner } from '@/systems/trade-route-travel';
+import { getRoutePathBetween, isNavalRouteRunner } from '@/domain/economy';
 
 export function getChartedFreightPassage(tile: HexTile, viewer?: string, visibility?: VisibilityMap) {
   const passage = tile.freightPassage;

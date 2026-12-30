@@ -9,12 +9,12 @@ import { hexKey } from '@/kernel/hex-utils';
 import { enqueueCityProduction } from '@/domain/cities/production-queue.commands';
 import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
 import { releaseCityMaterialCommitment } from '@/domain/production/city-materials.commands';
-import { getProductionDecision } from '@/systems/production-decision';
+import { getProductionDecision } from '@/domain/economy/production-decision.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import {
   getCityMaterialQueueRows,
   getReserveSuppliesRows,
-} from '@/systems/resource-reserve-presentation';
+} from '@/domain/economy/resource-reserve.view';
 import {
   expectEarnedByViewer,
   expectHiddenFromViewer,

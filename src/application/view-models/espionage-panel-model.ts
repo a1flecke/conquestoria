@@ -10,7 +10,7 @@ import {
   missionRequiresPlacedSpy,
 } from '@/systems/espionage-presentation';
 
-import { getProductionLabel } from '@/systems/economy-system';
+import { getProductionLabel } from '@/domain/economy';
 
 export type { GameState, Spy, SpyMissionType, SpyPromotion, InterrogationIntel };
 

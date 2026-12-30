@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { createEmptyPirateState } from '@/core/pirate-state';
-import { getBlockadedCityIds } from '@/systems/blockade-system';
+import { getBlockadedCityIds } from '@/domain/economy/blockade.queries';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { buildAssessmentDigest, buildStrategicAssessment, diffAssessment } from '@/systems/strategic-assessment';
 import { readAssessmentDigest } from '@/systems/assessment-history';

@@ -7,24 +7,24 @@ import {
   getEntitledTradeDestinations,
   getEntitledTradeOrigins,
   type EntitledTradeDestination,
-} from '@/systems/commerce-projection';
-import { TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';
+} from '@/domain/economy';
+import { TRADE_ROUTE_DENIAL_MESSAGES } from '@/domain/economy';
 import {
   TRADE_ROUTE_MODES,
   TRADE_ROUTE_MODE_DENIAL_MESSAGES,
   getTradeRouteMode,
   getTradeRouteModeEligibility,
-} from '@/systems/trade-route-modes';
+} from '@/domain/economy';
 import {
   getTradeRouteRecommendations,
   describeRouteModeYield,
   type TradeRouteRecommendation,
   type TradeRouteRecommendationKind,
-} from '@/systems/trade-route-recommendations';
-import { getEntitledRouteDanger } from '@/systems/trade-danger-adapters';
-import { getMarketProcurementPolicy } from '@/systems/resource-market-offers';
+} from '@/domain/economy';
+import { getEntitledRouteDanger } from '@/domain/economy';
+import { getMarketProcurementPolicy } from '@/domain/economy';
 import { previewMarketOffers } from '@/application/view-models/market-offer-preview';
-import { ROUTE_CONTROL_NOTIFICATIONS } from '@/systems/trade-route-lifecycle';
+import { ROUTE_CONTROL_NOTIFICATIONS } from '@/domain/economy';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
 import type { EstablishRouteHandler, RouteProcurementDraft } from '@/application/panel-views-port';
