@@ -60,9 +60,8 @@ test('a visible animated wonder keeps animating through ambient-region paints on
 test('an ambient-region paint with roads and rivers is pixel-identical to a full paint at the same instant', async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // The linework fixture carries roads on every land tile (plus the map's rivers), so the ambient
-  // region contains road segments that must be culled by geometry, not by endpoint visibility.
-  await installIdleCampaignFixture(page, { injectRoads: true });
+  // The animated volcano has a visible shared river edge with a road crossing it.
+  await installIdleCampaignFixture(page, { injectLinework: true });
   await page.addInitScript(() => {
     const real = performance.now.bind(performance);
     performance.now = () => (window as CounterWindow).__frozenNowMs ?? real();

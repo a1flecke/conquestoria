@@ -72,26 +72,34 @@ function metricDelta(before: Record<string, number>, after: Record<string, numbe
  * #game-canvas: RenderLoop.render() issues exactly one clearRect per frame
  * (the only clearRect call site in src/), so the delta is the frame count.
  *
- * `injectRoads` marks every land tile as carrying a road before the save is written, so the
- * linework (#1439 phase 7) tests run against a fixture with meaningful roads and rivers inside and
- * across the animated region. The crowded fixture already has rivers; this adds the roads it lacks
- * without duplicating the 340 KB archive.
+ * `injectLinework` puts roads on land and supplies an adjacent crossing at the on-screen
+ * animated volcano. This places real linework across the ambient clip without copying the archive.
  */
 export async function installIdleCampaignFixture(
   page: Page,
-  options: { injectRoads?: boolean; fixtureText?: string } = {},
+  options: { injectLinework?: boolean; fixtureText?: string } = {},
 ): Promise<void> {
-  await page.addInitScript((args: { fixtureText: string; injectRoads: boolean }) => {
-    const withInjectedRoads = (text: string): string => {
-      const save = JSON.parse(text) as { map?: { tiles?: Record<string, { terrain?: string; hasRoad?: boolean }> } };
-      for (const tile of Object.values(save.map?.tiles ?? {})) {
+  await page.addInitScript((args: { fixtureText: string; injectLinework: boolean }) => {
+    const withInjectedLinework = (text: string): string => {
+      const save = JSON.parse(text) as {
+        map: {
+          tiles: Record<string, { terrain: string; hasRoad?: boolean; hasRiver?: boolean }>;
+          rivers: Array<{ from: { q: number; r: number }; to: { q: number; r: number } }>;
+        };
+      };
+      for (const tile of Object.values(save.map.tiles)) {
         if (tile.terrain && tile.terrain !== 'ocean' && tile.terrain !== 'coast') tile.hasRoad = true;
       }
+      const from = { q: 18, r: 6 }; // Great Volcano, visible from the campaign's initial camera
+      const to = { q: 17, r: 6 };
+      save.map.tiles['18,6']!.hasRiver = true;
+      save.map.tiles['17,6']!.hasRiver = true;
+      save.map.rivers.push({ from, to });
       return JSON.stringify(save);
     };
     localStorage.setItem(
       'conquestoria-autosave',
-      args.injectRoads ? withInjectedRoads(args.fixtureText) : args.fixtureText,
+      args.injectLinework ? withInjectedLinework(args.fixtureText) : args.fixtureText,
     );
     const counter = { count: 0, ambient: 0 };
     (window as typeof window & { __issue1439RendererRedraws?: { count: number; ambient: number } }).__issue1439RendererRedraws = counter;
@@ -125,7 +133,7 @@ export async function installIdleCampaignFixture(
       }
       return originalClearRect.call(this, x, y, w, h);
     };
-  }, { fixtureText: options.fixtureText ?? FIXTURE_TEXT, injectRoads: options.injectRoads ?? false });
+  }, { fixtureText: options.fixtureText ?? FIXTURE_TEXT, injectLinework: options.injectLinework ?? false });
 }
 
 /** The existing Continue Campaign workflow from the start surface into a live
