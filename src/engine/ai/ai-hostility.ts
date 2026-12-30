@@ -2,7 +2,7 @@ import { classifyOwner } from '@/kernel/owner-kind';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
-import { getCrisisFlavor, getHuntBeastUnitIds } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor, getHuntBeastUnitIds, getHuntPirateUnitIds } from '@/systems/crisis-flavor-definitions';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getMovementRangeDetails, getNavalPorts } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';
@@ -47,8 +47,7 @@ export function getOwnHuntFoeUnitIds(state: Readonly<GameState>, actorId: string
     if (spawnKind === 'beast') {
       for (const unitId of getHuntBeastUnitIds(state, crisis)) ids.add(unitId);
     } else if (spawnKind === 'pirate') {
-      const shipId = state.pirateFleets?.[crisis.huntEntityId]?.unitId;
-      if (shipId) ids.add(shipId);
+      for (const shipId of getHuntPirateUnitIds(state, crisis)) ids.add(shipId);
     }
   }
   return ids;

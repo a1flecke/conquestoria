@@ -35,7 +35,8 @@ export function recordHuntKillerIfApplicable(
     if (crisis.archetype !== 'hunt' || !crisis.huntEntityId) continue;
     const isMatch = kind === 'beast'
       ? getHuntBeastUnitIds(state, crisis).includes(defeatedUnitId)
-      : state.pirateFleets?.[crisis.huntEntityId]?.unitId === defeatedUnitId;
+      : (crisis.huntEntityId === defeatedOwnerId
+        || state.pirateFleets?.[crisis.huntEntityId]?.unitId === defeatedUnitId);
     if (!isMatch) continue;
     return {
       ...state,

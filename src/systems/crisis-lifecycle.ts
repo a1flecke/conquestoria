@@ -3,6 +3,7 @@ import type { ActiveCrisis, GameState } from '@/core/types';
 import type { CrisisOutcome } from '@/core/types/world';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { removeUnits } from '@/domain/units';
+import { dismissPirateFaction } from './pirate-ecology';
 
 export function resolveCrisis(
   state: GameState,
@@ -29,7 +30,12 @@ function omitCityKey(record: Readonly<Record<string, number>> | undefined, cityI
  * does when its target civilization dies. One that stayed lay idle until a load made a pirate faction of it (#2310).
  */
 function huntedFleetSailsOff(state: GameState, crisis: ActiveCrisis): CommandOutcome<GameState> {
-  const fleet = crisis.huntEntityId ? state.pirateFleets?.[crisis.huntEntityId] : undefined;
+  const entityId = crisis.huntEntityId;
+  if (!entityId) return { state, events: [] };
+  if (state.pirates?.factions[entityId]) {
+    return dismissPirateFaction(state, entityId);
+  }
+  const fleet = state.pirateFleets?.[entityId];
   if (!fleet) return { state, events: [] };
   const removed = removeUnits(state, [fleet.unitId], { reason: 'eliminated' });
   return {

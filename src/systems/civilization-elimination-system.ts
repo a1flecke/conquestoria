@@ -70,7 +70,26 @@ export function eliminateCivilization(
     delete next.crisisForces![forceId];
   }
   for (const [crisisId, crisis] of Object.entries(next.activeCrises ?? {})) {
-    if (crisis.targetCivId === civId) delete next.activeCrises![crisisId];
+    if (crisis.targetCivId !== civId) continue;
+    if (crisis.archetype === 'hunt' && crisis.huntEntityId && next.pirates?.factions[crisis.huntEntityId]) {
+      const factionId = crisis.huntEntityId;
+      const faction = next.pirates.factions[factionId];
+      if (faction) {
+        for (const shipId of faction.shipIds) removedUnits.add(shipId);
+        if (faction.headquarters.kind === 'deep-sea-flotilla') {
+          removedUnits.add(faction.headquarters.flagshipUnitId);
+        }
+        const { [factionId]: _removedFaction, ...factions } = next.pirates.factions;
+        const intelByCiv = Object.fromEntries(
+          Object.entries(next.pirates.intelByCiv).map(([viewerId, intel]) => {
+            const { [factionId]: _removedIntel, ...nextIntel } = intel;
+            return [viewerId, nextIntel];
+          }),
+        );
+        next.pirates = { ...next.pirates, factions, intelByCiv };
+      }
+    }
+    delete next.activeCrises![crisisId];
   }
   // #990 — same one-time teardown as activeCrises above: a dead civ has no
   // pending decision to make and no delayed consequence left to receive.

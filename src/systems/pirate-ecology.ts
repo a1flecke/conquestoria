@@ -1,7 +1,7 @@
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
-import type { GameState, HexCoord, Unit } from '@/core/types';
+import type { CommandOutcome, EventBus } from '@/kernel/event-bus';
+import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import {
   createEmptyPirateState,
   type PirateFactionId,
@@ -20,11 +20,12 @@ import { resolveCivDefinition } from '@/domain/civs';
 import { isVisible } from '@/domain/visibility';
 import { createRng } from '@/kernel/deterministic-rng';
 import { canPirateHullSail, PIRATE_HULL_TYPES, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { createUnit } from '@/domain/units';
+import { createUnit, removeUnits } from '@/domain/units';
 import { isPirateSuppressionInForce } from './pirate-lapse';
 import {
   PIRATE_FACTION_CAP_BY_MAP_SIZE,
   PIRATE_MAX_FLOTILLA_FACTIONS,
+  PIRATE_NOTORIETY,
   PIRATE_PRESSURE,
   composePirateFleet,
 } from './pirate-definitions';
@@ -127,17 +128,24 @@ function sortCandidates(candidates: PirateHabitatCandidate[]): PirateHabitatCand
   );
 }
 
+function getPirateMaritimeStageForTechs(completed: ReadonlySet<string> | readonly string[]): PirateMaritimeStage {
+  const has = Array.isArray(completed)
+    ? (techId: string) => completed.includes(techId)
+    : (techId: string) => (completed as ReadonlySet<string>).has(techId);
+  if (has('amphibious-warfare')) return 5;
+  if (has('caravels')) return 4;
+  if (has('triremes')) return 3;
+  if (has('navigation')) return 2;
+  return 1;
+}
+
 export function getPirateMaritimeStage(state: GameState): PirateMaritimeStage {
   const completed = new Set(
     Object.values(state.civilizations)
       .filter(civ => !civ.isEliminated)
       .flatMap(civ => civ.techState.completed),
   );
-  if (completed.has('amphibious-warfare')) return 5;
-  if (completed.has('caravels')) return 4;
-  if (completed.has('triremes')) return 3;
-  if (completed.has('navigation')) return 2;
-  return 1;
+  return getPirateMaritimeStageForTechs(completed);
 }
 
 export function calculatePiratePressureGain(state: GameState, stage: PirateMaritimeStage): number {
@@ -576,3 +584,168 @@ export function processPirateEcology(
     },
   };
 }
+
+/**
+ * Raises a real raiding deep-sea-flotilla pirate faction for a `corsair-armada` hunt crisis,
+ * scaled to the target civilization's own maritime stage so it moves, raids, and fights
+ * through `processPiratesForCompletedRound` instead of sitting idle.
+ */
+export function spawnCorsairArmadaFaction(
+  state: GameState,
+  targetCivId: string,
+  landmassId: string,
+  targetCity: City,
+  foeName: string,
+  rng: () => number,
+): { state: GameState; factionId: PirateFactionId | null } {
+  const stage = getPirateMaritimeStageForTechs(state.civilizations[targetCivId]?.techState.completed ?? []);
+  const fleetSeed = `${state.gameId}:${state.turn}:${targetCity.id}:corsair-armada`;
+  const oceanFleet = composePirateFleet(stage, 'raiding', fleetSeed, 'ocean');
+  const fleet = oceanFleet.length > 0 ? oceanFleet : composePirateFleet(stage, 'raiding', fleetSeed);
+  if (fleet.length === 0) return { state, factionId: null };
+
+  const flagshipHull = requireIndex(fleet, 0);
+  const occupied = new Set(
+    Object.values(state.units)
+      .filter(isUnitOccupyingMapTile)
+      .map(unit => hexKey(canonicalCoord(state, unit.position))),
+  );
+  const cityPositions = Object.values(state.cities).map(city => city.position);
+  const isCandidateTile = (terrainFilter: (terrain: string) => boolean) =>
+    Object.values(state.map.tiles)
+      .filter(tile => {
+        if (!terrainFilter(tile.terrain)) return false;
+        if (!canPirateHullSail(flagshipHull, tile.terrain)) return false;
+        const canonicalKey = hexKey(canonicalCoord(state, tile.coord));
+        if (occupied.has(canonicalKey)) return false;
+        const nearLandmass = neighbors(state, tile.coord).some(nb => state.map.tiles[hexKey(nb)]?.regionKey === landmassId);
+        if (!nearLandmass) return false;
+        return cityPositions.every(pos => mapDistance(state.map, tile.coord, pos) >= 5);
+      })
+      .sort((a, b) => hexKey(a.coord).localeCompare(hexKey(b.coord)));
+
+  const oceanCandidates = canPirateHullSail(flagshipHull, 'ocean')
+    ? isCandidateTile(terrain => terrain === 'ocean')
+    : [];
+  const candidates = oceanCandidates.length > 0
+    ? oceanCandidates
+    : isCandidateTile(isWaterTerrain);
+  if (candidates.length === 0) return { state, factionId: null };
+
+  const flagshipTile = requireIndex(candidates, Math.floor(rng() * candidates.length));
+  const flagshipCoord = canonicalCoord(state, flagshipTile.coord);
+  const placed: Array<{ hull: PirateHullType; coord: HexCoord }> = [{ hull: flagshipHull, coord: flagshipCoord }];
+  const usedKeys = new Set<string>([hexKey(flagshipCoord)]);
+
+  const nearbyWater = range(state, flagshipCoord, 2)
+    .map(coord => canonicalCoord(state, coord))
+    .filter(coord => {
+      const key = hexKey(coord);
+      if (usedKeys.has(key) || occupied.has(key)) return false;
+      const tile = state.map.tiles[key];
+      return Boolean(tile && isWaterTerrain(tile.terrain));
+    })
+    // straight-line: escort spawn placement beside the armada flagship
+    .sort((a, b) =>
+      mapDistance(state.map, a, flagshipCoord) - mapDistance(state.map, b, flagshipCoord)
+      || a.q - b.q || a.r - b.r,
+    );
+
+  for (const hull of fleet.slice(1)) {
+    const coord = nearbyWater.find(candidate => {
+      const key = hexKey(candidate);
+      if (usedKeys.has(key)) return false;
+      const tile = state.map.tiles[key];
+      return Boolean(tile && canPirateHullSail(hull, tile.terrain));
+    });
+    if (!coord) break;
+    usedKeys.add(hexKey(coord));
+    placed.push({ hull, coord });
+  }
+
+  const idCounters = draftOf(state.idCounters);
+  const factionNumber = idCounters.nextPirateFactionId ?? 1;
+  idCounters.nextPirateFactionId = factionNumber + 1;
+  const factionId = `pirate-${factionNumber}` as PirateFactionId;
+
+  const units = { ...state.units };
+  const createdUnits = placed.map(({ hull, coord }) => {
+    const unit = createUnit(hull, factionId, coord, idCounters);
+    units[unit.id] = unit;
+    return unit;
+  });
+  const flagshipUnit = requireIndex(createdUnits, 0);
+  const faction: PirateFactionState = {
+    id: factionId,
+    name: foeName,
+    spawnedRound: state.turn,
+    behavior: 'raiding',
+    maritimeStage: stage,
+    notoriety: PIRATE_NOTORIETY.raiding,
+    shipIds: createdUnits.map(unit => unit.id),
+    headquarters: {
+      kind: 'deep-sea-flotilla',
+      flagshipUnitId: flagshipUnit.id,
+      relocation: { planned: null, lastRelocatedRound: null },
+    },
+    tributeByCiv: {},
+    demandByCiv: {},
+    contract: null,
+    intent: {
+      kind: 'raid',
+      targetCivId,
+      targetCityId: targetCity.id,
+      leaderUnitId: flagshipUnit.id,
+      mode: 'engage',
+      plannedRound: state.turn,
+    },
+    transitionGuards: { emittedEventKeys: [] },
+    blockadeStreakByCity: {},
+  };
+  const pirates = state.pirates ?? createEmptyPirateState();
+  const nextState: GameState = {
+    ...state,
+    units,
+    idCounters,
+    pirates: {
+      ...pirates,
+      factions: { ...pirates.factions, [factionId]: faction },
+    },
+  };
+  return { state: nextState, factionId };
+}
+
+/**
+ * Dismisses a pirate faction unfought (e.g. a Corsair Armada sailing off when its hunted city
+ * or target civilization is lost), removing its ships and intel without awarding a bounty or
+ * recording a destruction history entry.
+ */
+export function dismissPirateFaction(
+  state: GameState,
+  factionId: string,
+): CommandOutcome<GameState> {
+  const pirates = state.pirates;
+  const faction = pirates?.factions[factionId];
+  if (!pirates || !faction) return { state, events: [] };
+
+  const unitIds = new Set(faction.shipIds);
+  if (faction.headquarters.kind === 'deep-sea-flotilla') {
+    unitIds.add(faction.headquarters.flagshipUnitId);
+  }
+  const removed = removeUnits(state, unitIds, { reason: 'eliminated' });
+  const { [factionId]: _removedFaction, ...factions } = pirates.factions;
+  const intelByCiv = Object.fromEntries(
+    Object.entries(pirates.intelByCiv).map(([civId, intel]) => {
+      const { [factionId]: _removedIntel, ...nextIntel } = intel;
+      return [civId, nextIntel];
+    }),
+  );
+  return {
+    state: {
+      ...removed.state,
+      pirates: { ...pirates, factions, intelByCiv },
+    },
+    events: removed.endedRoutes.map(route => ({ type: 'trade:route-ended' as const, data: route })),
+  };
+}
+

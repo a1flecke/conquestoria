@@ -150,6 +150,8 @@ export function findHuntFoeNameForUnit(state: GameState, unitId: string): string
     if (crisis.archetype !== 'hunt' || !crisis.huntEntityId || !crisis.foeName) continue;
     const huntLair = state.beasts?.lairs[`hunt-lair-${crisis.id}`];
     if (crisis.huntEntityId === unitId || huntLair?.unitIds.includes(unitId)) return crisis.foeName;
+    const pirateFaction = state.pirates?.factions[crisis.huntEntityId];
+    if (pirateFaction?.shipIds.includes(unitId)) return crisis.foeName;
     const fleet = state.pirateFleets?.[crisis.huntEntityId];
     if (fleet?.unitId === unitId) return crisis.foeName;
   }
