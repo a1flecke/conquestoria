@@ -240,9 +240,12 @@ function objectiveCandidates(
   // a structural guarantee rather than a fix for an observed stall: in the
   // lh-late-era-medium campaign the one suspicious-looking case turned out to
   // be within radius once horizontal map wrapping is accounted for.
+  const expandPinRadius = perception.ownUnits.some(unit => unit.type === 'settler' && !unit.transportId)
+    ? EXPANSION_SEARCH_RADIUS * 2
+    : EXPANSION_SEARCH_RADIUS;
   const currentExpandTargetInReach = currentExpandTargetRaw
     ? siteSearchAnchors.some(anchor =>
-        mapDistance(state.map, anchor, currentExpandTargetRaw.anchor) <= EXPANSION_SEARCH_RADIUS)
+        mapDistance(state.map, anchor, currentExpandTargetRaw.anchor) <= expandPinRadius)
     : false;
   // #2133: at war, a site an enemy in sight can strike this turn is no site; the settler goes to a safer one.
   const warStrikers = knownWarStrikers(state, civId);
@@ -439,20 +442,36 @@ function objectiveCandidates(
     const settlerPositions = perception.ownUnits
       .filter(unit => unit.type === 'settler' && !unit.transportId)
       .map(unit => unit.position);
-    for (const site of getKnownExpansionSites(
+    const expansionHeld = {
+      hexKeys: settlerClosedKeys(state, civId),
+      walkFrom: settlerPositions.length > 0 ? settlerPositions : operationalAnchors,
+      isUnsafe: exposed,
+    };
+    const needsCoastal = !civHasCoastalCity(state, civId);
+    const localSites = getKnownExpansionSites(
       knownMap,
       knownCityPositions,
       siteSearchAnchors,
       EXPANSION_SITE_SHORTLIST,
-      !civHasCoastalCity(state, civId),
+      needsCoastal,
       currentExpandTarget?.anchor,
       // A site is for a settler the civ has, or will train in a city: its way starts where that settler stands.
-      {
-        hexKeys: settlerClosedKeys(state, civId),
-        walkFrom: settlerPositions.length > 0 ? settlerPositions : operationalAnchors,
-        isUnsafe: exposed,
-      },
-    )) {
+      expansionHeld,
+    );
+    // #2577: if the civ already owns a settler on land and every tile within `EXPANSION_SEARCH_RADIUS` is claimed or
+    // blocked (e.g. after landing on a crowded coast), scan wider around the settler before leaving it idle.
+    const expansionSites = localSites.length > 0 || settlerPositions.length === 0
+      ? localSites
+      : getKnownExpansionSites(
+          knownMap,
+          knownCityPositions,
+          settlerPositions,
+          EXPANSION_SITE_SHORTLIST,
+          needsCoastal,
+          currentExpandTarget?.anchor,
+          { ...expansionHeld, searchRadius: EXPANSION_SEARCH_RADIUS * 2 },
+        );
+    for (const site of expansionSites) {
       // #1934: the way to a site starts where a settler stands, one on the site's own landmass first. Measured from the
       // nearest city, a settler on another landmass was sent to a site it could only walk to from that city, and stood
       // idle for 300 rounds.
@@ -620,9 +639,19 @@ function objectiveCandidates(
     ? { ...bestExpand, strategicValue: Math.max(0, Math.min(100, bestExpand.strategicValue + posture.expandBias)) }
     : bestExpand;
   const expand = biasedExpand ? [biasedExpand] : [];
+  // #2577: at the soft cap, side settlement handles an already-owned settler on land without an expand plan, but side
+  // settlement cannot cross water (`!candidate.crossing`). Keep an overseas expand objective in `candidates` when the
+  // civ already owns a settler so that settler can board a transport instead of idling on a full island (no new settler
+  // is demanded because `availableRoles.settlement >= 1`).
+  const keepOwnedOverseasExpand = atSoftCap
+    && perception.ownUnits.some(unit => unit.type === 'settler')
+    && expand.some(candidate => Boolean(candidate.crossing));
   return {
-    candidates: [...resolved.filter(candidate => candidate.objective !== 'expand'), ...(atSoftCap ? [] : expand)],
-    settlementOnly: atSoftCap ? expand : [],
+    candidates: [
+      ...resolved.filter(candidate => candidate.objective !== 'expand'),
+      ...(!atSoftCap || keepOwnedOverseasExpand ? expand : []),
+    ],
+    settlementOnly: atSoftCap && !keepOwnedOverseasExpand ? expand : [],
   };
 }
 

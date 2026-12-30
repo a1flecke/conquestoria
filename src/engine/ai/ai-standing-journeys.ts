@@ -8,7 +8,7 @@ import { entryOf } from '@/kernel/record-entry';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { findPath } from '@/systems/unit-pathfinding';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { buildKnownPathMap, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
+import { buildKnownPathMap, findLandFrontier, lastStepInSight, visibleForeignUnitKeys } from './ai-path-knowledge';
 import { getVisibility, type KnownMap } from '@/domain/visibility';
 import { hexKey } from '@/kernel/hex-utils';
 import { knownStructureBlockedHexKeys } from './ai-operational-routing';
@@ -67,6 +67,37 @@ export function startSideSettlerJourney(
   const route = knownRoute(state, civId, order.unitId, order.destination, buildKnownPathMap(state, civId));
   const leg = legInSight(state, civId, route, visibleForeignUnitKeys(state, civId));
   return leg ? withJourney(state, order.unitId, leg) : state;
+}
+
+/**
+ * #2577: when an idle settler has no expand plan and no known legal site on its landmass (e.g. after landing on a
+ * crowded coast), send it along a visible leg toward the nearest safe unexplored land frontier on that landmass.
+ */
+export function startStrandedSettlerExploration(
+  state: GameState,
+  civId: string,
+  unitId: string,
+  isUnsafe: (coord: HexCoord) => boolean,
+): { state: GameState; started: boolean } {
+  const unit = entryOf(state.units, unitId);
+  const visibility = getMajorCiv(state.civilizations, civId)?.visibility;
+  if (!unit || !visibility || unit.transportId || unit.automation) return { state, started: false };
+  const knownMap = buildKnownPathMap(state, civId);
+  const heldHexKeys = visibleForeignUnitKeys(state, civId);
+  const blocked = new Set([...knownStructureBlockedHexKeys(state, unit), ...heldHexKeys]);
+  const frontier = findLandFrontier(
+    knownMap,
+    [unit.position],
+    coord => getVisibility(visibility, coord) === 'unexplored',
+    key => blocked.has(key),
+  );
+  if (!frontier || hexKey(frontier) === hexKey(unit.position) || isUnsafe(frontier)) {
+    return { state, started: false };
+  }
+  const route = knownRoute(state, civId, unitId, frontier, knownMap);
+  const leg = legInSight(state, civId, route, heldHexKeys);
+  if (!leg || hexKey(leg) === hexKey(unit.position) || isUnsafe(leg)) return { state, started: false };
+  return { state: withJourney(state, unitId, leg), started: true };
 }
 
 /**

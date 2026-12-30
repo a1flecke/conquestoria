@@ -66,6 +66,72 @@ const founding: Puzzle[] = [
     }),
     solved: run => aiCities(run).length >= 2,
   })),
+  // #2577: at the expansion soft cap, an already-owned settler on a full island still ships across to settle.
+  {
+    name: 'a civilization at its city soft cap still ships its idle settler across the sea to settle',
+    turn: 'major',
+    rounds: 10,
+    board: () => {
+      // Every home city sits on its own tiny island surrounded by coast; only the eastern island (q=13..15, r=4..6) has room.
+      const tiles: Record<string, { terrain: TerrainType }> = {};
+      for (let q = 0; q < 18; q++) {
+        for (let r = 0; r < 12; r++) tiles[`${q},${r}`] = { terrain: 'coast' };
+      }
+      const homeCities = [at(1, 1), at(5, 1), at(9, 1), at(1, 5), at(5, 5), at(1, 9), at(8, 5)];
+      for (const c of [at(15, 1), ...homeCities]) tiles[hexKey(c)] = { terrain: 'grassland' };
+      tiles['9,5'] = { terrain: 'grassland' };
+      for (let q = 13; q <= 15; q++) {
+        for (let r = 4; r <= 6; r++) tiles[`${q},${r}`] = { terrain: 'grassland' };
+      }
+      return surveyed(scene({
+        width: 18, height: 12, turn: 40, tiles,
+        player: { cities: [at(15, 1)] },
+        ai: { cities: homeCities, techs: ['galleys'] },
+        pieces: [
+          piece('settler', 'settler', 'ai-1', at(9, 5)),
+          piece('ship', 'transport', 'ai-1', at(10, 5)),
+        ],
+      }), 'ai-1');
+    },
+    solved: run => aiCities(run).length >= 8,
+  },
+  // #2577: a settler stranded where every tile within EXPANSION_SEARCH_RADIUS (8) is claimed walks further to a known site.
+  {
+    name: 'a settler with no legal site within eight tiles walks further to a known legal site and settles',
+    turn: 'major',
+    rounds: 16,
+    board: () => surveyed(scene({
+      width: 26, height: 7, turn: 40,
+      player: { cities: [at(4, 3), at(8, 3), at(12, 3), at(16, 3)] },
+      ai: { cities: [at(0, 1), at(0, 5)] },
+      pieces: [piece('settler', 'settler', 'ai-1', at(10, 3))],
+    }), 'ai-1'),
+    solved: run => aiCities(run).length >= 3,
+  },
+  // #2577: a settler stranded on a crowded coast where every known tile is within 3 hexes of cities explores into fog to settle.
+  {
+    name: 'a settler with no known legal site walks toward unexplored land to find a site and settle',
+    turn: 'major',
+    rounds: 10,
+    board: () => {
+      const state = scene({
+        width: 16, height: 3, turn: 40,
+        player: { cities: [at(5, 1)] },
+        ai: { cities: [at(1, 1)] },
+        pieces: [piece('settler', 'settler', 'ai-1', at(6, 1))],
+      });
+      // ai-1 knows only q <= 7 (every tile within 3 hexes of (1,1) or (5,1)); q >= 8 is unexplored legal land.
+      const civ = owned(state.civilizations, 'ai-1');
+      for (let q = 0; q <= 7; q++) {
+        for (let r = 0; r < 3; r++) civ.visibility.tiles[`${q},${r}`] = 'visible';
+      }
+      for (let q = 8; q < 16; q++) {
+        for (let r = 0; r < 3; r++) civ.visibility.tiles[`${q},${r}`] = 'unexplored';
+      }
+      return state;
+    },
+    solved: run => aiCities(run).length >= 2,
+  },
 ];
 
 const research: Puzzle[] = [
