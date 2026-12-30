@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { simTimeout } from '../helpers/sim-timeout';
 import {
   CLASSIFIED_ISSUE_SCRIPTS,
   findOneOffScriptProblems,
@@ -149,10 +150,11 @@ describe('#1977 — issue-scoped one-off scripts lifecycle guard', () => {
 });
 
 describe('AI production reachability guard (#1977)', () => {
+  // 1928 ms in the full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('verifies every production-unreferenced src/engine/ai export is explicitly designated', async () => {
     const { findAiReachabilityProblems } = await import('../../scripts/ai-production-reachability.mjs');
     expect(findAiReachabilityProblems()).toEqual([]);
-  });
+  }, simTimeout(964));
 
   it('catches a deliberately introduced test-only AI export and rejects stale designations', async () => {
     const { findAiReachabilityProblems } = await import('../../scripts/ai-production-reachability.mjs');

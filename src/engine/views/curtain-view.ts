@@ -1,5 +1,5 @@
 import type { getObservedUnitForViewer } from '@/domain/visibility';
-import { fnv1a32, streamSource } from '@/kernel/deterministic-hash';
+import { canonicalHash } from '@/kernel/canonical-serialization';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import type { CurtainView } from './player-view.types';
 
@@ -18,9 +18,7 @@ export function buildCurtainView(state: GameState, incomingSeatId?: string | nul
   const incomingCiv = seatId !== null ? state.civilizations[seatId] : undefined;
   const incomingSeatName = incomingCiv ? incomingCiv.name : null;
   const scope = playthroughId ?? state.gameId ?? 'anonymous';
-  const digest = fnv1a32(
-    streamSource(['curtain', scope, state.turn, seatId ?? '', incomingSeatName ?? '']),
-  ).toString(16).padStart(8, '0');
+  const digest = canonicalHash(['curtain', scope, state.turn, seatId ?? '', incomingSeatName ?? '']);
 
   return freezePublishedState<CurtainView>({
     kind: 'curtain',
