@@ -8,6 +8,7 @@ function lightestOceanPirateHull(): PirateHullType {
   const hull = [...PIRATE_HULL_TYPES]
     .filter(type => canPirateHullSail(type, 'ocean'))
     .sort((a, b) => PIRATE_HULL_DEFINITIONS[a].introducedAtStage - PIRATE_HULL_DEFINITIONS[b].introducedAtStage
+      || PIRATE_HULL_DEFINITIONS[b].strength - PIRATE_HULL_DEFINITIONS[a].strength
       || a.localeCompare(b)).at(0);
   if (!hull) throw new Error('No ocean-capable pirate hull is defined');
   return hull;
