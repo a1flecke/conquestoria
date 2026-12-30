@@ -4,6 +4,8 @@ import type { VillageOutcomeType } from '@/core/types/world';
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { CaptureKind } from '@/core/types/combat';
+import type { CityBombardmentEvent, CityBombardmentFailure } from '@/systems/city-bombardment-system';
+import type { CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import type { CombatOutcomeApplication } from '@/systems/combat-reward-system';
 import type { WorldCombatRule } from '@/systems/combat-command-port';
 import type {
@@ -77,12 +79,19 @@ export interface PirateArmadaRelocateCommand {
   readonly factionId: string;
 }
 
+export type AttackTargetMode = 'melee' | 'ranged';
+
+export type AttackTargetRef =
+  | Readonly<{ kind: 'unit'; unitId: string }>
+  | Readonly<{ kind: 'city'; cityId: string }>;
+
 export interface AttackTargetCommand {
   readonly type: 'unit:attack-target';
   readonly actor: CommandActor;
   readonly expectedRevision: CommandRevision;
   readonly attackerId: string;
-  readonly targetUnitId: string;
+  readonly mode: AttackTargetMode;
+  readonly target: AttackTargetRef;
   /** Explicit war authorization (human confirmation only); neutral targets are otherwise rejected. */
   readonly authorizeWarDeclaration?: boolean;
   /** Direct coastal assault by embarked cargo; validates & detaches cargo atomically inside reducer. */
@@ -151,8 +160,10 @@ export interface PirateArmadaRelocateOutcome {
   readonly movements: readonly PirateMovementFact[];
 }
 
-export interface AttackTargetOutcome {
+export interface UnitAttackTargetOutcome {
   readonly kind: 'unit:attack-target';
+  readonly targetKind: 'unit';
+  readonly mode: AttackTargetMode;
   readonly attackerId: string;
   readonly targetUnitId: string;
   readonly combatResult: UnitAttackCombatResult;
@@ -171,6 +182,22 @@ export interface AttackTargetOutcome {
   readonly declaredWarOnCivId?: string;
 }
 
+export interface CityBombardTargetOutcome {
+  readonly kind: 'unit:attack-target';
+  readonly targetKind: 'city';
+  readonly mode: 'ranged';
+  readonly attackerId: string;
+  readonly cityId: string;
+  readonly hpLost: number;
+  readonly counterFireDamage: number;
+  readonly attackerDied: boolean;
+  readonly cityEvent?: CityBombardmentEvent;
+  readonly batteryEvent?: CoastalBatteryCounterfireEvent;
+  readonly declaredWarOnCivId?: string;
+}
+
+export type AttackTargetOutcome = UnitAttackTargetOutcome | CityBombardTargetOutcome;
+
 export type CommandOutcome =
   | MoveUnitOutcome
   | EmbarkUnitOutcome
@@ -186,6 +213,7 @@ export type CommandRejectionReason =
   | 'wrong-seat'
   | 'unauthorized-actor'
   | 'unknown-unit'
+  | 'unknown-city'
   | 'not-unit-owner'
   | 'illegal-move'
   | 'illegal-embark'
@@ -200,7 +228,7 @@ export interface TransportCommandRejection {
 }
 
 export interface AttackCommandRejection {
-  readonly reason: UnitAttackExecutionFailure;
+  readonly reason: UnitAttackExecutionFailure | CityBombardmentFailure;
   readonly message: string;
 }
 
@@ -327,22 +355,72 @@ export function createPirateArmadaRelocateCommand(params: {
   };
 }
 
-export function createAttackTargetCommand(params: {
-  readonly actor: CommandActor;
-  readonly expectedRevision: CommandRevision;
-  readonly attackerId: string;
-  readonly targetUnitId: string;
-  readonly authorizeWarDeclaration?: boolean;
-  readonly embarkedAssault?: boolean;
-  readonly worldRule?: WorldCombatRule;
-  readonly stampedeTargetCivId?: string;
-}): AttackTargetCommand {
+export type CreateAttackTargetCommandParams =
+  | {
+      readonly actor: CommandActor;
+      readonly expectedRevision: CommandRevision;
+      readonly attackerId: string;
+      readonly mode: 'ranged';
+      readonly target: Readonly<{ kind: 'city'; cityId: string }>;
+      readonly authorizeWarDeclaration?: boolean;
+    }
+  | {
+      readonly actor: CommandActor;
+      readonly expectedRevision: CommandRevision;
+      readonly attackerId: string;
+      readonly mode?: AttackTargetMode;
+      readonly target: Readonly<{ kind: 'unit'; unitId: string }>;
+      readonly authorizeWarDeclaration?: boolean;
+      readonly embarkedAssault?: boolean;
+      readonly worldRule?: WorldCombatRule;
+      readonly stampedeTargetCivId?: string;
+    }
+  | {
+      readonly actor: CommandActor;
+      readonly expectedRevision: CommandRevision;
+      readonly attackerId: string;
+      readonly targetUnitId: string;
+      readonly mode?: AttackTargetMode;
+      readonly authorizeWarDeclaration?: boolean;
+      readonly embarkedAssault?: boolean;
+      readonly worldRule?: WorldCombatRule;
+      readonly stampedeTargetCivId?: string;
+    };
+
+export function createAttackTargetCommand(params: CreateAttackTargetCommandParams): AttackTargetCommand {
+  if ('target' in params) {
+    if (params.target.kind === 'city') {
+      return {
+        type: 'unit:attack-target',
+        actor: cloneActor(params.actor),
+        expectedRevision: cloneRevision(params.expectedRevision),
+        attackerId: params.attackerId,
+        mode: 'ranged',
+        target: { kind: 'city', cityId: params.target.cityId },
+        ...(params.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+      };
+    }
+    const unitParams = params as Extract<CreateAttackTargetCommandParams, { readonly target: Readonly<{ kind: 'unit'; unitId: string }> }>;
+    return {
+      type: 'unit:attack-target',
+      actor: cloneActor(unitParams.actor),
+      expectedRevision: cloneRevision(unitParams.expectedRevision),
+      attackerId: unitParams.attackerId,
+      mode: unitParams.mode ?? 'melee',
+      target: { kind: 'unit', unitId: params.target.unitId },
+      ...(unitParams.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+      ...(unitParams.embarkedAssault === true ? { embarkedAssault: true } : {}),
+      ...(unitParams.worldRule !== undefined ? { worldRule: unitParams.worldRule } : {}),
+      ...(unitParams.stampedeTargetCivId !== undefined ? { stampedeTargetCivId: unitParams.stampedeTargetCivId } : {}),
+    };
+  }
   return {
     type: 'unit:attack-target',
     actor: cloneActor(params.actor),
     expectedRevision: cloneRevision(params.expectedRevision),
     attackerId: params.attackerId,
-    targetUnitId: params.targetUnitId,
+    mode: params.mode ?? 'melee',
+    target: { kind: 'unit', unitId: params.targetUnitId },
     ...(params.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
     ...(params.embarkedAssault === true ? { embarkedAssault: true } : {}),
     ...(params.worldRule !== undefined ? { worldRule: params.worldRule } : {}),

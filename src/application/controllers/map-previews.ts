@@ -12,7 +12,7 @@ import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
-import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
+import { estimateCombatOutcome } from '@/application/view-models/combat-forecast-estimate';
 import type { BattleForecastCardInput, EnemyUnitInfoView } from '@/application/panel-views-port';
 import { getBeastDefinitionByUnitType } from '@/systems/beast-definitions';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
@@ -94,23 +94,22 @@ export function showCombatPreview(deps: MapInteractionControllerDeps, intent: { 
     const unit = session.getState().units[intent.attackerId];
     const defender = visibleUnitEntriesAtKey(session.getState(), key).find(([id]) => id === intent.defenderId)?.[1];
     if (!unit || !defender) return;
-    const amphibiousAssault = Boolean(unit.transportId);
-    const previewAttacker = amphibiousAssault
-      ? { ...unit, position: { ...requireIndex(session.getState().units, unit.transportId!).position }, transportId: undefined }
-      : unit;
     const defDef = UNIT_DEFINITIONS[defender.type];
 
-    const ownerName = describeForeignOwner(deps, defender.owner);
-
     const viewerId = session.getState().currentPlayer;
-    const view = buildBattleForecastView({
-      state: session.getState(),
-      viewerId,
-      attacker: previewAttacker,
-      defender,
-      ownerName,
-      options: { amphibiousAssault },
-    });
+    const estimate = estimateCombatOutcome(
+      {
+        state: session.getState(),
+        viewerId,
+        describeOwner: ownerId => describeForeignOwner(deps, ownerId),
+      },
+      intent.attackerId,
+      coord,
+      'attack-defender',
+      { allowNeutral: true },
+    );
+    if (!estimate.ok || estimate.kind !== 'unit-combat') return;
+    const view = estimate.forecast;
 
     const panel = deps.getElementById('info-panel');
     if (panel) {
@@ -185,7 +184,7 @@ export function showAssaultPreview(deps: MapInteractionControllerDeps, intent: {
       session.getState(),
       effectiveAttacker,
       targetCity,
-      { attackerMultiplier },
+      { attackerMultiplier, viewerId: session.getState().currentPlayer },
     );
     // Single source for the attacker's own strength too -- the resolver already ran
     // calculateCityAssaultStrengths, so recomputing it here would be a second source

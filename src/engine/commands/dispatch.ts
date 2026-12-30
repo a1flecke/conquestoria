@@ -5,6 +5,8 @@ import type { Result } from '@/kernel/result';
 import { published } from '@/kernel/event-bus';
 import { canonicalMapCoord, hexKey } from '@/kernel/hex-utils';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
+import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { resolveOpponentKind } from '@/systems/diplomacy-war';
@@ -378,8 +380,91 @@ function reduceAttackTarget(state: GameState, command: AttackTargetCommand): Com
   let workingState = state;
   let declaredWarOnCivId: string | undefined;
 
+  if (command.target.kind === 'city') {
+    const cityId = command.target.cityId;
+    if (command.authorizeWarDeclaration === true && command.actor.kind === 'human') {
+      const targetCity = state.cities[cityId];
+      if (targetCity) {
+        const war = applyAuthorizedWarDeclaration(workingState, command.actor.civId, targetCity.owner, eventBuffer);
+        if (!war.ok) {
+          eventBuffer.discard();
+          return rejectCommand(state, 'illegal-attack', {
+            detail: war.message,
+            attackRejection: { reason: 'not-hostile', message: war.message },
+          });
+        }
+        workingState = war.state;
+        declaredWarOnCivId = war.declaredWarOnCivId;
+      }
+    }
+
+    const bombardment = resolveUnitCityBombardment(workingState, {
+      attackerUnitId: command.attackerId,
+      cityId,
+      source: command.actor.kind === 'ai' ? 'ai' : 'player',
+      requireVisibility: true,
+    });
+    if (!bombardment.ok) {
+      eventBuffer.discard();
+      return rejectCommand(state, 'illegal-attack', {
+        detail: `City bombardment rejected (${bombardment.reason}).`,
+        attackRejection: {
+          reason: bombardment.reason,
+          message: `City bombardment rejected (${bombardment.reason}).`,
+        },
+      });
+    }
+
+    if (bombardment.cityEvent) {
+      eventBuffer.emit('city:bombarded', bombardment.cityEvent);
+    }
+    if (bombardment.batteryEvent) {
+      eventBuffer.emit('city:coastal-battery-fired', bombardment.batteryEvent);
+    }
+
+    const nextSequence = (state.commandSequence ?? 0) + 1;
+    const nextState: GameState = {
+      ...bombardment.state,
+      commandSequence: nextSequence,
+    };
+    const events = eventBuffer.drain();
+
+    return {
+      ok: true,
+      state: nextState,
+      commandSequence: nextSequence,
+      events,
+      outcome: {
+        kind: 'unit:attack-target',
+        targetKind: 'city',
+        mode: 'ranged',
+        attackerId: command.attackerId,
+        cityId,
+        hpLost: bombardment.hpLost,
+        counterFireDamage: bombardment.counterFireDamage,
+        attackerDied: bombardment.attackerDied,
+        ...(bombardment.cityEvent !== undefined ? { cityEvent: bombardment.cityEvent } : {}),
+        ...(bombardment.batteryEvent !== undefined ? { batteryEvent: bombardment.batteryEvent } : {}),
+        ...(declaredWarOnCivId !== undefined ? { declaredWarOnCivId } : {}),
+      },
+    };
+  }
+
+  const targetUnitId = command.target.unitId;
+  const attackerUnit = state.units[command.attackerId];
+  if (command.mode === 'ranged' && attackerUnit && getUnitAttackProfile(attackerUnit.type).kind === 'melee') {
+    eventBuffer.discard();
+    return rejectCommand(state, 'illegal-attack', {
+      detail: 'Melee unit cannot execute a ranged attack.',
+      attackRejection: {
+        reason: 'unsupported-target',
+        message: 'Melee unit cannot execute a ranged attack.',
+      },
+    });
+  }
+
   if (command.authorizeWarDeclaration === true && command.actor.kind === 'human') {
-    const defender = state.units[command.targetUnitId];
+    const defender = state.units[targetUnitId];
     if (defender) {
       const war = applyAuthorizedWarDeclaration(workingState, command.actor.civId, defender.owner, eventBuffer);
       if (!war.ok) {
@@ -399,34 +484,34 @@ function reduceAttackTarget(state: GameState, command: AttackTargetCommand): Com
       if (command.worldRule === 'beast') {
         return executeBeastUnitAttack(workingState, {
           attackerId: command.attackerId,
-          targetUnitId: command.targetUnitId,
+          targetUnitId,
           bus: eventBuffer,
         });
       }
       if (command.worldRule === 'stampede-trample') {
         return executeStampedeTrampleAttack(workingState, {
           attackerId: command.attackerId,
-          targetUnitId: command.targetUnitId,
+          targetUnitId,
           targetCivId: command.stampedeTargetCivId ?? '',
         });
       }
       if (command.worldRule === 'minor-civ-scuffle') {
         return executeMinorCivScuffleAttack(workingState, {
           attackerId: command.attackerId,
-          targetUnitId: command.targetUnitId,
+          targetUnitId,
           bus: eventBuffer,
         });
       }
       return executeStandardUnitAttack(workingState, {
         attackerId: command.attackerId,
-        targetUnitId: command.targetUnitId,
+        targetUnitId,
         requireVisibility: false,
         bus: eventBuffer,
       });
     }
     return executeStandardUnitAttack(workingState, {
       attackerId: command.attackerId,
-      targetUnitId: command.targetUnitId,
+      targetUnitId,
       viewerId: command.actor.civId,
       requireVisibility: true,
       embarkedAssault: command.embarkedAssault,
@@ -456,8 +541,10 @@ function reduceAttackTarget(state: GameState, command: AttackTargetCommand): Com
     events,
     outcome: {
       kind: 'unit:attack-target',
+      targetKind: 'unit',
+      mode: command.mode,
       attackerId: command.attackerId,
-      targetUnitId: command.targetUnitId,
+      targetUnitId,
       combatResult: execution.combatResult,
       presentation: execution.presentation,
       attackerDefeated: execution.attackerDefeated,

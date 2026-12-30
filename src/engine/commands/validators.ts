@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import { isFiniteCoord, isNonNegativeInteger, isRecord } from '@/kernel/guards';
 import type { Result } from '@/kernel/result';
-import type { CommandActor, CommandRejectionReason, CommandRevision, GameCommand } from './types';
+import type { AttackTargetMode, AttackTargetRef, CommandActor, CommandRejectionReason, CommandRevision, GameCommand } from './types';
 
 export type CommandValidationResult = Result<
   { readonly command: GameCommand },
@@ -33,6 +33,17 @@ function isValidIntegerCoord(value: unknown): value is { readonly q: number; rea
   return isFiniteCoord(value) && Number.isInteger(value.q) && Number.isInteger(value.r);
 }
 
+function isValidAttackMode(value: unknown): value is AttackTargetMode {
+  return value === 'melee' || value === 'ranged';
+}
+
+function isValidAttackTarget(value: unknown): value is AttackTargetRef {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  if (value.kind === 'unit') return isNonEmptyString(value.unitId);
+  if (value.kind === 'city') return isNonEmptyString(value.cityId);
+  return false;
+}
+
 function isStructurallyValidCommand(value: unknown): value is GameCommand {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (!isValidActor(value.actor)) return false;
@@ -62,7 +73,9 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
     case 'unit:pirate-armada-relocate':
       return value.actor.kind === 'world' && isNonEmptyString(value.factionId);
     case 'unit:attack-target':
-      if (!isNonEmptyString(value.attackerId) || !isNonEmptyString(value.targetUnitId)) return false;
+      if (!isNonEmptyString(value.attackerId)) return false;
+      if (!isValidAttackMode(value.mode)) return false;
+      if (!isValidAttackTarget(value.target)) return false;
       if (value.authorizeWarDeclaration !== undefined && typeof value.authorizeWarDeclaration !== 'boolean') return false;
       if (value.embarkedAssault !== undefined && typeof value.embarkedAssault !== 'boolean') return false;
       if (
@@ -72,6 +85,12 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
         && value.worldRule !== 'minor-civ-scuffle'
       ) return false;
       if (value.stampedeTargetCivId !== undefined && !isNonEmptyString(value.stampedeTargetCivId)) return false;
+      if (value.target.kind === 'city') {
+        if (value.mode !== 'ranged') return false;
+        if (value.embarkedAssault === true) return false;
+        if (value.worldRule !== undefined || value.stampedeTargetCivId !== undefined) return false;
+        return true;
+      }
       if (value.worldRule === 'stampede-trample' && !isNonEmptyString(value.stampedeTargetCivId)) return false;
       return true;
     default:
@@ -194,22 +213,34 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
       return { ok: true, command: rawCommand };
     }
     case 'unit:attack-target': {
-      if (rawCommand.worldRule !== undefined && rawCommand.actor.kind !== 'world') {
-        return { ok: false, reason: 'unauthorized-actor', detail: `World combat rule '${rawCommand.worldRule}' requires a world actor.` };
-      }
       if (rawCommand.authorizeWarDeclaration === true && rawCommand.actor.kind !== 'human') {
         return { ok: false, reason: 'unauthorized-actor', detail: 'Only an authorized human actor may declare war via attack confirmation.' };
-      }
-      if (rawCommand.embarkedAssault === true && rawCommand.actor.kind === 'world') {
-        return { ok: false, reason: 'unauthorized-actor', detail: 'World actors cannot execute embarked assaults.' };
       }
       const attacker = state.units[rawCommand.attackerId];
       if (!attacker) {
         return { ok: false, reason: 'unknown-unit', detail: `Attacker ${rawCommand.attackerId} does not exist.` };
       }
-      const defender = state.units[rawCommand.targetUnitId];
+      if (rawCommand.target.kind === 'city') {
+        if (rawCommand.actor.kind === 'world') {
+          return { ok: false, reason: 'unauthorized-actor', detail: 'World actors cannot execute ranged city bombardment commands.' };
+        }
+        const city = state.cities[rawCommand.target.cityId];
+        if (!city) {
+          return { ok: false, reason: 'unknown-city', detail: `Target city ${rawCommand.target.cityId} does not exist.` };
+        }
+        const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.attackerId, attacker.owner, false);
+        if (!auth.ok) return auth;
+        return { ok: true, command: rawCommand };
+      }
+      if (rawCommand.worldRule !== undefined && rawCommand.actor.kind !== 'world') {
+        return { ok: false, reason: 'unauthorized-actor', detail: `World combat rule '${rawCommand.worldRule}' requires a world actor.` };
+      }
+      if (rawCommand.embarkedAssault === true && rawCommand.actor.kind === 'world') {
+        return { ok: false, reason: 'unauthorized-actor', detail: 'World actors cannot execute embarked assaults.' };
+      }
+      const defender = state.units[rawCommand.target.unitId];
       if (!defender) {
-        return { ok: false, reason: 'unknown-unit', detail: `Target unit ${rawCommand.targetUnitId} does not exist.` };
+        return { ok: false, reason: 'unknown-unit', detail: `Target unit ${rawCommand.target.unitId} does not exist.` };
       }
       const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.attackerId, attacker.owner, true);
       if (!auth.ok) return auth;

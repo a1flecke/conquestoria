@@ -9,7 +9,6 @@ import { rebaseAircraft, resolveAirStrike, resolveReconMission, resolvePatrolMis
 import { executeParadrop, executeAirAssault } from '@/systems/airborne-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
 import {
   canUnitOccupyCity,
 } from '@/systems/city-capture-system';
@@ -23,6 +22,7 @@ import { performEstablishOutpost } from '@/systems/worker-action-system';
 import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import {
+  dispatchEngineBombardCity,
   dispatchEngineDisembark,
   dispatchEngineEmbark,
   dispatchEngineMove,
@@ -236,15 +236,12 @@ export function executeAction(
       };
     }
     case 'bombard-city': {
-      const bombardment = resolveUnitCityBombardment(state, {
-        attackerUnitId: action.unitId,
+      const bombardment = dispatchEngineBombardCity(state, {
+        actor: { kind: 'ai', civId },
+        attackerId: action.unitId,
         cityId: action.cityId,
-        source: 'ai',
+        bus,
       });
-      if (bombardment.ok) {
-        if (bombardment.cityEvent) bus.emit('city:bombarded', bombardment.cityEvent);
-        if (bombardment.batteryEvent) bus.emit('city:coastal-battery-fired', bombardment.batteryEvent);
-      }
       return { state: bombardment.ok ? bombardment.state : state, succeeded: bombardment.ok, followUps: [] };
     }
     case 'embarked-attack': {

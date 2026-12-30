@@ -47,3 +47,15 @@ describe('#1213 — the air-strike forecast follows the same boundary and is nev
     expect(ui).not.toMatch(/interceptionStrengthMultiplier/);
   });
 });
+
+describe('#2464 — combat-forecast-estimate is strictly pure, viewer-safe, and never dispatches commands', () => {
+  it('never imports raw battle-forecast, never dispatches commands, and never mutates state or live RNG', () => {
+    const file = 'src/application/view-models/combat-forecast-estimate.ts';
+    const raw = readFileSync(join(process.cwd(), file), 'utf8');
+    expect(findViewerBoundaryViolations(file, raw)).toEqual([]);
+    const code = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(code).not.toMatch(
+      /\bdispatchCommand\b|\bresolveUnitCityBombardment\s*\(|\bresolveCombat\s*\(|\bapplyCombatOutcomeToState\b|\bsession\.|\.commit\(|Math\.random|\bcreateRng\b|\bdrawFromSimulationRngState\b/,
+    );
+  });
+});

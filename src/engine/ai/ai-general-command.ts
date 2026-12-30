@@ -26,9 +26,10 @@ import {
 } from '@/systems/great-general-abilities';
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
+import { dispatchEngineBombardCity } from '@/engine/commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { getAttackTargets } from '@/systems/attack-targeting';
-import { canUnitBombardCity, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitBombardCity } from '@/systems/city-bombardment-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 /**
@@ -383,14 +384,13 @@ export function spendSeizeGrantsForAI(
         .filter(candidate => canUnitBombardCity(working, unit, candidate, { requireVisibility: true }).ok)
         .sort((a, b) => a.id.localeCompare(b.id))[0];
       if (city) {
-        const bombardment = resolveUnitCityBombardment(working, {
-          attackerUnitId: unit.id,
+        const bombardment = dispatchEngineBombardCity(working, {
+          actor: { kind: 'ai', civId },
+          attackerId: unit.id,
           cityId: city.id,
-          source: 'ai',
+          bus,
         });
         if (bombardment.ok) {
-          if (bombardment.cityEvent) bus?.emit('city:bombarded', bombardment.cityEvent);
-          if (bombardment.batteryEvent) bus?.emit('city:coastal-battery-fired', bombardment.batteryEvent);
           working = bombardment.state;
         }
       }

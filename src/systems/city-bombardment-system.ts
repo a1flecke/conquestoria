@@ -3,7 +3,7 @@ import type { GameState, Unit } from '@/core/types';
 import { getPromotionCityDamageMultiplier } from '@/systems/unit-promotions';
 import { getOwnedCityCount, isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
-import { getVisibility } from '@/domain/visibility';
+import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import {
@@ -18,7 +18,7 @@ import {
   resolveCitySiegeOwner,
 } from '@/systems/city-siege-system';
 import { mapDistance } from '@/kernel/hex-utils';
-import { resolveCivilizationEra } from '@/domain/research';
+import { estimateCombatEraForViewer, resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
 import { removeUnits } from '@/systems/unit-removal-system';
@@ -46,6 +46,8 @@ export interface CityBombardmentInput {
   attackerUnitId: string;
   cityId: string;
   source: CityBombardmentSource;
+  /** Enforce attacker tile visibility when true (command dispatch always enforces visibility). */
+  requireVisibility?: boolean;
 }
 
 export interface CityBombardmentEvent {
@@ -144,6 +146,15 @@ export interface CityBombardmentPreview {
   hasGarrison: boolean;
 }
 
+export interface CityBombardmentPreviewOptions {
+  /**
+   * When provided and `city.owner !== viewerId`, redacts enemy-private state:
+   * enemy completed technologies are neutralised (`[]`), combat era is estimated via
+   * `estimateCombatEraForViewer`, and concealed units on the city hex are ignored.
+   */
+  readonly viewerId?: string;
+}
+
 /**
  * What a bombardment WOULD do, without mutating anything. The preview panel and the AI's
  * scoring both need the number before committing, and computing it here rather than in each
@@ -153,12 +164,26 @@ export function previewUnitCityBombardment(
   state: GameState,
   attacker: Unit,
   city: GameState['cities'][string],
+  options: CityBombardmentPreviewOptions = {},
 ): CityBombardmentPreview {
-  const siegeOwner = resolveCitySiegeOwner(state, city.owner) ?? MINOR_CIV_SIEGE_OWNER;
+  const viewerId = options.viewerId;
+  const enemyViewerId = viewerId !== undefined && city.owner !== viewerId ? viewerId : undefined;
+  const siegeOwner = enemyViewerId !== undefined
+    ? MINOR_CIV_SIEGE_OWNER
+    : (resolveCitySiegeOwner(state, city.owner) ?? MINOR_CIV_SIEGE_OWNER);
   const domain = UNIT_DEFINITIONS[attacker.type].domain ?? 'land';
-  const hasGarrison = getCityGarrisonUnit(state.units, city) !== undefined;
+  const hasGarrison = getCityGarrisonUnit(
+    state.units,
+    city,
+    enemyViewerId !== undefined
+      ? unit => !isUnitConcealedFrom(state, unit, enemyViewerId)
+      : undefined,
+  ) !== undefined;
   const capRemaining = getRemainingBombardmentCap(city, state.turn);
   const rawDamage = getCityBombardmentRawDamage(attacker);
+  const era = enemyViewerId !== undefined
+    ? estimateCombatEraForViewer(state, enemyViewerId, city.owner)
+    : resolveCivilizationEra(siegeOwner.techState.completed);
 
   const shared = {
     city,
@@ -170,7 +195,7 @@ export function previewUnitCityBombardment(
     garrisonMitigation: getBombardmentGarrisonMitigation(city, attacker.owner),
     isOwnersLastCity: getOwnedCityCount(state, city.owner) <= 1,
     preventDestruction: true,
-    era: resolveCivilizationEra(siegeOwner.techState.completed),
+    era,
     challenge: resolveChallengeForCiv(state, city.owner),
   } as const;
 
@@ -216,7 +241,7 @@ export function resolveUnitCityBombardment(
   const city = state.cities[input.cityId];
   if (!attacker || !city) return { ok: false, state, reason: 'missing-attacker-or-city' };
 
-  const legality = canUnitBombardCity(state, attacker, city);
+  const legality = canUnitBombardCity(state, attacker, city, { requireVisibility: input.requireVisibility });
   if (!legality.ok) return { ok: false, state, reason: legality.reason };
 
   // A minor civ (city-state) has no Civilization record at all. Bombarding one is legal --
