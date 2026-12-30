@@ -8,23 +8,19 @@ import { fireFirstBombardmentTip } from '@/application/advisor-system';
 import type { CivBonusEffect, CombatResult, HexCoord } from '@/core/types';
 import { getBlockingMapEntityAt } from '@/systems/unit-movement-legality';
 import { hexKey, parseHexKey, mapDistance } from '@/kernel/hex-utils';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
-import { canUnitAttackTarget } from '@/systems/attack-targeting';
+import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { canSpendUnitAction } from '@/systems/unit-order-state';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { applyCombatOutcomeToState, getCaptureNotificationLabel } from '@/systems/combat-reward-system';
-import { resolveCombatEra } from '@/domain/research';
+import { getCaptureNotificationLabel } from '@/systems/combat-reward-system';
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { conquestMinorCiv, applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { buildUnitOccupancy, hasHostileUnitAtCoord } from '@/systems/unit-occupancy';
 import { beginPlayerCityAssaultChoice, describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility';
-import { dispatchPlayerMoveCommand } from './command-move-dispatch';
+import { dispatchPlayerAttackCommand, dispatchPlayerMoveCommand } from './command-move-dispatch';
 import { detachCargoForEmbarkedAssault } from '@/systems/transport-system';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { getCurrentCivDef } from '@/application/cross-cutting-helpers';
@@ -321,59 +317,34 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
     const defender = deps.session.getState().units[defenderId];
     if (!defender) return;
 
-    let attacker = initialAttacker;
-    if (amphibiousAssault) {
-      const detached = detachCargoForEmbarkedAssault(deps.session.getState(), attackerId);
-      if (!detached.ok) {
-        deps.showNotification('That coastal assault is no longer possible.', 'warning');
-        return;
-      }
-      deps.session.commit(detached.state);
-      attacker = detached.attacker;
-    }
-
-    cross.ensurePlayerWarState(defender.owner);
-
-    const seed = deterministicCombatSeed(deps.session.getState().gameId, deps.session.getState().turn, attacker.id, defender.id);
     const attackerBonus = getCurrentCivDef(deps.session)?.bonusEffect;
-    const result = resolveCombat(
-      attacker,
-      deps.session.getState().units[defenderId] ?? defender,
-      deps.session.getState().map,
-      seed,
-      buildCombatContextForDefender(deps.session.getState(), attacker, defender, { amphibiousAssault }),
-      resolveCombatEra(deps.session.getState(), attacker, defender),
-      deps.session.getState(),
-    );
-    // Built from the pre-outcome state so visibility matches what each viewer can see.
-    const combatPresentation = buildCombatPresentation(deps.session.getState(), result, attacker, defender);
+    const attackerCoordBefore = { ...initialAttacker.position };
+    const attackerTypeBefore = initialAttacker.type;
+    const defenderTypeBefore = defender.type;
 
     // Every state write of the fight, its consequences and any city assault it triggers is one
-    // publication (#1015): renderLoop.setGameState recomputes several presentations, and the
-    // UI that follows (selection refresh, animation) must see the published final state.
-    const assault = deps.session.batch((): { assaultStatus: 'pending' | 'resolved' } | null => {
-      const before = deps.session.getState();
-      const applied = applyCombatOutcomeToState(before, result, seed, deps.bus);
-      deps.session.commit(applied.state);
-      // Emitted AFTER the ownership change is applied, carrying the confirmed capture
-      // kind, so presentation never mistakes a captured unit for one that died (#657).
-      deps.bus.emit('combat:resolved', {
-        result,
-        ...combatPresentation,
-        attackerCaptureKind: applied.attackerCaptureKind,
-        defenderCaptureKind: applied.defenderCaptureKind,
-        spyIdentifications: buildCombatSpyIdentifications(before, applied.state, attacker, defender),
+    // publication (#1015, #2462): the attack command validates, detaches embarked cargo if
+    // needed, declares authorized war if needed, resolves combat, and commits atomically.
+    const batchOutcome = deps.session.batch((): { accepted: boolean; assaultStatus?: 'pending' | 'resolved' } => {
+      const applied = dispatchPlayerAttackCommand({ session: deps.session, bus: deps.bus }, {
+        attackerId,
+        targetUnitId: defenderId,
+        authorizeWarDeclaration: true,
+        embarkedAssault: amphibiousAssault,
       });
-      emitMinorCivQuestTransitions(deps.bus, applied.questTransitions);
+      if (!applied.ok) {
+        deps.showNotification(
+          amphibiousAssault ? 'That coastal assault is no longer possible.' : 'That target is no longer attackable.',
+          'warning',
+        );
+        return { accepted: false };
+      }
+      const result = applied.combatResult;
 
       if (applied.attackerDefeated) {
         deps.showNotification('Our unit was destroyed!', 'warning');
       } else if (applied.attackerCaptured) {
-        deps.showNotification(`Our ${getCaptureNotificationLabel(attacker.type)}`, 'warning');
-      }
-
-      for (const reward of applied.rewards) {
-        deps.bus.emit('combat:reward-earned', { reward });
+        deps.showNotification(`Our ${getCaptureNotificationLabel(attackerTypeBefore)}`, 'warning');
       }
 
       if (applied.defenderDefeated) {
@@ -426,20 +397,26 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
                 result,
                 amphibiousAssault,
               );
-              return { assaultStatus };
+              return { accepted: true, assaultStatus };
             }
           }
         }
       } else if (applied.defenderCaptured) {
-        deps.showNotification(getCaptureNotificationLabel(defender.type), 'success');
+        deps.showNotification(getCaptureNotificationLabel(defenderTypeBefore), 'success');
       }
-      return null;
+      return { accepted: true };
     });
+
+    if (!batchOutcome.accepted) {
+      const currentlySelected = deps.selection.getSelectedUnitId();
+      if (currentlySelected) deps.selectionController.selectUnit(currentlySelected);
+      return;
+    }
 
     deps.audio.playCue('combat');
     deps.selectionController.refreshSelectedUnitAfterCombat();
-    if (assault) {
-      if (assault.assaultStatus === 'resolved') {
+    if (batchOutcome.assaultStatus) {
+      if (batchOutcome.assaultStatus === 'resolved') {
         deps.selectionController.scheduleSelectNextUnit();
       }
       return;
@@ -451,8 +428,8 @@ export function createPlayerCombatActions(deps: PlayerActionControllerDeps, cros
       turn: postCombatState.turn,
       playthroughId: postCombatState.playthroughId,
     };
-    // `attacker` was captured before applyCombatOutcomeToState — safe even if attacker was destroyed
-    deps.renderLoop.playEffect('combat-flash', 400, { coord: attacker.position }, () => {
+    // `attackerCoordBefore` was captured before dispatch — safe even if attacker was destroyed
+    deps.renderLoop.playEffect('combat-flash', 400, { coord: attackerCoordBefore }, () => {
       const live = deps.session.getState();
       if (
         live.currentPlayer !== flashContext.currentPlayer

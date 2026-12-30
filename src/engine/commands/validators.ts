@@ -61,6 +61,19 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
         && typeof value.stoppedByZoneOfControl === 'boolean';
     case 'unit:pirate-armada-relocate':
       return value.actor.kind === 'world' && isNonEmptyString(value.factionId);
+    case 'unit:attack-target':
+      if (!isNonEmptyString(value.attackerId) || !isNonEmptyString(value.targetUnitId)) return false;
+      if (value.authorizeWarDeclaration !== undefined && typeof value.authorizeWarDeclaration !== 'boolean') return false;
+      if (value.embarkedAssault !== undefined && typeof value.embarkedAssault !== 'boolean') return false;
+      if (
+        value.worldRule !== undefined
+        && value.worldRule !== 'beast'
+        && value.worldRule !== 'stampede-trample'
+        && value.worldRule !== 'minor-civ-scuffle'
+      ) return false;
+      if (value.stampedeTargetCivId !== undefined && !isNonEmptyString(value.stampedeTargetCivId)) return false;
+      if (value.worldRule === 'stampede-trample' && !isNonEmptyString(value.stampedeTargetCivId)) return false;
+      return true;
     default:
       return false;
   }
@@ -178,6 +191,28 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
       if (!state.pirates?.factions[rawCommand.factionId]) {
         return { ok: false, reason: 'unauthorized-actor', detail: `Pirate faction ${rawCommand.factionId} does not exist.` };
       }
+      return { ok: true, command: rawCommand };
+    }
+    case 'unit:attack-target': {
+      if (rawCommand.worldRule !== undefined && rawCommand.actor.kind !== 'world') {
+        return { ok: false, reason: 'unauthorized-actor', detail: `World combat rule '${rawCommand.worldRule}' requires a world actor.` };
+      }
+      if (rawCommand.authorizeWarDeclaration === true && rawCommand.actor.kind !== 'human') {
+        return { ok: false, reason: 'unauthorized-actor', detail: 'Only an authorized human actor may declare war via attack confirmation.' };
+      }
+      if (rawCommand.embarkedAssault === true && rawCommand.actor.kind === 'world') {
+        return { ok: false, reason: 'unauthorized-actor', detail: 'World actors cannot execute embarked assaults.' };
+      }
+      const attacker = state.units[rawCommand.attackerId];
+      if (!attacker) {
+        return { ok: false, reason: 'unknown-unit', detail: `Attacker ${rawCommand.attackerId} does not exist.` };
+      }
+      const defender = state.units[rawCommand.targetUnitId];
+      if (!defender) {
+        return { ok: false, reason: 'unknown-unit', detail: `Target unit ${rawCommand.targetUnitId} does not exist.` };
+      }
+      const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.attackerId, attacker.owner, true);
+      if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };
     }
   }

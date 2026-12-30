@@ -1,17 +1,11 @@
 /**
- * #2312: how a world actor's orders are carried out: a march walked along the planned route, and one attack applied
- * the way every other fight is.
+ * #2312 / #2462: how a world actor's orders are carried out: a march walked along the planned route, and one attack
+ * dispatched through the canonical unit-attack command port.
  */
 import type { GameState, HexCoord } from '@/core/types';
-import { resolveCombatEra } from '@/domain/research';
 import type { EventBus } from '@/kernel/event-bus';
-import { resolveUnitVsUnitAttack } from './attack-targeting';
-import { buildCombatContextForDefender } from './combat-context';
-import { applyCombatOutcomeToState } from './combat-reward-system';
-import { deterministicCombatSeed, resolveCombat } from './combat-system';
-import { emitMinorCivQuestTransitions } from './quest-chain-system';
+import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
 import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
-import { buildCombatPresentation } from '@/domain/visibility';
 
 /**
  * Walks `path` one tile at a time, so the executor takes the way the planner found and no other. It stops where a step
@@ -42,40 +36,13 @@ export function resolveWorldActorAttack(
   attackerId: string,
   defenderId: string,
   bus: EventBus,
+  combatPort: CombatCommandPort = fallbackCombatCommandPort,
 ): GameState {
-  const attacker = state.units[attackerId];
-  const defender = state.units[defenderId];
-  if (
-    !attacker
-    || !defender
-    || attacker.hasActed
-    || !Number.isFinite(attacker.health)
-    || attacker.health <= 0
-    || !Number.isFinite(defender.health)
-    || defender.health <= 0
-  ) return state;
-  if (!resolveUnitVsUnitAttack(state, attacker, defender, { requireVisibility: false }).ok) return state;
-  const seed = deterministicCombatSeed(state.gameId, state.turn, attacker.id, defender.id);
-  const result = resolveCombat(
-    attacker,
-    defender,
-    state.map,
-    seed,
-    buildCombatContextForDefender(state, attacker, defender),
-    resolveCombatEra(state, attacker, defender),
-    state,
-  );
-  const presentation = buildCombatPresentation(state, result, attacker, defender);
-  const applied = applyCombatOutcomeToState(state, result, seed, bus);
-  emitMinorCivQuestTransitions(bus, applied.questTransitions);
-  bus.emit('combat:resolved', {
-    result,
-    ...presentation,
-    attackerCaptureKind: applied.attackerCaptureKind,
-    defenderCaptureKind: applied.defenderCaptureKind,
+  const result = combatPort.dispatchAttackTarget(state, {
+    actor: { kind: 'world' },
+    attackerId,
+    targetUnitId: defenderId,
+    bus,
   });
-  for (const reward of applied.rewards) {
-    bus.emit('combat:reward-earned', { reward });
-  }
-  return applied.state;
+  return result.ok ? result.state : state;
 }

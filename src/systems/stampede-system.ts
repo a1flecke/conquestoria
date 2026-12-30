@@ -10,12 +10,11 @@ import { normalizeCrisisForces, registerCrisisForce } from '@/systems/crisis-for
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
+import { fallbackCombatCommandPort, type CombatCommandPort } from '@/systems/combat-command-port';
 import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getCivAvailableResources } from '@/domain/resources';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
@@ -324,6 +323,7 @@ export function processStampedeTurn(
   state: GameState,
   targetCivId: string,
   movementPort: MovementCommandPort = fallbackMovementCommandPort,
+  combatPort: CombatCommandPort = fallbackCombatCommandPort,
 ): GameState {
   const stateWithInsight = processHerdingInsight(state, targetCivId);
   const stampede = stateWithInsight.stampedes?.[targetCivId];
@@ -335,7 +335,7 @@ export function processStampedeTurn(
     };
     // The warning lasts exactly one target turn; the following target turn immediately
     // begins its first ordered herd pass rather than adding an accidental extra delay.
-    return processStampedeTurn(activated, targetCivId, movementPort);
+    return processStampedeTurn(activated, targetCivId, movementPort, combatPort);
   }
   if (stampede.phase !== 'active' || !stampede.forceId) return stateWithInsight;
   let next = stateWithInsight;
@@ -355,24 +355,22 @@ export function processStampedeTurn(
       const blocker = herd && Object.values(next.units).find(candidate => candidate.id !== unitId
         && candidate.health > 0 && !candidate.transportId && !candidate.airBase && hexKey(candidate.position) === hexKey(step));
       if (herd && blocker && isHostileOwnerTo(next, herd.owner, blocker.owner)) {
-        // attack-contract-exempt: world-actor: a crisis herd tramples whatever hostile unit blocks its ordered route
-        const combat = resolveCombat(
-          herd,
-          blocker,
-          next.map,
-          deterministicCombatSeed(next.gameId, next.turn, herd.id, blocker.id),
-          undefined,
-          resolveCivilizationEra(requireMajorCiv(next.civilizations, targetCivId, 'processStampedeTurn').techState.completed),
-          next,
-        );
-        const applied = applyCombatOutcomeToState(next, combat, deterministicCombatSeed(next.gameId, next.turn, herd.id, blocker.id));
-        next = applied.state;
-        if (applied.defenderDefeated && UNIT_CLASS_BY_TYPE[blocker.type].includes('civilian')) {
-          const current = next.stampedes?.[targetCivId];
-          if (current) next = {
-            ...next,
-            stampedes: { ...next.stampedes, [targetCivId]: { ...current, civilianDeaths: current.civilianDeaths + 1 } },
-          };
+        const applied = combatPort.dispatchAttackTarget(next, {
+          actor: { kind: 'world' },
+          attackerId: herd.id,
+          targetUnitId: blocker.id,
+          worldRule: 'stampede-trample',
+          stampedeTargetCivId: targetCivId,
+        });
+        if (applied.ok) {
+          next = applied.state;
+          if (applied.defenderDefeated && UNIT_CLASS_BY_TYPE[blocker.type].includes('civilian')) {
+            const current = next.stampedes?.[targetCivId];
+            if (current) next = {
+              ...next,
+              stampedes: { ...next.stampedes, [targetCivId]: { ...current, civilianDeaths: current.civilianDeaths + 1 } },
+            };
+          }
         }
         if (!next.units[unitId] || next.units[blocker.id]) break;
       }

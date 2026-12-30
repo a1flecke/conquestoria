@@ -13,6 +13,7 @@ import { canUnitAttackTarget } from './attack-targeting';
 import { REVOLT_REBEL_RADIUS } from './faction-unrest-model';
 import { chooseFocusTarget, isWorthStriking, type NpcWorldSenses, routeNpcUnitFullTurn } from './npc-tactics-shared';
 import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
+import type { CombatCommandPort } from './combat-command-port';
 import type { MovementCommandPort } from './movement-command-port';
 import { createNpcWorldSenses } from './npc-world-senses';
 import { applyPillageToState, canPillageTile } from './pillage-system';
@@ -132,7 +133,12 @@ function marchingGoal(state: GameState, band: Band): HexCoord {
     ?? city.position;
 }
 
-export function processRebelTurn(state: GameState, bus: EventBus, movementPort?: MovementCommandPort): GameState {
+export function processRebelTurn(
+  state: GameState,
+  bus: EventBus,
+  movementPort?: MovementCommandPort,
+  combatPort?: CombatCommandPort,
+): GameState {
   const bandIds = Object.values(state.units)
     .filter(unit => unit.owner === REBELS && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)
     .map(unit => unit.id)
@@ -178,7 +184,7 @@ export function processRebelTurn(state: GameState, bus: EventBus, movementPort?:
       band.senses.forecast,
     );
     if (target) {
-      next = resolveWorldActorAttack(next, id, target.id, bus);
+      next = resolveWorldActorAttack(next, id, target.id, bus, combatPort);
       continue;
     }
     if (worn && beside(unit.position, 2)) {

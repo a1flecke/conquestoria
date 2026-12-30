@@ -7,17 +7,12 @@ import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legali
 import { processBeasts, placeBeastLairs, LAIR_GROWTH_INTERVAL_TURNS, LAIR_GROWTH_CAP, LAIR_GROWTH_EXPERIENCE } from '@/systems/beast-system';
 import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
-import { buildCombatPresentation } from '@/domain/visibility';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveCombatEra, resolveNeutralPressureEra } from '@/domain/research';
+import { resolveNeutralPressureEra } from '@/domain/research';
 import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';
 import type { RoundPhase, RoundPhaseContext } from './types';
-import { dispatchEngineBeastMove } from '@/engine/commands';
+import { dispatchEngineAttackTarget, dispatchEngineBeastMove } from '@/engine/commands';
 import { withUnit } from '@/domain/civs';
 
 /**
@@ -139,35 +134,14 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     }
 
     for (const order of beastResult.attackOrders) {
-      const attacker = newState.units[order.attackerUnitId];
-      const defender = newState.units[order.defenderUnitId];
-      if (!attacker || !defender) continue;
-      const combatSeed = deterministicCombatSeed(newState.gameId, newState.turn, attacker.id, defender.id);
-      // attack-contract-exempt: world-actor: legendary beasts pick their own targets in beast-system (processBeasts); not a civ's attack order
-      const result = resolveCombat(
-        attacker,
-        defender,
-        newState.map,
-        combatSeed,
-        buildCombatContextForDefender(newState, attacker, defender),
-        resolveCombatEra(newState, attacker, defender),
-        newState,
-      );
-      const combatPresentation = buildCombatPresentation(newState, result, attacker, defender);
-      const applied = applyCombatOutcomeToState(newState, result, combatSeed, bus);
-      newState = applied.state;
-      emitMinorCivQuestTransitions(bus, applied.questTransitions);
-      // A beast that died on its own counterattack is slain inside applyCombatOutcomeToState (#1014).
-      // If the intruder died, no hoard — the beast attacked, not the player
-      bus.emit('combat:resolved', {
-        result,
-        ...combatPresentation,
-        attackerCaptureKind: applied.attackerCaptureKind,
-        defenderCaptureKind: applied.defenderCaptureKind,
+      const attack = dispatchEngineAttackTarget(newState, {
+        actor: { kind: 'world' },
+        attackerId: order.attackerUnitId,
+        targetUnitId: order.defenderUnitId,
+        worldRule: 'beast',
+        bus,
       });
-      for (const reward of applied.rewards) {
-        bus.emit('combat:reward-earned', { reward });
-      }
+      if (attack.ok) newState = attack.state;
     }
   }
   return newState;

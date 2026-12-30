@@ -1232,21 +1232,14 @@ describe('#1200 — the consequences of a kill belong to the shared combat outco
     .map(rel)
     .sort();
 
-  // Every code path that applies a real fight. A new executor must be added here deliberately: it then
-  // inherits camp destruction, the combat record, route cleanup and the rest by construction.
+  // Every code path that applies a real fight. #2462 (M2.3) consolidated all unit-target
+  // human, AI, and world-actor combat into `unit-attack-execution.ts` (called via `dispatchCommand`),
+  // leaving only hypothetical lookahead (`ai-tactics-prediction.ts`) and air missions alongside it.
   const EXECUTORS = [
-    // #1807: ai-major-turn's local executeAttack moved verbatim into the shared
-    // ai-unit-attack-execution module, so the fight applier follows it there.
-    'src/application/controllers/player-combat-actions.ts',
-    'src/engine/ai/ai-pirate-response.ts',
     'src/engine/ai/ai-tactics-prediction.ts',
-    'src/engine/ai/ai-unit-attack-execution.ts',
-    'src/engine/turn/round-phases/beasts.ts',
     'src/systems/air-operations-system.ts',
     'src/systems/airborne-system.ts',
-    'src/systems/npc-world-actions.ts',
-    'src/systems/pirate-system.ts',
-    'src/systems/stampede-system.ts',
+    'src/systems/unit-attack-execution.ts',
   ];
 
   it('the executor list is exactly the set of files that apply a fight', () => {
@@ -1984,11 +1977,9 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
 
   it('the pinned exemptions are exactly the world actors and air missions that exist', () => {
     expect(Object.keys(EXPECTED_EXEMPTIONS).sort()).toEqual([
-      'src/engine/turn/round-phases/beasts.ts',
       'src/systems/air-operations-system.ts',
       'src/systems/airborne-system.ts',
-      'src/systems/minor-civ-system.ts',
-      'src/systems/stampede-system.ts',
+      'src/systems/unit-attack-execution.ts',
     ]);
   });
 
@@ -2278,6 +2269,61 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
       for (const rel of phaseFiles) {
         const content = readFileSync(resolve(srcRootDir, rel), 'utf8');
         expect(content, `${rel} must inject engineMovementCommandPort`).toContain('engineMovementCommandPort');
+      }
+    });
+
+    it('restricts direct resolveCombat and applyCombatOutcomeToState calls to canonical combat execution and air missions (#2462)', () => {
+      const allowedResolveCombat = new Set([
+        'src/systems/combat-system.ts',
+        'src/systems/unit-attack-execution.ts',
+        'src/systems/air-operations-system.ts',
+        'src/systems/airborne-system.ts',
+      ]);
+      const allowedApplyOutcome = new Set([
+        'src/engine/ai/ai-tactics-prediction.ts',
+        'src/systems/air-operations-system.ts',
+        'src/systems/airborne-system.ts',
+        'src/systems/combat-reward-system.ts',
+        'src/systems/unit-attack-execution.ts',
+      ]);
+      const resolveViolators: string[] = [];
+      const applyViolators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (!allowedResolveCombat.has(rel) && /\bresolveCombat\s*\(/.test(src)) {
+          resolveViolators.push(rel);
+        }
+        if (!allowedApplyOutcome.has(rel) && /\bapplyCombatOutcomeToState\s*\(/.test(src)) {
+          applyViolators.push(rel);
+        }
+      }
+      expect(resolveViolators).toEqual([]);
+      expect(applyViolators).toEqual([]);
+    });
+
+    it('routes human, AI, and world-actor unit attacks through dispatchCommand / engineCombatCommandPort (#2462)', () => {
+      const playerCombat = readFileSync(resolve(srcRootDir, 'application/controllers/player-combat-actions.ts'), 'utf8');
+      expect(playerCombat).toContain('dispatchPlayerAttackCommand(');
+
+      for (const rel of [
+        'engine/ai/ai-unit-attack-execution.ts',
+        'engine/ai/ai-pirate-response.ts',
+        'engine/turn/round-phases/beasts.ts',
+      ]) {
+        const content = readFileSync(resolve(srcRootDir, rel), 'utf8');
+        expect(content, `${rel} must route attacks through dispatchEngineAttackTarget`).toContain('dispatchEngineAttackTarget(');
+      }
+
+      for (const rel of [
+        'engine/turn/round-phases/barbarians.ts',
+        'engine/turn/round-phases/minor-civs.ts',
+        'engine/turn/round-phases/rebels.ts',
+        'engine/turn/round-phases/pirates.ts',
+        'engine/turn/round-phases/per-civ/start-civ-turn.ts',
+      ]) {
+        const content = readFileSync(resolve(srcRootDir, rel), 'utf8');
+        expect(content, `${rel} must inject engineCombatCommandPort`).toContain('engineCombatCommandPort');
       }
     });
   });

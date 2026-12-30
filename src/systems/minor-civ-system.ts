@@ -29,7 +29,7 @@ import { published, type EventBus } from '@/kernel/event-bus';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { resolveCombatEra, resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
+import { resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
 import { createDiplomacyState, modifyRelationship } from './diplomacy-state';
 import { applyVassalageWarConsequences } from './diplomacy-system';
 import {
@@ -62,9 +62,8 @@ import {
 import { removeUnits } from '@/systems/unit-removal-system';
 import { settleStrandedUnits } from '@/systems/unit-spawn-placement';
 import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
+import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
 import type { MovementCommandPort } from './movement-command-port';
-import { deterministicCombatSeed, resolveCombat } from './combat-system';
-import { buildCombatContextForDefender } from './combat-context';
 import { canAttackByProfileOnMap } from './attack-targeting';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';
@@ -249,7 +248,12 @@ function withoutDestroyedMinorCivWars(state: GameState, minorCivId: string): Gam
 }
 
 /** The city-states' turn. */
-export function processMinorCivTurn(state: GameState, bus: EventBus, movementPort?: MovementCommandPort): GameState {
+export function processMinorCivTurn(
+  state: GameState,
+  bus: EventBus,
+  movementPort?: MovementCommandPort,
+  combatPort?: CombatCommandPort,
+): GameState {
   let nextState = state;
   // All member-owned grievance decay must settle before compact readiness or an
   // individual member economy observes the shared state for this world turn.
@@ -304,7 +308,7 @@ export function processMinorCivTurn(state: GameState, bus: EventBus, movementPor
         minorCivs: planned.plan ? { ...planning.minorCivs, [mcId]: planned.plan } : otherPlans,
       },
     };
-    nextState = executePurposefulMinorCivOrders(nextState, planned, bus, movementPort);
+    nextState = executePurposefulMinorCivOrders(nextState, planned, bus, movementPort, combatPort);
     nextState = processQuests(nextState, mcId, def, bus);
     mc = requireIndex(nextState.minorCivs, mcId);
     nextState = applyAllyBonuses(nextState, mc, def, bus);
@@ -601,7 +605,11 @@ export function processGuerrilla(state: GameState, mc: MinorCivState, bus: Event
   return state;
 }
 
-export function processScuffles(state: GameState, bus: EventBus): GameState {
+export function processScuffles(
+  state: GameState,
+  bus: EventBus,
+  combatPort: CombatCommandPort = fallbackCombatCommandPort,
+): GameState {
   const activeMcs = Object.values(state.minorCivs).filter(mc => !mc.isDestroyed);
 
   for (const mc of activeMcs) {
@@ -628,30 +636,14 @@ export function processScuffles(state: GameState, bus: EventBus): GameState {
         const attackerUnit = mc.units.map(uid => state.units[uid]).find(u => u);
         const defenderUnit = other.units.map(uid => state.units[uid]).find(u => u);
         if (attackerUnit && defenderUnit && canAttackByProfileOnMap(attackerUnit, defenderUnit, state.map)) {
-          const seed = deterministicCombatSeed(state.gameId, state.turn, attackerUnit.id, defenderUnit.id);
-          // attack-contract-exempt: world-actor: neutral city-state scuffles are a flavour rule between minor civs, gated by canAttackByProfileOnMap, not by war state
-          const result = resolveCombat(
-            attackerUnit,
-            defenderUnit,
-            state.map,
-            seed,
-            buildCombatContextForDefender(state, attackerUnit, defenderUnit),
-            resolveCombatEra(state, attackerUnit, defenderUnit),
-            state,
-          );
-          state = {
-            ...state,
-            units: {
-              ...state.units,
-              [attackerUnit.id]: { ...attackerUnit, health: Math.max(1, attackerUnit.health - result.attackerDamage) },
-              [defenderUnit.id]: { ...defenderUnit, health: Math.max(1, defenderUnit.health - result.defenderDamage) },
-            },
-          };
-          bus.emit('minor-civ:scuffle', {
-            attackerId: mc.id,
-            defenderId: other.id,
-            position: otherCity.position,
+          const scuffle = combatPort.dispatchAttackTarget(state, {
+            actor: { kind: 'world' },
+            attackerId: attackerUnit.id,
+            targetUnitId: defenderUnit.id,
+            worldRule: 'minor-civ-scuffle',
+            bus,
           });
+          if (scuffle.ok) state = scuffle.state;
           break;
         }
       }
