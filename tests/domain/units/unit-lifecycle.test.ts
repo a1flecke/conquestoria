@@ -1401,13 +1401,12 @@ describe('findPathToCity (#553 MR1/4 — Trade Routes Overhaul)', () => {
   it('advanceJourney stops on non-finite movement or health and getTrainedMovementBonus returns 0 for eliminated civs', async () => {
     const { advanceJourney } = await import('@/domain/units/journey.commands');
     const { getTrainedMovementBonus } = await import('@/domain/units/movement-bonus.queries');
-    const { EventBus } = await import('@/kernel/event-bus');
     const state = createNewGame(undefined, 'journey-and-bonus-guards', 'small');
     const scout = { ...createUnit('scout', 'player', { q: 1, r: 1 }, mkC()), id: 'u-j', movementPointsLeft: Number.NaN };
     state.units[scout.id] = scout;
     owned(state.civilizations, 'player').units.push(scout.id);
 
-    const afterJourney = advanceJourney(state, scout.id, { q: 2, r: 1 }, 'player', [], new EventBus());
+    const afterJourney = advanceJourney(state, scout.id, { q: 2, r: 1 }, 'player', []).state;
     expect(afterJourney.units[scout.id]?.position).toEqual({ q: 1, r: 1 });
 
     owned(state.civilizations, 'player').techState.completed = ['trade-winds'];

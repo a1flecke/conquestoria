@@ -240,6 +240,7 @@ export function dispatchPlayerMoveCommand(
         }
       : {}),
     ...(outcome.stopReason !== undefined ? { stopReason: outcome.stopReason } : {}),
+    events: result.events,
   };
 }
 

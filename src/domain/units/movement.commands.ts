@@ -17,7 +17,7 @@ import {
   withCivilizationContactsFromVisibility,
 } from '@/domain/visibility';
 import { processWonderDiscovery } from '@/domain/wonders';
-import { type EventBus, published } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { requireIndex } from '@/kernel/record-entry';
@@ -62,6 +62,7 @@ export type ExecuteUnitMoveResult =
         position: HexCoord;
       };
       stopReason?: 'zone-of-control';
+      events: readonly PendingEvent[];
     }
   | MovementRejection;
 
@@ -153,6 +154,7 @@ export interface PostStepVisibilityResult {
   readonly state: GameState;
   readonly revealedTiles: HexCoord[];
   readonly discoveredWonders: WonderDiscoveryResult[];
+  readonly events: readonly PendingEvent[];
 }
 
 interface PostStepMoveReuse {
@@ -170,7 +172,6 @@ interface PostStepMoveReuse {
 export function applyPostStepVisibilityAndDiscovery(
   state: GameState,
   civId: string,
-  bus?: EventBus,
   techsBeforeRewards?: readonly string[],
   moveReuse?: PostStepMoveReuse,
 ): PostStepVisibilityResult {
@@ -228,14 +229,15 @@ export function applyPostStepVisibilityAndDiscovery(
         visibilityResult,
       )
     : refreshLastSeenPresentationsForCiv(nextState, civId, visibilityResult);
+  const events: PendingEvent[] = [];
   const revealedTiles = visibilityResult.newlyRevealed;
   const synced = withCivilizationContactsFromVisibility(nextState, civId);
   nextState = synced.state;
   for (const contact of synced.contacts) {
-    bus?.emit('civilization:first-contact', contact);
+    events.push({ type: 'civilization:first-contact', data: contact });
   }
   if (revealedTiles.length > 0) {
-    bus?.emit('fog:revealed', { tiles: revealedTiles });
+    events.push({ type: 'fog:revealed', data: { tiles: revealedTiles } });
   }
 
   const discoveredWonders: WonderDiscoveryResult[] = [];
@@ -253,15 +255,20 @@ export function applyPostStepVisibilityAndDiscovery(
       isFirstDiscoverer,
     };
     discoveredWonders.push(discovery);
-    bus?.emit('wonder:discovered', {
-      civId,
-      wonderId: revealedTile.wonder,
-      position: revealedCoord,
-      isFirstDiscoverer,
+    events.push({
+      type: 'wonder:discovered',
+      data: {
+        civId,
+        wonderId: revealedTile.wonder,
+        position: revealedCoord,
+        isFirstDiscoverer,
+      },
     });
   }
-  nextState = published(bus, settleTechsCompletedSince(baselineTechs, nextState, civId));
-  return { state: nextState, revealedTiles, discoveredWonders };
+  const settledTechs = settleTechsCompletedSince(baselineTechs, nextState, civId);
+  nextState = settledTechs.state;
+  events.push(...settledTechs.events);
+  return { state: nextState, revealedTiles, discoveredWonders, events };
 }
 
 export function executeValidatedUnitMove(
@@ -315,13 +322,18 @@ export function executeValidatedUnitMove(
     nextState = syncCarrierBasedAircraft(nextState, unitId);
   }
   nextState = { ...nextState, autonomyByCiv: cancelInvalidNetworkPlans(nextState).state.autonomyByCiv };
-  options.bus?.emit('unit:move', {
-    unitId,
-    from,
-    to: actualTo,
-    path: executedPath,
-    presentationByViewer,
-  });
+  const events: PendingEvent[] = [
+    {
+      type: 'unit:move',
+      data: {
+        unitId,
+        from,
+        to: actualTo,
+        path: executedPath,
+        presentationByViewer,
+      },
+    },
+  ];
 
   if (options.actor === 'world') {
     assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
@@ -334,6 +346,7 @@ export function executeValidatedUnitMove(
       revealedTiles: [],
       discoveredWonders: [],
       stopReason,
+      events,
     };
   }
 
@@ -357,22 +370,25 @@ export function executeValidatedUnitMove(
       message: result.message,
       position: villageAtDestination.position,
     };
-    options.bus?.emit('village:visited', {
-      civId: options.civId,
-      position: villageAtDestination.position,
-      outcome: result.outcome,
-      message: result.message,
+    events.push({
+      type: 'village:visited',
+      data: {
+        civId: options.civId,
+        position: villageAtDestination.position,
+        outcome: result.outcome,
+        message: result.message,
+      },
     });
   }
 
   const sight = applyPostStepVisibilityAndDiscovery(
     nextState,
     options.civId,
-    options.bus,
     techsBeforeRewards,
     !villageOutcome ? { preMoveState: state, unitId, from, to: actualTo } : undefined,
   );
   nextState = sight.state;
+  events.push(...sight.events);
   const { revealedTiles, discoveredWonders } = sight;
   assertPostMoveInvariants(nextState, unitId, actualTo, wasInOwnerRoster);
 
@@ -386,5 +402,6 @@ export function executeValidatedUnitMove(
     discoveredWonders,
     villageOutcome,
     stopReason,
+    events,
   };
 }

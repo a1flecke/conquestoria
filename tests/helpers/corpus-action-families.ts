@@ -114,7 +114,7 @@ export const movement: CorpusActionFamily = {
           execute: () => {
             assertRejectedByEveryExecutor(label, (['player', 'ai', 'automation'] as const).map(source => ({
               executor: source,
-              attempt: () => executeUnitMove(state, unit.id, coord, { actor: source, civId: actorId, bus: silentBus() }),
+              attempt: () => executeUnitMove(state, unit.id, coord, { actor: source, civId: actorId }),
             })), blocker.reason);
             return { ok: false, reason: blocker.reason };
           },
@@ -125,7 +125,7 @@ export const movement: CorpusActionFamily = {
           label,
           offered: offered.has(hexKey(coord)),
           execute: (): Execution => {
-            const result = executeUnitMove(state, unit.id, coord, { actor, civId: actorId, bus: silentBus() });
+            const result = executeUnitMove(state, unit.id, coord, { actor, civId: actorId });
             return result.ok ? { ok: true, state: result.state } : { ok: false, reason: result.reason };
           },
         }];

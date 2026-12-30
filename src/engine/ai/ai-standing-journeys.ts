@@ -1,4 +1,5 @@
 import { getMajorCiv, getOwnedCities, requireMajorCiv, withUnit } from '@/domain/civs';
+import { type EventBus, published } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { engineMovementCommandPort } from '@/engine/commands';
 import { advanceJourney, findPath, getDeniedTerritoryOwners, getRestAvailability } from '@/domain/units';
@@ -14,7 +15,6 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 
 type GameState = Parameters<typeof advanceJourney>[0];
-type EventBus = Parameters<typeof advanceJourney>[5];
 
 /**
  * The AI's own units sent somewhere with the `journey` standing order, the order the player's move-to command uses.
@@ -151,15 +151,14 @@ function setOff(state: GameState, civId: string, unitId: string, destination: He
   const next = withJourney(state, unitId, destination);
   const unit = entryOf(next.units, unitId);
   if (!unit || unit.movementPointsLeft <= 0 || unit.hasActed) return next;
-  return advanceJourney(
+  return published(bus, advanceJourney(
     next,
     unitId,
     destination,
     civId,
     requireMajorCiv(next.civilizations, civId, 'setOff').techState.completed,
-    bus,
     engineMovementCommandPort,
-  );
+  ));
 }
 
 /**

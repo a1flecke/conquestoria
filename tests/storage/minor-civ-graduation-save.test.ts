@@ -40,7 +40,7 @@ const TIMEOUT_MS = simTimeout(6000);
 
 function advanceRound(state: GameState): GameState {
   const result = runCompletedRound(state, new EventBus(), {
-    improvements: (s, b) => processImprovementTurns(s, b),
+    improvements: (s, b) => published(b, processImprovementTurns(s)),
     majors: (s, b) => processNonHumanMajorRound(s, b).state,
     world: (s, b) => processTurn(s, b),
     postprocess: (before, s, b) => published(b, applyStrategicWarningTransitions(before, s)),

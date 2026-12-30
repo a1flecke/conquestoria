@@ -4,7 +4,6 @@ import type { UnitType } from '@/core/types/unit-type';
 import type { HexCoord } from '@/kernel/hex';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getVisibility, isUnitConcealedFrom, type VisibilityMap } from '@/domain/visibility';
-import type { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { requireIndex } from '@/kernel/record-entry';
 import {
@@ -52,12 +51,10 @@ export type ExecuteUnitMoveOptions =
   | {
       actor: 'player' | 'automation' | 'ai';
       civId: string;
-      bus?: EventBus;
       foreignCityEntryId?: string;
     }
   | {
       actor: 'world';
-      bus?: EventBus;
     };
 
 declare const validatedUnitMoveBrand: unique symbol;

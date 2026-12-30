@@ -1,10 +1,10 @@
 import { getFortificationTier } from '@/domain/resources';
 import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
-import { published, type EventBus } from '@/kernel/event-bus';
+import { publish, published, type EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, GeneralCareerEventReason, Unit, UnitType } from '@/core/types';
 import type { CaptureKind, CombatRewardNotification } from '@/core/types/combat';
 import {
-  emitEndedTradeRoutes,
+  endedTradeRouteEvents,
   type EndedTradeRoute,
   findLegalSpawnTile,
   getPendingPromotionCount,
@@ -1034,7 +1034,7 @@ export function applyCombatOutcomeToState(
   const liveness = reconcileCivilizationLiveness(state, afterVassalage, eliminatedBy);
   // A bus means a real execution: a caravan lost in this fight announces its ended route here, once,
   // for every executor (#1198). A hypothetical fight (AI lookahead) passes no bus and stays silent.
-  emitEndedTradeRoutes(bus, endedRoutes);
+  publish(bus, endedTradeRouteEvents(endedRoutes));
   if (bus && campDestroyed) bus.emit('barbarian:camp-destroyed', campDestroyed);
   if (bus) emitCivilizationLivenessTransitions(liveness, bus);
   // Same convention as the liveness events above: a bus means a real execution, so the

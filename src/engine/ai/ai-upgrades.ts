@@ -192,7 +192,7 @@ function stepTowardUpgrade(
   civId: string,
   bus: EventBus,
 ): { outcome: 'moved'; state: GameState } | { outcome: 'waits' } | { outcome: 'refused' } {
-  const resolution = resolveUnitMoveIntent(state, unitId, step, { actor: 'ai', civId, bus });
+  const resolution = resolveUnitMoveIntent(state, unitId, step, { actor: 'ai', civId });
   if (!resolution.ok) return STEP_WAITS_FOR_MOVEMENT.has(resolution.reason) ? { outcome: 'waits' } : { outcome: 'refused' };
   const movement = dispatchEngineMove(state, { actor: { kind: 'ai', civId }, unitId, to: step, bus });
   return movement.ok ? { outcome: 'moved', state: movement.state } : { outcome: 'refused' };

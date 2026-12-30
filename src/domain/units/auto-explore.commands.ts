@@ -1,6 +1,5 @@
 import type { GameState } from '@/core/types';
 import { withUnit } from '@/domain/civs';
-import type { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import type { Refused } from '@/kernel/result';
 import { type AutoExploreLeash, chooseAutoExploreMove } from './auto-explore.queries';
@@ -11,7 +10,7 @@ import type { ExecuteUnitMoveResult } from './movement.commands';
 export function applyAutoExploreOrder(
   state: GameState,
   unitId: string,
-  options: { bus?: EventBus; leash?: AutoExploreLeash; movementPort?: MovementCommandPort } = {},
+  options: { leash?: AutoExploreLeash; movementPort?: MovementCommandPort } = {},
 ): (ExecuteUnitMoveResult & { state: GameState }) | (Refused<'no-target'> & { state: GameState }) | null {
   const unit = state.units[unitId];
   if (!unit?.automation || unit.automation.mode !== 'auto-explore') {
@@ -33,7 +32,6 @@ export function applyAutoExploreOrder(
     actor: { kind: 'automation', civId: unit.owner },
     unitId,
     to: order.to,
-    bus: options.bus,
   });
   if (!result.ok) {
     return { ...result, state };

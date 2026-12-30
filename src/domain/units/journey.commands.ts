@@ -2,7 +2,7 @@ import { fallbackMovementCommandPort, type MovementCommandPort } from './movemen
 import type { GameState } from '@/core/types';
 import type { HexCoord } from '@/kernel/hex';
 import { withUnit } from '@/domain/civs';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
 import {
@@ -26,14 +26,13 @@ function giveWayHeadOn(
   unitId: string,
   heldStep: HexCoord,
   civId: string,
-  bus: EventBus,
   movementPort: MovementCommandPort,
-): GameState {
+): CommandOutcome<GameState> {
   const walker = entryOf(state.units, unitId);
   const holder = walker && unitAt(state, heldStep, unitId);
-  if (!walker || !holder || walker.id.localeCompare(holder.id) >= 0) return state;
+  if (!walker || !holder || walker.id.localeCompare(holder.id) >= 0) return { state, events: [] };
   const holderNext = journeyNextStep(state, holder);
-  if (!holderNext || hexKey(holderNext) !== hexKey(walker.position)) return state;
+  if (!holderNext || hexKey(holderNext) !== hexKey(walker.position)) return { state, events: [] };
   const asides = mapNeighbors(state.map, walker.position)
     .filter(coord => hexKey(coord) !== hexKey(holder.position))
     .sort((a, b) => mapDistance(state.map, b, holder.position) - mapDistance(state.map, a, holder.position)
@@ -43,11 +42,10 @@ function giveWayHeadOn(
       actor: { kind: 'automation', civId },
       unitId,
       to: aside,
-      bus,
     });
-    if (movement.ok) return movement.state;
+    if (movement.ok) return { state: movement.state, events: movement.events };
   }
-  return state;
+  return { state, events: [] };
 }
 
 /**
@@ -67,29 +65,32 @@ export function advanceJourney(
   destination: HexCoord,
   civId: string,
   completedTechs: readonly string[],
-  bus: EventBus,
   movementPort: MovementCommandPort = fallbackMovementCommandPort,
-): GameState {
+): CommandOutcome<GameState> {
   let newState = state;
+  const events: PendingEvent[] = [];
   const start = requireIndex(newState.units, unitId);
   const blocked = getBlockingMapEntityKeys(newState, start);
-  const block = () => {
+  const block = (): CommandOutcome<GameState> => {
     const blockedUnit = entryOf(newState.units, unitId);
-    if (!blockedUnit) return newState;
-    bus.emit('unit:journey-blocked', { unitId, position: { ...blockedUnit.position } });
-    return withUnit(newState, { ...blockedUnit, automation: undefined });
+    if (!blockedUnit) return { state: newState, events };
+    events.push({ type: 'unit:journey-blocked', data: { unitId, position: { ...blockedUnit.position } } });
+    return { state: withUnit(newState, { ...blockedUnit, automation: undefined }), events };
   };
   // The first tile another unit held on the unit's way, while it had not moved: the head-on case gives way there.
   let heldAtStart: HexCoord | null = null;
-  const waitAt = (): GameState => {
+  const waitAt = (): CommandOutcome<GameState> => {
     const waiting = entryOf(newState.units, unitId);
-    return heldAtStart && waiting && hexKey(waiting.position) === hexKey(start.position)
-      ? giveWayHeadOn(newState, unitId, heldAtStart, civId, bus, movementPort)
-      : newState;
+    if (heldAtStart && waiting && hexKey(waiting.position) === hexKey(start.position)) {
+      const gaveWay = giveWayHeadOn(newState, unitId, heldAtStart, civId, movementPort);
+      events.push(...gaveWay.events);
+      return { state: gaveWay.state, events };
+    }
+    return { state: newState, events };
   };
   for (let replans = 0; replans <= JOURNEY_REPLANS; replans += 1) {
     const walker = entryOf(newState.units, unitId);
-    if (!walker) return newState;
+    if (!walker) return { state: newState, events };
     const atStart = hexKey(walker.position) === hexKey(start.position);
     let path = journeyRoute(newState, walker, destination, aroundSeenUnits(newState, walker, destination, blocked), completedTechs);
     // Whether the walk this turn stops short of a unit holding the only way: it waits there, ready to cross.
@@ -115,13 +116,12 @@ export function advanceJourney(
         || (typeof mover.health === 'number' && (!Number.isFinite(mover.health) || mover.health <= 0))
         || !Number.isFinite(mover.movementPointsLeft)
         || mover.movementPointsLeft <= 0
-      ) return newState;
+      ) return { state: newState, events };
       // Revalidate each queued step against the previous step's resulting state (#1934, #2461).
       const movement = movementPort.dispatchMove(newState, {
         actor: { kind: 'automation', civId },
         unitId,
         to: step,
-        bus,
       });
       if (!movement.ok) {
         if (movement.reason === 'occupied' && hexKey(step) !== hexKey(destination)) {
@@ -130,15 +130,16 @@ export function advanceJourney(
           break;
         }
         const stuckAtStart = hexKey(mover.position) === hexKey(start.position);
-        return stuckAtStart && !JOURNEY_WAITS_FOR_MOVEMENT.has(movement.reason) ? block() : newState;
+        return stuckAtStart && !JOURNEY_WAITS_FOR_MOVEMENT.has(movement.reason) ? block() : { state: newState, events };
       }
+      events.push(...movement.events);
       newState = movement.state;
       if (hexKey(step) === hexKey(destination)) {
         const arrived = entryOf(newState.units, unitId);
-        return arrived ? withUnit(newState, { ...arrived, automation: undefined }) : newState;
+        return { state: arrived ? withUnit(newState, { ...arrived, automation: undefined }) : newState, events };
       }
     }
-    if (shortOfHolder) return newState;
+    if (shortOfHolder) return { state: newState, events };
   }
   // Boxed in by other units on every side it tried: they move, so the order waits for next turn.
   return waitAt();

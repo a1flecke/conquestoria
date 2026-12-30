@@ -36,6 +36,7 @@ describe('auto-explore-system', () => {
     if (!result?.ok) return;
     expect(result.state.units[unitId]?.position).toEqual({ q: 2, r: 1 });
     expect(fixtureValue(result.state.civilizations.player).visibility.tiles['2,1']).toBe('visible');
+    expect(result.events.map(event => event.type)).toEqual(['unit:move', 'fog:revealed']);
   });
 
   it('moves toward the charted frontier regardless of the unseen tile terrain', () => {

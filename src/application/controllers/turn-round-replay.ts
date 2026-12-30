@@ -21,7 +21,7 @@ export interface TurnRoundReplay {
 
 export function runCampaignRound(state: GameState, bus: TurnFlowControllerDeps['bus']): CompletedRoundResult {
   return runCompletedRound(state, bus, {
-    improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+    improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
     majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
     world: (current, eventBus) => processTurn(current, eventBus),
     postprocess: (beforeRound, current, eventBus) => {

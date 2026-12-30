@@ -62,7 +62,7 @@ function advance(state: GameState, rounds: number): GameState {
   for (let i = 0; i < rounds; i += 1) {
     const bus = new EventBus();
     const result = runCompletedRound(current, bus, {
-      improvements: (s, b) => processImprovementTurns(s, b),
+      improvements: (s, b) => published(b, processImprovementTurns(s)),
       majors: (s, b) => processNonHumanMajorRound(s, b).state,
       world: (s, b) => processTurn(s, b),
       postprocess: (before, s, b) => published(b, applyStrategicWarningTransitions(before, s)),

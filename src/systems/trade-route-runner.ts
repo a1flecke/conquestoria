@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { publish, published } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 // src/systems/trade-route-runner.ts
 // #1502 MR05: what a committed trader does in one round, and what happens when it finishes a leg.
@@ -351,13 +351,13 @@ export function advanceRouteRunners(
         actor: { kind: 'automation', civId: caravan.owner },
         unitId: caravan.id,
         to: plan.target,
-        bus,
       });
       if (!move.ok) {
         // #1502 MR05: the canonical executor is the authority on whether a step is legal. A rejected
         // step simply ends this round's walk; the settlement phase judges and announces interruption.
         break;
       }
+      publish(bus, move.events);
       newState = markProgress(move.state, route.id);
 
       const moved = newState.units[caravan.id];

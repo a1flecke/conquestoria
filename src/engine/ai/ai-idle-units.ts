@@ -1,4 +1,5 @@
 import { applyAutoExploreOrder } from '@/domain/units';
+import { publish } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineMove, engineMovementCommandPort } from '@/engine/commands';
 import { withUnit } from '@/domain/civs';
@@ -99,11 +100,13 @@ export function employIdleUnits(state: GameState, { civId, bus, prepared, units 
       automation: { mode: 'auto-explore', startedTurn: next.turn, lastTargets: [] },
     });
     const explored = applyAutoExploreOrder(next, unitId, {
-      bus,
       leash: computeAdministrativeExploreLeash(next, unitId) ?? undefined,
       movementPort: engineMovementCommandPort,
     });
-    if (explored) next = explored.state;
+    if (explored) {
+      if (explored.ok) publish(bus, explored.events);
+      next = explored.state;
+    }
     if (explored?.ok === false && explored.reason === 'no-target') next = sendHome(next, unitId);
   }
   return next;

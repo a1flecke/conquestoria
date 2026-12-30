@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameEvents, GameState, HotSeatConfig, SoloSetupConfig } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import { canonicalHash } from '@/kernel/canonical-serialization';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { drawFromSimulationRngState } from '@/kernel/simulation-rng';
@@ -496,9 +496,9 @@ function executePendingWorkItem(
       const res = executeUnitMove(state, item.unitId, item.to, {
         actor: 'player',
         civId: item.civId,
-        bus,
       });
       if (!res.ok) return { state, accepted: false };
+      publish(bus, res.events);
       return { state: advanceSequence(res.state), accepted: true };
     }
     case 'unit-fortify': {

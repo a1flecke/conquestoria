@@ -1,7 +1,6 @@
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { confirmBusyWorkerMove } from '@/application/map-intents/worker-movement-flow';
 import { makeEdgeMoveState } from '../../systems/unit-movement-system.test-helpers';
 
@@ -19,7 +18,6 @@ describe('worker-movement-flow', () => {
     const result = confirmBusyWorkerMove(state, unitId, { q: 1, r: 1 }, {
       actor: 'player',
       civId: 'player',
-      bus: new EventBus(),
     });
 
     expect(fixtureValue(result.state.units[unitId]).workerTask).toBeUndefined();
@@ -74,7 +72,6 @@ describe('worker-movement-flow', () => {
     const result = confirmBusyWorkerMove(state, unitId, { q: 1, r: 1 }, {
       actor: 'player',
       civId: 'player',
-      bus: new EventBus(),
     });
 
     expect(result.ok).toBe(false);

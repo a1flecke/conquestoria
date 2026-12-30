@@ -1,4 +1,3 @@
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { applyAutoExploreOrder } from '@/domain/units/auto-explore.commands';
 import { chooseAutoExploreMove } from '@/domain/units/auto-explore.queries';
@@ -31,7 +30,7 @@ export const autoExplore: CorpusActionFamily = {
       label: actor + ' explores with ' + unit.id,
       offered: order !== null,
       execute: () => {
-        const result = applyAutoExploreOrder(input, unit.id, { bus: new EventBus() });
+        const result = applyAutoExploreOrder(input, unit.id);
         if (!result) throw new Error('active exploration order ignored');
         const after = result.state.units[unit.id];
         if (!order && (!after || after.automation || hexKey(after.position) !== hexKey(unit.position))) {
@@ -60,7 +59,7 @@ export const journeys: CorpusActionFamily = {
         label: actor + ' sends ' + unit.id + ' to ' + hexKey(destination),
         offered: !!path && preview.ok,
         execute: () => {
-          const next = advanceJourney(input, unit.id, destination, actor, state.civilizations[actor]?.techState.completed ?? [], new EventBus());
+          const next = advanceJourney(input, unit.id, destination, actor, state.civilizations[actor]?.techState.completed ?? []).state;
           const walker = next.units[unit.id];
           if (!walker) throw new Error('journey lost its walker');
           const arrived = hexKey(walker.position) === hexKey(destination);

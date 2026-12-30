@@ -5,7 +5,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, Unit } from '@/core/types';
 import { getAiCrisisRemedyReserve, getCrisisDispatchCandidates, getCrisisResponseActions, applyCrisisResponses } from '@/engine/ai/ai-crisis-response';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
@@ -495,7 +495,7 @@ function runRestorationRounds(state: GameState, rounds: number): GameState {
   let current = state;
   for (let round = 0; round < rounds; round++) {
     const completed = runCompletedRound(current, bus, {
-      improvements: (s, eb) => processImprovementTurns(s, eb),
+      improvements: (s, eb) => published(eb, processImprovementTurns(s)),
       majors: (s, eb) => processNonHumanMajorRound(s, eb).state,
       world: (s, eb) => processTurn(s, eb),
     });

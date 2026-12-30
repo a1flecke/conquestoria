@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { createNewGame } from '@/engine/setup/game-state';
-import { EventBus } from '@/kernel/event-bus';
+import { announced, EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -240,7 +240,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
       const ended = vi.fn();
       bus.on('trade:route-ended', ended);
 
-      const { state: next, endedRoutes } = removeUnits(state, [caravan.id], { reason: 'destroyed', bus });
+      const { state: next, endedRoutes } = announced(bus, removeUnits(state, [caravan.id], { reason: 'destroyed' }));
 
       expect(next.marketplace!.tradeRoutes.map(route => route.id)).toEqual(['route-2']);
       expect(endedRoutes).toEqual([{ routeId: 'route-1', fromCityId: 'city-a', toCityId: 'city-b', reason: 'unit-died' }]);

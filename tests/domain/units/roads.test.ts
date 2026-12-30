@@ -6,7 +6,7 @@ import { applyWorkerAction } from '@/domain/units/worker-actions.commands';
 import { clearCompletedWorkerTasksForRoad } from '@/domain/units/worker-tasks.turn';
 import { canBuildRoad, getRoadBlockerReason, getRoadBuildTurns } from '@/domain/units/roads.queries';
 import { processImprovementTurns } from '@/domain/units/improvements.turn';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
 
@@ -214,17 +214,17 @@ describe('applyWorkerAction: build_road', () => {
     let completedCount = 0;
     bus.on('road:completed', () => { completedCount += 1; });
 
-    let next = processImprovementTurns(s.state, bus);
+    let next = published(bus, processImprovementTurns(s.state));
     expect(fixtureValue(next.map.tiles['0,0']).hasRoad).toBeFalsy();
     expect(fixtureValue(next.map.tiles['0,0']).roadTurnsLeft).toBe(1);
     expect(completedCount).toBe(0);
 
-    next = processImprovementTurns(next, bus);
+    next = published(bus, processImprovementTurns(next));
     expect(fixtureValue(next.map.tiles['0,0']).hasRoad).toBe(true);
     expect(completedCount).toBe(1);
 
     // Steady-state scans must not re-fire the completion event.
-    next = processImprovementTurns(next, bus);
+    next = published(bus, processImprovementTurns(next));
     expect(completedCount).toBe(1);
   });
 
@@ -238,7 +238,7 @@ describe('applyWorkerAction: build_road', () => {
     expect(fixtureValue(started.state.map.tiles['0,0']).roadTurnsLeft).toBe(1);
 
     const bus = new EventBus();
-    const next = processImprovementTurns(started.state, bus);
+    const next = published(bus, processImprovementTurns(started.state));
     expect(fixtureValue(next.map.tiles['0,0']).hasRoad).toBe(true);
   });
 

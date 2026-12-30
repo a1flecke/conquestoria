@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import { executeUnitMove } from '@/domain/units/movement.commands';
 import { makeAutoExploreFixture } from './helpers/auto-explore-fixture';
 import { owned } from '../helpers/owned-state';
@@ -28,9 +28,10 @@ describe('a tech a move completes is settled like a researched one', () => {
     const completed: string[] = [];
     bus.on('tech:completed', ({ civId, techId }) => { if (civId === 'player') completed.push(techId); });
 
-    const result = executeUnitMove(state, unitId, { q: 1, r: 0 }, { actor: 'player', civId: 'player', bus });
+    const result = executeUnitMove(state, unitId, { q: 1, r: 0 }, { actor: 'player', civId: 'player' });
 
     expect(result.ok).toBe(true);
+    if (result.ok) publish(bus, result.events);
     expect(completed).toEqual(['gathering']);
   });
 });

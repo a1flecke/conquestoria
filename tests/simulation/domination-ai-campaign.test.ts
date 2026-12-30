@@ -174,7 +174,7 @@ function runCampaign(start: GameState, reloadAtSaveRound: boolean): CampaignResu
     let roundTraces: AIDecisionTrace[] = [];
     // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
     const completed = runCompletedRound(state, new EventBus(), {
-      improvements: (current, bus) => processImprovementTurns(current, bus),
+      improvements: (current, bus) => published(bus, processImprovementTurns(current)),
       majors: (current, bus) => {
         const result = processNonHumanMajorRound(current, bus);
         if (result.planningErrors.length > 0) {

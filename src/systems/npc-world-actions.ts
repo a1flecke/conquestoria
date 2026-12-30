@@ -3,7 +3,7 @@
  * dispatched through the canonical unit-attack command port.
  */
 import type { GameState, HexCoord } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import { publish, type EventBus } from '@/kernel/event-bus';
 import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
 import { fallbackMovementCommandPort, type MovementCommandPort } from '@/domain/units';
 
@@ -22,8 +22,9 @@ export function walkNpcRoute(
   for (const step of path) {
     const unit = next.units[unitId];
     if (!unit || unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) break;
-    const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step, bus });
+    const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step });
     if (!moved.ok) break;
+    publish(bus, moved.events);
     next = moved.state;
     if (moved.stopReason) break;
   }

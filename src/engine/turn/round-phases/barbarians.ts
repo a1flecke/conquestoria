@@ -1,4 +1,4 @@
-import { publish } from '@/kernel/event-bus';
+import { publish, published } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { createUnit, removeUnits, resetUnitTurn } from '@/domain/units';
@@ -128,7 +128,7 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
         const healthAfter = attackerUnit.health - counterFireDamage;
         const attackerDied = healthAfter <= 0;
         if (attackerDied) {
-          newState = removeUnits(newState, [order.attackerUnitId], { reason: 'destroyed', bus }).state;
+          newState = published(bus, removeUnits(newState, [order.attackerUnitId], { reason: 'destroyed' }));
           // barbarianHomeCampByUnitId self-prunes stale entries for dead units on the
           // next processing pass (barbarian-system.ts) -- no further cleanup needed here.
         } else {

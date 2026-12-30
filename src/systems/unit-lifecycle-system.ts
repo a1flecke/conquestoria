@@ -1,4 +1,4 @@
-import type { EventBus } from '@/kernel/event-bus';
+import { announced, type EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import {
   emitCivilizationLivenessTransitions,
@@ -39,7 +39,7 @@ export function removePlayerUnitFromState(
 
   // #1198: one canonical removal owns the cascade (cargo, air wing, manifests, spy record, trade route).
   // Liveness is reconciled here because disbanding is the whole transition.
-  const removal = removeUnits(state, [unitId], { reason: 'disbanded', bus });
+  const removal = announced(bus, removeUnits(state, [unitId], { reason: 'disbanded' }));
   const liveness = reconcileCivilizationLiveness(state, removal.state);
   if (bus) emitCivilizationLivenessTransitions(liveness, bus);
   return liveness.state;

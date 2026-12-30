@@ -19,7 +19,6 @@ export function confirmBusyWorkerMove(
     unitId,
     to,
     abandonWorkerTask: true,
-    bus: options.bus,
     ...(options.actor !== 'world' && options.foreignCityEntryId !== undefined
       ? { foreignCityEntryId: options.foreignCityEntryId }
       : {}),

@@ -108,6 +108,7 @@ export function dispatchEngineMove(
         }
       : {}),
     ...(outcome.stopReason !== undefined ? { stopReason: outcome.stopReason } : {}),
+    events: result.events,
   };
 }
 
