@@ -1,201 +1,181 @@
 {
   "schemaVersion": 1,
   "source": {
-    "commit": "f3815a4d3562acab51d6d45ee46369b7a2e2cce6",
+    "commit": "00cce73a6432e954a013105a406580fc85cbae0c",
     "timingSource": "vitest-test-budget-reporter",
-    "shardTimingsDigest": "decd3ec4cdafa326f96b62bacdc53ea47673ef3836cd10da0790e6fac4e607da"
+    "shardTimingsDigest": "165620d636e2f036170958d55170125a76cd73b663b1d566c502726b8f43ff1c"
   },
   "tests": {
-    "tests/adapters/renderer/sprites/png/png-sprite-catalog.test.ts": {
-      "military visual identity (#621) > no two PNG units share a source image, sheet or tint mask (no duplicate art)": 3165
-    },
     "tests/adapters/storage/save-persistence.test.ts": {
-      "compressed emergency save codec & capsule (#2458 M1.4) > compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency": 3259
+      "compressed emergency save codec & capsule (#2458 M1.4) > compresses a large late-game 8-civ Unicode fixture dramatically below raw size with fast synchronous latency": 3438
     },
     "tests/adapters/ui/save-panel.test.ts": {
-      "save-panel > #1992 — write / retry / close, model-checked > the real panel agrees with the model for every sequence of up to 5 operations, deletes included": 10818
+      "save-panel > #1992 — write / retry / close, model-checked > the real panel agrees with the model for every sequence of up to 5 operations, deletes included": 6274
     },
     "tests/app/determinism-guard.test.ts": {
-      "determinism guard > 20 rounds over the same start produce an identical state across runs": 2935,
-      "determinism guard > two independent createNewGame calls with the same explicit seed reproduce gameId and, after 20 rounds, an identical trajectory": 2303
+      "determinism guard > 20 rounds over the same start produce an identical state across runs": 2995,
+      "determinism guard > two independent createNewGame calls with the same explicit seed reproduce gameId and, after 20 rounds, an identical trajectory": 2704
     },
     "tests/app/simulation-determinism.test.ts": {
-      "#1004 Contract 2 — whole-state save/reload continuity > run N, save to a file, reload, continue M — reaches the SAME state as an uninterrupted N+M run": 2282,
-      "#1004 Contract 2 — whole-state save/reload continuity > the one-time load canonicalisation does not touch any gameplay-bearing state": 1988,
-      "#1064 expansion determinism > reaches equivalent state from the same seed with expansion active": 14358,
-      "#1064 expansion determinism > survives a save/reload boundary with an expand plan in flight": 15880
+      "#1004 Contract 2 — whole-state save/reload continuity > run N, save to a file, reload, continue M — reaches the SAME state as an uninterrupted N+M run": 1740,
+      "#1064 expansion determinism > reaches equivalent state from the same seed with expansion active": 12559,
+      "#1064 expansion determinism > survives a save/reload boundary with an expand plan in flight": 17017
     },
     "tests/application/architecture/dependency-rules.test.ts": {
-      "#2056 A1: dependency-cruiser layer rules > detects cycles on the real graph once the type-only filter is lifted, so the cycle rule is wired": 3094,
-      "#2056 A1: dependency-cruiser layer rules > finds no dependency violation outside the known-violations baseline, and no stale baseline entry": 5628
+      "#2056 A1: dependency-cruiser layer rules > detects cycles on the real graph once the type-only filter is lifted, so the cycle rule is wired": 2332,
+      "#2056 A1: dependency-cruiser layer rules > finds no dependency violation outside the known-violations baseline, and no stale baseline entry": 6332
     },
     "tests/application/architecture/module-rules.test.ts": {
-      "#2056 A2: module rules compiled into dependency-cruiser > limits unbounded geometry to the map API and seed-sensitive generators (#1974)": 3351
+      "#2056 A2: module rules compiled into dependency-cruiser > limits unbounded geometry to the map API and seed-sensitive generators (#1974)": 3026
     },
     "tests/application/architecture/rules.test.ts": {
-      "#1241 — the repository satisfies its import-seam rules > has no violations (each failure names the rule id, the edge and the why)": 2287
+      "#1241 — the repository satisfies its import-seam rules > has no violations (each failure names the rule id, the edge and the why)": 3462
     },
     "tests/application/controllers/turn-flow-handoff-model.test.ts": {
-      "hot-seat handoff: model-checked against the real controller > the real controller agrees with the model for all 257 action/failure sequences over 6 steps": 8383
+      "hot-seat handoff: model-checked against the real controller > the real controller agrees with the model for all 257 action/failure sequences over 6 steps": 5675
     },
     "tests/application/controllers/turn-flow-solo-model.test.ts": {
-      "solo End Turn: model-checked against the real controller > the real controller agrees with the model for all 34 outcome sequences over 3 presses": 2983
+      "solo End Turn: model-checked against the real controller > the real controller agrees with the model for all 34 outcome sequences over 3 presses": 3281
+    },
+    "tests/application/controllers/turn-round-replay.test.ts": {
+      "campaign round (#1934) > leaves the caller's state alone and plays the same round as its phases called one by one": 2391
     },
     "tests/core/minor-civ-graduation-phase.test.ts": {
-      "a graduated civilization plays its first rounds as an AI (#497) > is enrolled by the scheduler, plans and acts every round for 50 rounds, and never throws or breaks an invariant": 6854
+      "a graduated civilization plays its first rounds as an AI (#497) > is enrolled by the scheduler, plans and acts every round for 50 rounds, and never throws or breaks an invariant": 6724
     },
     "tests/core/start-style-creation.test.ts": {
-      "start style at game creation > a river people starts by a river more often under Wild than without a style": 4809,
-      "start style at game creation > Fair starts are closest in quality, Wild the furthest apart": 8185
+      "start style at game creation > a river people starts by a river more often under Wild than without a style": 5757,
+      "start style at game creation > Fair starts are closest in quality, Wild the furthest apart": 7156
     },
     "tests/determinism/save-reload-continuity.test.ts": {
-      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-continental-babylon (Babylon single-continent land, minor civs & era progression): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 19867,
-      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-explorer-leagues (Viking procedural naval & city-state leagues): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 34698,
-      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-hotseat-two-seat (Hot-seat 2-human + 1-AI procedural): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 12476,
-      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-maritime-pirates (England procedural maritime & pirates): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 30874,
-      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-veteran-crisis (Egypt balanced veteran crisis & unrest): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 23694,
-      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > negative control: detects RNG cursor drift and action replay/skip order drift at Turn 63": 59072
+      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-continental-babylon (Babylon single-continent land, minor civs & era progression): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 20961,
+      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-explorer-leagues (Viking procedural naval & city-state leagues): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 36645,
+      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-hotseat-two-seat (Hot-seat 2-human + 1-AI procedural): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 12990,
+      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-maritime-pirates (England procedural maritime & pirates): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 22543,
+      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > m15-veteran-crisis (Egypt balanced veteran crisis & unrest): continuous 80-turn run matches Turn-40 envelope + mid-Turn-63 compressed reload": 23334,
+      "#2459 (M1.5) — 5-seed 80-turn save/reload continuity gate > negative control: detects RNG cursor drift and action replay/skip order drift at Turn 63": 53364
     },
     "tests/domain/visibility/last-seen.test.ts": {
-      "#2450 incremental move visibility and last-seen reuse > reduces sight sources and last-seen work per move on the crowded AI round fixture": 2153
+      "#2450 incremental move visibility and last-seen reuse > reduces sight sources and last-seen work per move on the crowded AI round fixture": 2737
     },
     "tests/domain/world/start-viability.queries.test.ts": {
-      "every generator path honours the contract (#1453) > balanced / large: solo starts at the supported maximum are viable and separated": 2418,
-      "every generator path honours the contract (#1453) > procedural / large: solo starts at the supported maximum are viable and separated": 2683,
-      "every generator path honours the contract (#1453) > single-continent / large: solo starts at the supported maximum are viable and separated": 2452
+      "determinism, save/reload and variety (#1453) > different seeds still spread civilizations to different places": 2263,
+      "every generator path honours the contract (#1453) > balanced / large: solo starts at the supported maximum are viable and separated": 5209,
+      "every generator path honours the contract (#1453) > procedural / large: solo starts at the supported maximum are viable and separated": 5726,
+      "every generator path honours the contract (#1453) > procedural / medium: solo starts at the supported maximum are viable and separated": 1745,
+      "every generator path honours the contract (#1453) > single-continent / large: solo starts at the supported maximum are viable and separated": 4094
     },
     "tests/engine/ai/ai-decision-trace.test.ts": {
-      "AI decision traces > says why for everything the AI chooses in a campaign (#2310)": 4368
+      "AI decision traces > says why for everything the AI chooses in a campaign (#2310)": 4482
     },
     "tests/engine/turn/round-phase-order.test.ts": {
-      "processTurn phase order and output are pinned before decomposition (#1239) > is repeatable: a second run from a fresh fixture produces identical order, events and state": 2858
+      "processTurn phase order and output are pinned before decomposition (#1239) > is repeatable: a second run from a fresh fixture produces identical order, events and state": 3586
+    },
+    "tests/engine/turn/turn-manager-crisis.test.ts": {
+      "turn-manager crisis wiring > emits one target-scoped Rogue Host warning from the scheduler transition": 1801
     },
     "tests/engine/worldgen/map-generator.test.ts": {
-      "findStartPositions > keeps supported player counts safely spaced across representative seeds": 2156
+      "findStartPositions > keeps supported player counts safely spaced across representative seeds": 2978
     },
     "tests/engine/worldgen/start-placement-system.test.ts": {
-      "start quality on real-world maps (design 2026-11-25, B2) > varies the chosen sites across seeds instead of reusing one layout": 1700
+      "start quality on real-world maps (design 2026-11-25, B2) > varies the chosen sites across seeds instead of reusing one layout": 3366
     },
     "tests/integration/pacing-simulation.test.ts": {
-      "pacing simulation > keeps the seeded large-map opening readable across twelve deterministic solo starts": 2160
+      "pacing simulation > keeps the seeded large-map opening readable across twelve deterministic solo starts": 2354
     },
     "tests/integration/state-machine-fuzzer-deep.test.ts": {
-      "deep multi-seed state-machine fuzzer (#1957) > solo seeds across continental and archipelago maps preserve all invariants": 4979,
-      "generated campaign 'corpus-delta' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 4435,
-      "generated campaign 'corpus-nile' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 5579,
-      "generated campaign 'corpus-rome' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 10874,
-      "generated campaign 'corpus-tiber' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 7216
+      "deep multi-seed state-machine fuzzer (#1957) > solo seeds across continental and archipelago maps preserve all invariants": 5595,
+      "generated campaign 'corpus-delta' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 4149,
+      "generated campaign 'corpus-nile' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 6206,
+      "generated campaign 'corpus-rome' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 9749,
+      "generated campaign 'corpus-tiber' (#1985) > preserves invariants, load stability, wrap, civ identity and viewer isolation at every swept round": 7375
     },
     "tests/perf/aiRound-1069-equivalence.test.ts": {
-      "#1069 — aiRound whole-round behavioral equivalence > aiRound@e1 matches the committed pre-fix reference digest": 2211,
-      "#1069 — aiRound whole-round behavioral equivalence > aiRound@e2 matches the committed pre-fix reference digest": 3663
+      "#1069 — aiRound whole-round behavioral equivalence > aiRound@e1 matches the committed pre-fix reference digest": 2178,
+      "#1069 — aiRound whole-round behavioral equivalence > aiRound@e2 matches the committed pre-fix reference digest": 3460
     },
     "tests/perf/algorithmic-budgets.test.ts": {
-      "#1007 algorithmic budgets > GUARD 10 — a full AI round never clones the whole state": 2177,
-      "#1007 algorithmic budgets > INFORMATIONAL — attributes calculateCivEconomy calls to their call sites (#1320)": 3939,
-      "#1007 algorithmic budgets > the crowded fixtures are simulation-equivalent across rebuilds": 1931
+      "#1007 algorithmic budgets > GUARD 10 — a full AI round never clones the whole state": 2293,
+      "#1007 algorithmic budgets > INFORMATIONAL — attributes calculateCivEconomy calls to their call sites (#1320)": 4104,
+      "#1007 algorithmic budgets > the crowded fixtures are simulation-equivalent across rebuilds": 1870
     },
     "tests/scripts/ai-playability-runner-invocation.test.ts": {
-      "#2446 worktree-local warm runner invalidation, fallback, ordering, and bounded lifecycle > invalidates narrow AI and puzzle edits (pass -> break -> fix), checks reordered runs, and falls back on shared-helper edits": 2475
+      "#2446 worktree-local warm runner invalidation, fallback, ordering, and bounded lifecycle > enforces bounded maxRuns lifecycle and yields to active heavy verification in the same worktree": 2205,
+      "#2446 worktree-local warm runner invalidation, fallback, ordering, and bounded lifecycle > invalidates narrow AI and puzzle edits (pass -> break -> fix), checks reordered runs, and falls back on shared-helper edits": 3276
     },
     "tests/scripts/ci-test-shard-profile-mode.test.ts": {
-      "#1075 CI shard profile mode > skips the shard contract while collecting a timing profile": 2344
+      "#1075 CI shard profile mode > skips the shard contract while collecting a timing profile": 2557
+    },
+    "tests/scripts/desktop-build-inputs.test.ts": {
+      "verify:impact asks for the macOS app check > for the files that can hold a packaging input, and no other": 1735
+    },
+    "tests/scripts/generated-docs-manifest.test.ts": {
+      "AI production reachability guard (#1977) > verifies every production-unreferenced src/engine/ai export is explicitly designated": 1928
     },
     "tests/scripts/local-test-tier-selection.test.ts": {
-      "#1075 real Vitest local-tier selection > keeps root-relative focused filters valid for an intensive-simulations file": 2280,
-      "#1075 real Vitest local-tier selection > partitions default discovery exactly once without leaking explicit-run suites": 6976
-    },
-    "tests/scripts/music-lyria-pipeline-short-cues.test.ts": {
-      "Lyria music pipeline: short cues, failover and the wrapper > serves a stinger from Vertex alone, numbers takes without replacing any, and approves the reviewed one": 3003,
-      "Lyria music pipeline: short cues, failover and the wrapper > waits out a rate limit on the last backend and reports missing credentials as exit 3": 2219
-    },
-    "tests/scripts/music-lyria-pipeline.test.ts": {
-      "Lyria music pipeline > approves the cut that was produced": 4947,
-      "Lyria music pipeline > tries Vertex first, falls back for a song and loops it on the phrase": 6450
-    },
-    "tests/scripts/sprite-nano-banana-pipeline.test.ts": {
-      "Nano Banana sprite production pipeline > generates clean single-image prompts with zero unfilled placeholders for every committed strip spec": 1765,
-      "Nano Banana sprite production pipeline > produces a full biped unit end-to-end via Nano Banana API with QC auto-retry, preview build, sign-off export, and idempotent game wiring": 15569,
-      "Nano Banana sprite production pipeline > supports dual-backend execution: (a) AI Studio primary, (b) automatic failover to Vertex AI on quota/billing exhaustion, and (c) forced --backend vertex": 4478,
-      "Nano Banana sprite production pipeline > supports isolated CLI execution (python3 -I pipeline.py status & produce --dry-run)": 1726,
-      "Nano Banana sprite production pipeline > supports two-stage agent workflow (--stage master then --stage set) with --image-size auto, compact --json, review cards/GIF, and gemini-api CLI fallback": 33179
-    },
-    "tests/scripts/sprite-strips-export.test.ts": {
-      "strips.py export (#1627) > drops the rows the game never plays": 4873,
-      "strips.py export (#1627) > refuses a one-shot longer than the game holds it, naming the row, and writes nothing": 1982
-    },
-    "tests/scripts/sprite-strips-tool.test.ts": {
-      "strips.py (#364 prototype) > probe reports a white background as code \"background\"": 2986,
-      "strips.py drawn rows of a flight or naval unit (#1627) > a flight unit's standing pose is centred like its move row, whatever hangs below one side": 2239,
-      "strips.py drawn rows of a flight or naval unit (#1627) > a naval unit's standing pose is centred like its move row, whatever hangs below one side": 2489,
-      "strips.py drawn rows of a flight or naval unit (#1627) > an explicit anchor in the spec still wins over the family default": 2367,
-      "strips.py flight rig (#364 prototype) > a blurred propeller disc sits on the nose in every action, shimmers between frames and is never in the team-colour range": 2506,
-      "strips.py flight rig (#364 prototype) > fire flashes at the muzzle once and build emits idle, move, fire and hit rows": 4060,
-      "strips.py four-leg rig (#364 prototype) > a tail hanging clear of the ground is not a leg and stays with the body": 5990,
-      "strips.py four-leg rig (#364 prototype) > four legs, one gait: two hooves down in every frame, each leg leads at its own phase": 6047,
-      "strips.py naval rig (#364 prototype) > fire still flashes once and build emits idle, move, fire and hit rows": 3691,
-      "strips.py rig calibration and per-tier walks (#364 prototype) > a prop beside the foot does not ride along with the swinging leg (unless band_full asks for the old span)": 5774,
-      "strips.py rig calibration and per-tier walks (#364 prototype) > a tier that will not calibrate walks like the master, with a warning, and the tiers are listed": 2273,
-      "strips.py rig calibration and per-tier walks (#364 prototype) > the walk alternates legs: the forward-most foot differs between the two strides": 2754,
-      "strips.py vehicle rig (#364 prototype) > build emits move, fire and hit rows and keeps the recoil and the bounce when it packs them": 3816
+      "#1075 real Vitest local-tier selection > partitions default discovery exactly once without leaking explicit-run suites": 5225
     },
     "tests/scripts/verification-impact.test.ts": {
-      "#1232 verification impact map > exercises every declared rule": 2380
+      "#1232 verification impact map > exercises every declared rule": 2547
+    },
+    "tests/simulation/ai-playability-fixture-checks.test.ts": {
+      "campaign window replay harness (#2445) > is repeatable and produces identical results when windows run independently or in reversed order": 2022
     },
     "tests/simulation/ai-playability.test.ts": {
-      "purposeful AI playability simulation > keeps a viable modern mixed force in the deterministic Era 9 fixture": 3915
+      "purposeful AI playability simulation > keeps a viable modern mixed force in the deterministic Era 9 fixture": 4169
     },
     "tests/simulation/ai-production-continuity-control.test.ts": {
-      "AI production continuity evidence: fallback disabled control > reports no conversion and strictly more wasted output than the real behaviour would": 3368
+      "AI production continuity evidence: fallback disabled control > reports no conversion and strictly more wasted output than the real behaviour would": 3581
     },
     "tests/simulation/ai-production-continuity.test.ts": {
-      "AI production continuity evidence (real bounded campaign) > measures the fixed-seed campaign without a fallback-only stall": 11429
+      "AI production continuity evidence (real bounded campaign) > measures the fixed-seed campaign without a fallback-only stall": 12316
     },
     "tests/simulation/domination-ai-campaign.test.ts": {
-      "Domination AI campaign > wins a real three-empire campaign and preserves it through a fixed save/reload boundary": 3161
+      "Domination AI campaign > wins a real three-empire campaign and preserves it through a fixed save/reload boundary": 3340
     },
     "tests/simulation/minor-civ-graduation-campaign-explorer.test.ts": {
-      "#497 PR 7 -- graduation over many explorer campaigns with the flag on > explorer: a medium map with every city-state ripe stays within the cap": 2596
+      "#497 PR 7 -- graduation over many explorer campaigns with the flag on > explorer: a medium map with every city-state ripe stays within the cap": 3302,
+      "#497 PR 7 -- graduation over many explorer campaigns with the flag on > explorer: never exceeds the cap, one per cadence turn, every state valid": 1726
     },
     "tests/simulation/minor-civ-graduation-campaign-standard.test.ts": {
-      "#497 PR 7 -- graduation over many standard campaigns with the flag on > standard: a medium map with every city-state ripe stays within the cap": 3136
+      "#497 PR 7 -- graduation over many standard campaigns with the flag on > standard: a medium map with every city-state ripe stays within the cap": 3736,
+      "#497 PR 7 -- graduation over many standard campaigns with the flag on > standard: never exceeds the cap, one per cadence turn, every state valid": 1803
     },
     "tests/simulation/minor-civ-graduation-campaign-veteran.test.ts": {
-      "#497 PR 7 -- graduation over many veteran campaigns with the flag on > veteran: a medium map with every city-state ripe stays within the cap": 3138
+      "#497 PR 7 -- graduation over many veteran campaigns with the flag on > veteran: a medium map with every city-state ripe stays within the cap": 3528,
+      "#497 PR 7 -- graduation over many veteran campaigns with the flag on > veteran: never exceeds the cap, one per cadence turn, every state valid": 1869
     },
     "tests/storage/grand-contest-save-continuity.test.ts": {
-      "Grand Contests across save and reload (#1693) > N rounds → save → load → M rounds equals N+M uninterrupted": 2832
+      "Grand Contests across save and reload (#1693) > N rounds → save → load → M rounds equals N+M uninterrupted": 3083
     },
     "tests/storage/minor-civ-graduation-save.test.ts": {
-      "#1992 — graduation across save and reload, model-checked > the real phase and load path agree with the model for all 2048 sequences of 5 operations": 9686
+      "#1992 — graduation across save and reload, model-checked > the real phase and load path agree with the model for all 2048 sequences of 5 operations": 10740
     },
     "tests/systems/diplomacy-system.test.ts": {
-      "#1992 — peace-request lifecycle, model-checked > the real commands agree with the model for all 1426 request sequences of 5 operations": 4997
+      "#1992 — peace-request lifecycle, model-checked > the real commands agree with the model for all 1426 request sequences of 5 operations": 4217
     },
     "tests/systems/minor-civ-graduation-characterization.test.ts": {
-      "#497 PR 1 -- graduation planning over real campaigns > early-game city-state near a young player: plans only on the cadence and never graduates before it can": 1945,
-      "#497 PR 1 -- graduation planning over real campaigns > prosperous mercantile city-state: plans only on the cadence and never graduates before it can": 3659
+      "#497 PR 1 -- graduation planning over real campaigns > early-game city-state near a young player: plans only on the cadence and never graduates before it can": 2049,
+      "#497 PR 1 -- graduation planning over real campaigns > late-era city-state: plans only on the cadence and never graduates before it can": 1933,
+      "#497 PR 1 -- graduation planning over real campaigns > prosperous mercantile city-state: plans only on the cadence and never graduates before it can": 4085
     },
     "tests/systems/minor-civ-league-longrun.test.ts": {
-      "#496 final arc — compact long-run envelope > explorer / false: preserves compact and economy bounds over canonical turns": 2049,
-      "#496 final arc — compact long-run envelope > replays the same peaceful compact trace from an identical seed": 2719,
-      "#496 final arc — compact long-run envelope > standard / true: preserves compact and economy bounds over canonical turns": 4363
-    },
-    "tests/systems/minor-civ-turn-owns-input.test.ts": {
-      "city-states' turn on a frozen state (#1934, #1976) > plays a city-state world over many rounds without writing to its input": 2454
+      "#496 final arc — compact long-run envelope > explorer / false: preserves compact and economy bounds over canonical turns": 1982,
+      "#496 final arc — compact long-run envelope > replays the same peaceful compact trace from an identical seed": 2819,
+      "#496 final arc — compact long-run envelope > standard / true: preserves compact and economy bounds over canonical turns": 4588
     },
     "tests/systems/pacing-reference-economy.test.ts": {
-      "representative multi-city reference economy > applies empire-flat yields once after city aggregation": 2311,
-      "representative multi-city reference economy > derives averages from unrounded empire totals": 1963,
-      "representative multi-city reference economy > orders infrastructure allocation across sensitivity shares": 5897,
-      "representative multi-city reference economy > pins the canonical 60% representative profile for eras 10-13": 13043,
-      "representative multi-city reference economy > uses the documented 1/3/5/7/9 cohort count": 2813
+      "representative multi-city reference economy > applies empire-flat yields once after city aggregation": 2689,
+      "representative multi-city reference economy > derives averages from unrounded empire totals": 2825,
+      "representative multi-city reference economy > orders infrastructure allocation across sensitivity shares": 8411,
+      "representative multi-city reference economy > pins the canonical 60% representative profile for eras 10-13": 16928,
+      "representative multi-city reference economy > uses the documented 1/3/5/7/9 cohort count": 4184
     },
     "tests/systems/start-outcome-matrix.test.ts": {
-      "start outcome matrix (design 2026-11-25, B7) > places no start below its floor beyond the known, shrinking list": 29051
+      "start outcome matrix (design 2026-11-25, B7) > places no start below its floor beyond the known, shrinking list": 34033
     },
     "tests/systems/world-pressure-notification-volume.test.ts": {
-      "world pressure notification volume (#526 MR8) > averages <= 3 world-pressure notifications per turn, pooled across seeds": 15383
+      "world pressure notification volume (#526 MR8) > averages <= 3 world-pressure notifications per turn, pooled across seeds": 11151
     }
   }
 }

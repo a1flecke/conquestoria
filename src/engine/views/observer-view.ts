@@ -5,7 +5,7 @@ import { resolveCivilizationEra } from '@/domain/research';
 import type { getObservedUnitForViewer } from '@/domain/visibility';
 import { type Elevation, type TerrainType, resolveTileHasRail } from '@/domain/world';
 import { compareIds } from '@/kernel/compare';
-import { fnv1a32, streamSource } from '@/kernel/deterministic-hash';
+import { canonicalHash } from '@/kernel/canonical-serialization';
 import type { HexCoord } from '@/kernel/hex';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { requireIndex } from '@/kernel/record-entry';
@@ -168,7 +168,7 @@ export function buildObserverView(state: GameState): ObserverView {
     cities,
     units,
   };
-  const digest = fnv1a32(streamSource(['observer', scope, JSON.stringify(payload)])).toString(16).padStart(8, '0');
+  const digest = canonicalHash(['observer', scope, payload]);
 
   return freezePublishedState<ObserverView>({
     kind: 'observer',
