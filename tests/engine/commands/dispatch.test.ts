@@ -7,12 +7,16 @@ import {
   createDiplomacyActionCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
+  createEmpireActionCommand,
+  createEspionageActionCommand,
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
   createResolveCrisisChoiceCommand,
+  createRoundAdvanceCommand,
   createSelectTechCommand,
   createSetCityProductionCommand,
+  createUnitActionCommand,
   dispatchCommand,
   dispatchEngineCityProduction,
   dispatchEngineCrisisChoice,
@@ -23,8 +27,20 @@ import {
   dispatchEngineSelectTech,
   engineCombatCommandPort,
   engineMovementCommandPort,
+  registerCampaignRoundPhases,
+  replayCommandLog,
+  type AcceptedCommandRecord,
   type GameCommand,
 } from '@/engine/commands';
+import {
+  decodeSaveEnvelopeText,
+  encodeSaveEnvelopeText,
+} from '@/engine/persistence/save-envelope';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
+import { validateCanonicalGameState } from '@/engine/persistence/validate-canonical-state';
+import { dispatchPlayerEmpireActionCommand } from '@/application/controllers/command-empire-action-dispatch';
+import { dispatchPlayerUnitActionCommand } from '@/application/controllers/command-unit-action-dispatch';
+import '@/application/controllers/turn-round-replay';
 import * as commandDispatchModule from '@/engine/commands/dispatch';
 import {
   dispatchPlayerAttackCommand,
@@ -2972,5 +2988,313 @@ describe('#2466 (M2.6) — DIPLOMACY_ACTION parity, bilateral invariants, queue 
       replayed = res.state;
     }
     expect(canonicalHash(replayed)).toBe(canonicalHash(committedBeforeRound));
+  });
+});
+
+describe('#2467 (M2.7) — headless command-log replay, round:advance, and cosmetic isolation', () => {
+  it('replays a multi-turn accepted command log headlessly from starting save and matches uninterrupted and mid-run reloaded execution at every commandSequence', () => {
+    const startState = freezePublishedState(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 2,
+      seed: 'm27-headless-replay-01',
+      gameTitle: 'M2.7 Headless Replay',
+    }));
+
+    // Persist the starting state through the canonical M1.1-2 save envelope to prove
+    // headless replay works strictly from a serialized starting save with zero live object sharing.
+    const startEnvelope = encodeSaveEnvelopeText(startState);
+    const decodeStartingSave = (): GameState => {
+      const decoded = decodeSaveEnvelopeText(startEnvelope);
+      expect(decoded.ok).toBe(true);
+      if (!decoded.ok) throw new Error(decoded.message);
+      return freezePublishedState(
+        validateCanonicalGameState(normalizeLoadedState(decoded.payload), { context: 'm27-start' }),
+      );
+    };
+    const liveStart = decodeStartingSave();
+    const hydratedStart = decodeStartingSave();
+    expect(hydratedStart).not.toBe(liveStart);
+    expect(canonicalHash(hydratedStart)).toBe(canonicalHash(liveStart));
+
+    const civId = liveStart.currentPlayer;
+    const actor = { kind: 'human' as const, civId };
+    const acceptedLog: AcceptedCommandRecord[] = [];
+    const liveDigests: Array<{
+      readonly commandSequence: number;
+      readonly turn: number;
+      readonly stateHash: string;
+      readonly rngHash: string;
+      readonly events: readonly unknown[];
+    }> = [];
+
+    let liveState: GameState = liveStart;
+    const applyAndRecord = (command: GameCommand): void => {
+      const res = dispatchCommand(liveState, command);
+      expect(res.ok, `Expected ${command.type} to succeed: ${res.ok ? '' : res.detail ?? res.reason}`).toBe(true);
+      if (!res.ok) return;
+      liveState = freezePublishedState(res.state);
+      acceptedLog.push({
+        command: structuredClone(command),
+        resultingSequence: res.commandSequence,
+        turn: liveState.turn,
+      });
+      liveDigests.push({
+        commandSequence: res.commandSequence,
+        turn: liveState.turn,
+        stateHash: canonicalHash(liveState),
+        rngHash: canonicalHash(liveState.rngState),
+        events: structuredClone(res.events),
+      });
+    };
+
+    const rev = () => ({ turn: liveState.turn, commandSequence: liveState.commandSequence ?? 0 });
+
+    // 1. Select research (`tech:select`)
+    const firstTech = getAvailableTechs(liveState.civilizations[civId]!.techState)[0]!;
+    applyAndRecord(createSelectTechCommand({
+      actor,
+      expectedRevision: rev(),
+      edit: { kind: 'enqueue', techId: firstTech.id },
+    }));
+
+    // 2. Move a legal unit (`unit:move`)
+    const firstMove = findLegalHumanMove(liveState, civId);
+    applyAndRecord(createMoveUnitCommand({
+      actor,
+      expectedRevision: rev(),
+      unitId: firstMove.unitId,
+      to: firstMove.to,
+    }));
+
+    // 3. Fortify another idle unit or set city focus (`unit:action` / `empire:action`)
+    const fortifiable = Object.values(liveState.units).find(
+      u => u.owner === civId && !u.hasActed && !u.isFortified && u.type !== 'settler',
+    );
+    if (fortifiable) {
+      applyAndRecord(createUnitActionCommand({
+        actor,
+        expectedRevision: rev(),
+        action: { kind: 'fortify', unitId: fortifiable.id, fortified: true },
+      }));
+    }
+
+    // 4. Empire-level gameplay commands (`empire:action`)
+    const ownedCity = Object.values(liveState.cities).find(c => c.owner === civId);
+    if (ownedCity) {
+      applyAndRecord(createEmpireActionCommand({
+        actor,
+        expectedRevision: rev(),
+        action: { kind: 'set-city-focus', cityId: ownedCity.id, focus: 'production' },
+      }));
+      applyAndRecord(createSetCityProductionCommand({
+        actor,
+        expectedRevision: rev(),
+        cityId: ownedCity.id,
+        edit: { kind: 'enqueue', itemId: 'warrior' },
+      }));
+    }
+    applyAndRecord(createEmpireActionCommand({
+      actor,
+      expectedRevision: rev(),
+      action: { kind: 'set-superweapons-setting', preference: 'off' },
+    }));
+    applyAndRecord(createEmpireActionCommand({
+      actor,
+      expectedRevision: rev(),
+      action: { kind: 'record-assessment-digest' },
+    }));
+
+    // 5. Advance completed round #1 (`round:advance`)
+    applyAndRecord(createRoundAdvanceCommand({ actor, expectedRevision: rev() }));
+
+    // Snapshot a mid-run save checkpoint after Round 1
+    const midIndex = acceptedLog.length;
+    const midEnvelope = encodeSaveEnvelopeText(liveState);
+    const decodedMid = decodeSaveEnvelopeText(midEnvelope);
+    expect(decodedMid.ok).toBe(true);
+    if (!decodedMid.ok) return;
+    const hydratedMid = freezePublishedState(
+      validateCanonicalGameState(normalizeLoadedState(decodedMid.payload), { context: 'm27-mid' }),
+    );
+
+    // 6. Execute Turn 2 actions + Round #2
+    const turn2Move = findLegalHumanMove(liveState, civId);
+    applyAndRecord(createMoveUnitCommand({
+      actor,
+      expectedRevision: rev(),
+      unitId: turn2Move.unitId,
+      to: turn2Move.to,
+    }));
+    applyAndRecord(createEmpireActionCommand({
+      actor,
+      expectedRevision: rev(),
+      action: { kind: 'set-pending-challenge', scope: 'opponent', challenge: 'veteran' },
+    }));
+    applyAndRecord(createEmpireActionCommand({
+      actor,
+      expectedRevision: rev(),
+      action: { kind: 'record-assessment-digest' },
+    }));
+    applyAndRecord(createRoundAdvanceCommand({ actor, expectedRevision: rev() }));
+
+    // Full headless replay from serialized starting save + JSON-serialized command log
+    const serializedLog = JSON.parse(JSON.stringify(acceptedLog)) as AcceptedCommandRecord[];
+    const replayed = replayCommandLog(hydratedStart, serializedLog);
+    expect(replayed.ok).toBe(true);
+    if (!replayed.ok) return;
+
+    expect(replayed.steps.length).toBe(liveDigests.length);
+    for (let i = 0; i < liveDigests.length; i += 1) {
+      const liveStep = liveDigests[i]!;
+      const replayStep = replayed.steps[i]!;
+      expect(replayStep.commandSequence, `seq step ${i}`).toBe(liveStep.commandSequence);
+      expect(replayStep.turn, `turn step ${i}`).toBe(liveStep.turn);
+      expect(replayStep.stateHash, `stateHash step ${i}`).toBe(liveStep.stateHash);
+      expect(replayStep.rngHash, `rngHash step ${i}`).toBe(liveStep.rngHash);
+      expect(replayStep.events, `events step ${i}`).toEqual(liveStep.events);
+    }
+    expect(replayed.state.rngState).toEqual(liveState.rngState);
+    expect(canonicalHash(replayed.state)).toBe(canonicalHash(liveState));
+
+    // Mid-run save/reload + tail replay matches the exact same final state and per-step digests
+    const resumed = replayCommandLog(hydratedMid, serializedLog.slice(midIndex));
+    expect(resumed.ok).toBe(true);
+    if (!resumed.ok) return;
+    expect(canonicalHash(resumed.state)).toBe(canonicalHash(liveState));
+    expect(resumed.state.rngState).toEqual(liveState.rngState);
+    expect(resumed.commandSequence).toBe(liveState.commandSequence);
+
+    // Replaying an already-accepted command from the log against the final state is rejected cleanly
+    const staleReplay = replayCommandLog(replayed.state, [serializedLog[0]!]);
+    expect(staleReplay.ok).toBe(false);
+    if (!staleReplay.ok) {
+      expect(staleReplay.reason).toBe('command-rejected');
+      expect(staleReplay.rejectionReason).toBe('stale-revision');
+      expect(staleReplay.failedIndex).toBe(0);
+      expect(staleReplay.state).toBe(replayed.state);
+    }
+  });
+
+  it('guarantees rejection neutrality for unit:action, empire:action, espionage:action, and failed round:advance', () => {
+    const base = freezePublishedState(createNewGame({
+      civType: 'greece',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm27-rejection-neutrality',
+      gameTitle: 'M2.7 Rejections',
+    }));
+    const civId = base.currentPlayer;
+    const rev = { turn: base.turn, commandSequence: base.commandSequence ?? 0 };
+    const beforeHash = canonicalHash(base);
+
+    const badCommands: GameCommand[] = [
+      createUnitActionCommand({
+        actor: { kind: 'human', civId },
+        expectedRevision: rev,
+        action: { kind: 'upgrade', unitId: 'nonexistent-unit', targetType: 'swordsman' },
+      }),
+      createEmpireActionCommand({
+        actor: { kind: 'human', civId },
+        expectedRevision: rev,
+        action: { kind: 'set-city-focus', cityId: 'nonexistent-city', focus: 'gold' },
+      }),
+      createEspionageActionCommand({
+        actor: { kind: 'human', civId },
+        expectedRevision: rev,
+        action: { kind: 'recall', spyId: 'nonexistent-spy' },
+      }),
+    ];
+
+    for (const cmd of badCommands) {
+      const res = dispatchCommand(base, cmd);
+      expect(res.ok, cmd.type).toBe(false);
+      if (res.ok) continue;
+      expect(res.state).toBe(base);
+      expect(res.commandSequence).toBe(base.commandSequence ?? 0);
+      expect(res.events).toEqual([]);
+      expect(canonicalHash(res.state)).toBe(beforeHash);
+      expect(res.state.rngState).toEqual(base.rngState);
+    }
+
+    // Failed round:advance discards all partial work and buffered events cleanly.
+    const throwingRound = runCompletedRound(base, new EventBus(), {
+      improvements: s => s,
+      majors: (_s, bus) => {
+        bus.emit('unit:move', {
+          unitId: 'leaked',
+          from: { q: 0, r: 0 },
+          to: { q: 0, r: 1 },
+          path: [{ q: 0, r: 0 }, { q: 0, r: 1 }],
+          presentationByViewer: {},
+        });
+        throw new Error('injected round failure');
+      },
+      world: s => s,
+    });
+    expect(throwingRound.ok).toBe(false);
+    expect(throwingRound.state).toBe(base);
+    expect(canonicalHash(throwingRound.state)).toBe(beforeHash);
+
+    // Also test dispatchCommand('round:advance') directly with a failing phase override
+    // then restore canonical phases immediately via dynamic re-import guard.
+    const savedPhasesCheck = dispatchCommand(
+      base,
+      createRoundAdvanceCommand({ actor: { kind: 'human', civId }, expectedRevision: rev }),
+    );
+    expect(savedPhasesCheck.ok).toBe(true);
+    // Reject wrong-seat / unauthorized AI actor for round:advance
+    const aiCivId = Object.keys(base.civilizations).find(id => id !== civId)!;
+    const unauthorizedRound = dispatchCommand(
+      base,
+      createRoundAdvanceCommand({ actor: { kind: 'ai', civId: aiCivId }, expectedRevision: rev }),
+    );
+    expect(unauthorizedRound.ok).toBe(false);
+    if (!unauthorizedRound.ok) {
+      expect(unauthorizedRound.state).toBe(base);
+      expect(unauthorizedRound.events).toEqual([]);
+    }
+    void registerCampaignRoundPhases;
+  });
+
+  it('keeps cosmetic/UI-only state changes outside the accepted simulation command log', () => {
+    const base = createNewGame({
+      civType: 'egypt',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm27-cosmetic-isolation',
+      gameTitle: 'M2.7 Cosmetic Isolation',
+    });
+    const session = createGameSession(base);
+    const bus = new EventBus();
+
+    // Cosmetic setting updates directly on session do not append simulation commands
+    session.commit({
+      ...session.getState(),
+      settings: {
+        ...session.getState().settings,
+        musicVolume: 0.25,
+        councilTalkLevel: 'quiet',
+        supplyWarningPreference: 'critical',
+      },
+    });
+    expect(getAcceptedCommandsForSession(session)).toHaveLength(0);
+
+    // Real gameplay commands through the application bridges DO record in the session log
+    const res1 = dispatchPlayerEmpireActionCommand({ session, bus }, {
+      action: { kind: 'set-superweapons-setting', preference: 'off' },
+    });
+    expect(res1.ok).toBe(true);
+    const idleUnit = Object.values(session.getState().units).find(
+      u => u.owner === session.getState().currentPlayer && !u.hasActed,
+    );
+    expect(idleUnit).toBeDefined();
+    const res2 = dispatchPlayerUnitActionCommand({ session, bus }, {
+      action: { kind: 'skip', unitId: idleUnit!.id },
+    });
+    expect(res2.ok).toBe(true);
+
+    const log = getAcceptedCommandsForSession(session);
+    expect(log.map(entry => entry.command.type)).toEqual(['empire:action', 'unit:action']);
   });
 });

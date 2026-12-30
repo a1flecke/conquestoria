@@ -3,7 +3,7 @@ import type { TradeRouteModeId } from '@/core/types/commerce';
 import type { assignCityFocus } from '@/domain/cities';
 import type { assignNetworkPlan } from '@/domain/networks';
 import type { chooseCircularManufacturingMaterial } from '@/domain/production';
-import type { FuelConservationPolicy } from '@/domain/resources';
+import type { setFuelConservationPolicy } from '@/domain/resources';
 import type { HexCoord } from '@/kernel/hex';
 import type { applyHoardChoice } from '@/systems/beast-system';
 import type { setDisguise } from '@/systems/espionage-system';
@@ -21,6 +21,7 @@ import {
   type CommandRevision,
 } from './command-core-types';
 
+type FuelConservationPolicy = Parameters<typeof setFuelConservationPolicy>[2];
 type AssignableCityFocus = Parameters<typeof assignCityFocus>[2];
 type CommercePolicyArg = Parameters<typeof setCommerceResourcePolicy>[1];
 type CircularMaterialArg = Parameters<typeof chooseCircularManufacturingMaterial>[2];

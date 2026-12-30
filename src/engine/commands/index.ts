@@ -35,6 +35,9 @@ export {
   registerCampaignRoundPhases,
 } from './round-advance-reducer';
 export {
+  replayCommandLog,
+} from './replay';
+export {
   createAttackTargetCommand,
   createBeastMoveCommand,
   createDiplomacyActionCommand,

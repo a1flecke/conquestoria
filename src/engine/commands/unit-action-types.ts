@@ -1,7 +1,7 @@
 import type { PromotionId } from '@/core/types/combat';
 import type { ImprovementType, WorkerActionType } from '@/core/types/resources';
 import type { UnitType } from '@/core/types/unit-type';
-import type { AirBaseRef } from '@/domain/units';
+import type { rebaseAircraft } from '@/systems/air-operations-system';
 import type { HexCoord } from '@/kernel/hex';
 import type {
   beginMajorCityAssault,
@@ -11,6 +11,7 @@ import type {
 } from '@/systems/city-capture-system';
 import type { PropagandistAction } from '@/systems/propagandist-system';
 
+type AirBaseRef = Parameters<typeof rebaseAircraft>[2];
 type AssaultPrecedingCombat = NonNullable<Parameters<typeof beginMajorCityAssault>[3]['precedingCombat']>;
 import {
   cloneActor,
