@@ -6,6 +6,7 @@ import {
   recordParticipantLeft,
   recordParticipantEliminated,
   recordCityCaptured,
+  recordWarBattleCasualty,
   recordGoalDeclared,
   withSettlementSigned,
   findActiveWarForCiv,
@@ -28,6 +29,7 @@ import { makeSovereigntyFixture } from '../helpers/sovereignty-fixture';
 import { assertSaveStateInvariants, assertActiveWarHistoryIntegrity } from '../helpers/save-state-invariants';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
 import { enqueueSettlementOffer, acceptSettlementOffer } from '@/systems/settlement-system';
 import { enqueuePeaceRequest } from '@/domain/diplomacy/diplomacy-requests.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
@@ -622,6 +624,43 @@ describe('war history system (#991)', () => {
       };
       const afterLeave = recordParticipantLeft(asymState, 'attacker', 'defender', asymState.turn + 1);
       expect(isActiveParticipant(afterLeave.wars![warId]!, 'attacker')).toBe(true);
+    });
+  });
+
+  describe('battle casualty observation filtering (#2470 / M3.3)', () => {
+    it('retains participant casualties and event-time-observed casualties after losing sight & reload, while omitting unobserved and legacy-unobserved casualties', () => {
+      let state = declareMajorWar(makeWarHistoryFixture(), 'attacker', 'defender').state;
+      const warId = findActiveWarForCiv(state, 'attacker')!.id;
+
+      // 1) Casualty observed by bystander at event time
+      state = recordWarBattleCasualty(state, 'defender', 'attacker', 'archer', state.turn, ['attacker', 'defender', 'bystander']);
+      // 2) Casualty NOT observed by bystander at event time
+      state = recordWarBattleCasualty(state, 'defender', 'attacker', 'catapult', state.turn, ['attacker', 'defender']);
+      // 3) Legacy casualty lacking observedByViewerIds (must never be promoted to observed intel for non-participants)
+      state = recordWarBattleCasualty(state, 'attacker', 'defender', 'swordsman', state.turn);
+
+      // Even if bystander now has full live map visibility, past unobserved casualties stay omitted;
+      // and even if bystander loses all live visibility, the observed casualty stays visible!
+      const withReload = (() => {
+        const parsed = parseSaveFile(serializeSaveFile(state));
+        if (parsed.status !== 'success') throw new Error('save parse failed');
+        return normalizeLoadedState(parsed.state);
+      })();
+
+      const attackerView = getWarPresentationForViewer(withReload, 'attacker', warId)!;
+      const attackerCasualties = attackerView.events.filter(e => e.type === 'battle-casualty');
+      expect(attackerCasualties).toHaveLength(3);
+
+      const defenderView = getWarPresentationForViewer(withReload, 'defender', warId)!;
+      const defenderCasualties = defenderView.events.filter(e => e.type === 'battle-casualty');
+      expect(defenderCasualties).toHaveLength(3);
+
+      const bystanderView = getWarPresentationForViewer(withReload, 'bystander', warId)!;
+      const bystanderCasualties = bystanderView.events.filter(e => e.type === 'battle-casualty');
+      expect(bystanderCasualties).toHaveLength(1);
+      expect(bystanderCasualties[0]!.text).toContain('archer');
+      expect(bystanderCasualties[0]!.text).not.toContain('catapult');
+      expect(bystanderCasualties[0]!.text).not.toContain('swordsman');
     });
   });
 });

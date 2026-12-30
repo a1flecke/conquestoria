@@ -48,7 +48,7 @@ export interface PresentationContext {
    * ignore `ceremonies`/`selection`.
    */
   readonly requestDeliveryVisual: (unitId: string) => void;
-  readonly applyCombatVisual: (result: CombatResult) => void;
+  readonly applyCombatVisual: (result: CombatResult, presentation?: import('@/domain/visibility').ViewerCombatPresentation) => void;
   /** Plays a Great General command's map effect (#889). Narrow callback, not a `RenderLoop` import. */
   readonly playGeneralAbility: (moment: GeneralAbilityMoment) => void;
   /**

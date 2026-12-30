@@ -6,7 +6,7 @@ import type { CaptureKind } from '@/core/types/combat';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { UNIT_SFX, PIRATE_MOVEMENT_SFX, COMBAT_OUTCOME_SFX, GENERAL_COMMAND_SFX, getLocomotionClass, getMovementSfx, type PirateUnitType } from './sfx-catalog';
 import { getMovementDurationMs } from '@/application/view-models/unit-movement-timing';
-import { getVisibility } from '@/domain/visibility';
+import { getVisibility, type ViewerCombatPresentation } from '@/domain/visibility';
 
 interface SfxDirectorSession {
   readonly unsubscribers: Array<() => void>;
@@ -47,9 +47,10 @@ export class SfxDirector {
         p.defenderType,
         p.attackerCaptureKind,
         p.defenderCaptureKind,
+        p.presentationByViewer,
       )),
       bus.on('unit:move', p => this.handleUnitMove(p.unitId, p.path, p.presentationByViewer)),
-      bus.on('unit:destroyed', p => this.handleUnitDestroyed(p.unitId, p.position)),
+      bus.on('unit:destroyed', p => this.handleUnitDestroyed(p.unitId, p.position, p.visibleToViewerIds)),
       bus.on('pillage:resolved', p => this.handlePillageResolved(p.coord, p.improvement, p.roadPillaged)),
       // #889: Great General moments. Command and retirement cues are the owner's own and heard only while that owner
       // is the viewing seat; the Last Stand save is heard wherever the viewer can currently see the hex.
@@ -167,8 +168,43 @@ export class SfxDirector {
     eventDefenderType?: UnitType,
     attackerCaptureKind?: CaptureKind,
     defenderCaptureKind?: CaptureKind,
+    presentationByViewer?: Readonly<Record<string, ViewerCombatPresentation>>,
   ): void {
     const currentViewer = this.currentState()?.currentPlayer;
+    if (presentationByViewer) {
+      if (!currentViewer || !Object.prototype.hasOwnProperty.call(presentationByViewer, currentViewer)) return;
+      const viewerPres = presentationByViewer[currentViewer];
+      if (!viewerPres || (!viewerPres.attackerVisible && !viewerPres.defenderVisible)) return;
+      const viewerIds = [currentViewer];
+      if (!this.canPresentTo(viewerIds)) return;
+      const attackerType = viewerPres.attackerVisible ? (viewerPres.attacker.type ?? undefined) : undefined;
+      const defenderType = viewerPres.defenderVisible ? (viewerPres.defender.type ?? undefined) : undefined;
+
+      if (attackerType) {
+        const sfx = UNIT_SFX[attackerType];
+        const sound = sfx?.['ranged-loose'] ?? sfx?.['siege-fire'] ?? sfx?.['attack-swing'];
+        if (sound) this.playFile(sound.file, viewerIds);
+      }
+
+      if (defenderType) {
+        const pirateAttacker = attackerType?.startsWith('pirate_') ?? false;
+        const sfx = UNIT_SFX[pirateAttacker && attackerType ? attackerType : defenderType];
+        const impact = sfx?.['attack-impact'] ?? sfx?.['ranged-impact'] ?? sfx?.['siege-impact'];
+        if (impact) {
+          if (pirateAttacker) this.scheduleFile(impact.file, 140, viewerIds);
+          else this.playFile(impact.file, viewerIds);
+        }
+      }
+
+      if (viewerPres.attackerVisible) {
+        this.playDefeatOutcome(result.attackerId, attackerType, !result.attackerSurvived, attackerCaptureKind, viewerIds);
+      }
+      if (viewerPres.defenderVisible) {
+        this.playDefeatOutcome(result.defenderId, defenderType, !result.defenderSurvived, defenderCaptureKind, viewerIds);
+      }
+      return;
+    }
+
     const viewerIds = visibleToViewerIds ?? (
       this.isVisible(result.attackerPosition) || this.isVisible(result.defenderPosition)
         ? (currentViewer ? [currentViewer] : undefined)
@@ -251,14 +287,15 @@ export class SfxDirector {
     path: HexCoord[],
     presentationByViewer?: Record<string, { unit: Unit; visibleSegments: HexCoord[][] }>,
   ): void {
-    const unitType = this.unitTypeCache.get(unitId);
-    if (!unitType) return;
     const viewerId = this.currentState()?.currentPlayer;
     const presentation = viewerId ? presentationByViewer?.[viewerId] : undefined;
     const visibleSegments = presentationByViewer
       ? (presentation?.visibleSegments ?? [])
       : (path.some(coord => this.isVisible(coord)) ? [path] : []);
     if (visibleSegments.length === 0) return;
+    // #2470 (M3.3): use the viewer's projected apparent unit type when present so disguised spies never leak spy audio.
+    const unitType = presentation?.unit.type ?? this.unitTypeCache.get(unitId);
+    if (!unitType) return;
     const viewerIds = viewerId ? [viewerId] : undefined;
 
     const stepCount = visibleSegments.reduce(
@@ -286,11 +323,18 @@ export class SfxDirector {
     }
   }
 
-  private handleUnitDestroyed(unitId: string, position: HexCoord): void {
+  private handleUnitDestroyed(
+    unitId: string,
+    position: HexCoord,
+    visibleToViewerIds?: readonly string[],
+  ): void {
     const unitType = this.unitTypeCache.get(unitId);
-    if (unitType && !this.deathPlayed.has(unitId) && this.isVisible(position)) {
+    const authorizedViewerIds = visibleToViewerIds
+      ? [...visibleToViewerIds]
+      : (this.isVisible(position) ? this.viewerOnly() : []);
+    if (unitType && !this.deathPlayed.has(unitId) && this.canPresentTo(authorizedViewerIds)) {
       const death = UNIT_SFX[unitType]?.death;
-      if (death) this.playFile(death.file, this.viewerOnly());
+      if (death) this.playFile(death.file, authorizedViewerIds);
     }
     this.unitTypeCache.delete(unitId);
     this.deathPlayed.delete(unitId);

@@ -69,17 +69,27 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
 
   function captureAIMoves(fn: () => void): AIMoveRecord[] {
     const moves: AIMoveRecord[] = [];
-    const unsub = bus.on('unit:move', ({ presentationByViewer }) => {
+    const unsub = bus.on('unit:move', ({ unitId, from, to, presentationByViewer }) => {
       for (const [viewerId, presentation] of Object.entries(presentationByViewer)) {
+        const segmentSignature = presentation.visibleSegments
+          .map(segment => segment.map(coord => `${coord.q},${coord.r}`).join('|'))
+          .join(';');
+        const eventKey = `${unitId}:${from.q},${from.r}->${to.q},${to.r}:${segmentSignature}`;
         moves.push({
           unit: structuredClone(presentation.unit),
           viewerId,
           visibleSegments: structuredClone(presentation.visibleSegments),
+          originVisible: presentation.originVisible,
+          endpointVisible: presentation.endpointVisible,
+          eventKey,
         });
       }
     });
     try {
       fn();
+    } catch (error) {
+      moves.length = 0;
+      throw error;
     } finally {
       unsub();
     }
@@ -87,18 +97,37 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
   }
 
   let replayGeneration = 0;
+  let lastReplayScopeKey = '';
+  const replayedMoveKeys = new Set<string>();
 
   async function replayAIMoves(moves: AIMoveRecord[]): Promise<void> {
     const generation = ++replayGeneration;
     if (roundPresentationGate.isSuppressed()) return;
     const initialState = session.getState();
     const replayViewerId = initialState.currentPlayer;
+    const viewerCiv = initialState.civilizations[replayViewerId];
+    if (!viewerCiv || !viewerCiv.isHuman || viewerCiv.isEliminated) return;
     const replayGameId = initialState.gameId;
     const replayPlaythroughId = initialState.playthroughId;
     const replayTurn = initialState.turn;
-    const visibleMoves = moves
-      .filter(move => move.viewerId === replayViewerId)
-      .slice(0, 6);
+    const scopeKey = `${replayGameId}:${replayPlaythroughId ?? ''}:${replayTurn}:${replayViewerId}`;
+    if (scopeKey !== lastReplayScopeKey) {
+      replayedMoveKeys.clear();
+      lastReplayScopeKey = scopeKey;
+    }
+
+    const visibleMoves: AIMoveRecord[] = [];
+    for (const move of moves) {
+      if (move.viewerId !== replayViewerId) continue;
+      if (!move.visibleSegments.some(segment => segment.length >= 2)) continue;
+      const moveKey = move.eventKey
+        ?? `${move.unit.id}:${move.visibleSegments.map(seg => seg.map(c => `${c.q},${c.r}`).join('|')).join(';')}`;
+      if (replayedMoveKeys.has(moveKey)) continue;
+      replayedMoveKeys.add(moveKey);
+      visibleMoves.push(move);
+      if (visibleMoves.length >= 6) break;
+    }
+
     for (const { unit, visibleSegments } of visibleMoves) {
       for (const path of visibleSegments.filter(segment => segment.length >= 2)) {
         const latest = session.getState();

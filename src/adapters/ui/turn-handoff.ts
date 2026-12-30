@@ -275,10 +275,11 @@ export function showTurnHandoff(
     events.dataset.handoffSummaryEvents = '';
     events.style.cssText = 'text-align:left;background:rgba(255,255,255,0.04);border-radius:8px;padding:10px;margin-bottom:16px;';
     appendText(events, 'strong', 'Since your last turn:').style.cssText = 'display:block;color:#e8c170;margin-bottom:6px;';
-    if (summary.events.length === 0) {
+    const visibleEvents = summary.visibleEventsSinceLastTurn;
+    if (visibleEvents.length === 0) {
       appendText(events, 'p', 'Nothing notable happened.').style.cssText = 'font-size:12px;opacity:0.6;margin:0;';
     } else {
-      for (const event of summary.events) {
+      for (const event of visibleEvents) {
         appendText(events, 'p', `• ${event.message}`).style.cssText = 'font-size:12px;margin:0;padding:4px 0;border-bottom:1px solid rgba(255,255,255,0.1);';
       }
     }

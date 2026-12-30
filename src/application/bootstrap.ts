@@ -718,7 +718,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     ceremonies,
     selection,
     requestDeliveryVisual: unitId => renderLoop.applyDeliveryVisual(unitId),
-    applyCombatVisual: result => renderLoop.applyCombatVisual(result),
+    applyCombatVisual: (result, presentation) => renderLoop.applyCombatVisual(result, presentation),
     playGeneralAbility: moment => renderLoop.playGeneralAbility(moment),
     showEspionageCaptureChoice: (spyId, spyOwner) => playerActions.showEspionageCaptureChoice(spyId, spyOwner),
     uiLayer,

@@ -29,8 +29,26 @@ export function buildCombatSpyIdentifications(
 }
 
 export interface ViewerMovePresentation {
-  unit: Unit;
-  visibleSegments: HexCoord[][];
+  readonly unit: Unit;
+  readonly visibleSegments: HexCoord[][];
+  readonly originVisible: boolean;
+  readonly endpointVisible: boolean;
+}
+
+export interface ViewerCombatParticipantSnapshot {
+  readonly visible: boolean;
+  readonly unit: Unit | null;
+  readonly type: Unit['type'] | null;
+  readonly ownerId: string | null;
+  readonly position: HexCoord | null;
+}
+
+export interface ViewerCombatPresentation {
+  readonly viewerId: string;
+  readonly attackerVisible: boolean;
+  readonly defenderVisible: boolean;
+  readonly attacker: ViewerCombatParticipantSnapshot;
+  readonly defender: ViewerCombatParticipantSnapshot;
 }
 
 function getLivingHumanViewerIds(state: GameState): string[] {
@@ -58,6 +76,27 @@ function isUnitVisibleAt(
   return !isUnitConcealedFrom(state, snapshot, viewerId);
 }
 
+/** Immutable event-time list of living human viewers who can observe `unit` at `position` (#2470 / M3.3). */
+export function getEventVisibleViewerIds(
+  state: GameState,
+  unit: Unit,
+  position: HexCoord,
+): string[] {
+  return getLivingHumanViewerIds(state).filter(viewerId => isUnitVisibleAt(state, viewerId, unit, position));
+}
+
+function projectObservedUnitSnapshot(
+  state: GameState,
+  viewerId: string,
+  unit: Unit,
+  position: HexCoord,
+): Unit | null {
+  const positioned: Unit = { ...unit, position: { q: position.q, r: position.r } };
+  if (unit.owner === viewerId) return structuredClone(positioned);
+  const projected = projectUnitForPlayer(positioned, state, viewerId);
+  return projected ? structuredClone(projected) : null;
+}
+
 export function buildMovePresentationByViewer(
   state: GameState,
   unit: Unit,
@@ -69,21 +108,50 @@ export function buildMovePresentationByViewer(
     let current: HexCoord[] = [];
     for (const coord of path) {
       if (isUnitVisibleAt(state, viewerId, unit, coord)) {
-        current.push({ ...coord });
+        current.push({ q: coord.q, r: coord.r });
       } else if (current.length > 0) {
         segments.push(current);
         current = [];
       }
     }
     if (current.length > 0) segments.push(current);
-    if (segments.length > 0) {
-      result[viewerId] = {
-        unit: structuredClone(unit),
-        visibleSegments: segments,
-      };
-    }
+    if (segments.length === 0) continue;
+    const firstCoord = segments[0]![0]!;
+    const projectedUnit = projectObservedUnitSnapshot(state, viewerId, unit, firstCoord);
+    if (!projectedUnit) continue;
+    const origin = path[0];
+    const endpoint = path[path.length - 1];
+    result[viewerId] = {
+      unit: projectedUnit,
+      visibleSegments: segments,
+      originVisible: origin !== undefined && isUnitVisibleAt(state, viewerId, unit, origin),
+      endpointVisible: endpoint !== undefined && isUnitVisibleAt(state, viewerId, unit, endpoint),
+    };
   }
   return result;
+}
+
+function buildParticipantSnapshot(
+  state: GameState,
+  viewerId: string,
+  unit: Unit,
+  position: HexCoord,
+  visible: boolean,
+): ViewerCombatParticipantSnapshot {
+  if (!visible) {
+    return { visible: false, unit: null, type: null, ownerId: null, position: null };
+  }
+  const projected = projectObservedUnitSnapshot(state, viewerId, unit, position);
+  if (!projected) {
+    return { visible: false, unit: null, type: null, ownerId: null, position: null };
+  }
+  return {
+    visible: true,
+    unit: projected,
+    type: projected.type,
+    ownerId: projected.owner,
+    position: { q: position.q, r: position.r },
+  };
 }
 
 export function buildCombatPresentation(
@@ -97,15 +165,43 @@ export function buildCombatPresentation(
   defenderType: Unit['type'];
   attackerOwnerId: string;
   defenderOwnerId: string;
+  presentationByViewer: Record<string, ViewerCombatPresentation>;
 } {
+  const visibleToViewerIds: string[] = [];
+  const presentationByViewer: Record<string, ViewerCombatPresentation> = {};
+  for (const viewerId of getLivingHumanViewerIds(state)) {
+    const attackerVisible = isUnitVisibleAt(state, viewerId, attacker, result.attackerPosition);
+    const defenderVisible = isUnitVisibleAt(state, viewerId, defender, result.defenderPosition);
+    if (!attackerVisible && !defenderVisible) continue;
+    const attackerSnapshot = buildParticipantSnapshot(state, viewerId, attacker, result.attackerPosition, attackerVisible);
+    const defenderSnapshot = buildParticipantSnapshot(state, viewerId, defender, result.defenderPosition, defenderVisible);
+    if (!attackerSnapshot.visible && !defenderSnapshot.visible) continue;
+    visibleToViewerIds.push(viewerId);
+    presentationByViewer[viewerId] = {
+      viewerId,
+      attackerVisible: attackerSnapshot.visible,
+      defenderVisible: defenderSnapshot.visible,
+      attacker: attackerSnapshot,
+      defender: defenderSnapshot,
+    };
+  }
   return {
-    visibleToViewerIds: getLivingHumanViewerIds(state).filter(viewerId =>
-      isUnitVisibleAt(state, viewerId, attacker, result.attackerPosition)
-      || isUnitVisibleAt(state, viewerId, defender, result.defenderPosition),
-    ),
+    visibleToViewerIds,
     attackerType: attacker.type,
     defenderType: defender.type,
     attackerOwnerId: attacker.owner,
     defenderOwnerId: defender.owner,
+    presentationByViewer,
   };
+}
+
+/** Returns the immutable event-time combat presentation authorized for `viewerId`, or null when unauthorized (#2470). */
+export function getCombatPresentationForViewer(
+  event: { readonly presentationByViewer?: Readonly<Record<string, ViewerCombatPresentation>> },
+  viewerId: string,
+): ViewerCombatPresentation | null {
+  if (!viewerId || !event.presentationByViewer) return null;
+  return Object.prototype.hasOwnProperty.call(event.presentationByViewer, viewerId)
+    ? (event.presentationByViewer[viewerId] ?? null)
+    : null;
 }

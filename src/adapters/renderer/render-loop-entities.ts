@@ -1,4 +1,7 @@
-import { getVisibility } from '@/domain/visibility';
+import { getVisibility, projectUnitForPlayer, type ViewerCombatPresentation } from '@/domain/visibility';
+import { isPirateOwner } from '@/kernel/owner-kind';
+import { hasPngDeathClip } from './sprites/png/png-sprite-catalog';
+import { DEATH_STATE_MS, type PirateSpriteStateController } from './pirate-sprite-state';
 import { getMovementAnimationPosition, type UnitMovementAnimation } from './unit-movement-animation';
 import { resolveUnitVisual } from './unit-visual-resolver';
 import type { SpriteEntity } from './sprite-overlay';
@@ -11,7 +14,6 @@ import {
 } from './unit-map-presentation';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { PirateHeadquartersMapEntity } from './pirate-headquarters-presentation';
-import type { PirateSpriteStateController } from './pirate-sprite-state';
 import { clamp } from '@/kernel/compare';
 
 /** A shape cue so ZOC destinations remain distinct without relying on amber alone. */
@@ -151,6 +153,94 @@ export function buildMovingUnitEntities(
       civId: unit.owner,
     }];
   });
+}
+
+export interface UnitDeathSnapshot {
+  readonly unit: Unit;
+  readonly viewerId: string;
+  readonly expiresAtMs: number;
+}
+
+function hasDeathVisual(unit: Unit): boolean {
+  return isPirateOwner(unit.owner) || hasPngDeathClip(unit.type);
+}
+
+/** Records viewer-scoped combat death snapshots without reading fog for already-authorized presentations (#2470). */
+export function recordCombatDeathSnapshots(
+  snapshots: Map<string, UnitDeathSnapshot>,
+  state: GameState | null,
+  result: { readonly attackerId: string; readonly defenderId: string; readonly attackerSurvived: boolean; readonly defenderSurvived: boolean },
+  presentation: ViewerCombatPresentation | undefined,
+  timestampMs: number,
+): void {
+  if (presentation) {
+    for (const [unitId, survived, participant] of [
+      [result.attackerId, result.attackerSurvived, presentation.attacker],
+      [result.defenderId, result.defenderSurvived, presentation.defender],
+    ] as const) {
+      if (!survived && participant.visible && participant.unit && hasDeathVisual(participant.unit)) {
+        snapshots.set(unitId, {
+          unit: { ...participant.unit },
+          viewerId: presentation.viewerId,
+          expiresAtMs: timestampMs + DEATH_STATE_MS,
+        });
+      }
+    }
+    return;
+  }
+  if (!state) return;
+  const viewerId = state.currentPlayer;
+  const visibility = state.civilizations[viewerId]?.visibility;
+  for (const [unitId, survived] of [
+    [result.attackerId, result.attackerSurvived],
+    [result.defenderId, result.defenderSurvived],
+  ] as const) {
+    const unit = state.units[unitId];
+    if (survived || !unit) continue;
+    const projected = unit.owner === viewerId
+      ? unit
+      : (visibility && getVisibility(visibility, unit.position) === 'visible'
+        ? projectUnitForPlayer({ ...unit, health: Math.max(1, unit.health) }, state, viewerId)
+        : null);
+    if (projected && hasDeathVisual(projected)) {
+      snapshots.set(unitId, {
+        unit: { ...projected, health: 0 },
+        viewerId,
+        expiresAtMs: timestampMs + DEATH_STATE_MS,
+      });
+    }
+  }
+}
+
+export function buildUnitDeathEntities(
+  state: GameState,
+  snapshots: ReadonlyMap<string, UnitDeathSnapshot>,
+  viewerId: string,
+  timestampMs: number,
+): SpriteEntity[] {
+  const entities: SpriteEntity[] = [];
+  for (const [unitId, snapshot] of snapshots) {
+    if (snapshot.expiresAtMs <= timestampMs || snapshot.viewerId !== viewerId) continue;
+    entities.push({
+      id: unitId,
+      memberIds: [unitId],
+      kind: 'unit',
+      subtype: snapshot.unit.type,
+      coord: snapshot.unit.position,
+      state: 'death',
+      stateEpoch: snapshot.expiresAtMs - DEATH_STATE_MS,
+      faction: getFaction(state, snapshot.unit.owner),
+      damage: 3,
+      stackCount: 1,
+      selected: false,
+      health: 0,
+      fortified: false,
+      roleMarker: 'chevron',
+      anchorOffsetFactor: { x: 0, y: 0 },
+      civId: snapshot.unit.owner,
+    });
+  }
+  return entities;
 }
 
 export function positionMovingPirateHeadquarters(

@@ -12,7 +12,7 @@ export const registerCombatPresentation: PresentationRegistrar = (bus, ctx) => {
     bus.on('combat:resolved', event => {
       handleCombatResolvedEvent(ctx.session.getState(), event, {
         isPresentationSuppressed: () => ctx.isPresentationSuppressed(),
-        applyVisual: result => ctx.applyCombatVisual(result),
+        applyVisual: (result, presentation) => ctx.applyCombatVisual(result, presentation),
         appendNotification: ctx.notifier.deliver,
       });
     }),

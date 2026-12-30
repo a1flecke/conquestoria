@@ -5,6 +5,7 @@ import type { CombatResult, GameEvents, GameState, UnitType } from '@/core/types
 import type { CombatModifierFact, CombatRewardNotification } from '@/core/types/combat';
 import type { CombatNotificationDetails } from '@/core/notification-log';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
+import { getCombatPresentationForViewer, hasMetCivilization } from '@/domain/visibility';
 import type { NotificationSink } from './notification-sink';
 
 function projectCombatFacts(
@@ -41,7 +42,7 @@ export function routeCombatResolved(
   sink: NotificationSink,
   facts?: Pick<
     GameEvents['combat:resolved'],
-    'attackerOwnerId' | 'attackerType' | 'defenderOwnerId' | 'defenderType' | 'spyIdentifications'
+    'attackerOwnerId' | 'attackerType' | 'defenderOwnerId' | 'defenderType' | 'spyIdentifications' | 'presentationByViewer'
   >,
 ): void {
   const defender = state.units[result.defenderId];
@@ -49,12 +50,26 @@ export function routeCombatResolved(
   const defenderOwner = facts?.defenderOwnerId ?? defender?.owner;
   if (!defenderOwner) return;
   const attackerOwner = facts?.attackerOwnerId ?? attacker?.owner;
+  const defenderPresentation = facts ? getCombatPresentationForViewer(facts, defenderOwner) : null;
   const apparentOwner = facts?.spyIdentifications?.attackerApparentOwnerId;
-  const attackerLabel = apparentOwner && apparentOwner !== attackerOwner
+  const disguisedWithoutId = Boolean(
+    !apparentOwner
+    && defenderPresentation?.attackerVisible
+    && defenderPresentation.attacker.ownerId
+    && defenderPresentation.attacker.ownerId !== attackerOwner,
+  );
+  const attackerHiddenFromDefender = defenderPresentation !== null
+    && !defenderPresentation.attackerVisible
+    && attackerOwner !== 'barbarian'
+    && attackerOwner !== defenderOwner
+    && (!attackerOwner || !hasMetCivilization(state, defenderOwner, attackerOwner));
+  const attackerLabel = (apparentOwner && apparentOwner !== attackerOwner) || disguisedWithoutId
     ? 'a disguised unit'
-    : attackerOwner === 'barbarian'
-      ? 'Barbarians'
-      : (state.civilizations[attackerOwner ?? '']?.name ?? attackerOwner ?? 'Unknown');
+    : attackerHiddenFromDefender
+      ? 'an unseen force'
+      : attackerOwner === 'barbarian'
+        ? 'Barbarians'
+        : (state.civilizations[attackerOwner ?? '']?.name ?? attackerOwner ?? 'Unknown');
   const attackerTypeId = facts?.attackerType ?? attacker?.type;
   const defenderTypeId = facts?.defenderType ?? defender?.type;
   if (!defenderTypeId) return;

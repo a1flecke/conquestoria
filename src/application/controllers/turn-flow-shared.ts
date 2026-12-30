@@ -22,6 +22,9 @@ export type AIMoveRecord = {
   unit: Unit;
   viewerId: string;
   visibleSegments: HexCoord[][];
+  originVisible?: boolean;
+  endpointVisible?: boolean;
+  eventKey?: string;
 };
 
 export interface TurnFlowControllerDeps {
