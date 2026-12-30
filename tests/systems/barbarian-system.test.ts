@@ -17,7 +17,7 @@ import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { checkCampEvolution, conquestMinorCiv } from '@/systems/minor-civ-system';
 import { hasCityGarrison } from '@/systems/city-siege-system';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { minorCivsPhase } from '@/engine/turn/round-phases/minor-civs';
 import { createRoundPhaseContext } from '@/engine/turn/round-phases';
 import { EventBus } from '@/kernel/event-bus';

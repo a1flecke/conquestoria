@@ -2,7 +2,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord } from '@/core/types';
 import { parseHexKey, hexToPixel } from '@/kernel/hex-utils';
 import { getVisibility } from '@/domain/visibility';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
 import type { WorldPressurePresentation } from '@/systems/world-pressure-presentation';
 import type { LoyaltyPressurePresentation } from '@/systems/loyalty-pressure-presentation';

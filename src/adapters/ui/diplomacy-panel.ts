@@ -15,7 +15,7 @@ import { openWarGoalPanel } from '@/adapters/ui/war-goal-panel';
 import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';
 import { openWarConferencePanel } from '@/adapters/ui/war-conference-panel';
 import { TREATY_LABELS, describeWarReason } from '@/application/notification-routes/diplomacy-routes';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import {
   getMinorCivEconomyPresentationForPlayer,
   getMinorCivPresentationForPlayer,

@@ -30,6 +30,7 @@ import {
 import type { GameState } from '@/core/types';
 import type { DiplomacyState } from '@/core/types/diplomacy';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
+import { applyReabsorbBreakawayAction } from '@/systems/breakaway-system';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -680,7 +681,7 @@ describe('diplomacy-system', () => {
       const reabsorbed: Array<{ how: string }> = [];
       bus.on('faction:breakaway-reabsorbed', event => reabsorbed.push(event));
 
-      const result = announced(bus, applyDiplomaticAction(state, 'player', breakawayId, 'reabsorb_breakaway')).state;
+      const result = announced(bus, applyReabsorbBreakawayAction(state, 'player', breakawayId)).state;
 
       expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
       expect(result.civilizations[breakawayId]).toBeUndefined();
@@ -698,7 +699,7 @@ describe('diplomacy-system', () => {
       const bus = new EventBus();
 
       // #1221: a typed refusal, not a thrown Error, and the state is returned untouched.
-      const outcome = announced(bus, applyDiplomaticAction(state, 'outsider', breakawayId, 'reabsorb_breakaway'));
+      const outcome = announced(bus, applyReabsorbBreakawayAction(state, 'outsider', breakawayId));
       expect(outcome.ok).toBe(false);
       expect(outcome.state).toBe(state);
     });

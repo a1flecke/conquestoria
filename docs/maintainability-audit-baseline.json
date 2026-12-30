@@ -49,7 +49,7 @@
   },
   {
    "pair": "adapters -> domain",
-   "count": 113
+   "count": 116
   },
   {
    "pair": "adapters -> engine",
@@ -61,7 +61,7 @@
   },
   {
    "pair": "adapters -> systems",
-   "count": 135
+   "count": 131
   },
   {
    "pair": "application -> core",
@@ -69,7 +69,7 @@
   },
   {
    "pair": "application -> domain",
-   "count": 149
+   "count": 150
   },
   {
    "pair": "application -> engine",
@@ -101,7 +101,7 @@
   },
   {
    "pair": "engine -> kernel",
-   "count": 292
+   "count": 293
   },
   {
    "pair": "engine -> systems",
@@ -125,11 +125,11 @@
   },
   {
    "pair": "systems -> domain",
-   "count": 454
+   "count": 455
   },
   {
    "pair": "systems -> kernel",
-   "count": 303
+   "count": 302
   }
  ]
 }

@@ -1,6 +1,7 @@
 import { announced, published } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { getReabsorbQuote } from '@/systems/breakaway-system';
+import { applyReabsorbBreakawayAction, getReabsorbQuote, resolveReabsorbBreakawayAction } from '@/systems/breakaway-system';
+import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import {
   getCapitalCity,
   getOwnedCityCount,
@@ -290,7 +291,10 @@ function carryOutDecisions(
     // #1221: decisions were chosen as a batch from a snapshot, but each one runs against the state the earlier
     // ones left behind. Re-ask the same eligibility the player's executor enforces before writing anything;
     // a decision that is no longer legal is dropped, never forced through a bilateral writer.
-    if (!resolveDiplomaticAction(next, civId, decision.targetCiv, decision.action).ok) {
+    const decisionAllowed = decision.action === 'reabsorb_breakaway'
+      ? resolveReabsorbBreakawayAction(next, civId, decision.targetCiv).ok
+      : resolveDiplomaticAction(next, civId, decision.targetCiv, decision.action).ok;
+    if (!decisionAllowed) {
       continue;
     }
     const before = next;
@@ -351,7 +355,7 @@ function carryOutDecisions(
         next = announced(bus, applyDiplomaticAction(next, civId, decision.targetCiv, 'demand_tribute')).state;
         break;
       case 'reabsorb_breakaway':
-        next = announced(bus, applyDiplomaticAction(next, civId, decision.targetCiv, 'reabsorb_breakaway')).state;
+        next = announced(bus, applyReabsorbBreakawayAction(next, civId, decision.targetCiv)).state;
         break;
       // This loop carries out none of these.
       case 'defend_vassal': case 'demand_withdrawal': case 'invite_to_league': case 'join_embargo':
@@ -422,7 +426,7 @@ function seekOverlord(state: GameState, turn: AITurn, strengths: DiplomaticStren
     const overlordId = vassalageDecision.targetCiv;
     if (next.civilizations[overlordId]?.diplomacy) {
       const before = next;
-      next = published(bus, proposeVassalage(next, civId, overlordId));
+      next = reconcileMinorCivLeagues(published(bus, proposeVassalage(next, civId, overlordId)));
       if (next !== before) recordFor(state, turn)('offer_vassalage', overlordId, vassalageDecision.why);
     }
   }

@@ -31,7 +31,7 @@ import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { createMarketplaceState } from '@/systems/marketplace-system';
 import { createDefaultMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';
 import { initializeMaterialState } from '@/domain/resources/civ-reserves.commands';
 import { createTechState } from '@/domain/research/research.commands';

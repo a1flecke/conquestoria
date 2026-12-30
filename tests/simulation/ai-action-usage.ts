@@ -16,6 +16,7 @@ import * as donations from '@/systems/grand-contest-actions';
 import * as upgrades from '@/systems/unit-upgrade-system';
 import * as healing from '@/domain/units/healing.commands';
 import * as diplomacy from '@/systems/diplomacy-system';
+import * as breakaway from '@/systems/breakaway-system';
 import * as settlement from '@/systems/settlement-system';
 import * as command from '@/systems/great-general-abilities';
 import * as outposts from '@/domain/units/outpost.commands';
@@ -261,6 +262,7 @@ export function captureAIUsage<T>(
     watch(diplomacy, 'declareMajorWar', 'war', (outcome, before) => outcome.state !== before);
     watch(diplomacy, 'applyDiplomaticAction', (_, _from, _to, action) =>
       action === 'demand_tribute' ? 'tribute' : 'reabsorb', ok);
+    watch(breakaway, 'applyReabsorbBreakawayAction', 'reabsorb', ok);
     // Consent is the recipient's choice. A legal proposal counts even if declined.
     watch(diplomacy, 'proposeTreatyAgreement', (_, _from, _to, kind) => kind === 'peace' ? 'peace' : 'treaty',
       (outcome, before, from, to, kind) => outcome.state !== before ||

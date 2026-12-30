@@ -4,7 +4,7 @@ import { getVisibility, type VisibilityMap } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { drawFogOfWar } from './fog-renderer';
 import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
 import { drawUnitPresentations } from './unit-renderer';

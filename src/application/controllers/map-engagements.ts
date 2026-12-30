@@ -9,7 +9,7 @@ import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { describeFailedCityAssault } from '@/application/city-assault-flow';
 import { beginConfirmedForeignCityEntry } from '@/application/map-intents/foreign-city-entry-flow';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getImprovementDisplayName } from '@/domain/resources';

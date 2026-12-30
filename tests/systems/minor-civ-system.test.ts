@@ -15,7 +15,7 @@ import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/pe
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { getEffectiveTechCost } from '@/domain/research/tech.queries';
-import { MINOR_CIV_DEFINITIONS } from '@/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { processMinorCivRegionalGrievanceTurn } from '@/systems/minor-civ-coalition-system';

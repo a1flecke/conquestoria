@@ -6,7 +6,7 @@ import {
   type AudioFamily,
 } from '../../../src/adapters/audio/civ-audio-family';
 import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
-import { MINOR_CIV_DEFINITIONS } from '../../../src/systems/minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 
 const ALL_FAMILIES: AudioFamily[] = [
   'east-asian', 'south-asian', 'middle-eastern', 'mediterranean-antiquity',

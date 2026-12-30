@@ -141,7 +141,12 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
     let state = promised(makeBorderConfrontationState());
     owned(state.units, 'rival-unit').position = FAR_SPOT;
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS };
-    state = reconcileBorderConfrontations(state, bus());
+    const fulfilled = reconcileBorderConfrontations(state);
+    expect(fulfilled.events).toContainEqual({
+      type: 'diplomacy:withdrawal-fulfilled',
+      data: { hostCivId: HOST, intruderCivId: INTRUDER },
+    });
+    state = published(bus(), fulfilled);
     expect(getActiveBorderPromise(state, HOST, INTRUDER)).toBeUndefined();
     expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('fulfilled');
     expect(fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER]).toBe(BORDER_WITHDRAWAL_KEPT_RELATIONSHIP_BONUS);
@@ -152,7 +157,12 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
   it('breaks a violated promise: relations fall and the existing treachery reputation rises', () => {
     let state = promised(makeBorderConfrontationState());
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS };
-    state = reconcileBorderConfrontations(state, bus());
+    const broken = reconcileBorderConfrontations(state);
+    expect(broken.events).toContainEqual({
+      type: 'diplomacy:withdrawal-broken',
+      data: { hostCivId: HOST, intruderCivId: INTRUDER },
+    });
+    state = published(bus(), broken);
     expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('broken');
     // The victim takes the direct penalty plus the existing treachery broadcast against the betrayer; the betrayer's
     // own view of the victim takes only the direct penalty.
@@ -165,7 +175,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
     let state = promised(makeBorderConfrontationState());
     const promise = fixtureValue(getActiveBorderPromise(state, HOST, INTRUDER));
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS - 1 };
-    state = reconcileBorderConfrontations(state, bus());
+    state = published(bus(), reconcileBorderConfrontations(state));
     expect(getActiveBorderPromise(state, HOST, INTRUDER)).toEqual(promise);
   });
 
@@ -185,7 +195,7 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
     let state = promised(makeBorderConfrontationState());
     state = published(bus(), declareMajorWar(state, HOST, INTRUDER));
     const relationshipAfterWar = fixtureValue(state.civilizations[HOST]).diplomacy.relationships[INTRUDER];
-    state = reconcileBorderConfrontations(state, bus());
+    state = published(bus(), reconcileBorderConfrontations(state));
     expect(fixtureValue(state.borderConfrontations?.[0]).status).toBe('invalidated');
     expect(fixtureValue(state.civilizations[INTRUDER]).diplomacy.treacheryScore).toBe(0);
     // The declaration's own war penalty stays; invalidation adds nothing.
@@ -203,9 +213,9 @@ describe('border-confrontation promise lifecycle (#1766)', () => {
   it('prunes old resolved records', () => {
     let state = promised(makeBorderConfrontationState());
     state = { ...state, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS };
-    state = reconcileBorderConfrontations(state, bus());
+    state = published(bus(), reconcileBorderConfrontations(state));
     state = { ...state, turn: state.turn + BORDER_CONFRONTATION_RECORD_RETENTION_TURNS };
-    state = reconcileBorderConfrontations(state, bus());
+    state = published(bus(), reconcileBorderConfrontations(state));
     expect(state.borderConfrontations).toEqual([]);
   });
 });
@@ -316,13 +326,13 @@ describe('border-confrontation persistence (#1766)', () => {
     const state = makeBorderConfrontationState();
     delete state.borderConfrontations;
     const restored = reload(state);
-    expect(reconcileBorderConfrontations(restored, bus()).borderConfrontations).toEqual([]);
+    expect(reconcileBorderConfrontations(restored).state.borderConfrontations).toEqual([]);
   });
 
   it('reload continuity: a promise resolved after a reload produces the same outcome', () => {
     const state = promised(makeBorderConfrontationState());
     const reloaded = reload(state);
-    const resolved = reconcileBorderConfrontations({ ...reloaded, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS }, bus());
+    const resolved = reconcileBorderConfrontations({ ...reloaded, turn: 10 + BORDER_WITHDRAWAL_PROMISE_TURNS }).state;
     expect(fixtureValue(resolved.borderConfrontations?.[0]).status).toBe('broken');
   });
 

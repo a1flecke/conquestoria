@@ -1,4 +1,3 @@
-import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 /**
@@ -22,7 +21,6 @@ import type { Result } from '@/kernel/result';
  * inside `BORDER_CONFRONTATION_COOLDOWN_TURNS`. Refusal or betrayal never declares war; that remains the actor's
  * separate decision through the ordinary war path.
  */
-import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, Unit } from '@/core/types';
 import type { BorderConfrontation, PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import { getCivilizationLiveness, getRelationship, isAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
@@ -556,8 +554,9 @@ function resolvePromise(
  * relationship change made moot, and prune records the panel can no longer use. Deterministic; no RNG and no
  * difficulty input.
  */
-export function reconcileBorderConfrontations(state: GameState, bus?: EventBus): GameState {
+export function reconcileBorderConfrontations(state: GameState): CommandOutcome<GameState> {
   let next = state;
+  const events: PendingEvent[] = [];
   for (const record of getBorderConfrontations(state)) {
     if (record.status !== 'promised') continue;
     const hostLiving = getCivilizationLiveness(next, record.hostCivId).living;
@@ -566,11 +565,15 @@ export function reconcileBorderConfrontations(state: GameState, bus?: EventBus):
     const moot = !hostLiving || !intruderLiving
       || relation === 'war' || relation === 'alliance' || relation === 'open-borders' || relation === 'vassalage';
     if (moot) {
-      next = published(bus, invalidatePromise(next, record));
+      const invalidated = invalidatePromise(next, record);
+      next = invalidated.state;
+      events.push(...invalidated.events);
       continue;
     }
     if (record.deadlineTurn !== undefined && next.turn >= record.deadlineTurn) {
-      next = published(bus, resolvePromise(next, record, hasBorderTension(next, record.hostCivId, record.intruderCivId) ? 'broken' : 'fulfilled'));
+      const resolved = resolvePromise(next, record, hasBorderTension(next, record.hostCivId, record.intruderCivId) ? 'broken' : 'fulfilled');
+      next = resolved.state;
+      events.push(...resolved.events);
     }
   }
   const retained = getBorderConfrontations(next).filter(record =>
@@ -579,7 +582,7 @@ export function reconcileBorderConfrontations(state: GameState, bus?: EventBus):
   if (retained.length !== (next.borderConfrontations ?? []).length || next.borderConfrontations === undefined) {
     next = { ...next, borderConfrontations: retained };
   }
-  return next;
+  return { state: next, events };
 }
 
 // ---- Disputed-radius map overlay ----

@@ -3,11 +3,16 @@ import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/kernel/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { clearCityGovernorRecords, handOverCity } from './city-handover';
-import { published, type CommandOutcome, type EventBus } from '@/kernel/event-bus';
+import { published, type CommandOutcome, type EventBus, type PendingEvent } from '@/kernel/event-bus';
 import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { fitAircraftToBases, releaseCapturedUnitCommitments, settleStrandedUnits, withNewOwner } from '@/domain/units';
 import { createDiplomacyState } from '@/systems/diplomacy-state';
+import {
+  resolveDiplomaticAction,
+  type DiplomaticActionEligibility,
+  type DiplomaticActionResult,
+} from '@/systems/diplomacy-system';
 import { isSpyUnitType } from '@/domain/roster';
 import { removeNationalProjectsHostedBy } from './national-project-lapse';
 import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/domain/production';
@@ -353,6 +358,43 @@ export function tryReabsorbBreakaway(
   const quote = getReabsorbQuote(stateBefore, ownerId, breakawayId);
   if (!quote.ok) throw new Error(REABSORB_DENIAL_MESSAGES[quote.reason]);
   return reunifyBreakaway(stateBefore, ownerId, breakawayId, quote.cost);
+}
+
+/** Diplomatic-action eligibility for `reabsorb_breakaway`: shares base contact/liveness/vassalage gates with `resolveDiplomaticAction`. */
+export function resolveReabsorbBreakawayAction(
+  state: GameState,
+  actorId: string,
+  targetCivId: string,
+): DiplomaticActionEligibility {
+  const base = resolveDiplomaticAction(state, actorId, targetCivId, 'reabsorb_breakaway');
+  if (!base.ok && base.reason !== 'not-available') return base;
+  return getReabsorbQuote(state, actorId, targetCivId).ok ? { ok: true } : { ok: false, reason: 'not-available' };
+}
+
+/** Executes the `reabsorb_breakaway` diplomatic action and returns the resulting state and events. */
+export function applyReabsorbBreakawayAction(
+  state: GameState,
+  actorId: string,
+  targetCivId: string,
+): DiplomaticActionResult {
+  const eligibility = resolveReabsorbBreakawayAction(state, actorId, targetCivId);
+  if (!eligibility.ok) return { ok: false, state, reason: eligibility.reason, events: [] };
+  const target = requireMajorCiv(state.civilizations, targetCivId, 'applyReabsorbBreakawayAction');
+  const cityId = target.breakaway?.originCityId;
+  const reabsorbed = tryReabsorbBreakaway(state, actorId, targetCivId);
+  const events: PendingEvent[] = [...reabsorbed.events];
+  if (cityId) {
+    events.push({
+      type: 'faction:breakaway-reabsorbed',
+      data: {
+        civId: targetCivId,
+        ownerId: actorId,
+        cityId,
+        how: 'offer',
+      },
+    });
+  }
+  return { ok: true, state: reabsorbed.state, events };
 }
 
 /** The transfer itself: every city, unit and tile of the breakaway returns to its origin owner, who pays `cost`. */

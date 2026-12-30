@@ -13,7 +13,7 @@ import type {
 import type { EventBus } from '@/kernel/event-bus';
 import { modifyRelationship } from './diplomacy-state';
 import { createUnitForCiv, findLegalSpawnTile, spawnNeighbours } from '@/domain/units';
-import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
+import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import {
   getQuestChain,
   getQuestChainForArchetype,
