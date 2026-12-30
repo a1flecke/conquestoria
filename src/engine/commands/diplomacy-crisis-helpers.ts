@@ -5,9 +5,12 @@ import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { PirateActionEvent } from '@/systems/pirate-actions';
 import { dispatchCommand } from './dispatch';
 import {
+  createDiplomacyActionCommand,
   createResolveCrisisChoiceCommand,
   type CrisisChoiceAction,
   type CrisisChoiceFailureReason,
+  type DiplomacyCommandAction,
+  type DiplomacyCommandFailureReason,
 } from './diplomacy-crisis-types';
 import type { CommandActor, CommandResult } from './types';
 
@@ -93,5 +96,68 @@ export function dispatchEngineCrisisChoice(
     ...(result.outcome.homelandOptionCoord !== undefined
       ? { homelandOptionCoord: result.outcome.homelandOptionCoord }
       : {}),
+  };
+}
+
+export type EngineDiplomacyActionResult = Result<
+  {
+    readonly state: EngineGameState;
+    readonly resolved: boolean;
+  },
+  DiplomacyCommandFailureReason | 'unauthorized',
+  {
+    readonly state: EngineGameState;
+    readonly message: string;
+  }
+>;
+
+export function dispatchEngineDiplomacyAction(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly action: DiplomacyCommandAction;
+    readonly bus?: EventBus;
+    /** Optional post-dispatch predicate (e.g. AI gold reserve check) before flushing events. */
+    readonly acceptState?: (nextState: EngineGameState) => boolean;
+  },
+): EngineDiplomacyActionResult {
+  const command = createDiplomacyActionCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    action: params.action,
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.diplomacyRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.diplomacyRejection.reason,
+        message: result.diplomacyRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'diplomacy:action') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for diplomacy:action`);
+  }
+  if (params.acceptState && !params.acceptState(result.state)) {
+    return {
+      ok: false,
+      state,
+      reason: 'not-available',
+      message: 'Budget guard declined this action.',
+    };
+  }
+  flushEvents(params.bus, result.events);
+  return {
+    ok: true,
+    state: result.state,
+    resolved: result.outcome.resolved,
   };
 }

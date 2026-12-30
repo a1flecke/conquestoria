@@ -623,7 +623,7 @@ export function createCityPanelActionsController(
       onQuarantineCrisis: (crisisId, cityId) => {
         if (!guardCitySession()) return deps.session.getState();
         const result = dispatchPlayerCrisisChoiceCommand(deps, {
-          choice: { kind: 'quarantine', crisisId, cityId },
+          choice: { kind: 'quarantine-city', crisisId, cityId },
         });
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');

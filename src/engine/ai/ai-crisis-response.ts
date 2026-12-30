@@ -363,7 +363,7 @@ export function applyCrisisResponses(state: GameState, bus: EventBus): GameState
       if (action.kind === 'quarantine') {
         next = dispatchEngineCrisisChoice(next, {
           actor: { kind: 'ai', civId },
-          choice: { kind: 'quarantine', crisisId: action.crisisId, cityId: action.cityId },
+          choice: { kind: 'quarantine-city', crisisId: action.crisisId, cityId: action.cityId },
           bus,
         }).state;
       } else if (action.kind === 'fund-remedy') {

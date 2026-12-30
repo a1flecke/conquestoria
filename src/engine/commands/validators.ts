@@ -9,9 +9,51 @@ import type {
   CommandRejectionReason,
   CommandRevision,
   CrisisChoiceAction,
+  DiplomacyCommandAction,
   GameCommand,
   TechQueueEdit,
 } from './types';
+
+const VALID_DIPLOMATIC_ACTIONS: ReadonlySet<string> = new Set([
+  'declare_war',
+  'request_peace',
+  'non_aggression_pact',
+  'trade_agreement',
+  'open_borders',
+  'alliance',
+  'legacy_pact',
+  'offer_vassalage',
+  'petition_independence',
+  'release_vassal',
+  'defend_vassal',
+  'propose_embargo',
+  'join_embargo',
+  'propose_league',
+  'invite_to_league',
+  'petition_league',
+  'leave_league',
+  'reabsorb_breakaway',
+  'arms_control_pact',
+  'demand_tribute',
+  'demand_withdrawal',
+]);
+
+const VALID_TREATY_TYPES: ReadonlySet<string> = new Set([
+  'non_aggression_pact',
+  'trade_agreement',
+  'open_borders',
+  'alliance',
+  'legacy_pact',
+  'vassalage',
+  'arms_control_pact',
+  'tribute',
+]);
+
+const VALID_WAR_GOAL_KINDS: ReadonlySet<string> = new Set([
+  'conquer_city',
+  'liberate_city',
+  'force_vassalage',
+]);
 
 export type CommandValidationResult = Result<
   { readonly command: GameCommand },
@@ -96,7 +138,7 @@ function isValidCrisisChoice(value: unknown): value is CrisisChoiceAction {
     case 'send-aid':
     case 'empire-contain':
       return isNonEmptyString(value.crisisId);
-    case 'quarantine':
+    case 'quarantine-city':
     case 'fund-remedy':
       return isNonEmptyString(value.crisisId) && isNonEmptyString(value.cityId);
     case 'appease-faction':
@@ -111,6 +153,89 @@ function isValidCrisisChoice(value: unknown): value is CrisisChoiceAction {
         && (value.boon === 'serenity' || value.boon === 'tithes' || value.boon === 'fervor');
     case 'confirm-homeland':
       return isNonNegativeInteger(value.optionIndex);
+    default:
+      return false;
+  }
+}
+
+function isValidSettlementTerm(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'transfer_city':
+      return (value.cityId === undefined || isNonEmptyString(value.cityId))
+        && (value.fromCivId === undefined || isNonEmptyString(value.fromCivId))
+        && (value.toCivId === undefined || isNonEmptyString(value.toCivId));
+    case 'reparations':
+      return (value.fromCivId === undefined || isNonEmptyString(value.fromCivId))
+        && (value.toCivId === undefined || isNonEmptyString(value.toCivId))
+        && (value.goldAmount === undefined || typeof value.goldAmount === 'number');
+    case 'vassalize':
+      return (value.vassalId === undefined || isNonEmptyString(value.vassalId))
+        && (value.overlordId === undefined || isNonEmptyString(value.overlordId));
+    case 'release_vassal':
+      return value.vassalId === undefined || isNonEmptyString(value.vassalId);
+    default:
+      return false;
+  }
+}
+
+function isValidDiplomacyAction(value: unknown): value is DiplomacyCommandAction {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'diplomatic-action':
+      return isNonEmptyString(value.targetCivId)
+        && typeof value.action === 'string'
+        && VALID_DIPLOMATIC_ACTIONS.has(value.action);
+    case 'accept-request':
+    case 'accept-settlement':
+      return isNonEmptyString(value.requestId);
+    case 'reject-request':
+      return isNonEmptyString(value.requestId)
+        && (value.explicit === undefined || typeof value.explicit === 'boolean');
+    case 'break-treaty':
+      return isNonEmptyString(value.targetCivId)
+        && typeof value.treatyType === 'string'
+        && VALID_TREATY_TYPES.has(value.treatyType);
+    case 'declare-war-goal':
+      return isNonEmptyString(value.targetCivId)
+        && typeof value.goalKind === 'string'
+        && VALID_WAR_GOAL_KINDS.has(value.goalKind)
+        && (value.targetCityId === undefined || isNonEmptyString(value.targetCityId));
+    case 'propose-settlement': {
+      if (!isNonEmptyString(value.targetCivId) || !Array.isArray(value.terms)) return false;
+      if (!value.terms.every(isValidSettlementTerm)) return false;
+      if (value.aiConsentContext !== undefined) {
+        if (!isRecord(value.aiConsentContext)) return false;
+        if (typeof value.aiConsentContext.relationship !== 'number' || !Number.isFinite(value.aiConsentContext.relationship)) {
+          return false;
+        }
+        if (
+          value.aiConsentContext.targetVisibleStrength !== undefined
+          && (typeof value.aiConsentContext.targetVisibleStrength !== 'number'
+            || !Number.isFinite(value.aiConsentContext.targetVisibleStrength))
+        ) {
+          return false;
+        }
+        if (
+          value.aiConsentContext.proposerVisibleStrength !== undefined
+          && (typeof value.aiConsentContext.proposerVisibleStrength !== 'number'
+            || !Number.isFinite(value.aiConsentContext.proposerVisibleStrength))
+        ) {
+          return false;
+        }
+      }
+      return true;
+    }
+    case 'join-embargo':
+      return isNonEmptyString(value.embargoId);
+    case 'join-league':
+      return isNonEmptyString(value.leagueId);
+    case 'minor-civ-gift':
+    case 'minor-civ-festival':
+    case 'minor-civ-reparations':
+      return isNonEmptyString(value.minorCivId);
+    case 'minor-civ-war-peace':
+      return isNonEmptyString(value.minorCivId) && typeof value.atWar === 'boolean';
     default:
       return false;
   }
@@ -175,6 +300,8 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
       return value.actor.kind !== 'world' && isValidTechEdit(value.edit);
     case 'crisis:resolve-choice':
       return value.actor.kind !== 'world' && isValidCrisisChoice(value.choice);
+    case 'diplomacy:action':
+      return value.actor.kind !== 'world' && isValidDiplomacyAction(value.action);
     default:
       return false;
   }
@@ -426,7 +553,8 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
       return { ok: true, command: rawCommand };
     }
     case 'tech:select':
-    case 'crisis:resolve-choice': {
+    case 'crisis:resolve-choice':
+    case 'diplomacy:action': {
       const auth = validateCivActorAuthority(state, rawCommand.actor);
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };

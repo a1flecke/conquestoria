@@ -799,3 +799,58 @@ describe('#910 response truth', () => {
     expect(deps.session.getState()).toBe(state);
   });
 });
+
+describe('#2466 (M2.6) — repeated taps, reopen, vanished target and hot-seat switches', () => {
+  it('repeated concession tap debits gold once and warns on the second tap without duplicate events', () => {
+    const { state } = makeFixture('m26-repeat-concede');
+    const cityId = 'player-city';
+    placeCity(state, cityId, 'player', { q: 1, r: 1 }, { unrestLevel: 1 });
+    owned(state.civilizations, 'player').gold = 500;
+    const bus = new EventBus();
+    const events: string[] = [];
+    bus.on('faction:concession-made', () => events.push('concession'));
+    const { deps, controller } = build(state, { bus });
+
+    controller.handleConcedeToMovement(cityId);
+    const goldAfterFirst = fixtureValue(deps.session.getState().civilizations.player).gold;
+    const seqAfterFirst = deps.session.getState().commandSequence;
+
+    controller.handleConcedeToMovement(cityId);
+    expect(fixtureValue(deps.session.getState().civilizations.player).gold).toBe(goldAfterFirst);
+    expect(deps.session.getState().commandSequence).toBe(seqAfterFirst);
+    expect(events).toEqual(['concession']);
+    expect(deps.showNotification).toHaveBeenLastCalledWith(expect.stringContaining('no unrest'), 'warning');
+  });
+
+  it('refuses vanished/eliminated target and hot-seat seat switches cleanly without revealing foreign requests', () => {
+    const { state, aiCivId } = makeFixture('m26-vanished-and-hotseat');
+    owned(state.civilizations, aiCivId).isHuman = true;
+    owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
+    owned(state.civilizations, aiCivId).knownCivilizations = ['player'];
+    const withProposal = enqueueTreatyProposal(state, aiCivId, 'player', 'trade_agreement', 10).state;
+    const requestId = fixtureValue(withProposal.pendingDiplomacyRequests![0]).id;
+    const { deps, controller } = build(withProposal);
+
+    // Hot-seat switches to aiCivId: accepting player's pending proposal refuses identically to missing request
+    deps.session.commit({ ...deps.session.getState(), currentPlayer: aiCivId });
+    controller.handleAcceptTreatyProposal(requestId);
+    expect(deps.showNotification).toHaveBeenLastCalledWith(DIPLOMATIC_REQUEST_DENIAL_MESSAGES['request-not-found'], 'warning');
+    expect(deps.session.getState().pendingDiplomacyRequests).toHaveLength(1);
+
+    // Switch back to player, eliminate target before tap -> vanished target refuses cleanly
+    const live = deps.session.getState();
+    deps.session.commit({
+      ...live,
+      currentPlayer: 'player',
+      civilizations: {
+        ...live.civilizations,
+        [aiCivId]: { ...fixtureValue(live.civilizations[aiCivId]), isEliminated: true },
+      },
+    });
+    const beforeVanished = deps.session.getState();
+    controller.handleDiplomaticAction(aiCivId, 'declare_war');
+    expect(deps.session.getState()).toBe(beforeVanished);
+    expect(deps.showNotification).toHaveBeenLastCalledWith(DIPLOMATIC_ACTION_DENIAL_MESSAGES['not-alive'], 'warning');
+    expect(deps.openDiplomacyPanel).toHaveBeenCalled();
+  });
+});

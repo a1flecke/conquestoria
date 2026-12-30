@@ -58,6 +58,7 @@ function makeGiftFixture(options: { discovered: boolean; atWar?: boolean }): Wor
     });
   }
   if (options.discovered) owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,0'] = 'fog';
+  owned(state.civilizations, 'player').isHuman = false;
   owned(state.civilizations, 'player').gold = 100;
   return state;
 }

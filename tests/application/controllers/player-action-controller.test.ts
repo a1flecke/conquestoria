@@ -314,6 +314,7 @@ describe('PlayerActionController', () => {
   describe('ensurePlayerWarState', () => {
     it('declares war bilaterally against a major civ not already at war', () => {
       const { state, aiCivId } = makeFixture('war-state-declare');
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
       const { deps, controller } = build(state);
 
       controller.ensurePlayerWarState(aiCivId);
@@ -363,16 +364,16 @@ describe('PlayerActionController', () => {
 
     it('publishes the war declaration to session subscribers, not just the renderer', () => {
       const { state, aiCivId } = makeFixture('war-state-publishes');
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
       const { deps, controller } = build(state);
       const listener = vi.fn();
       deps.session.subscribe(listener);
 
       controller.ensurePlayerWarState(aiCivId);
 
-      // Two publishes by design: the declared-war state, then the (possibly
-      // no-op) opportunistic-penalty state -- see the ordering test below for why
-      // the first commit must land before the 'diplomacy:war-declared' emit.
-      expect(listener).toHaveBeenCalledTimes(2);
+      // #2466: atomic diplomacy:action command commits war + opportunistic penalty
+      // in a single publication before flushing diplomacy:war-declared.
+      expect(listener).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenLastCalledWith(deps.session.getState());
     });
 
@@ -383,6 +384,7 @@ describe('PlayerActionController', () => {
       // hit). This test proves that invariant directly, without needing to wire
       // the full presentation registrar.
       const { state, aiCivId } = makeFixture('war-state-declared-visible-at-emit');
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
       const relationshipBefore = fixtureValue(state.civilizations[aiCivId]).diplomacy.relationships['player'] ?? 0;
       const { deps, controller } = build(state);
       let relationshipAtEmitTime: number | undefined;
@@ -950,6 +952,7 @@ describe('PlayerActionController', () => {
 
     it('routes the fast-path raze through the shared TurnFlow emitter when the city has no population to prompt for', () => {
       const { state, aiCivId } = makeFixture('assault-fast-raze');
+      owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
       placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 });
       state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 0 });
       owned(state.civilizations, aiCivId).cities = ['target-city'];
@@ -1123,6 +1126,7 @@ describe('#910 vassal war ownership', () => {
 
   it('city capture modal ignores duplicate clicks and rejects callbacks after playthrough changes', () => {
     const { state, aiCivId } = makeFixture('capture-choice-single-shot');
+    owned(state.civilizations, 'player').knownCivilizations = [aiCivId];
     state.playthroughId = 'pt-1';
     placeUnit(state, 'warrior', 'attacker-1', { q: 0, r: 0 });
     state.cities['target-city'] = makeCity('target-city', { owner: aiCivId, position: { q: 1, r: 0 }, population: 4 });
@@ -1150,6 +1154,7 @@ describe('#910 vassal war ownership', () => {
 
     // Fresh assault accepts only the first choice and ignores duplicate clicks.
     const { state: state2, aiCivId: ai2 } = makeFixture('capture-choice-single-shot-2');
+    owned(state2.civilizations, 'player').knownCivilizations = [ai2];
     state2.playthroughId = 'pt-2';
     placeUnit(state2, 'warrior', 'attacker-2', { q: 0, r: 0 });
     state2.cities['target-city-2'] = makeCity('target-city-2', { owner: ai2, position: { q: 1, r: 0 }, population: 4 });

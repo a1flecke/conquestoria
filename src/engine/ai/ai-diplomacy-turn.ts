@@ -1,7 +1,5 @@
-import { announced, published } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { applyReabsorbBreakawayAction, getReabsorbQuote, resolveReabsorbBreakawayAction } from '@/systems/breakaway-system';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+import { getReabsorbQuote, resolveReabsorbBreakawayAction } from '@/systems/breakaway-system';
 import {
   getCapitalCity,
   getOwnedCityCount,
@@ -9,30 +7,24 @@ import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
 } from '@/domain/civs';
-import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
-import { joinEmbargo } from '@/systems/diplomacy-embargoes';
-import { inviteToLeague } from '@/systems/diplomacy-leagues';
 import { getPendingWarResolutionRequestForPair, hasPendingTreatyProposalBetween } from '@/systems/diplomacy-requests';
 import {
-  applyDiplomaticAction,
-  declareMajorWar,
   getAvailableActions,
-  proposeTreatyAgreement,
   resolveDiplomaticAction,
 } from '@/systems/diplomacy-system';
 import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
 import { getVassalageEligibility, getVassalageMilitaryCount } from '@/systems/diplomacy-vassal-rules';
-import { proposeVassalage } from '@/systems/diplomacy-vassalage';
 import { resolveOpponentKind } from '@/systems/diplomacy-war';
 import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
 import { hasMetCivilization } from '@/domain/visibility';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
 import { getRivalryProfile } from '@/systems/rivalry-system';
-import { proposeSettlement, validateSettlementOffer } from '@/systems/settlement-system';
+import { validateSettlementOffer } from '@/systems/settlement-system';
 import { getEligibleStrategicLaunchPlatforms, hasManhattanProject, isStrategicStrikeRetaliation } from '@/domain/superweapons';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { resolveCivilizationEra } from '@/domain/research';
-import { declareWarGoal, getWarGoalStatus } from '@/systems/war-goal-system';
+import { getWarGoalStatus } from '@/systems/war-goal-system';
+import { dispatchEngineDiplomacyAction } from '@/engine/commands';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
 import {
   applyAiCityStateWar,
@@ -297,7 +289,7 @@ function carryOutDecisions(
     if (!decisionAllowed) {
       continue;
     }
-    const before = next;
+    let recorded = false;
     switch (decision.action) {
       case 'declare_war':
         if (!canDeclareWarForPreparedPlan(
@@ -308,15 +300,15 @@ function carryOutDecisions(
           break;
         }
         {
-          const beforeWar = next;
-          next = published(bus, declareMajorWar(next, civId, decision.targetCiv));
-          if (next === beforeWar) break;
+          const war = dispatchEngineDiplomacyAction(next, {
+            actor: { kind: 'ai', civId },
+            action: { kind: 'diplomatic-action', targetCivId: decision.targetCiv, action: 'declare_war' },
+            bus,
+          });
+          if (!war.ok || !war.resolved) break;
+          next = war.state;
+          recorded = true;
           next = rememberOvermatchedWar(next, civId, decision.targetCiv, next.opponentAI?.majorCivs[civId]?.primaryPlan ?? prepared.portfolio.primaryPlan);
-          bus.emit('diplomacy:war-declared', { attackerId: civId, defenderId: decision.targetCiv, opponentKind: resolveOpponentKind(decision.targetCiv) });
-          // #988: the AI states a purpose for a war it just started, from
-          // only what it has perceived/knows publicly -- never omniscient
-          // enemy state. A minor-civ target has no war-goal support (yet);
-          // this only fires for major-civ opponents.
           if (resolveOpponentKind(decision.targetCiv) === 'major') {
             const goalChoice = chooseWarGoal({
               posture,
@@ -325,45 +317,50 @@ function carryOutDecisions(
               actorIsVassal: next.civilizations[civId]?.diplomacy.vassalage.overlord != null,
               ownCapitalPosition: getCapitalCity(next, civId)?.position ?? null,
               knownEnemyCities: perception.knownCities.filter(city => city.owner === decision.targetCiv),
-              // #989: derived purely from civId's OWN war/diplomacy records
-              // with this exact opponent -- never a global/hidden fact.
               isRecognizedRival: getRivalryProfile(next, civId, decision.targetCiv).status === 'rival',
             });
             if (goalChoice) {
-              next = declareWarGoal(next, civId, decision.targetCiv, goalChoice.kind, goalChoice.targetCityId, next.turn);
+              const goalRes = dispatchEngineDiplomacyAction(next, {
+                actor: { kind: 'ai', civId },
+                action: {
+                  kind: 'declare-war-goal',
+                  targetCivId: decision.targetCiv,
+                  goalKind: goalChoice.kind,
+                  ...(goalChoice.targetCityId !== undefined ? { targetCityId: goalChoice.targetCityId } : {}),
+                },
+                bus,
+              });
+              if (goalRes.ok) next = goalRes.state;
             }
           }
         }
-        // #526 MR7 Task 7.1: AI-declarer parity -- an AI that happens to declare war
-        // on a crisis-struck civ eats the same opportunistic-war reputation penalty a
-        // human would (accepted design note; teaching AI war-scoring to avoid this
-        // timing is out of scope for this arc).
-        next = published(bus, applyOpportunisticWarPenaltyIfCrisisStruck(next, civId, decision.targetCiv));
         break;
       case 'request_peace':
-        next = published(bus, proposeTreatyAgreement(next, civId, decision.targetCiv, 'peace'));
-        break;
       case 'non_aggression_pact':
       case 'trade_agreement':
       case 'open_borders':
       case 'alliance':
-      case 'arms_control_pact': {
-        next = published(bus, proposeTreatyAgreement(next, civId, decision.targetCiv, decision.action));
+      case 'arms_control_pact':
+      case 'demand_tribute':
+      case 'reabsorb_breakaway': {
+        const res = dispatchEngineDiplomacyAction(next, {
+          actor: { kind: 'ai', civId },
+          action: { kind: 'diplomatic-action', targetCivId: decision.targetCiv, action: decision.action },
+          bus,
+        });
+        if (res.ok) {
+          next = res.state;
+          recorded = res.resolved;
+        }
         break;
       }
-      case 'demand_tribute':
-        next = announced(bus, applyDiplomaticAction(next, civId, decision.targetCiv, 'demand_tribute')).state;
-        break;
-      case 'reabsorb_breakaway':
-        next = announced(bus, applyReabsorbBreakawayAction(next, civId, decision.targetCiv)).state;
-        break;
       // This loop carries out none of these.
       case 'defend_vassal': case 'demand_withdrawal': case 'invite_to_league': case 'join_embargo':
       case 'leave_league': case 'legacy_pact': case 'offer_vassalage': case 'petition_independence':
       case 'petition_league': case 'propose_embargo': case 'propose_league': case 'release_vassal':
         break;
     }
-    if (next !== before) record(decision.action, decision.targetCiv, decision.why);
+    if (recorded) record(decision.action, decision.targetCiv, decision.why);
   }
   return next;
 }
@@ -388,19 +385,27 @@ function imposeVassalage(state: GameState, turn: AITurn, strengths: DiplomaticSt
     if (advantage < FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD) continue;
     const terms = [{ kind: 'vassalize', vassalId: opponentId, overlordId: civId }] as const;
     if (!validateSettlementOffer(next, civId, opponentId, terms).ok) continue;
-    const before = next;
-    next = published(bus, proposeSettlement(
-      next, civId, opponentId, terms,
-      {
-        relationship: getRelationship(ownCiv(next, civId).diplomacy, opponentId),
-        targetVisibleStrength: theirStrength,
-        proposerVisibleStrength: ownStrength,
+    const settlement = dispatchEngineDiplomacyAction(next, {
+      actor: { kind: 'ai', civId },
+      action: {
+        kind: 'propose-settlement',
+        targetCivId: opponentId,
+        terms,
+        aiConsentContext: {
+          relationship: getRelationship(ownCiv(next, civId).diplomacy, opponentId),
+          targetVisibleStrength: theirStrength,
+          proposerVisibleStrength: ownStrength,
+        },
       },
-    ));
-    if (next !== before) {
-      recordFor(state, turn)('impose_vassalage', opponentId, because({
-        'our strength against theirs': advantage, 'what a rout takes': -FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD,
-      }, 'strength'));
+      bus,
+    });
+    if (settlement.ok) {
+      next = settlement.state;
+      if (settlement.resolved) {
+        recordFor(state, turn)('impose_vassalage', opponentId, because({
+          'our strength against theirs': advantage, 'what a rout takes': -FORCE_VASSALAGE_SETTLEMENT_ADVANTAGE_THRESHOLD,
+        }, 'strength'));
+      }
     }
   }
   return next;
@@ -425,9 +430,15 @@ function seekOverlord(state: GameState, turn: AITurn, strengths: DiplomaticStren
   if (vassalageDecision && vassalageDecision.action === 'offer_vassalage') {
     const overlordId = vassalageDecision.targetCiv;
     if (next.civilizations[overlordId]?.diplomacy) {
-      const before = next;
-      next = reconcileMinorCivLeagues(published(bus, proposeVassalage(next, civId, overlordId)));
-      if (next !== before) recordFor(state, turn)('offer_vassalage', overlordId, vassalageDecision.why);
+      const offer = dispatchEngineDiplomacyAction(next, {
+        actor: { kind: 'ai', civId },
+        action: { kind: 'diplomatic-action', targetCivId: overlordId, action: 'offer_vassalage' },
+        bus,
+      });
+      if (offer.ok) {
+        next = offer.state;
+        if (offer.resolved) recordFor(state, turn)('offer_vassalage', overlordId, vassalageDecision.why);
+      }
     }
   }
   return next;
@@ -458,8 +469,15 @@ function joinCommonCauses(state: GameState, turn: AITurn): GameState {
         personality, currentDiplomacy.relationships, proposerId, embargo.targetCivId, posture,
       );
       if (why) {
-        next = { ...next, embargoes: joinEmbargo(next.embargoes, embargo.id, civId) };
-        record('join_embargo', embargo.id, why);
+        const joined = dispatchEngineDiplomacyAction(next, {
+          actor: { kind: 'ai', civId },
+          action: { kind: 'join-embargo', embargoId: embargo.id },
+          bus,
+        });
+        if (joined.ok) {
+          next = joined.state;
+          record('join_embargo', embargo.id, why);
+        }
       }
     }
   }
@@ -473,9 +491,15 @@ function joinCommonCauses(state: GameState, turn: AITurn): GameState {
         personality, currentDiplomacy.relationships, league.members, posture,
       );
       if (why) {
-        next = { ...next, defensiveLeagues: inviteToLeague(next.defensiveLeagues, league.id, civId) };
-        bus.emit('diplomacy:league-joined', { leagueId: league.id, civId });
-        record('join_league', league.id, why);
+        const joined = dispatchEngineDiplomacyAction(next, {
+          actor: { kind: 'ai', civId },
+          action: { kind: 'join-league', leagueId: league.id },
+          bus,
+        });
+        if (joined.ok) {
+          next = joined.state;
+          record('join_league', league.id, why);
+        }
       }
     }
   }

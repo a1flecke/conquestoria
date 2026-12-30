@@ -6,17 +6,13 @@
  * The controller only orchestrates: legality, the AI answer, the promise lifecycle and its consequences all live in
  * the canonical `@/systems/border-confrontation` domain.
  */
-import { announced } from '@/kernel/event-bus';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameSession } from '@/application/ports';
-import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-actions';
-import { applyDiplomaticAction } from '@/systems/diplomacy-system';
 import {
-  acceptWithdrawalDemand,
   getActiveBorderPromise,
   getLastBorderConfrontation,
-  refuseWithdrawalDemand,
 } from '@/systems/border-confrontation';
+import { dispatchPlayerDiplomacyCommand } from './command-diplomacy-crisis-dispatch';
 
 export interface BorderConfrontationActionsController {
   handleDemandWithdrawal(targetCivId: string): void;
@@ -39,13 +35,14 @@ export function createBorderConfrontationActionsController(
     const before = deps.session.getState();
     const actorId = before.currentPlayer;
     const targetName = before.civilizations[targetCivId]?.name ?? 'They';
-    const attempt = announced(deps.bus, applyDiplomaticAction(before, actorId, targetCivId, 'demand_withdrawal'));
+    const attempt = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'diplomatic-action', targetCivId, action: 'demand_withdrawal' },
+    });
     if (!attempt.ok) {
-      deps.showNotification(DIPLOMATIC_ACTION_DENIAL_MESSAGES[attempt.reason], 'warning');
+      deps.showNotification(attempt.message, 'warning');
       deps.openDiplomacyPanel();
       return;
     }
-    deps.session.commit(attempt.state);
     deps.openDiplomacyPanel();
 
     const after = deps.session.getState();
@@ -64,14 +61,14 @@ export function createBorderConfrontationActionsController(
   }
 
   function handleAcceptWithdrawalDemand(requestId: string): void {
-    const before = deps.session.getState();
-    const result = announced(deps.bus, acceptWithdrawalDemand(before, before.currentPlayer, requestId));
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'accept-request', requestId },
+    });
     if (!result.ok) {
       deps.showNotification('This demand is no longer available.', 'warning');
       deps.openDiplomacyPanel();
       return;
     }
-    deps.session.commit(result.state);
     deps.openDiplomacyPanel();
     const record = (result.state.borderConfrontations ?? []).find(candidate => candidate.id === requestId);
     deps.showNotification(
@@ -83,14 +80,14 @@ export function createBorderConfrontationActionsController(
   }
 
   function handleRefuseWithdrawalDemand(requestId: string): void {
-    const before = deps.session.getState();
-    const result = announced(deps.bus, refuseWithdrawalDemand(before, before.currentPlayer, requestId));
+    const result = dispatchPlayerDiplomacyCommand(deps, {
+      action: { kind: 'reject-request', requestId, explicit: true },
+    });
     if (!result.ok) {
       deps.showNotification('This demand is no longer available.', 'warning');
       deps.openDiplomacyPanel();
       return;
     }
-    deps.session.commit(result.state);
     deps.openDiplomacyPanel();
     deps.showNotification('Withdrawal refused. Relations worsened; no war was declared.', 'info');
   }

@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import { announced, type EventBus } from '@/kernel/event-bus';
+import type { EventBus } from '@/kernel/event-bus';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import type { GameState, PersonalityTraits, MinorCivState } from '@/core/types';
 import type { AIStrategicPlan } from '@/core/types/ai';
@@ -20,8 +20,7 @@ import { shouldDeclareWar, warTerms } from './ai-personality';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
 import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
 import { getVisibility, hasDiscoveredMinorCiv, hasMetCivilization, type MajorCivView } from '@/domain/visibility';
-import { performMinorCivFestival, performMinorCivGift, performMinorCivReparations, setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { dispatchEngineDiplomacyAction } from '@/engine/commands';
 import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole, isNavalTransportUnit } from '@/domain/units';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
@@ -373,7 +372,11 @@ export function applyAiCityStateWar(
   const settledBefore = requireMajorCiv(state.civilizations, civId, 'applyAiCityStateWar').diplomacy.events.some(event =>
     event.type === 'peace_made' && event.otherCiv === targetId);
   if (!hasRoutedCaptureUnit(state, plan, settledBefore)) return state;
-  const result = announced(bus, setMinorCivWarState(state, civId, targetId, true));
+  const result = dispatchEngineDiplomacyAction(state, {
+    actor: { kind: 'ai', civId },
+    action: { kind: 'minor-civ-war-peace', minorCivId: targetId, atWar: true },
+    bus,
+  });
   if (!result.ok) return state;
   record('declare_war', targetId, because({
     'a taste for conquest': personality.warLikelihood + posture.warDeclarationBias, 'what it must outweigh': -CITY_STATE_CONQUEST_AGGRESSION,
@@ -415,7 +418,11 @@ export function applyAiMinorCivPeace(
   let next = state;
   for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     if (keepWarWith === minorCivId || !isMinorCivAtWar(next, civId, minorCivId)) continue;
-    const result = announced(bus, setMinorCivWarState(next, civId, minorCivId, false));
+    const result = dispatchEngineDiplomacyAction(next, {
+      actor: { kind: 'ai', civId },
+      action: { kind: 'minor-civ-war-peace', minorCivId, atWar: false },
+      bus,
+    });
     if (!result.ok) continue;
     next = result.state;
     record('make_peace', minorCivId, because({ 'a war no plan is winning': 1 }, 'points'));
@@ -447,8 +454,12 @@ export function applyAiMinorCivReparations(
     .sort((a, b) => (requireIndex(requireIndex(state.minorCivs, b).regionalGrievanceByCiv!, civId).pressure - requireIndex(requireIndex(state.minorCivs, a).regionalGrievanceByCiv!, civId).pressure)
       || a.localeCompare(b))[0];
   if (!targetId) return state;
-  const result = performMinorCivReparations(state, civId, targetId);
-  if (!result.ok || !leavesEnough(result.state, civId, 'reparations')) return state;
+  const result = dispatchEngineDiplomacyAction(state, {
+    actor: { kind: 'ai', civId },
+    action: { kind: 'minor-civ-reparations', minorCivId: targetId },
+    acceptState: paid => leavesEnough(paid, civId, 'reparations'),
+  });
+  if (!result.ok) return state;
   record('pay_reparations', targetId, because({
     'the grievance its neighbours share': state.minorCivs[targetId]?.regionalGrievanceByCiv?.[civId]?.pressure ?? 0,
   }, 'points'));
@@ -474,13 +485,22 @@ export function applyAiMinorCivQuestPayments(state: GameState, civId: string, bu
   for (const minorCivId of Object.keys(next.minorCivs).sort()) {
     const quest = requireIndex(next.minorCivs, minorCivId).activeQuests[civId];
     const action = quest?.target.type === 'gift_gold'
-      ? performMinorCivGift(next, civId, minorCivId)
+      ? dispatchEngineDiplomacyAction(next, {
+          actor: { kind: 'ai', civId },
+          action: { kind: 'minor-civ-gift', minorCivId },
+          bus,
+          acceptState: paid => leavesEnough(paid, civId, 'quest'),
+        })
       : quest?.target.type === 'sponsor_festival'
-        ? performMinorCivFestival(next, civId, minorCivId)
+        ? dispatchEngineDiplomacyAction(next, {
+            actor: { kind: 'ai', civId },
+            action: { kind: 'minor-civ-festival', minorCivId },
+            bus,
+            acceptState: paid => leavesEnough(paid, civId, 'quest'),
+          })
         : null;
-    if (!action?.ok || !leavesEnough(action.state, civId, 'quest')) continue;
+    if (!action?.ok) continue;
     next = action.state;
-    emitMinorCivQuestTransitions(bus, action.transitions);
     record('pay_quest', minorCivId, because({ 'the quest it completes': 1 }, 'points'));
   }
   return next;
@@ -513,8 +533,12 @@ export function applyAiMinorCivGifts(
   const budget = openGoldBudget(civId);
   let next = state;
   for (const decision of decisions) {
-    const result = performMinorCivGift(next, civId, decision.mcId);
-    if (!result.ok || budget.spare(result.state, 'gift') < 0) continue;
+    const result = dispatchEngineDiplomacyAction(next, {
+      actor: { kind: 'ai', civId },
+      action: { kind: 'minor-civ-gift', minorCivId: decision.mcId },
+      acceptState: paid => budget.spare(paid, 'gift') >= 0,
+    });
+    if (!result.ok) continue;
     next = result.state;
     record('gift_gold', decision.mcId, because({
       'friendship still to win': 40 - (candidates[decision.mcId]?.diplomacy.relationships[civId] ?? 0),

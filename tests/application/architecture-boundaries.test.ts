@@ -1705,7 +1705,7 @@ describe('#1221 — a diplomatic action runs only after the one eligibility the 
     expect(callsResolverBefore(
       read('src/engine/ai/ai-diplomacy-turn.ts'),
       /for \(const decision of decisions\)/,
-      /\b(declareMajorWar|proposeTreatyAgreement)\(/,
+      /\b(dispatchEngineDiplomacyAction|declareMajorWar|proposeTreatyAgreement)\(/,
     )).toBe(true);
   });
 
@@ -1715,10 +1715,14 @@ describe('#1221 — a diplomatic action runs only after the one eligibility the 
     expect(stripComments(panel)).not.toMatch(/\bgetAvailableActions\b/);
   });
 
-  it('the controller turns a refusal into player copy instead of swallowing it', () => {
+  it('the command reducer and controller turn a refusal into player copy instead of swallowing it', () => {
+    const reducer = read('src/engine/commands/diplomacy-crisis-reducers.ts');
+    expect(reducer).toContain('DIPLOMATIC_ACTION_DENIAL_MESSAGES');
+    expect(reducer).toContain('DIPLOMATIC_REQUEST_DENIAL_MESSAGES');
     const controller = read('src/application/controllers/diplomacy-actions-controller.ts');
-    expect(controller).toContain('DIPLOMATIC_ACTION_DENIAL_MESSAGES');
-    expect(controller).toContain('DIPLOMATIC_REQUEST_DENIAL_MESSAGES');
+    expect(controller).toContain('dispatchPlayerDiplomacyCommand(');
+    expect(controller).toContain('deps.showNotification(attempt.message');
+    expect(controller).toContain('deps.showNotification(accepted.message');
   });
 
   describe('the check itself is not vacuous', () => {
@@ -2360,6 +2364,73 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
         .toContain('dispatchPlayerSelectTechCommand(');
       expect(readFileSync(resolve(srcRootDir, 'engine/ai/ai-research.ts'), 'utf8'))
         .toContain('dispatchEngineSelectTech(');
+    });
+
+    it('restricts direct crisis, concession, appeasement, boon, homeland, and pirate-deal mutations in controllers and AI to dispatchCommand (#2466)', () => {
+      const guardedDirs = ['src/application/controllers/', 'src/engine/ai/'];
+      const directCrisisPattern = /\b(?:applySendAid|applyQuarantine|applyRemedy|applyEmpireContainment|appeaseFaction|concedeToMovement|payPirateTribute|hirePirateFlotilla|chooseBoon|confirmHomeland)\s*\(/;
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (!guardedDirs.some(prefix => rel.startsWith(prefix))) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (directCrisisPattern.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+
+      for (const rel of [
+        'application/controllers/diplomacy-actions-controller.ts',
+        'application/controllers/city-panel-actions-controller.ts',
+        'application/controllers/world-threat-panel-actions-controller.ts',
+        'application/controllers/turn-required-choices.ts',
+        'application/controllers/homeland-panel-controller.ts',
+      ]) {
+        expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route crisis/choice mutations through dispatchPlayerCrisisChoiceCommand`)
+          .toContain('dispatchPlayerCrisisChoiceCommand(');
+      }
+      for (const rel of [
+        'engine/ai/ai-crisis-response.ts',
+        'engine/ai/ai-governance-turn.ts',
+        'engine/ai/ai-pirate-response.ts',
+        'engine/ai/ai-civil-units.ts',
+      ]) {
+        expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route AI crisis/choice mutations through dispatchEngineCrisisChoice`)
+          .toContain('dispatchEngineCrisisChoice(');
+      }
+    });
+
+    it('restricts direct bilateral and city-state diplomacy mutations in controllers and AI to dispatchCommand (#2466)', () => {
+      const guardedDirs = ['src/application/controllers/', 'src/engine/ai/'];
+      const directDiplomacyPattern = /\b(?:applyDiplomaticAction|acceptDiplomaticRequest|rejectDiplomaticRequest|proposeTreatyAgreement|proposeVassalage|breakTreaty|declareWarGoal|proposeSettlement|acceptSettlementOffer|performMinorCivGift|performMinorCivFestival|performMinorCivReparations|setMinorCivWarState)\s*\(/;
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (!guardedDirs.some(prefix => rel.startsWith(prefix))) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (directDiplomacyPattern.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+
+      for (const rel of [
+        'application/controllers/diplomacy-actions-controller.ts',
+        'application/controllers/border-confrontation-actions-controller.ts',
+        'application/controllers/map-engagements.ts',
+        'application/controllers/player-unit-actions.ts',
+      ]) {
+        expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route diplomacy mutations through dispatchPlayerDiplomacyCommand`)
+          .toContain('dispatchPlayerDiplomacyCommand(');
+      }
+      for (const rel of [
+        'engine/ai/ai-diplomacy-turn.ts',
+        'engine/ai/ai-diplomacy.ts',
+      ]) {
+        expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route AI diplomacy mutations through dispatchEngineDiplomacyAction`)
+          .toContain('dispatchEngineDiplomacyAction(');
+      }
     });
   });
 });
