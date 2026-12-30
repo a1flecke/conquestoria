@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 import { createSavePanel, type SavePanelStorage } from '@/adapters/ui/save-panel';
+import { createNewGame } from '@/engine/setup/game-state';
 import {
   exploreScripts,
   firstMismatch,
@@ -1947,7 +1948,6 @@ describe('save-panel touch targets and live search (#1932)', () => {
 
   it('#2457 (M1.3): displays N-1 and N turns for two same-seed campaigns over real IndexedDB and preserves retry slot across repeated clicks', async () => {
     const { createFakeIndexedDb } = await import('../../helpers/fake-indexeddb');
-    const { createNewGame } = await import('@/engine/setup/game-state');
     const idb = createFakeIndexedDb();
     const localStore: Record<string, string> = {};
     vi.stubGlobal('indexedDB', idb.factory);
@@ -2079,7 +2079,6 @@ describe('save-panel touch targets and live search (#1932)', () => {
     try {
       vi.resetModules();
       const saves = await import('../../helpers/saves');
-      const { createNewGame } = await import('@/engine/setup/game-state');
 
       const base = createNewGame(undefined, 'panel-m14-seed', 'small');
       await saves.autoSave({ ...structuredClone(base), playthroughId: 'pt-panel-emg', gameTitle: 'Solara 🏛️', turn: 5, commandSequence: 1 });
