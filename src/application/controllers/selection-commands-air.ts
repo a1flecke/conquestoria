@@ -29,7 +29,7 @@ export function createAirCommands(
       if (!ownsAircraft(uid)) return;
       const result = startIntercept(session.getState(), uid);
       if (!result.ok) {
-        deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
+        if (result.reason === 'already-acted') deps.showNotification(AIR_MISSION_FAILURE_MESSAGES[result.reason], 'warning');
         return;
       }
       session.commit(result.state);

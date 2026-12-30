@@ -696,6 +696,22 @@ describe('SelectionController', () => {
       expect(deps.session.getState()).toBe(before);
     });
 
+    it('ignores a stale intercept button after the airfield changes hands', () => {
+      const { deps } = airFixture();
+      const panel = fixtureValue(document.getElementById('info-panel') ?? undefined);
+      const button = findButtonByText(panel, 'Intercept');
+      const live = deps.session.getState();
+      const base = fixtureValue(live.cities.airfield);
+      deps.session.commit({ ...live, cities: { ...live.cities, airfield: { ...base, owner: 'ai-1' } } });
+      vi.mocked(deps.showNotification).mockClear();
+      const before = deps.session.getState();
+
+      button.click();
+
+      expect(deps.session.getState()).toBe(before);
+      expect(deps.showNotification).not.toHaveBeenCalled();
+    });
+
     it('Rebase clicked after the fighter already acted explains why instead of a generic refusal', () => {
       const { deps, spend } = airFixture();
       const panel = document.getElementById('info-panel')!;

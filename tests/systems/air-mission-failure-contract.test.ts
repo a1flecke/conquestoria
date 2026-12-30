@@ -1,5 +1,5 @@
 import type { WorkingState } from '@/core/working-state';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
 import {
   AIR_MISSION_FAILURE_MESSAGES,
@@ -7,6 +7,7 @@ import {
   getAirStrikeDenial,
   rebaseAircraft,
   resolveAirStrike,
+  resolveInterceptStance,
   resolvePatrolMission,
   resolveReconMission,
   startIntercept,
@@ -18,6 +19,7 @@ import type {
   AirStrikeResult,
 } from '@/systems/air-operations-system';
 import { AIR_MISSION_DENIAL_MESSAGES } from '@/systems/air-readiness';
+import { fixtureValue } from '../helpers/fixture-value';
 import { completeCivs } from '../helpers/complete-civs';
 
 // #1223: every air-mission failure is a closed string union with exhaustive player copy, never a free string.
@@ -168,6 +170,19 @@ describe('typed air mission failure results (#1223)', () => {
     expectRefusal(startIntercept(acted, 'jet'), acted, 'already-acted');
     const fresh = makeState({ jet: { ...base, id: 'jet', type: 'jet_fighter' } });
     expect(startIntercept(fresh, 'jet').ok).toBe(true);
+  });
+
+  it('refuses intercept stance when the unit or its base is no longer eligible', () => {
+    const jet = { ...base, id: 'jet', type: 'jet_fighter' as const };
+    const fresh = makeState({ jet });
+    type Eligibility = ReturnType<typeof resolveInterceptStance>;
+    expectTypeOf<{ ok: true }>().not.toExtend<Eligibility>();
+    const city = fixtureValue(fresh.cities['city-1']);
+    const captured = { ...fresh, cities: { ...fresh.cities, 'city-1': { ...city, owner: 'enemy' } } };
+    expectRefusal(startIntercept(captured, 'jet'), captured, 'ineligible-interceptor');
+
+    const destroyed = makeState({ jet: { ...jet, health: 0 } });
+    expectRefusal(startIntercept(destroyed, 'jet'), destroyed, 'ineligible-interceptor');
   });
 
   it('rebase: missing unit, not-based aircraft, spent action and an unreachable base are typed', () => {

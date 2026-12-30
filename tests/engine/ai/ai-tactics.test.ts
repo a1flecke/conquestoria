@@ -1,3 +1,4 @@
+import { rankAirSupport } from '@/engine/ai/ai-tactics-air';
 import { calculateCityAssaultStrengths, getCityOwnerBonus } from '@/systems/city-siege-system';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { Draft } from '@/kernel/immutability';
@@ -2539,6 +2540,21 @@ describe('#1830 — AI air tactics respect fog of war on intercept and target vi
     expect(choice({}, ['mc-sparta'])).toBe('hold');
     // The stance pauses recovery, so a strained wing rests first.
     expect(choice({ airStrain: 1 }, [HUMAN])).toBe('hold');
+  });
+
+  it('withholds intercept stance after the fighter loses its airfield', () => {
+    const state = makeState();
+    const base = addCity(state, 'lost-airfield', AI, { q: 1, r: 1 });
+    base.buildings = ['airfield'];
+    const fighter = addUnit(state, 'ai-fighter', 'jet_fighter', AI, base.position);
+    fighter.airBase = { kind: 'city', cityId: base.id };
+    ownedDiplomacy(owned(state.civilizations, AI)).atWarWith = [HUMAN];
+    const plan = makePlan({ kind: 'city', id: base.id, lastKnownPosition: base.position }, [fighter.id], { objective: 'defend' });
+    const ranked = () => rankAirSupport(context(state, plan), fighter);
+    expect(ranked().some(entry => entry.action.kind === 'air-intercept')).toBe(true);
+
+    base.owner = HUMAN;
+    expect(ranked().some(entry => entry.action.kind === 'air-intercept')).toBe(false);
   });
 
   it('stands a fighter on intercept, before striking, when a visible enemy bomber can reach what it covers (#1934)', () => {
