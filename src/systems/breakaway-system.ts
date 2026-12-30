@@ -3,7 +3,7 @@ import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { requireIndex } from '@/kernel/record-entry';
 import type { BreakawayMetadata, Civilization, GameState } from '@/core/types';
 import { clearCityGovernorRecords, handOverCity } from './city-handover';
-import { published, type CommandOutcome, type EventBus, type PendingEvent } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { isAtWar, requireMajorCiv, withCity, withMajorCiv } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { fitAircraftToBases, releaseCapturedUnitCommitments, settleStrandedUnits, withNewOwner } from '@/domain/units';
@@ -19,7 +19,6 @@ import { beginCityMaterialOccurrence, releaseCityMaterialCommitment } from '@/do
 import {
   civilizationLivenessTransitionEvents,
   eliminateCivilization,
-  emitCivilizationLivenessTransitions,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { clamp } from '@/kernel/compare';
@@ -146,8 +145,7 @@ function moveStrandedLoyalUnitsOut(state: GameState, territoryKeys: ReadonlySet<
 export function createBreakawayFromCity(
   stateBefore: GameState,
   cityId: string,
-  bus: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   // #1506 MR09: the city leaves its owner's control, so its material commitment is released against the
   // old owner's ledger first; the breakaway then funds the inherited work from its own (empty) ledger.
   const state = releaseCityMaterialCommitment(stateBefore, cityId);
@@ -282,11 +280,14 @@ export function createBreakawayFromCity(
     },
   };
 
-  bus.emit('faction:breakaway-started', {
-    cityId,
-    oldOwner: previousOwner.id,
-    breakawayId,
-  });
+  const events: PendingEvent[] = [{
+    type: 'faction:breakaway-started',
+    data: {
+      cityId,
+      oldOwner: previousOwner.id,
+      breakawayId,
+    },
+  }];
 
   // The city's national projects leave the old owner with it, exactly as on a capture.
   const withLoyalSpiesOut = moveStrandedLoyalUnitsOut(
@@ -298,12 +299,13 @@ export function createBreakawayFromCity(
     previousOwner.id,
   );
   const liveness = reconcileCivilizationLiveness(state, withLoyalSpiesOut);
-  emitCivilizationLivenessTransitions(liveness, bus);
-  return liveness.state;
+  events.push(...civilizationLivenessTransitionEvents(liveness));
+  return { state: liveness.state, events };
 }
 
-export function processBreakawayTurn(state: GameState, bus: EventBus): GameState {
+export function processBreakawayTurn(state: GameState): CommandOutcome<GameState> {
   let next = state;
+  const events: PendingEvent[] = [];
   for (const civId of Object.keys(state.civilizations).sort()) {
     const civ = next.civilizations[civId];
     if (!civ?.breakaway || civ.isEliminated || civ.breakaway.status !== 'secession') continue;
@@ -316,33 +318,48 @@ export function processBreakawayTurn(state: GameState, bus: EventBus): GameState
 
     if (reunification >= 100) {
       // The city votes to come home: the same transfer as an offer, at no cost.
-      next = published(bus, reunifyBreakaway(next, meta.originOwnerId, civId, 0));
-      bus.emit('faction:breakaway-reabsorbed', { civId, ownerId: meta.originOwnerId, cityId: meta.originCityId, how: 'vote' });
+      const reunified = reunifyBreakaway(next, meta.originOwnerId, civId, 0);
+      next = reunified.state;
+      events.push(...reunified.events);
+      events.push({
+        type: 'faction:breakaway-reabsorbed',
+        data: { civId, ownerId: meta.originOwnerId, cityId: meta.originCityId, how: 'vote' },
+      });
       continue;
     }
     if (before < REUNIFICATION_OFFER_THRESHOLD && reunification >= REUNIFICATION_OFFER_THRESHOLD) {
       const quote = getReabsorbQuote(next, meta.originOwnerId, civId);
       const offerCost = quote.cost ?? Math.ceil(100 - reunification) * REUNIFICATION_GOLD_PER_POINT;
-      bus.emit('faction:reunification-ready', { breakawayId: civId, originOwnerId: meta.originOwnerId, cityId: meta.originCityId, offerCost });
+      events.push({
+        type: 'faction:reunification-ready',
+        data: { breakawayId: civId, originOwnerId: meta.originOwnerId, cityId: meta.originCityId, offerCost },
+      });
     }
 
     if (next.turn < meta.establishesOnTurn) {
-      bus.emit('faction:critical-status', {
-        cityId: meta.originCityId,
-        owner: meta.originOwnerId,
-        status: 'breakaway',
-        breakawayId: civId,
+      events.push({
+        type: 'faction:critical-status',
+        data: {
+          cityId: meta.originCityId,
+          owner: meta.originOwnerId,
+          status: 'breakaway',
+          breakawayId: civId,
+        },
       });
       continue;
     }
 
-    next = withBreakaway(next, civId, { ...requireMajorCiv(next.civilizations, civId, 'processBreakawayTurn').breakaway!, status: 'established' });
-    bus.emit('faction:breakaway-established', {
-      civId,
-      originOwnerId: meta.originOwnerId,
+    const updatedMeta = requireMajorCiv(next.civilizations, civId, 'processBreakawayTurn').breakaway ?? meta;
+    next = withBreakaway(next, civId, { ...updatedMeta, status: 'established' });
+    events.push({
+      type: 'faction:breakaway-established',
+      data: {
+        civId,
+        originOwnerId: meta.originOwnerId,
+      },
     });
   }
-  return next;
+  return { state: next, events };
 }
 
 function withBreakaway(state: GameState, civId: string, breakaway: BreakawayMetadata): GameState {

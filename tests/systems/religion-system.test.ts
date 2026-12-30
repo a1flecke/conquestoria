@@ -1,7 +1,7 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { assertType, describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, announced, published } from '@/kernel/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import {
   foundReligion, chooseBoon, preach, canPreachTarget, getCityConversionPoints,
@@ -17,8 +17,7 @@ import { makeReligionFixture } from './helpers/religion-fixture';
 describe('#591 MR4 — foundReligion', () => {
   it('creates a religion, marks the building city as holy, and has the capital adopt it', () => {
     const { state, civId, capitalId, templeCity } = makeReligionFixture();
-    const bus = new EventBus();
-    const next = foundReligion(state, civId, templeCity, bus);
+    const next = foundReligion(state, civId, templeCity).state;
     const religionId = `religion-${civId}`;
     expect(next.religions![religionId]).toMatchObject({ ownerCivId: civId });
     expect(fixtureValue(next.religions![religionId]).boon).toBeUndefined();
@@ -28,22 +27,22 @@ describe('#591 MR4 — foundReligion', () => {
 
   it('does not double-count the building city as both holy and capital when they are the same city', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion({ ...state, civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), cities: [templeCity] } } }, civId, templeCity, new EventBus());
+    const founded = foundReligion({ ...state, civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), cities: [templeCity] } } }, civId, templeCity).state;
     expect(founded.cityFaith![templeCity]).toMatchObject({ religionId: `religion-${civId}`, isHolyCity: true });
   });
 
   it('is a no-op if the civ already has a religion', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const bus = new EventBus();
-    const founded = foundReligion(state, civId, templeCity, bus);
-    const second = foundReligion(founded, civId, templeCity, bus);
-    expect(second).toBe(founded);
+    const founded = foundReligion(state, civId, templeCity).state;
+    const second = foundReligion(founded, civId, templeCity);
+    expect(second.state).toBe(founded);
+    expect(second.events).toEqual([]);
   });
 
   it('picks a name from NAME_CANDIDATES deterministically by seed', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const a = foundReligion(state, civId, templeCity, new EventBus());
-    const b = foundReligion(state, civId, templeCity, new EventBus());
+    const a = foundReligion(state, civId, templeCity).state;
+    const b = foundReligion(state, civId, templeCity).state;
     expect(fixtureValue(a.religions![`religion-${civId}`]).name).toBe(fixtureValue(b.religions![`religion-${civId}`]).name);
     expect(fixtureValue(a.religions![`religion-${civId}`]).name.length).toBeGreaterThan(0);
   });
@@ -53,21 +52,22 @@ describe('#591 MR4 — foundReligion', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('religion:founded', e => events.push(e));
-    foundReligion(state, civId, templeCity, bus);
+    published(bus, foundReligion(state, civId, templeCity));
     expect(events).toHaveLength(1);
   });
 
   it('is a no-op for a nonexistent civ', () => {
     const { state, templeCity } = makeReligionFixture();
-    const next = foundReligion(state, 'no-such-civ', templeCity, new EventBus());
-    expect(next).toBe(state);
+    const next = foundReligion(state, 'no-such-civ', templeCity);
+    expect(next.state).toBe(state);
+    expect(next.events).toEqual([]);
   });
 });
 
 describe('#591 MR4 — chooseBoon', () => {
   it('sets the boon on the owner\'s religion', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     const next = chooseBoon(founded, `religion-${civId}`, 'serenity');
     expect(fixtureValue(next.religions![`religion-${civId}`]).boon).toBe('serenity');
   });
@@ -79,7 +79,7 @@ describe('#591 MR4 — chooseBoon', () => {
 
   it('does not overwrite an already-chosen boon', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     const chosen = chooseBoon(founded, `religion-${civId}`, 'serenity');
     expect(chooseBoon(chosen, `religion-${civId}`, 'tithes')).toBe(chosen);
     expect(fixtureValue(chosen.religions![`religion-${civId}`]).boon).toBe('serenity');
@@ -130,7 +130,7 @@ function seedPreachScenario(opts: PreachScenarioOptions = {}) {
   const bus = new EventBus();
   const fixture = makeReligionFixture();
   const { civId, otherCivId } = fixture;
-  let state = workingStateOf(foundReligion(fixture.state, civId, fixture.templeCity, bus));
+  let state = workingStateOf(foundReligion(fixture.state, civId, fixture.templeCity).state);
 
   if (opts.zeal) {
     state = {
@@ -152,7 +152,7 @@ function seedPreachScenario(opts: PreachScenarioOptions = {}) {
   if (opts.holyCity) {
     state = { ...state, cityFaith: { ...state.cityFaith, 'target-city': { religionId: `religion-${civId}`, isHolyCity: true } } };
   } else if (opts.targetOwnCityFlipped) {
-    state = workingStateOf(foundReligion(state, otherCivId, fixture.otherCity, bus));
+    state = workingStateOf(foundReligion(state, otherCivId, fixture.otherCity).state);
     state = { ...state, cityFaith: { ...state.cityFaith, 'target-city': { religionId: `religion-${otherCivId}` } } };
   }
 
@@ -186,28 +186,29 @@ function seedPreachScenario(opts: PreachScenarioOptions = {}) {
 
 describe('preach() (#592)', () => {
   it('grants PREACH_POINTS (50) toward a freshly-founded target city, not doubled', () => {
-    const { state, bus, unitId, cityId, civId } = seedPreachScenario();
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId, civId } = seedPreachScenario();
+    const result = preach(state, unitId, cityId);
     expect(result.ok).toBe(true);
     expect(getCityConversionPoints(result.state.cityFaith?.[cityId], `religion-${civId}`)).toBe(50);
   });
 
   it('grants PREACH_OCCUPIED_DOUBLE (100) and converts outright when target is occupied AND owner has missionary-zeal', () => {
-    const { state, bus, unitId, cityId, civId } = seedPreachScenario({ occupied: true, zeal: true });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId, civId } = seedPreachScenario({ occupied: true, zeal: true });
+    const result = preach(state, unitId, cityId);
     expect(result.ok && result.converted).toBe(true);
     expect(fixtureValue(result.state.cityFaith?.[cityId]).religionId).toBe(`religion-${civId}`);
+    expect(result.events.map(event => event.type)).toEqual(['religion:city-converted', 'religion:preached']);
   });
 
   it('grants only PREACH_POINTS (50, not doubled) when occupied but owner lacks missionary-zeal', () => {
-    const { state, bus, unitId, cityId, civId } = seedPreachScenario({ occupied: true, zeal: false });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId, civId } = seedPreachScenario({ occupied: true, zeal: false });
+    const result = preach(state, unitId, cityId);
     expect(getCityConversionPoints(result.state.cityFaith?.[cityId], `religion-${civId}`)).toBe(50);
   });
 
   it('grants only PREACH_POINTS (50) when owner has missionary-zeal but target is NOT occupied', () => {
-    const { state, bus, unitId, cityId, civId } = seedPreachScenario({ zeal: true });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId, civId } = seedPreachScenario({ zeal: true });
+    const result = preach(state, unitId, cityId);
     expect(getCityConversionPoints(result.state.cityFaith?.[cityId], `religion-${civId}`)).toBe(50);
   });
 
@@ -217,10 +218,9 @@ describe('preach() (#592)', () => {
     // and preaches it anyway (not at war, discovered). The city IS occupied, but NOT by
     // civId, so this must NOT get the doubled bonus -- only the actual occupier's preach
     // should double, per "a city the owner holds under occupation."
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
-    let state = workingStateOf(foundReligion(fixture.state, civId, fixture.templeCity, bus));
+    let state = workingStateOf(foundReligion(fixture.state, civId, fixture.templeCity).state);
     state = {
       ...state,
       civilizations: {
@@ -245,54 +245,54 @@ describe('preach() (#592)', () => {
     };
     state = workingStateOf(markVisible(state, civId, [targetPos]));
 
-    const result = preach(state, missionary.id, 'rival-occupied-city', bus);
+    const result = preach(state, missionary.id, 'rival-occupied-city');
     expect(result.ok).toBe(true);
     expect(getCityConversionPoints(result.state.cityFaith?.['rival-occupied-city'], `religion-${civId}`)).toBe(50);
   });
 
   it('refuses to preach a holy city', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario({ holyCity: true });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId } = seedPreachScenario({ holyCity: true });
+    const result = preach(state, unitId, cityId);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('holy-city');
   });
 
   it('refuses to preach a city owned by a civ the missionary owner is at war with', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario({ atWar: true });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId } = seedPreachScenario({ atWar: true });
+    const result = preach(state, unitId, cityId);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('at-war');
   });
 
   it('refuses to preach an undiscovered city', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario({ discovered: false });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId } = seedPreachScenario({ discovered: false });
+    const result = preach(state, unitId, cityId);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('undiscovered');
   });
 
   it('consumes one charge per preach; refuses on-cooldown same turn; consumes the unit at 0 charges after cooldown elapses', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario();
-    const afterFirst = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId } = seedPreachScenario();
+    const afterFirst = preach(state, unitId, cityId);
     expect(afterFirst.ok && afterFirst.state.units[unitId]?.chargesRemaining).toBe(1);
     expect(afterFirst.ok && afterFirst.unitConsumed).toBe(false);
 
     // same turn: still on cooldown
-    const immediateSecond = preach(afterFirst.ok ? afterFirst.state : state, unitId, cityId, bus);
+    const immediateSecond = preach(afterFirst.ok ? afterFirst.state : state, unitId, cityId);
     expect(immediateSecond.ok).toBe(false);
     if (!immediateSecond.ok) expect(immediateSecond.reason).toBe('on-cooldown');
 
     // advance past the cooldown window
     const cooledDownState = { ...(afterFirst.ok ? afterFirst.state : state), turn: state.turn + MISSIONARY_ACTION_COOLDOWN_TURNS };
-    const afterSecond = preach(cooledDownState, unitId, cityId, bus);
+    const afterSecond = preach(cooledDownState, unitId, cityId);
     expect(afterSecond.ok && afterSecond.unitConsumed).toBe(true);
     expect(afterSecond.ok && afterSecond.state.units[unitId]).toBeUndefined();
   });
 
   it('refuses when the missionary has no charges left', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario();
+    const { state, unitId, cityId } = seedPreachScenario();
     const zeroCharges = { ...state, units: { ...state.units, [unitId]: { ...fixtureValue(state.units[unitId]), chargesRemaining: 0 } } };
-    const result = preach(zeroCharges, unitId, cityId, bus);
+    const result = preach(zeroCharges, unitId, cityId);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('no-charges');
   });
@@ -307,23 +307,23 @@ describe('preach() (#592)', () => {
     bus.on('religion:preached', event => events.push(event));
 
     expect.soft(canPreachTarget(current, unitId, cityId)).toBe(false);
-    const result = preach(current, unitId, cityId, bus);
+    const result = announced(bus, preach(current, unitId, cityId));
     expect.soft(result).toMatchObject({ ok: false, reason: 'not-missionary' });
     expect.soft(result.state).toBe(current);
     expect(events).toEqual([]);
   });
 
   it('refuses when the missionary is out of range (not on/adjacent to the target city)', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario();
+    const { state, unitId, cityId } = seedPreachScenario();
     const farAway = { ...state, units: { ...state.units, [unitId]: { ...fixtureValue(state.units[unitId]), position: { q: 0, r: 0 } } } };
-    const result = preach(farAway, unitId, cityId, bus);
+    const result = preach(farAway, unitId, cityId);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('out-of-range');
   });
 
   it('own cities are a valid preach target (re-convert a flipped city)', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario({ targetOwnCityFlipped: true });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId } = seedPreachScenario({ targetOwnCityFlipped: true });
+    const result = preach(state, unitId, cityId);
     expect(result.ok).toBe(true);
   });
 
@@ -333,7 +333,7 @@ describe('preach() (#592)', () => {
     // mechanic. Here otherCivId just converted the city (cooldown exempts otherCivId,
     // the political owner at conversion time); civId's missionary tries to flip it to
     // civId's own faith during the cooldown window and must be refused.
-    const { state, bus, unitId, cityId, otherCivId } = seedPreachScenario();
+    const { state, unitId, cityId, otherCivId } = seedPreachScenario();
     const cooling = {
       ...state,
       cityFaith: {
@@ -345,7 +345,7 @@ describe('preach() (#592)', () => {
         },
       },
     };
-    const result = preach(cooling, unitId, cityId, bus);
+    const result = preach(cooling, unitId, cityId);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.reason).toBe('city-conversion-cooldown');
   });
@@ -354,7 +354,7 @@ describe('preach() (#592)', () => {
     // Same setup as above, but the cooldown's exempt civ IS the preaching civ (civId owns
     // the city politically; it just flipped religions and civId wants it back
     // immediately) -- this must succeed, preserving "re-convert a flipped city."
-    const { state, bus, unitId, cityId, civId, otherCivId } = seedPreachScenario();
+    const { state, unitId, cityId, civId, otherCivId } = seedPreachScenario();
     const cooling = {
       ...state,
       cities: { ...state.cities, [cityId]: { ...fixtureValue(state.cities[cityId]), owner: civId } },
@@ -367,7 +367,7 @@ describe('preach() (#592)', () => {
         },
       },
     };
-    const result = preach(cooling, unitId, cityId, bus);
+    const result = preach(cooling, unitId, cityId);
     expect(result.ok).toBe(true);
   });
 
@@ -383,36 +383,34 @@ describe('preach() (#592)', () => {
 
 describe('occupation passive pressure (#592)', () => {
   it('an occupied city accrues OCCUPATION_ACCRUAL/turn toward the occupier faith', () => {
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = foundReligion(fixture.state, civId, fixture.templeCity).state;
     const targetPos: HexCoord = { q: 20, r: 20 };
     state = addCity(state, 'occupied-city', civId, targetPos, { occupation: { originalOwnerId: otherCivId, turnsRemaining: 5 } });
 
     const before = getCityConversionPoints(state.cityFaith?.['occupied-city'], `religion-${civId}`);
-    const next = processReligionTurn(state, bus);
+    const next = processReligionTurn(state).state;
     const after = getCityConversionPoints(next.cityFaith?.['occupied-city'], `religion-${civId}`);
     expect(after - before).toBe(OCCUPATION_ACCRUAL);
   });
 
   it('occupation accrual stops once occupation ends (city.occupation cleared)', () => {
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = foundReligion(fixture.state, civId, fixture.templeCity).state;
     const targetPos: HexCoord = { q: 20, r: 20 };
     state = addCity(state, 'occupied-city', civId, targetPos); // no occupation field
 
     const before = getCityConversionPoints(state.cityFaith?.['occupied-city'], `religion-${civId}`);
-    const next = processReligionTurn(state, bus);
+    const next = processReligionTurn(state).state;
     const after = getCityConversionPoints(next.cityFaith?.['occupied-city'], `religion-${civId}`);
     expect(after).toBe(before);
   });
 
   it('occupied city under missionary-zeal + preach converts outright in one call, matching the doubled matrix case', () => {
-    const { state, bus, unitId, cityId, civId } = seedPreachScenario({ occupied: true, zeal: true });
-    const result = preach(state, unitId, cityId, bus);
+    const { state, unitId, cityId, civId } = seedPreachScenario({ occupied: true, zeal: true });
+    const result = preach(state, unitId, cityId);
     expect(result.ok && result.converted).toBe(true);
     expect(getCityConversionPoints(result.state.cityFaith?.[cityId], `religion-${civId}`)).toBe(0); // bucket cleared/replaced once converted, religionId set directly
   });
@@ -421,10 +419,9 @@ describe('occupation passive pressure (#592)', () => {
     // Regression: a city that just converted to religion A must not be immediately
     // grindable toward the occupier's DIFFERENT religion via occupation accrual -- that
     // would be a loophole around the cooldown from the military-conquest side.
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = foundReligion(fixture.state, civId, fixture.templeCity).state;
     const targetPos: HexCoord = { q: 20, r: 20 };
     state = addCity(state, 'occupied-city', civId, targetPos, { occupation: { originalOwnerId: otherCivId, turnsRemaining: 5 } });
     // City politically owned by civId (the occupier here) already follows a DIFFERENT
@@ -442,7 +439,7 @@ describe('occupation passive pressure (#592)', () => {
     };
 
     const before = getCityConversionPoints(state.cityFaith?.['occupied-city'], `religion-${civId}`);
-    const next = processReligionTurn(state, bus);
+    const next = processReligionTurn(state).state;
     const after = getCityConversionPoints(next.cityFaith?.['occupied-city'], `religion-${civId}`);
     expect(after).toBe(before);
   });
@@ -451,7 +448,7 @@ describe('occupation passive pressure (#592)', () => {
     const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = foundReligion(fixture.state, civId, fixture.templeCity).state;
     const targetPos: HexCoord = { q: 20, r: 20 };
     state = addCity(state, 'occupied-same-faith', civId, targetPos, { occupation: { originalOwnerId: otherCivId, turnsRemaining: 5 } });
     state = {
@@ -464,16 +461,15 @@ describe('occupation passive pressure (#592)', () => {
     const convertedEvents: unknown[] = [];
     bus.on('religion:city-converted', e => convertedEvents.push(e));
 
-    const next = processReligionTurn(state, bus);
+    const next = published(bus, processReligionTurn(state));
     expect(getCityConversionPoints(next.cityFaith?.['occupied-same-faith'], `religion-${civId}`)).toBe(0);
     expect(convertedEvents).toEqual([]);
   });
 
   it('getReligionTithesGold ignores razed or missing cities still present in cityFaith', () => {
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = foundReligion(fixture.state, civId, fixture.templeCity).state;
     state = chooseBoon(state, civId, 'tithes');
     state = {
       ...state,
@@ -486,10 +482,9 @@ describe('occupation passive pressure (#592)', () => {
   });
 
   it('getReligionTithesGold excludes eliminated civs and getStrongestPressure ignores paused trade routes', () => {
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
-    let state = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    let state = foundReligion(fixture.state, civId, fixture.templeCity).state;
     state = chooseBoon(state, `religion-${civId}`, 'tithes');
     state = addCity(state, 'foreign-follower', otherCivId, { q: 20, r: 20 });
     state = {
@@ -538,7 +533,7 @@ describe('occupation passive pressure (#592)', () => {
   });
 
   it('rejects embarked missionaries in both canPreachTarget and preach', () => {
-    const { state, bus, unitId, cityId } = seedPreachScenario();
+    const { state, unitId, cityId } = seedPreachScenario();
     const embarked: GameState = {
       ...state,
       units: {
@@ -547,18 +542,17 @@ describe('occupation passive pressure (#592)', () => {
       },
     };
     expect(canPreachTarget(embarked, unitId, cityId)).toBe(false);
-    const result = preach(embarked, unitId, cityId, bus);
-    expect(result).toEqual({ ok: false, state: embarked, reason: 'out-of-range' });
+    const result = preach(embarked, unitId, cityId);
+    expect(result).toEqual({ ok: false, state: embarked, reason: 'out-of-range', events: [] });
   });
 
   it('rejects eliminated civs and foreign cities in foundReligion/chooseBoon and ignores stale foreign cities in chooseAiBoon', async () => {
     const { chooseAiBoon } = await import('@/systems/religion-system');
-    const bus = new EventBus();
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
 
     const foreignCityState = addCity(fixture.state, 'foreign-city', otherCivId, { q: 10, r: 10 });
-    expect(foundReligion(foreignCityState, civId, 'foreign-city', bus)).toBe(foreignCityState);
+    expect(foundReligion(foreignCityState, civId, 'foreign-city').state).toBe(foreignCityState);
 
     const eliminatedState: GameState = {
       ...fixture.state,
@@ -567,9 +561,9 @@ describe('occupation passive pressure (#592)', () => {
         [civId]: { ...fixtureValue(fixture.state.civilizations[civId]), isEliminated: true },
       },
     };
-    expect(foundReligion(eliminatedState, civId, fixture.templeCity, bus)).toBe(eliminatedState);
+    expect(foundReligion(eliminatedState, civId, fixture.templeCity).state).toBe(eliminatedState);
 
-    const founded = foundReligion(fixture.state, civId, fixture.templeCity, bus);
+    const founded = foundReligion(fixture.state, civId, fixture.templeCity).state;
     const foundedElim: GameState = {
       ...founded,
       civilizations: {
@@ -607,9 +601,8 @@ describe('occupation passive pressure (#592)', () => {
   it('rejects non-finite state.turn in foundReligion and ignores eliminated war opponents in chooseAiBoon', async () => {
     const { chooseAiBoon } = await import('@/systems/religion-system');
     const { state: base, civId, templeCity } = makeReligionFixture();
-    const bus = new EventBus();
     const nanTurn = { ...base, turn: Number.NaN };
-    expect(foundReligion(nanTurn, civId, templeCity, bus)).toBe(nanTurn);
+    expect(foundReligion(nanTurn, civId, templeCity).state).toBe(nanTurn);
 
     const enemyId = Object.keys(base.civilizations).find(id => id !== civId)!;
     const elimEnemyWar = {
@@ -628,8 +621,7 @@ describe('occupation passive pressure (#592)', () => {
 
   it('skips occupation faith accrual for cities owned by an eliminated civilization', () => {
     const { state: base, civId, templeCity } = makeReligionFixture();
-    const bus = new EventBus();
-    const founded = foundReligion(base, civId, templeCity, bus);
+    const founded = foundReligion(base, civId, templeCity).state;
     const occupied = addCity(founded, 'occ-city', civId, { q: 10, r: 10 });
     const elimOccupied: GameState = {
       ...occupied,
@@ -642,7 +634,7 @@ describe('occupation passive pressure (#592)', () => {
         [civId]: { ...fixtureValue(occupied.civilizations[civId]), isEliminated: true },
       },
     };
-    const after = processReligionTurn(elimOccupied, bus);
+    const after = processReligionTurn(elimOccupied).state;
     expect(after.cityFaith?.['occ-city']).toBeUndefined();
   });
 });

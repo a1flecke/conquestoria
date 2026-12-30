@@ -1,7 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getFederalismRemittanceLoss } from '@/systems/faction-federalism';
@@ -143,8 +142,8 @@ describe('processFactionTurn with happiness', () => {
   it('silk owned: the happiness is enough to prevent unrest at a borderline threshold', () => {
     // One luxury is worth -2 pressure, so the base must sit at most 2 above the trigger.
     const borderline = { cityCount: 8, cityPosition: { q: 14, r: 0 }, atWarCount: 3, era: 2 };
-    const without = processFactionTurn(makeMinimalState(borderline), new EventBus());
-    const withSilk = processFactionTurn(makeMinimalState({ ...borderline, silkOwned: true }), new EventBus());
+    const without = processFactionTurn(makeMinimalState(borderline)).state;
+    const withSilk = processFactionTurn(makeMinimalState({ ...borderline, silkOwned: true })).state;
     expect(fixtureValue(without.cities['city-1']).unrestLevel).toBe(1);
     expect(fixtureValue(withSilk.cities['city-1']).unrestLevel).toBe(0);
   });
@@ -154,9 +153,8 @@ describe('processFactionTurn with happiness', () => {
     // above UNREST_TRIGGER_PRESSURE (50) — the feast's -4 pressure (49 <= 50) should be the
     // difference between unrest starting and not.
     const base = makeMinimalState({ cityCount: 8, cityPosition: { q: 20, r: 0 }, atWarCount: 3, era: 2 });
-    const bus = new EventBus();
 
-    const withoutFeast = processFactionTurn(base, bus);
+    const withoutFeast = processFactionTurn(base).state;
     expect(fixtureValue(withoutFeast.cities['city-1']).unrestLevel).toBe(1);
 
     const withFeast: GameState = {
@@ -166,7 +164,7 @@ describe('processFactionTurn with happiness', () => {
         player: { ...fixtureValue(base.civilizations.player), feastUntilTurn: base.turn + 5 },
       },
     };
-    const result = processFactionTurn(withFeast, bus);
+    const result = processFactionTurn(withFeast).state;
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
   });
 });

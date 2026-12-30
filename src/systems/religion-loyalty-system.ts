@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, Religion } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
-import { publish, type EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canGarrisonCity } from '@/systems/faction-unrest-model';
 import {
@@ -105,27 +105,29 @@ const DEFECTION_RELATIONSHIP_PENALTY = -25;
 
 export function executeLoyaltyDefection(
   state: GameState,
-  bus: EventBus,
   cityId: string,
   pressuringCivId: string,
-): GameState {
+): CommandOutcome<GameState> {
   const city = state.cities[cityId];
   const pressuringOwner = state.civilizations[pressuringCivId];
-  if (!city || city.owner === pressuringCivId || !pressuringOwner || pressuringOwner.isEliminated) return state;
+  if (!city || city.owner === pressuringCivId || !pressuringOwner || pressuringOwner.isEliminated) {
+    return { state, events: [] };
+  }
   const fromCivId = city.owner;
   if (
     state.civilizations[fromCivId]?.isHuman
     || state.civilizations[fromCivId]?.isEliminated
     || state.minorCivs[fromCivId]?.isDestroyed
-  ) return state;
+  ) return { state, events: [] };
 
   let next = state;
+  const events: PendingEvent[] = [];
   if (next.minorCivs[fromCivId]) {
     const result = peacefullyAbsorbMinorCiv(next, fromCivId, pressuringCivId);
     next = result.state;
-    publish(bus, minorCivQuestTransitionEvents(result.transitions));
+    events.push(...minorCivQuestTransitionEvents(result.transitions));
     if (result.absorbed) {
-      bus.emit('minor-civ:destroyed', { minorCivId: fromCivId, conquerorId: pressuringCivId });
+      events.push({ type: 'minor-civ:destroyed', data: { minorCivId: fromCivId, conquerorId: pressuringCivId } });
     }
   } else {
     next = transferCapturedCityOwnership(next, cityId, pressuringCivId, next.turn);
@@ -154,8 +156,8 @@ export function executeLoyaltyDefection(
   }
 
   next = clearLoyaltyProgress(next, cityId);
-  bus.emit('religion:city-defected', { cityId, fromCivId, toCivId: pressuringCivId });
-  return next;
+  events.push({ type: 'religion:city-defected', data: { cityId, fromCivId, toCivId: pressuringCivId } });
+  return { state: next, events };
 }
 
 function applyAmbientFaithDrift(state: GameState): GameState {
@@ -189,27 +191,27 @@ function applyAmbientFaithDrift(state: GameState): GameState {
   return next;
 }
 
-function emitLoyaltyWarning(
-  bus: EventBus,
+function loyaltyWarningEvent(
   cityId: string,
   pressuringCivId: string,
   currentPoints: number,
   newPoints: number,
   threshold: number,
   tick: number,
-): void {
+): PendingEvent | null {
   let stage: 'start' | 'midpoint' | 'final' | null = null;
   if (tick > 0 && newPoints < threshold && threshold - newPoints <= tick) stage = 'final';
   else if (currentPoints < threshold / 2 && newPoints >= threshold / 2) stage = 'midpoint';
   else if (currentPoints === 0 && newPoints > 0) stage = 'start';
-  if (!stage) return;
+  if (!stage) return null;
   const turnsRemaining = tick > 0 ? Math.max(1, Math.ceil((threshold - newPoints) / tick)) : -1;
-  bus.emit('religion:loyalty-warning', { cityId, pressuringCivId, stage, turnsRemaining });
+  return { type: 'religion:loyalty-warning', data: { cityId, pressuringCivId, stage, turnsRemaining } };
 }
 
-export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
+export function processLoyaltyTurn(state: GameState): CommandOutcome<GameState> {
   let next = applyAmbientFaithDrift(state);
   const threshold = getLoyaltyThreshold(next);
+  const events: PendingEvent[] = [];
 
   for (const city of Object.values(state.cities)) {
     const pressure = isLoyaltyTrackEligible(next, city.id);
@@ -225,14 +227,14 @@ export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
     // just a change in which civ is pressuring -- otherwise a city conquered by a THIRD
     // civ (unrelated to the loyalty flip) that happens to still border the same faith
     // owner would let the new owner inherit the previous owner's accumulated points.
-    const existingProgress = faith!.loyaltyProgress;
+    const existingProgress = faith?.loyaltyProgress;
     const progressMatches = Boolean(
       existingProgress
       && existingProgress.toCivId === pressure.pressuringCivId
       && existingProgress.sinceOwnerId === liveCity.owner,
     );
-    const currentPoints = progressMatches && Number.isFinite(existingProgress!.points)
-      ? Math.max(0, existingProgress!.points)
+    const currentPoints = progressMatches && existingProgress && Number.isFinite(existingProgress.points)
+      ? Math.max(0, existingProgress.points)
       : 0;
 
     const tick = getLoyaltyTickAmount(next, liveCity, pressure.religion);
@@ -240,15 +242,18 @@ export function processLoyaltyTurn(state: GameState, bus: EventBus): GameState {
 
     if (tick > 0) {
       next = setLoyaltyPoints(next, city.id, pressure.pressuringCivId, newPoints, liveCity.owner);
-      emitLoyaltyWarning(bus, city.id, pressure.pressuringCivId, currentPoints, newPoints, threshold, tick);
+      const warning = loyaltyWarningEvent(city.id, pressure.pressuringCivId, currentPoints, newPoints, threshold, tick);
+      if (warning) events.push(warning);
     } else if (existingProgress && !progressMatches) {
       next = clearLoyaltyProgress(next, city.id);
     }
 
     if (newPoints >= threshold) {
-      next = executeLoyaltyDefection(next, bus, city.id, pressure.pressuringCivId);
+      const defected = executeLoyaltyDefection(next, city.id, pressure.pressuringCivId);
+      next = defected.state;
+      events.push(...defected.events);
     }
   }
 
-  return next;
+  return { state: next, events };
 }

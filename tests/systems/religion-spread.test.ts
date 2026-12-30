@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { foundReligion, getStrongestPressure, processReligionTurn } from '@/systems/religion-system';
 import { CONVERSION_THRESHOLD, CITY_CONVERSION_COOLDOWN_TURNS } from '@/systems/religion-definitions';
@@ -34,7 +34,7 @@ describe('#591 MR4 — getStrongestPressure', () => {
 
   it('own-civ city adjacent to a follower city accrues OWN_CITY_ACCRUAL', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     // A new own-civ city adjacent to templeCity (5,0) -> (6,0), distance 1.
     const withNeighbor = addCity(founded, 'own-neighbor', civId, { q: 6, r: 0 });
     const pressure = getStrongestPressure(withNeighbor, 'own-neighbor');
@@ -43,7 +43,7 @@ describe('#591 MR4 — getStrongestPressure', () => {
 
   it('foreign city adjacent to follower cities accrues FOREIGN_ADJACENT_ACCRUAL, capped at 2 sources', () => {
     const { state, civId, templeCity, otherCivId } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     // 3 follower cities all adjacent to a single foreign city at (6,0).
     let working = addCity(founded, 'f1', civId, { q: 5, r: 1 }, { buildings: [] });
     working = { ...working, cityFaith: { ...working.cityFaith, f1: { religionId: `religion-${civId}` } } };
@@ -59,7 +59,7 @@ describe('#591 MR4 — getStrongestPressure', () => {
 
   it('trade-route-only adjacency (no geographic adjacency) accrues TRADE_ROUTE_ACCRUAL', () => {
     const { state, civId, templeCity, otherCivId } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     let working = addCity(founded, 'far-foreign', otherCivId, { q: 15, r: 15 });
     working = {
       ...working,
@@ -71,8 +71,8 @@ describe('#591 MR4 — getStrongestPressure', () => {
 
   it('picks the religion with the highest accrual, tie-broken by religion id', () => {
     const { state, civId, templeCity, otherCivId, otherCity } = makeReligionFixture();
-    let working = foundReligion(state, civId, templeCity, new EventBus());
-    working = foundReligion(working, otherCivId, otherCity, new EventBus());
+    let working = foundReligion(state, civId, templeCity).state;
+    working = foundReligion(working, otherCivId, otherCity).state;
     // Put a neutral third-civ city adjacent to BOTH follower cities with equal accrual
     // (both foreign, one adjacent source each -> 7 each) to force the tie-break.
     working = addCity(working, 'third-city', 'p3', { q: 6, r: 0 }); // adjacent to templeCity (5,0)
@@ -87,7 +87,7 @@ describe('#591 MR4 — getStrongestPressure', () => {
 
   it('applies the Fervor multiplier to accrual', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     const withFervor = { ...founded, religions: { ...fixtureValue(founded.religions), [`religion-${civId}`]: { ...fixtureValue(founded.religions![`religion-${civId}`]), boon: 'fervor' as const } } };
     const withNeighbor = addCity(withFervor, 'own-neighbor', civId, { q: 6, r: 0 });
     const pressure = getStrongestPressure(withNeighbor, 'own-neighbor');
@@ -98,15 +98,15 @@ describe('#591 MR4 — getStrongestPressure', () => {
 describe('#591 MR4 — processReligionTurn', () => {
   it('accrues points toward the strongest pressure each turn', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     const withNeighbor = addCity(founded, 'own-neighbor', civId, { q: 6, r: 0 });
-    const next = processReligionTurn(withNeighbor, new EventBus());
+    const next = processReligionTurn(withNeighbor).state;
     expect(fixtureValue(next.cityFaith!['own-neighbor']).conversionProgress).toEqual({ [`religion-${civId}`]: 15 });
   });
 
   it('converts a city at >= threshold points, fires religion:city-converted, starts anti-flip-flop cooldown', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     let working = addCity(founded, 'own-neighbor', civId, {
       q: 6, r: 0,
     }, {});
@@ -117,7 +117,7 @@ describe('#591 MR4 — processReligionTurn', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('religion:city-converted', e => events.push(e));
-    const next = processReligionTurn(working, bus);
+    const next = published(bus, processReligionTurn(working));
     expect(next.cityFaith!['own-neighbor']).toEqual({
       religionId: `religion-${civId}`,
       conversionCooldownUntilTurn: working.turn + CITY_CONVERSION_COOLDOWN_TURNS,
@@ -128,8 +128,8 @@ describe('#591 MR4 — processReligionTurn', () => {
 
   it('#592 MR5: an ambient-target switch does NOT reset an existing religion bucket — buckets are independent per religion', () => {
     const { state, civId, templeCity, otherCivId, otherCity } = makeReligionFixture();
-    let working = foundReligion(state, civId, templeCity, new EventBus());
-    working = foundReligion(working, otherCivId, otherCity, new EventBus());
+    let working = foundReligion(state, civId, templeCity).state;
+    working = foundReligion(working, otherCivId, otherCity).state;
     working = addCity(working, 'contested', 'p3', { q: 6, r: 0 }); // adjacent to templeCity only initially
     working = {
       ...working,
@@ -148,7 +148,7 @@ describe('#591 MR4 — processReligionTurn', () => {
     // previously-banked 50 points must survive untouched (this is the #592 fix: a
     // deliberate investment toward one religion is never wiped by ambient pressure
     // pointing elsewhere in the same turn).
-    const next = processReligionTurn(working, new EventBus());
+    const next = processReligionTurn(working).state;
     expect(fixtureValue(next.cityFaith!.contested).conversionProgress).toEqual({
       [`religion-${civId}`]: 50,
       [`religion-${otherCivId}`]: 14,
@@ -157,23 +157,23 @@ describe('#591 MR4 — processReligionTurn', () => {
 
   it('never accrues progress in a holy city, even under maximum pressure', () => {
     const { state, civId, templeCity, otherCivId } = makeReligionFixture();
-    let working = foundReligion(state, civId, templeCity, new EventBus());
-    working = foundReligion(working, otherCivId, 'other-city', new EventBus());
+    let working = foundReligion(state, civId, templeCity).state;
+    working = foundReligion(working, otherCivId, 'other-city').state;
     // Surround the holy city with strong rival sources.
     working = addCity(working, 'rival-1', otherCivId, { q: 4, r: 0 });
     working = { ...working, cityFaith: { ...working.cityFaith, 'rival-1': { religionId: `religion-${otherCivId}` } } };
     const before = working.cityFaith![templeCity];
-    const next = processReligionTurn(working, new EventBus());
+    const next = processReligionTurn(working).state;
     expect(next.cityFaith![templeCity]).toEqual(before);
   });
 
   it('accrual does not freeze after the first turn (regression: religionId gets set on turn 1 even before conversion completes)', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     const withNeighbor = addCity(founded, 'own-neighbor', civId, { q: 6, r: 0 });
     let working = withNeighbor;
     for (let i = 0; i < 3; i++) {
-      working = processReligionTurn(working, new EventBus());
+      working = processReligionTurn(working).state;
     }
     // 3 turns * 15/turn = 45, not frozen at 15 after turn 1.
     expect(fixtureValue(working.cityFaith!['own-neighbor']).conversionProgress).toEqual({ [`religion-${civId}`]: 45 });
@@ -181,20 +181,20 @@ describe('#591 MR4 — processReligionTurn', () => {
 
   it('does not re-touch a city that already fully converted (settled follower, no conversionProgress)', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     let working = addCity(founded, 'own-neighbor', civId, { q: 6, r: 0 });
     working = { ...working, cityFaith: { ...working.cityFaith, 'own-neighbor': { religionId: `religion-${civId}` } } };
     const before = working.cityFaith!['own-neighbor'];
-    const next = processReligionTurn(working, new EventBus());
+    const next = processReligionTurn(working).state;
     expect(next.cityFaith!['own-neighbor']).toEqual(before);
   });
 
   it('is deterministic: identical result on cloned state', () => {
     const { state, civId, templeCity } = makeReligionFixture();
-    const founded = foundReligion(state, civId, templeCity, new EventBus());
+    const founded = foundReligion(state, civId, templeCity).state;
     const withNeighbor = addCity(founded, 'own-neighbor', civId, { q: 6, r: 0 });
-    const a = processReligionTurn(structuredClone(withNeighbor), new EventBus());
-    const b = processReligionTurn(structuredClone(withNeighbor), new EventBus());
+    const a = processReligionTurn(structuredClone(withNeighbor));
+    const b = processReligionTurn(structuredClone(withNeighbor));
     expect(a).toEqual(b);
   });
 });

@@ -2,7 +2,7 @@ import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import {
   createBreakawayFromCity,
   getReabsorbQuote,
@@ -26,11 +26,15 @@ import { assertCargoReciprocity } from '../helpers/save-state-invariants';
 describe('breakaway-system', () => {
   it('turns an unresolved revolt into a breakaway civ with deterministic metadata', () => {
     const { state } = makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 });
-    const bus = new EventBus();
 
-    const result = createBreakawayFromCity(state, 'city-border', bus);
+    const outcome = createBreakawayFromCity(state, 'city-border');
+    const result = outcome.state;
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border');
 
+    expect(outcome.events).toContainEqual({
+      type: 'faction:breakaway-started',
+      data: { cityId: 'city-border', oldOwner: 'player', breakawayId: spawned!.id },
+    });
     expect(result.autonomyByCiv?.[spawned!.id]).toEqual(createEmptyAutonomyCivState());
     expect(Object.keys(result.autonomyByCiv ?? {}).sort()).toEqual(Object.keys(result.civilizations).sort());
     expect(fixtureValue(result.cities['city-border']).owner).toBe(spawned!.id);
@@ -50,7 +54,7 @@ describe('breakaway-system', () => {
     bus.on('faction:critical-status', event => criticalEvents.push(event.cityId));
     bus.on('faction:breakaway-established', event => establishedEvents.push(event.civId));
 
-    const result = processBreakawayTurn(state, bus);
+    const result = published(bus, processBreakawayTurn(state));
 
     expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.status).toBe('established');
     expect(establishedEvents).toEqual([breakawayId]);
@@ -63,7 +67,7 @@ describe('breakaway-system', () => {
     const events: Array<{ cityId: string; owner: string; status: string; breakawayId?: string }> = [];
     bus.on('faction:critical-status', event => events.push(event));
 
-    processBreakawayTurn(state, bus);
+    published(bus, processBreakawayTurn(state));
 
     expect(events).toEqual([
       { cityId, owner: 'player', status: 'breakaway', breakawayId },
@@ -158,7 +162,6 @@ describe('breakaway-system', () => {
 
   it('spawned breakaway civ inherits lastSeen snapshots from the previous owner', () => {
     const { state } = makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 });
-    const bus = new EventBus();
 
     // Plant a lastSeen snapshot on the player at tile '3,0' (plains in the fixture map)
     owned(owned(state.civilizations, 'player'), 'visibility').lastSeen = {
@@ -175,7 +178,7 @@ describe('breakaway-system', () => {
       },
     };
 
-    const result = createBreakawayFromCity(state, 'city-border', bus);
+    const result = createBreakawayFromCity(state, 'city-border').state;
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border');
 
     expect(spawned!.visibility.lastSeen?.['3,0']?.terrain).toBe('plains');
@@ -191,7 +194,7 @@ describe('the reunification race', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 20 });
     expect(getReunificationRate(state, breakawayId)).toEqual({ perTurn: REUNIFICATION_BASE_PER_TURN + REUNIFICATION_PER_NEIGHBOUR, nearbyCities: 1, atWar: false });
 
-    const result = processBreakawayTurn(state, new EventBus());
+    const result = processBreakawayTurn(state).state;
     expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(REUNIFICATION_BASE_PER_TURN + REUNIFICATION_PER_NEIGHBOUR);
   });
 
@@ -206,9 +209,9 @@ describe('the reunification race', () => {
     ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = [breakawayId];
     ownedDiplomacy(owned(state.civilizations, breakawayId)).atWarWith = ['player'];
 
-    const once = processBreakawayTurn(state, new EventBus());
+    const once = processBreakawayTurn(state).state;
     expect(fixtureValue(once.civilizations[breakawayId]).breakaway?.reunification).toBe(15 - REUNIFICATION_WAR_LOSS);
-    const twice = processBreakawayTurn(once, new EventBus());
+    const twice = processBreakawayTurn(once).state;
     expect(fixtureValue(twice.civilizations[breakawayId]).breakaway?.reunification).toBe(0);
   });
 
@@ -216,7 +219,7 @@ describe('the reunification race', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 12 });
     state.cities['city-capital'] = { ...fixtureValue(state.cities['city-capital']), position: { q: 0, r: REUNIFICATION_NEIGHBOUR_RADIUS + 5 } };
     let next = state;
-    for (let turn = 12; turn < 62; turn++) next = workingStateOf(processBreakawayTurn({ ...next, turn }, new EventBus()));
+    for (let turn = 12; turn < 62; turn++) next = workingStateOf(processBreakawayTurn({ ...next, turn }).state);
     expect(fixtureValue(next.civilizations[breakawayId]).breakaway?.reunification).toBeLessThan(100);
     expect(fixtureValue(next.cities['city-border']).owner).toBe(breakawayId);
   });
@@ -227,8 +230,8 @@ describe('the reunification race', () => {
     const ready: Array<{ offerCost: number }> = [];
     bus.on('faction:reunification-ready', event => ready.push(event));
 
-    const once = processBreakawayTurn(state, bus);
-    processBreakawayTurn({ ...once, turn: 21 }, bus);
+    const once = published(bus, processBreakawayTurn(state));
+    published(bus, processBreakawayTurn({ ...once, turn: 21 }));
 
     const meter = fixtureValue(once.civilizations[breakawayId]).breakaway!.reunification!;
     expect(ready).toEqual([expect.objectContaining({ breakawayId, originOwnerId: 'player', offerCost: (100 - meter) * REUNIFICATION_GOLD_PER_POINT })]);
@@ -240,7 +243,7 @@ describe('the reunification race', () => {
     const reabsorbed: Array<{ how: string }> = [];
     bus.on('faction:breakaway-reabsorbed', event => reabsorbed.push(event));
 
-    const result = processBreakawayTurn(state, bus);
+    const result = published(bus, processBreakawayTurn(state));
 
     expect(fixtureValue(result.cities[cityId]).owner).toBe('player');
     expect(result.civilizations[breakawayId]).toBeUndefined();
@@ -250,7 +253,7 @@ describe('the reunification race', () => {
 
   it('stops for good once the breakaway is established', () => {
     const { state, breakawayId } = makeBreakawayFixture({ breakawayStartedTurn: 12, turn: 30, established: true, reunification: 40 });
-    const result = processBreakawayTurn(state, new EventBus());
+    const result = processBreakawayTurn(state).state;
     expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(40);
     expect(getReunificationRate(result, breakawayId)).toBeNull();
   });
@@ -264,7 +267,7 @@ describe('the reunification race', () => {
     bus.on('faction:breakaway-reabsorbed', e => events.push(e.civId));
 
     expect(getReunificationRate(state, breakawayId)).toBeNull();
-    const result = processBreakawayTurn(state, bus);
+    const result = published(bus, processBreakawayTurn(state));
     expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.status).toBe('secession');
     expect(fixtureValue(result.civilizations[breakawayId]).breakaway?.reunification).toBe(99);
     expect(events).toEqual([]);
@@ -314,7 +317,7 @@ describe('the reunification race', () => {
       }],
     };
 
-    const result = createBreakawayFromCity(state, 'city-border', new EventBus());
+    const result = createBreakawayFromCity(state, 'city-border').state;
     const spawned = Object.values(result.civilizations).find(c => c.breakaway?.originCityId === 'city-border')!;
 
     // Transport and all its cargo stay with 'player' so cargo reciprocity holds.
@@ -330,7 +333,7 @@ describe('the reunification race', () => {
 
   it('rejects non-finite reunification meters and owner gold in getReabsorbQuote', async () => {
     const { tryReabsorbBreakaway } = await import('@/systems/breakaway-system');
-    const state = createBreakawayFromCity(makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 }).state, 'city-border', new EventBus());
+    const state = createBreakawayFromCity(makeBreakawayFixture({ unrestLevel: 2, unrestTurns: 10, turn: 40 }).state, 'city-border').state;
     const spawned = Object.values(state.civilizations).find(c => c.breakaway?.originCityId === 'city-border')!;
     const nanMeter = {
       ...state,
