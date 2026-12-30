@@ -1,9 +1,20 @@
 import type { GameState } from '@/core/types';
 import { collectGameStateViolations, formatGameStateViolations, GameStateInvariantError } from './index';
 
-// `import.meta.env` is absent when a `tsx` script loads game code outside Vite and Vitest.
-const viteEnv = (import.meta as { readonly env?: { readonly DEV?: boolean } }).env;
-const RUN_DEVELOPMENT_ORACLE = viteEnv?.DEV === true;
+// No `import.meta` here: Playwright e2e specs import `scenario-builder` (and transitively `dispatch` ->
+// `completed-round-orchestrator`) under Node's CommonJS loader, where `import.meta` is a SyntaxError
+// (see `invariant.ts` and `published-state-freeze.ts`).
+// Under Vitest (`VITEST` / `NODE_ENV === 'test'`) this defaults to `true`; under `tsx` scripts and
+// Playwright fixtures it defaults to `false`; in the browser `bootstrap` installs `import.meta.env.DEV`.
+const nodeEnv = (globalThis as {
+  readonly process?: { readonly env?: { readonly VITEST?: string; readonly NODE_ENV?: string } };
+}).process?.env;
+let runDevelopmentOracle = nodeEnv?.VITEST === 'true' || nodeEnv?.NODE_ENV === 'test';
+
+/** Installed by the composition root: run in dev/e2e browser builds, skip in production builds. */
+export function installDevelopmentOracleDefault(enabled: boolean): void {
+  runDevelopmentOracle = enabled;
+}
 
 export interface DevelopmentOracleOptions {
   /**
@@ -25,7 +36,7 @@ export function assertStateInvariantsInDevelopment(
   context: string,
   options: DevelopmentOracleOptions = {},
 ): void {
-  if (!RUN_DEVELOPMENT_ORACLE) return;
+  if (!runDevelopmentOracle) return;
   const checked = options.seatAssignedByCaller ? withSeatOnLivingCivilization(state) : state;
   const message = formatGameStateViolations(collectGameStateViolations(checked), context);
   if (message) throw new GameStateInvariantError(message);
