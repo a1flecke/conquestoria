@@ -2,7 +2,7 @@
   "turns": [
     {
       "state": {
-        "__whole": "d33e3ee8e8bf",
+        "__whole": "a93eb984c2da",
         "activeEventChains": "e5c153358a49",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -12,7 +12,7 @@
         "cities": "200ea484a43b",
         "cityFaith": "44136fa355b3",
         "civilizations": "379796f114fb",
-        "commandSequence": "5feceb66ffc8",
+        "commandSequence": "6b51d431df5d",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "44136fa355b3",
@@ -74,11 +74,11 @@
         "worldRaces": "9c3d03a50f52"
       },
       "events": "53c13c7332e5",
-      "trace": "134d5b5add2b"
+      "trace": "db965293f7ee"
     },
     {
       "state": {
-        "__whole": "7360ca3bdd14",
+        "__whole": "5fc624f0db98",
         "activeEventChains": "4ce55a23983b",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -88,7 +88,7 @@
         "cities": "d1649d14e1cf",
         "cityFaith": "44136fa355b3",
         "civilizations": "377d7527ecf9",
-        "commandSequence": "5feceb66ffc8",
+        "commandSequence": "c2356069e9d1",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "625f27e9468a",
@@ -150,11 +150,11 @@
         "worldRaces": "9c3d03a50f52"
       },
       "events": "c67872c66093",
-      "trace": "6044b9070263"
+      "trace": "12147f2a143e"
     },
     {
       "state": {
-        "__whole": "df56dd2c4600",
+        "__whole": "6d834499f0e2",
         "activeEventChains": "6e262c6d14d8",
         "autonomyByCiv": "95313c912b48",
         "barbarianCampPressure": "44136fa355b3",
@@ -164,7 +164,7 @@
         "cities": "941e9639fa39",
         "cityFaith": "44136fa355b3",
         "civilizations": "d2c2304a22d3",
-        "commandSequence": "5feceb66ffc8",
+        "commandSequence": "73475cb40a56",
         "commercePermissions": "b053f8ba4051",
         "completedLegendaryWonders": "44136fa355b3",
         "crisisForces": "414ad4fba133",
@@ -226,7 +226,7 @@
         "worldRaces": "9c3d03a50f52"
       },
       "events": "fe2300b93c09",
-      "trace": "6044b9070263"
+      "trace": "12147f2a143e"
     }
   ]
 }

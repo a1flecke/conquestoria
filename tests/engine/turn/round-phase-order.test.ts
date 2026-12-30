@@ -91,7 +91,7 @@ import * as threatPressure from '@/systems/threat-pressure-system';
 import * as espionage from '@/systems/espionage-system';
 import * as detection from '@/systems/detection-system';
 import * as vassalage from '@/systems/diplomacy-vassalage';
-import * as movement from '@/systems/unit-movement-system';
+import * as commands from '@/engine/commands/dispatch';
 import * as pirates from '@/systems/pirate-system';
 import * as leagues from '@/systems/diplomacy-leagues';
 import * as nationalProjects from '@/systems/national-project-lapse';
@@ -142,7 +142,7 @@ const SEAMS: readonly Seam[] = [
   [vassalage, 'processVassalageTurn'], [tradeRunner, 'advanceRouteRunners'], [pirates, 'processPiratesForCompletedRound'],
   [leagues, 'checkLeagueDissolution'], [nationalProjects, 'expireNationalProjects'],
   [victory, 'finalizeDominationVictory'], [victory, 'finalizeScienceVictory'], [victory, 'finalizeLegacyVictory'],
-  [autoExplore, 'applyAutoExploreOrder'], [pathfinding, 'findPath'], [movement, 'executeValidatedUnitMove'],
+  [autoExplore, 'applyAutoExploreOrder'], [pathfinding, 'findPath'], [commands, 'dispatchCommand'],
   [grandContests, 'processGrandContestsTurn'],
 ];
 
@@ -343,11 +343,11 @@ const EXPECTED_HUMAN_CIV_STEPS: readonly string[] = [
   ...CIV_START, ...CIV_ECONOMY_AND_UPKEEP, 'applyAutoExploreOrder', ...CIV_VISION_AND_CANDIDATES,
 ];
 const EXPECTED_AI_CIV_STEPS: readonly string[] = [
-  // An AI civ's journey walks the turn's whole movement, one validated move per step (#1866). Changed for #1934: it asks
-  // the resolver before each of its two steps (the resolver's own path check is the `findPath` before each move) and
-  // executes only the move it was given, so the route's and the first check's `findPath*`, a move, a check, a move.
+  // An AI civ's journey walks the turn's whole movement, one validated command per step (#1866, #1934, #2461):
+  // `advanceJourney` plans the route (`findPath`) and dispatches each step through `dispatchCommand` (which
+  // internally validates via `resolveUnitMoveIntent` and commits via `executeValidatedUnitMove`).
   ...CIV_START, 'beginNetworkPlansForVictimTurn', ...CIV_ECONOMY_AND_UPKEEP,
-  'findPath*', 'executeValidatedUnitMove', 'findPath', 'executeValidatedUnitMove',
+  'findPath', 'dispatchCommand*',
   ...CIV_VISION_AND_CANDIDATES,
 ];
 
