@@ -1,5 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { BeastId, City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
+import type { ActiveCrisis, City, CrisisArchetype, GameState, HexCoord, HexTile, TerrainType } from '@/core/types';
+import type { BeastId } from '@/core/types/world';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 
@@ -369,4 +370,18 @@ export function getCrisisDisplayName(flavor: CrisisFlavor, era: number): string 
     if (key <= era) chosen = key;
   }
   return requireIndex(flavor.displayNamesByEra, chosen);
+}
+
+/**
+ * All beast unit ids belonging to a beast-hunt crisis (supporting multi-unit packs such as
+ * Dire Pack via `hunt-lair-${crisis.id}` while falling back to `crisis.huntEntityId` for
+ * legacy saves and unit-only fixtures).
+ */
+export function getHuntBeastUnitIds(
+  state: Readonly<GameState>,
+  crisis: Pick<ActiveCrisis, 'id' | 'huntEntityId'>,
+): readonly string[] {
+  const lair = state.beasts?.lairs[`hunt-lair-${crisis.id}`];
+  if (lair && lair.unitIds.length > 0) return lair.unitIds;
+  return crisis.huntEntityId ? [crisis.huntEntityId] : [];
 }

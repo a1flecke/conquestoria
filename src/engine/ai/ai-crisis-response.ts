@@ -11,8 +11,7 @@ import { findPath, getWorkerChargesRemaining, resolveUnitMoveIntent } from '@/do
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { hexKey, mapNeighbors, mapDistance } from '@/kernel/hex-utils';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
-import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
-import { getHuntBeastUnitIds } from '@/systems/hunt-crisis-linkage';
+import { getCrisisFlavor, getHuntBeastUnitIds } from '@/systems/crisis-flavor-definitions';
 
 export type CrisisDispatchCandidate =
   | {

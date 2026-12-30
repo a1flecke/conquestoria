@@ -13,19 +13,17 @@ import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/
 import type { PendingEvent } from '@/kernel/event-bus';
 import { resolveCivDefinition, resolvePressureSeverityForCiv, resolveWorldPressureFlags, withMajorCiv, withUnit } from '@/domain/civs';
 import { createPirateFleetNear, pickBanditName } from './threat-pressure-system';
-import { getCrisisFlavor, type CrisisFlavor } from './crisis-flavor-definitions';
+import { getCrisisFlavor, getHuntBeastUnitIds, type CrisisFlavor } from './crisis-flavor-definitions';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { spawnBarbarianCamp } from './barbarian-camp-placement';
 import { BEAST_DEFINITIONS, type BeastDefinition } from './beast-definitions';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { isTerrainPassableForBeast } from './beast-system';
+import { computeHuntBeastStrength, isTerrainPassableForBeast } from './beast-system';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-system';
 import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
 import { cureImmunityWindow } from './crisis-effects';
-import { getHuntBeastUnitIds } from './hunt-crisis-linkage';
 
 type CrisisTickResult = { crisis: ActiveCrisis | null; state: GameState; events: readonly PendingEvent[] };
 
@@ -471,26 +469,6 @@ const HUNT_ESCALATION_TURNS = 5;
 // loop for the player the hunt was actually scheduled for), on terrain the foe can
 // actually occupy, and never stacking on another unit — same spawn-occupancy contract
 // as every other entity-spawn path in the game.
-// Target-era hunt strength curves calibrated against the agreed #2333 Tier 2-3 band
-// (25-45% 1v1 vs contemporary mainline unit, >=85% with a 2-3 unit hunting party).
-const HUNT_LAND_STRENGTH_BY_ERA: readonly number[] = [
-  0, 18, 30, 41, 44, 44, 54, 54, 54, 64, 64, 74, 74, 74,
-];
-const HUNT_NAVAL_STRENGTH_BY_ERA: readonly number[] = [
-  0, 38, 38, 38, 38, 38, 40, 44, 52, 68, 72, 72, 72, 72,
-];
-
-function computeHuntBeastStrength(def: BeastDefinition, targetEra: number): number {
-  const baseStrength = UNIT_DEFINITIONS[def.unitType].strength;
-  const clampedEra = Math.max(1, Math.min(13, Math.floor(targetEra)));
-  if (def.id === 'dire_wolf') {
-    // Tier-1 pack creature: scales modestly per era while remaining a pack threat, never tank-level solo.
-    return Math.max(baseStrength, 12 + (clampedEra - 1) * 4);
-  }
-  const table = def.navalOnly ? HUNT_NAVAL_STRENGTH_BY_ERA : HUNT_LAND_STRENGTH_BY_ERA;
-  return Math.max(baseStrength, table[clampedEra] ?? baseStrength);
-}
-
 function selectHuntBeastDefinition(
   flavor: CrisisFlavor,
   targetEra: number,

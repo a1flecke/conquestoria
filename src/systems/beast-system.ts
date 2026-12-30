@@ -593,3 +593,23 @@ export function isCivUnitInBeastTerritory(state: GameState, civId: string): bool
   }
   return false;
 }
+
+// Target-era hunt strength curves calibrated against the agreed #2333 Tier 2-3 band
+// (25-45% 1v1 vs contemporary mainline unit, >=85% with a 2-3 unit hunting party).
+const HUNT_LAND_STRENGTH_BY_ERA: readonly number[] = [
+  0, 18, 30, 41, 44, 44, 54, 54, 54, 64, 64, 74, 74, 74,
+];
+const HUNT_NAVAL_STRENGTH_BY_ERA: readonly number[] = [
+  0, 38, 38, 38, 38, 38, 40, 44, 52, 68, 72, 72, 72, 72,
+];
+
+export function computeHuntBeastStrength(def: { readonly id: string; readonly unitType: keyof typeof UNIT_DEFINITIONS; readonly navalOnly?: boolean }, targetEra: number): number {
+  const baseStrength = UNIT_DEFINITIONS[def.unitType].strength;
+  const clampedEra = Math.max(1, Math.min(13, Math.floor(targetEra)));
+  if (def.id === 'dire_wolf') {
+    // Tier-1 pack creature: scales modestly per era while remaining a pack threat, never tank-level solo.
+    return Math.max(baseStrength, 12 + (clampedEra - 1) * 4);
+  }
+  const table = def.navalOnly ? HUNT_NAVAL_STRENGTH_BY_ERA : HUNT_LAND_STRENGTH_BY_ERA;
+  return Math.max(baseStrength, table[clampedEra] ?? baseStrength);
+}
