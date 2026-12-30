@@ -18,9 +18,9 @@ import { getNotificationsForPlayer } from '@/core/notification-log';
 import { markNotificationRead, resolvePirateNotificationReview } from '@/application/notifications/pirate-notification-listeners';
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getLegendaryWonderEligibility } from '@/domain/wonders';
-import { chooseEventChainOption } from '@/systems/event-chain-choices';
 import { parseEventChainCardId } from '@/systems/event-chain-presentation';
 import { findReadyScoutUnitId } from '@/systems/scout-readiness';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { dispatchPlayerSelectTechCommand } from './command-move-dispatch';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
 
@@ -244,13 +244,13 @@ export function createKnowledgePanelActionsController(
         if (!guardCouncilSession()) return;
         const parsed = parseEventChainCardId(cardId);
         if (parsed) {
-          const state = deps.session.getState();
-          const result = chooseEventChainOption(state, parsed.chainId, parsed.optionId, state.currentPlayer, deps.bus);
+          const result = dispatchPlayerEmpireActionCommand(deps, {
+            action: { kind: 'choose-event-chain', chainId: parsed.chainId, optionId: parsed.optionId },
+          });
           if (!result.ok) {
-            deps.showNotification(result.message, 'warning');
+            deps.showNotification(result.message ?? 'That decision is unavailable.', 'warning');
             return;
           }
-          deps.session.commit(result.state);
           deps.showNotification('Decision recorded.', 'success');
           openCouncilPanel(); // re-render: the chosen card's whole option set must disappear (#787 "panel rerender after interaction")
           return;

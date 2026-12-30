@@ -1,13 +1,9 @@
-import { draftOf } from '@/kernel/immutability';
-import { requireIndex } from '@/kernel/record-entry';
 /**
  * Espionage capture choice dialog (#1243), split out of `player-action-controller.ts`:
- * expel / execute / interrogate a captured spy. Body verbatim.
+ * expel / execute / interrogate a captured spy routed through `dispatchCommand`.
  */
-import { createUnit, findSpyReturnTile } from '@/domain/units';
-import { modifyRelationship, recordSpyCaught } from '@/domain/diplomacy';
-import { getSpyCaptureRelationshipPenalty, expelSpy, executeSpy, startInterrogation } from '@/systems/espionage-system';
-import { getCapitalCity, requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
+import { getSpyCaptureRelationshipPenalty } from '@/systems/espionage-system';
+import { dispatchPlayerEspionageActionCommand } from './command-empire-action-dispatch';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
 export interface PlayerEspionageCapture {
@@ -39,96 +35,29 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
       return true;
     };
     const openingPlaythroughId = initialState.playthroughId;
-    const getLiveCaptureContext = () => {
+    const isCaptureStillCurrent = (): boolean => {
       const liveState = deps.session.getState();
-      if (liveState.currentPlayer !== openedViewerId || liveState.playthroughId !== openingPlaythroughId) return null;
-      const liveCaptorEsp = liveState.espionage?.[openedViewerId];
-      const liveOwnerEsp = liveState.espionage?.[spyOwner];
-      const liveSpy = liveOwnerEsp?.spies[spyId];
-      if (!liveCaptorEsp || !liveOwnerEsp || !liveSpy) return null;
-      return { liveState, captorId: openedViewerId, liveCaptorEsp, liveOwnerEsp, liveSpy };
+      if (liveState.currentPlayer !== openedViewerId || liveState.playthroughId !== openingPlaythroughId) return false;
+      return Boolean(liveState.espionage?.[openedViewerId] && liveState.espionage[spyOwner]?.spies[spyId]);
     };
 
     deps.notifier.choice(captureMessage, [
       {
         label: `Expel (${relPenalty} relations)`,
         onClick: () => {
-          if (!claimVerdict()) return;
-          const live = getLiveCaptureContext();
-          if (!live) return;
-          const { captorId } = live;
-          let expelledSpyId = spyId;
-          // Three writes, one publication (#1015).
-          deps.session.batch(() => {
-            const updatedOwnerEsp = expelSpy(requireIndex(deps.session.getState().espionage!, spyOwner), spyId, 15);
-            const capital = getCapitalCity(deps.session.getState(), spyOwner);
-            // The expelled spy walks home into its capital, or beside it if a foreign unit holds it.
-            const homeTile = capital
-              ? findSpyReturnTile(deps.session.getState(), spyOwner, spy.unitType, capital.position)
-              : null;
-            if (homeTile) {
-              const idCounters = draftOf(deps.session.getState().idCounters);
-              const newUnit = createUnit(spy.unitType, spyOwner, homeTile, idCounters);
-              deps.session.commit({
-                ...withMajorCiv(withUnit(deps.session.getState(), newUnit), spyOwner, current => ({
-                  ...current,
-                  units: [...current.units, newUnit.id],
-                })),
-                idCounters,
-              });
-              const { [spyId]: _old, ...rest } = updatedOwnerEsp.spies;
-              deps.session.commit({
-                ...deps.session.getState(),
-                espionage: {
-                  ...deps.session.getState().espionage,
-                  [spyOwner]: {
-                    ...updatedOwnerEsp,
-                    spies: { ...rest, [newUnit.id]: { ...requireIndex(updatedOwnerEsp.spies, spyId), id: newUnit.id } },
-                  },
-                },
-              });
-              expelledSpyId = newUnit.id;
-            } else {
-              deps.session.commit({ ...deps.session.getState(), espionage: { ...deps.session.getState().espionage, [spyOwner]: updatedOwnerEsp } });
-            }
-            // Bilateral: captor's view of spy owner AND spy owner's view of captor
-            const expelTurn = deps.session.getState().turn;
-            deps.session.commit({
-              ...deps.session.getState(),
-              civilizations: {
-                ...deps.session.getState().civilizations,
-                [captorId]: {
-                  ...requireMajorCiv(deps.session.getState().civilizations, captorId, 'expel captured spy'),
-                  diplomacy: recordSpyCaught(modifyRelationship(
-                    requireMajorCiv(deps.session.getState().civilizations, captorId, 'expel captured spy').diplomacy, spyOwner, relPenalty,
-                  ), spyOwner, expelTurn),
-                },
-                [spyOwner]: {
-                  ...requireMajorCiv(deps.session.getState().civilizations, spyOwner, 'expel captured spy'),
-                  diplomacy: recordSpyCaught(modifyRelationship(
-                    requireMajorCiv(deps.session.getState().civilizations, spyOwner, 'expel captured spy').diplomacy, captorId, relPenalty,
-                  ), captorId, expelTurn),
-                },
-              },
-            });
-            deps.showNotification(`${spy.name} expelled. Will return to their capital after 15 turns.`, 'info');
+          if (!claimVerdict() || !isCaptureStillCurrent()) return;
+          const result = dispatchPlayerEspionageActionCommand(deps, {
+            action: { kind: 'capture-verdict', spyId, spyOwner, verdict: 'expel' },
           });
-          // The spy owner gets the same setback notice the turn/AI expulsion paths emit (#419 Shadows & Secrets).
-          deps.bus.emit('espionage:spy-expelled', {
-            civId: spyOwner,
-            spyId: expelledSpyId,
-            spyName: spy.name,
-            fromCivId: captorId,
-            cooldownTurns: 15,
-          });
+          if (!result.ok) return;
+          deps.showNotification(`${spy.name} expelled. Will return to their capital after 15 turns.`, 'info');
         },
       },
       {
         label: 'Execute',
         danger: true,
         onClick: () => {
-          if (!claimVerdict()) return;
-          if (!getLiveCaptureContext()) return;
+          if (!claimVerdict() || !isCaptureStillCurrent()) return;
           let confirmState: VerdictDecisionState = 'active';
           const claimConfirm = (): boolean => {
             if (confirmState !== 'active') return false;
@@ -142,8 +71,7 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
               {
                 label: 'Cancel',
                 onClick: () => {
-                  if (!claimConfirm()) return;
-                  if (!getLiveCaptureContext()) return;
+                  if (!claimConfirm() || !isCaptureStillCurrent()) return;
                   showEspionageCaptureChoice(spyId, spyOwner);
                 },
               },
@@ -151,37 +79,11 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
                 label: 'Confirm Execute',
                 danger: true,
                 onClick: () => {
-                  if (!claimConfirm()) return;
-                  const live = getLiveCaptureContext();
-                  if (!live) return;
-                  const { captorId, liveState, liveOwnerEsp } = live;
-                  const executeTurn = liveState.turn;
-                  deps.session.commit({
-                    ...liveState,
-                    espionage: {
-                      ...liveState.espionage,
-                      [spyOwner]: executeSpy(liveOwnerEsp, spyId),
-                    },
-                    // Bilateral: captor's view AND spy owner's view
-                    civilizations: {
-                      ...liveState.civilizations,
-                      [captorId]: {
-                        ...requireMajorCiv(liveState.civilizations, captorId, 'execute captured spy'),
-                        diplomacy: recordSpyCaught(modifyRelationship(
-                          requireMajorCiv(liveState.civilizations, captorId, 'execute captured spy').diplomacy, spyOwner, relPenalty * 2,
-                        ), spyOwner, executeTurn),
-                      },
-                      [spyOwner]: {
-                        ...requireMajorCiv(liveState.civilizations, spyOwner, 'execute captured spy'),
-                        diplomacy: recordSpyCaught(modifyRelationship(
-                          requireMajorCiv(liveState.civilizations, spyOwner, 'execute captured spy').diplomacy, captorId, relPenalty * 2,
-                        ), captorId, executeTurn),
-                      },
-                    },
+                  if (!claimConfirm() || !isCaptureStillCurrent()) return;
+                  const result = dispatchPlayerEspionageActionCommand(deps, {
+                    action: { kind: 'capture-verdict', spyId, spyOwner, verdict: 'execute' },
                   });
-                  deps.bus.emit('espionage:spy-executed', {
-                    executingCivId: captorId, spyOwner, spyId, spyName: spy.name,
-                  });
+                  if (!result.ok) return;
                   deps.showNotification(`${spy.name} has been executed.`, 'warning');
                 },
               },
@@ -192,25 +94,11 @@ export function createPlayerEspionageCapture(deps: PlayerActionControllerDeps): 
       {
         label: 'Interrogate (4 turns)',
         onClick: () => {
-          if (!claimVerdict()) return;
-          const live = getLiveCaptureContext();
-          if (!live) return;
-          const { captorId, liveState, liveCaptorEsp, liveOwnerEsp, liveSpy } = live;
-          deps.session.commit({
-            ...liveState,
-            espionage: {
-              ...liveState.espionage,
-              [captorId]: startInterrogation(liveCaptorEsp, spyId, spyOwner),
-              // Set spy status to 'interrogated' on the spy owner's record
-              [spyOwner]: {
-                ...liveOwnerEsp,
-                spies: {
-                  ...liveOwnerEsp.spies,
-                  [spyId]: { ...liveSpy, status: 'interrogated', currentMission: null },
-                },
-              },
-            },
+          if (!claimVerdict() || !isCaptureStillCurrent()) return;
+          const result = dispatchPlayerEspionageActionCommand(deps, {
+            action: { kind: 'capture-verdict', spyId, spyOwner, verdict: 'interrogate' },
           });
+          if (!result.ok) return;
           deps.showNotification(`${spy.name} is being interrogated. Check the Intel panel for results.`, 'info');
         },
       },

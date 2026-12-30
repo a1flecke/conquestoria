@@ -1249,9 +1249,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/engine/ai/ai-capture-force.ts': 'a forecast attacker and the seen garrison, priced and never placed (#1934)',
     'src/engine/ai/ai-known-foes.ts': 'an enemy it remembers, for a forecast only and never placed (#2308)',
     'src/engine/ai/ai-production-scoring.ts': 'a forecast unit in a projected copy of the state, never committed',
-    'src/engine/ai/ai-espionage-turn.ts': 'an expelled spy returns home through findSpyReturnTile',
-    'src/application/controllers/espionage-panel-actions-controller.ts': 'exfiltrate / recall return through findSpyReturnTile',
-    'src/application/controllers/player-espionage-capture.ts': 'an expelled spy returns home through findSpyReturnTile',
+    'src/engine/commands/espionage-action-reducers.ts': 'exfiltrated, unembedded, and expelled spies return through findSpyReturnTile',
     'src/engine/setup/game-state.ts': 'starting units on the generated start positions',
     'src/engine/turn/round-phases/barbarians.ts': 'raiders on tiles barbarian-system chose with the barbarian blocker set',
     'src/engine/turn/round-phases/beasts.ts': 'beasts on lair tiles chosen with the beast blocker set',
@@ -1780,9 +1778,9 @@ describe('#1222 — starting a spy mission is a typed command that revalidates, 
     expect(wrapper).toMatch(/getRemoteMissionTargetDenial\(/);
   });
 
-  it('the only callers are the player handler and the AI, and each inspects the typed result', () => {
+  it('the only caller is the espionage command reducer, and it inspects the typed result', () => {
     const callers = callersOf(/\bstartMissionForCiv\(/).filter(path => path !== 'src/systems/espionage-remote-targets.ts');
-    expect(callers).toEqual(['src/application/controllers/espionage-panel-actions-controller.ts', 'src/engine/ai/ai-espionage-turn.ts']);
+    expect(callers).toEqual(['src/engine/commands/espionage-action-reducers.ts']);
     for (const path of callers) {
       const source = stripComments(read(path));
       const calls = source.match(/\bstartMissionForCiv\(/g)?.length ?? 0;

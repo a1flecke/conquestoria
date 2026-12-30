@@ -1,6 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
-import type { EspionageCivState, GameState, HexCoord, SpyMissionType } from './ai-perception';
+import type { GameState, HexCoord, SpyMissionType } from './ai-perception';
 import { getCapitalCity, getCapitalCityId } from '@/domain/civs';
 import type { MajorCivView } from '@/domain/visibility';
 import { getAvailableMissions } from '@/systems/espionage-catalog';
@@ -27,26 +26,6 @@ export function shouldAiStationDefensiveSpy(state: GameState, civId: string): bo
   if (!capitalId) return false;
 
   return (espState.counterIntelligence[capitalId] ?? 0) === 0;
-}
-
-/**
- * #1693: the one place an AI spy mission start becomes observable.
- *
- * `startMissionForCiv` (over `startMission`) is the only authority on whether a mission actually started, and the
- * accepted spy record is the only authority on *which* mission — so the event is emitted
- * from that result, never from the candidate the AI considered first. The payload stays
- * `civId`/`spyId`/`missionType`: it never names the (hidden) target. A refused start
- * leaves the record unchanged, so it emits nothing.
- */
-export function emitAiMissionStarted(
-  bus: EventBus,
-  civId: string,
-  spyId: string,
-  acceptedEspionage: EspionageCivState,
-): void {
-  const missionType = acceptedEspionage.spies[spyId]?.currentMission?.type;
-  if (!missionType) return;
-  bus.emit('espionage:mission-started', { civId, spyId, missionType });
 }
 
 export function hasStationedSpyIntel(state: GameState, civId: string, targetCivId: string, targetCityId: string): boolean {

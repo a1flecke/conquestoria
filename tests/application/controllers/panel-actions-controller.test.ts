@@ -1974,6 +1974,7 @@ describe('PanelActionsController', () => {
       setActiveContest(state, 'grand-exhibition', {
         closesAfterTurn: state.turn + 6, entrants: [entrant('player', 1000, 0), entrant(other, 2000, 0)],
       });
+      state.civilizations[other]!.isHuman = true;
       state.currentPlayer = other;
       const { deps, controller } = build(state);
       controller.openGrandContestPanel();

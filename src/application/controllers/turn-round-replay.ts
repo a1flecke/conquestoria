@@ -5,7 +5,13 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
-import { runCompletedRound, type CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
+import type { CompletedRoundPhases, CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
+import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
+import {
+  createRoundAdvanceCommand,
+  dispatchCommand,
+  registerCampaignRoundPhases,
+} from '@/engine/commands';
 import { processImprovementTurns } from '@/domain/units';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
@@ -19,19 +25,43 @@ export interface TurnRoundReplay {
   runCurrentCompletedRound: TurnFlowController['runCurrentCompletedRound'];
 }
 
-export function runCampaignRound(state: GameState, bus: TurnFlowControllerDeps['bus']): CompletedRoundResult {
-  return runCompletedRound(state, bus, {
-    improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
-    majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
-    world: (current, eventBus) => processTurn(current, eventBus),
-    postprocess: (beforeRound, current, eventBus) => {
-      const afterStrategic = published(eventBus, applyStrategicWarningTransitions(beforeRound, current));
-      const afterCompacts = reconcileMinorCivLeagues(afterStrategic);
-      publish(eventBus, supplyWarningNotices(beforeRound, afterCompacts));
-      emitMinorCivLeagueNotices(beforeRound, afterCompacts, eventBus);
-      return afterCompacts;
-    },
-  });
+const CAMPAIGN_ROUND_PHASES: CompletedRoundPhases = {
+  improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
+  majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
+  world: (current, eventBus) => processTurn(current, eventBus),
+  postprocess: (beforeRound, current, eventBus) => {
+    const afterStrategic = published(eventBus, applyStrategicWarningTransitions(beforeRound, current));
+    const afterCompacts = reconcileMinorCivLeagues(afterStrategic);
+    publish(eventBus, supplyWarningNotices(beforeRound, afterCompacts));
+    emitMinorCivLeagueNotices(beforeRound, afterCompacts, eventBus);
+    return afterCompacts;
+  },
+};
+
+registerCampaignRoundPhases(CAMPAIGN_ROUND_PHASES);
+
+export function runCampaignRound(state: GameState, _bus: TurnFlowControllerDeps['bus']): CompletedRoundResult {
+  const actorCiv = state.civilizations[state.currentPlayer];
+  const actor = actorCiv?.isHuman && !actorCiv.isEliminated
+    ? { kind: 'human' as const, civId: state.currentPlayer }
+    : { kind: 'world' as const };
+  const dispatched = dispatchCommand(
+    state,
+    createRoundAdvanceCommand({
+      actor,
+      expectedRevision: { turn: state.turn, commandSequence: state.commandSequence ?? 0 },
+    }),
+  );
+  if (!dispatched.ok) {
+    return {
+      ok: false,
+      state,
+      error: new Error(dispatched.detail ?? dispatched.reason),
+    };
+  }
+  const events = new GameEventBuffer();
+  events.enqueue(dispatched.events);
+  return { ok: true, state: dispatched.state, events };
 }
 
 export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundReplay {

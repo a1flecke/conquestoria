@@ -1,16 +1,16 @@
-import { publish } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 // #1693 Grand Contests: how an AI civilization gives gold to the open contest.
 import type { EventBus } from '@/kernel/event-bus';
 import type { GrandContestEntrant } from '@/core/types/grand-contests';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
-import { donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
+import { dispatchEngineEmpireAction } from '@/engine/commands';
+import { getOpenGrandContest } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
 import { getContestShare, getGoldToReachShare, getMedalForShare } from '@/systems/grand-contest-scoring';
 import { openGoldBudget } from './ai-gold-budget';
 
-type GameState = Parameters<typeof donateToContest>[0];
+type GameState = Parameters<typeof getOpenGrandContest>[0];
 
 /** A beaten published leader is beaten by this much share, so a tie never counts as taking the champion's place. */
 const CHAMPION_MARGIN = 0.01;
@@ -82,8 +82,11 @@ export function applyAIGrandContestDonations(state: GameState, civId: string, bu
   const gift = need <= spare ? need : bestMedalGiftWithin(entrant, spare);
   if (gift <= 0) return state;
 
-  const result = donateToContest(state, civId, gift);
+  const result = dispatchEngineEmpireAction(state, {
+    actor: { kind: state.civilizations[civId]?.isHuman ? 'automation' : 'ai', civId },
+    action: { kind: 'donate-grand-contest', amount: gift },
+    bus,
+  });
   if (!result.ok) return state;
-  publish(bus, result.events);
   return result.state;
 }

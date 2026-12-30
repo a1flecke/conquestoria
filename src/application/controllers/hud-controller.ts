@@ -30,12 +30,13 @@ import { getStrategicArsenal, getStrategicArsenalCapacity, isSuperweaponsEnabled
 import { getNetworkPanelModel } from '@/application/view-models/network-panel-model';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getUnmovedUnitsForEndTurn } from '@/systems/unit-lifecycle-system';
+import { EventBus } from '@/kernel/event-bus';
 import {
   FEDERALISM_TECH_ID,
   canToggleFederalism,
   getFederalismLockedUntilTurn,
-  setFederalismStance,
 } from '@/systems/faction-federalism';
+import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { getCivilizationStatusForViewer, requireMajorCiv } from '@/domain/civs';
 import { hasRequiredTurnChoices } from './turn-required-choices';
 import { buildGrandContestMedalCase, getGrandContestBadge } from '@/systems/grand-contest-presentation';
@@ -56,6 +57,7 @@ export interface HudController {
 
 export interface HudControllerDeps {
   readonly session: GameSession;
+  readonly bus?: EventBus;
   readonly renderLoop: HudRenderer;
   readonly canvas: HTMLCanvasElement;
   readonly router: Pick<PanelRouter, 'open'>;
@@ -228,12 +230,14 @@ export function createHudController(deps: HudControllerDeps): HudController {
           : `Locked until turn ${getFederalismLockedUntilTurn(civ)}.`;
         federalismButton.addEventListener('click', () => {
           if (!isControlActive(federalismButton)) return;
-          deps.session.update(current => {
-            if (current.currentPlayer !== renderedCivId || current.playthroughId !== renderedPlaythroughId) return current;
-            const currentCiv = current.civilizations[renderedCivId];
-            if (!currentCiv || !canToggleFederalism(current, renderedCivId)) return current;
-            return setFederalismStance(current, renderedCivId, !(currentCiv.federalismEnabled === true)).state;
-          });
+          const current = deps.session.getState();
+          if (current.currentPlayer !== renderedCivId || current.playthroughId !== renderedPlaythroughId) return;
+          const currentCiv = current.civilizations[renderedCivId];
+          if (!currentCiv || !canToggleFederalism(current, renderedCivId)) return;
+          dispatchPlayerEmpireActionCommand(
+            { session: deps.session, bus: deps.bus ?? new EventBus() },
+            { action: { kind: 'set-federalism', enabled: !(currentCiv.federalismEnabled === true) } },
+          );
         });
         yieldsRow.appendChild(federalismButton);
       }

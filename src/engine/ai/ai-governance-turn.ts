@@ -1,13 +1,11 @@
 import {
   getProjectedCityLevyUnrestAmount,
   isCityHeldByRecentConquest,
-  setCityLevy,
 } from '@/systems/city-levy-system';
 import { getOwnedCities } from '@/domain/civs';
-import { assignCityFocus } from '@/domain/cities';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
-import { dispatchEngineCrisisChoice } from '@/engine/commands';
-import { canToggleFederalism, FEDERALISM_TECH_ID, setFederalismStance } from '@/systems/faction-federalism';
+import { dispatchEngineCrisisChoice, dispatchEngineEmpireAction } from '@/engine/commands';
+import { canToggleFederalism, FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
 import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
 import { getGovernanceCapacity, getGovernanceLoad, GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
@@ -15,17 +13,18 @@ import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-defin
 import {
   getGovernancePolicyEligibility,
   isGovernancePolicyActive,
-  setGovernancePolicy,
 } from '@/systems/governance-policy-system';
 import {
-  assignGovernor,
   canToggleGovernor,
   GOVERNOR_UNREST_RELIEF,
   isCityGoverned,
-  moveGovernor,
 } from '@/systems/governor-system';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { ownCiv, type AITurn, type GameState } from './ai-turn-agenda';
+
+function actorForCiv(state: GameState, civId: string): { readonly kind: 'ai' | 'automation'; readonly civId: string } {
+  return { kind: state.civilizations[civId]?.isHuman ? 'automation' : 'ai', civId };
+}
 
 /** Unrest pressure at which the AI wants a governor in a city. */
 const AI_GOVERNOR_PRESSURE_THRESHOLD = 20;
@@ -65,7 +64,11 @@ export function chooseCityFocus(state: GameState, { civId, prepared }: AITurn): 
     if (!city || city.focus === 'custom') continue;
     const desiredFocus = isDefenseShortOfUnits(prepared, cityId) ? 'production' : 'balanced';
     if (city.focus === desiredFocus) continue;
-    next = assignCityFocus(next, cityId, desiredFocus).state;
+    const focused = dispatchEngineEmpireAction(next, {
+      actor: actorForCiv(next, civId),
+      action: { kind: 'set-city-focus', cityId, focus: desiredFocus },
+    });
+    if (focused.ok) next = focused.state;
   }
   return next;
 }
@@ -88,7 +91,10 @@ export function applyAiCityLevyPolicy(state: GameState, civId: string): GameStat
     const shouldLevy = !levied && goldPressure && unrestSafe;
     const shouldEnd = levied && (!unrestSafe || !goldPressure);
     if (!shouldLevy && !shouldEnd) continue;
-    const result = setCityLevy(nextState, { cityId, actorId: civId, enabled: shouldLevy });
+    const result = dispatchEngineEmpireAction(nextState, {
+      actor: actorForCiv(nextState, civId),
+      action: { kind: 'set-city-levy', cityId, enabled: shouldLevy },
+    });
     if (result.ok) nextState = result.state;
   }
   return nextState;
@@ -131,7 +137,10 @@ export function considerFederalism(state: GameState, { civId }: AITurn): GameSta
         .some(row => row.label === 'Empire overextension' && row.amount > 0);
     }).length;
     if (pressuredOverextendedCities >= 2 && economyStatus.strainLevel !== 'critical') {
-      const toggled = setFederalismStance(next, civId, true);
+      const toggled = dispatchEngineEmpireAction(next, {
+        actor: actorForCiv(next, civId),
+        action: { kind: 'set-federalism', enabled: true },
+      });
       if (toggled.ok) next = toggled.state;
     }
   }
@@ -159,7 +168,10 @@ export function chooseGovernancePolicies(state: GameState, { civId }: AITurn): G
         ? pressured
         : !pressured && economyStatus.strainLevel !== 'critical';
       if (shouldBeActive !== active && getGovernancePolicyEligibility(next, civId, policy.id, shouldBeActive).ok) {
-        const toggled = setGovernancePolicy(next, civId, policy.id, shouldBeActive);
+        const toggled = dispatchEngineEmpireAction(next, {
+          actor: actorForCiv(next, civId),
+          action: { kind: 'set-governance-policy', policyId: policy.id, enabled: shouldBeActive },
+        });
         if (toggled.ok) next = toggled.state;
       }
     }
@@ -215,12 +227,18 @@ export function assignGovernors(state: GameState, { civId }: AITurn): GameState 
       const capacity = getGovernanceCapacity(next, civId).total;
       const load = getGovernanceLoad(next, civId).total;
       if (load + GOVERNOR_LOAD_COST > capacity) break;
-      const assigned = assignGovernor(next, civId, cityId);
+      const assigned = dispatchEngineEmpireAction(next, {
+        actor: actorForCiv(next, civId),
+        action: { kind: 'assign-governor', cityId },
+      });
       if (assigned.ok) next = assigned.state;
     }
     const move = chooseAiGovernorMove(next, civId, pressureByCityId);
     if (move) {
-      const moved = moveGovernor(next, civId, move.fromCityId, move.toCityId);
+      const moved = dispatchEngineEmpireAction(next, {
+        actor: actorForCiv(next, civId),
+        action: { kind: 'move-governor', fromCityId: move.fromCityId, toCityId: move.toCityId },
+      });
       if (moved.ok) next = moved.state;
     }
   }

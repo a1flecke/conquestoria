@@ -9,11 +9,10 @@ import type {
   PersonalityTraits,
   SpyMissionType,
   AirBaseRef,
-  EspionageCivState,
   WorkerActionType,
 } from '@/core/types';
 import { getUnitUnlockTech, type TrainableUnitEntry } from '@/domain/production';
-export type { AirBaseRef, EspionageCivState, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
+export type { AirBaseRef, GameState, HexCoord, PersonalityTraits, SpyMissionType, TrainableUnitEntry, Unit, UnitType, WorkerActionType };
 import { requireMajorCiv } from '@/domain/civs';
 import { classifyOwner } from '@/kernel/owner-kind';
 import {

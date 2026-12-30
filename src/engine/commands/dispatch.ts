@@ -45,6 +45,9 @@ import {
   reduceResolveCrisisChoice,
 } from './diplomacy-crisis-reducers';
 import { reduceUnitAction } from './unit-action-reducers';
+import { reduceEmpireAction } from './empire-action-reducers';
+import { reduceEspionageAction } from './espionage-action-reducers';
+import { reduceRoundAdvance } from './round-advance-reducer';
 import {
   createMoveUnitCommand,
   type AttackTargetCommand,
@@ -577,6 +580,9 @@ const COMMAND_HANDLERS: {
   'crisis:resolve-choice': reduceResolveCrisisChoice,
   'diplomacy:action': reduceDiplomacyAction,
   'unit:action': (state, command) => reduceUnitAction(state, command, internalMovementPort),
+  'empire:action': reduceEmpireAction,
+  'espionage:action': reduceEspionageAction,
+  'round:advance': reduceRoundAdvance,
 };
 
 const internalMovementPort: MovementCommandPort = {
@@ -673,5 +679,11 @@ export function dispatchCommand(state: GameState, command: GameCommand): Command
       return COMMAND_HANDLERS['diplomacy:action'](state, validated.command);
     case 'unit:action':
       return COMMAND_HANDLERS['unit:action'](state, validated.command);
+    case 'empire:action':
+      return COMMAND_HANDLERS['empire:action'](state, validated.command);
+    case 'espionage:action':
+      return COMMAND_HANDLERS['espionage:action'](state, validated.command);
+    case 'round:advance':
+      return COMMAND_HANDLERS['round:advance'](state, validated.command);
   }
 }
