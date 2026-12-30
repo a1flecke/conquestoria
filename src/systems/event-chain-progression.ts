@@ -6,7 +6,7 @@
 // #1012 documented for crises.
 import { entryOf } from '@/kernel/record-entry';
 import type { ActiveEventChain, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { resolveCivilizationEra } from '@/domain/research';
 import {
@@ -27,34 +27,38 @@ import { withCity, withMajorCiv } from '@/domain/civs';
 function applyPendingChoiceExpiryIfDue(
   state: GameState,
   chain: ActiveEventChain,
-  bus: EventBus,
-): ActiveEventChain {
-  if (!chain.pendingChoice) return chain;
+): { chain: ActiveEventChain; events: readonly PendingEvent[] } {
+  if (!chain.pendingChoice) return { chain, events: [] };
   if (
     chain.pendingChoiceExpiresTurn === undefined
     || !Number.isFinite(state.turn)
     || !Number.isFinite(chain.pendingChoiceExpiresTurn)
     || state.turn < chain.pendingChoiceExpiresTurn
   ) {
-    return chain;
+    return { chain, events: [] };
   }
   const stageDef = getEventChainStageDefinition(chain.kind, chain.stageId);
   const defaultOptionId = stageDef?.defaultOptionId;
-  if (!defaultOptionId) return chain;
-  return applyEventChainChoice(state, chain, defaultOptionId, chain.targetCivId, bus, true);
+  if (!defaultOptionId) return { chain, events: [] };
+  return applyEventChainChoice(state, chain, defaultOptionId, chain.targetCivId, true);
 }
 
 function resolveFinancialPanicConsequence(
   state: GameState,
   chain: ActiveEventChain,
-  bus: EventBus,
-): { record: ActiveEventChain | null; state: GameState } {
+): { record: ActiveEventChain | null; state: GameState; events: readonly PendingEvent[] } {
   const civ = state.civilizations[chain.targetCivId];
   if (!civ || civ.isEliminated) {
-    bus.emit('eventchain:resolved', {
-      chainId: chain.id, kind: chain.kind, civId: chain.targetCivId, outcome: 'invalid', priorChoices: chain.priorChoices,
-    });
-    return { record: null, state };
+    return {
+      record: null,
+      state,
+      events: [{
+        type: 'eventchain:resolved',
+        data: {
+          chainId: chain.id, kind: chain.kind, civId: chain.targetCivId, outcome: 'invalid', priorChoices: chain.priorChoices,
+        },
+      }],
+    };
   }
 
   const onsetChoice = chain.priorChoices.find(c => c.stageId === 'onset');
@@ -96,30 +100,40 @@ function resolveFinancialPanicConsequence(
     }
   }
 
-  bus.emit('eventchain:resolved', {
-    chainId: chain.id, kind: chain.kind, civId: chain.targetCivId, outcome: 'resolved', priorChoices: chain.priorChoices,
-  });
-  return { record: null, state: nextState };
+  return {
+    record: null,
+    state: nextState,
+    events: [{
+      type: 'eventchain:resolved',
+      data: {
+        chainId: chain.id, kind: chain.kind, civId: chain.targetCivId, outcome: 'resolved', priorChoices: chain.priorChoices,
+      },
+    }],
+  };
 }
 
 function tickFinancialPanic(
   state: GameState,
   chain: ActiveEventChain,
-  bus: EventBus,
-): { record: ActiveEventChain | null; state: GameState } {
+): { record: ActiveEventChain | null; state: GameState; events: readonly PendingEvent[] } {
   const safeTurnsInStage = Number.isFinite(chain.turnsInStage) ? Math.max(0, chain.turnsInStage) : 0;
-  let working: ActiveEventChain = { ...chain, turnsInStage: safeTurnsInStage + 1 };
-  working = applyPendingChoiceExpiryIfDue(state, working, bus);
-  if (working.pendingChoice) return { record: working, state }; // still awaiting a decision
+  const expired = applyPendingChoiceExpiryIfDue(state, { ...chain, turnsInStage: safeTurnsInStage + 1 });
+  const working = expired.chain;
+  if (working.pendingChoice) return { record: working, state, events: expired.events }; // still awaiting a decision
 
   if (
     working.stageId === 'consequence'
     && Number.isFinite(state.turn)
     && (!Number.isFinite(working.nextEvaluationTurn) || state.turn >= working.nextEvaluationTurn)
   ) {
-    return resolveFinancialPanicConsequence(state, working, bus);
+    const resolved = resolveFinancialPanicConsequence(state, working);
+    return {
+      record: resolved.record,
+      state: resolved.state,
+      events: [...expired.events, ...resolved.events],
+    };
   }
-  return { record: working, state };
+  return { record: working, state, events: expired.events };
 }
 
 const EVENT_CHAIN_TICKS: Record<ActiveEventChain['kind'], typeof tickFinancialPanic> = {
@@ -133,9 +147,8 @@ const EVENT_CHAIN_TICKS: Record<ActiveEventChain['kind'], typeof tickFinancialPa
 export function tickEventChainByKind(
   state: GameState,
   chain: ActiveEventChain,
-  bus: EventBus,
-): { record: ActiveEventChain | null; state: GameState } {
+): { record: ActiveEventChain | null; state: GameState; events: readonly PendingEvent[] } {
   // A damaged save may name a chain kind the game no longer has.
   const tick = entryOf(EVENT_CHAIN_TICKS, chain.kind);
-  return tick ? tick(state, chain, bus) : { record: chain, state };
+  return tick ? tick(state, chain) : { record: chain, state, events: [] };
 }

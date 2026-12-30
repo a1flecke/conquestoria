@@ -2,11 +2,11 @@ import type { WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import { registerMinorCivNotificationListeners } from '@/adapters/ui/minor-civ-notification-listeners';
 import { createNotificationDelivery } from '@/application/notification-delivery';
 
@@ -149,7 +149,7 @@ describe('minor-civ notification listeners', () => {
     const at = { majorCivId: 'player', minorCivId };
     const chain = { ...at, chainId: 'chain-1', stepIndex: 0 as const };
 
-    emitMinorCivQuestTransitions(bus, [
+    publish(bus, minorCivQuestTransitionEvents([
       { type: 'issued', ...at, quest },
       { type: 'progressed', ...at, quest },
       { type: 'retargeted', ...at, quest },
@@ -159,7 +159,7 @@ describe('minor-civ notification listeners', () => {
       { type: 'allied', ...at, chainId: 'chain-1' },
       { type: 'alliance-broken', ...at, chainId: 'chain-1' },
       { type: 'expired', ...at, quest },
-    ]);
+    ]));
 
     const messages = delivered.map(([, message]) => message);
     expect(messages).toHaveLength(9);

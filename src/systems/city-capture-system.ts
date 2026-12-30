@@ -470,7 +470,7 @@ function buildCaptureResult(
     : territoryResult.state;
   if (capturedCityId && bus && outcome === 'occupied') {
     postWorkState = published(bus, handleCityLeftCiv(postWorkState, capturedCityId));
-    postWorkState = handleCityLeftForEventChains(postWorkState, capturedCityId, bus);
+    postWorkState = published(bus, handleCityLeftForEventChains(postWorkState, capturedCityId));
   }
   postWorkState = cancelInvalidNetworkPlans(postWorkState).state;
   return {

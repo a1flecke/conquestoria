@@ -33,7 +33,7 @@ import {
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import { chooseBoon } from '@/systems/religion-system';
 import {
   acceptSettlementOffer,
@@ -647,7 +647,7 @@ export function reduceDiplomacyAction(
         );
       }
       eventBuffer.enqueue(result.events);
-      emitMinorCivQuestTransitions(eventBuffer, result.transitions);
+      eventBuffer.enqueue(minorCivQuestTransitionEvents(result.transitions));
       return accept(result.state, result.state !== state);
     }
 
@@ -662,7 +662,7 @@ export function reduceDiplomacyAction(
         );
       }
       eventBuffer.enqueue(result.events);
-      emitMinorCivQuestTransitions(eventBuffer, result.transitions);
+      eventBuffer.enqueue(minorCivQuestTransitionEvents(result.transitions));
       return accept(result.state, result.state !== state);
     }
 
@@ -693,7 +693,7 @@ export function reduceDiplomacyAction(
       }
       eventBuffer.enqueue(result.events);
       emitMinorCivLeagueNotices(state, result.state, eventBuffer);
-      emitMinorCivQuestTransitions(eventBuffer, result.transitions);
+      eventBuffer.enqueue(minorCivQuestTransitionEvents(result.transitions));
       return accept(result.state, result.state !== state);
     }
   }

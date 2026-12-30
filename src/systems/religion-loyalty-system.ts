@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState, Religion } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
-import type { EventBus } from '@/kernel/event-bus';
+import { publish, type EventBus } from '@/kernel/event-bus';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canGarrisonCity } from '@/systems/faction-unrest-model';
 import {
@@ -12,7 +12,7 @@ import { resolveOpponentChallenge } from '@/domain/civs';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { peacefullyAbsorbMinorCiv } from '@/systems/minor-civ-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 
 export interface ForeignFaithPressure {
   religion: Religion;
@@ -123,7 +123,7 @@ export function executeLoyaltyDefection(
   if (next.minorCivs[fromCivId]) {
     const result = peacefullyAbsorbMinorCiv(next, fromCivId, pressuringCivId);
     next = result.state;
-    emitMinorCivQuestTransitions(bus, result.transitions);
+    publish(bus, minorCivQuestTransitionEvents(result.transitions));
     if (result.absorbed) {
       bus.emit('minor-civ:destroyed', { minorCivId: fromCivId, conquerorId: pressuringCivId });
     }

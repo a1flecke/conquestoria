@@ -9,7 +9,7 @@
 // (event-chain-scheduling.ts), and the pending-choice-expiry auto-default path
 // (event-chain-progression.ts).
 import type { ActiveEventChain, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { getEventChainDefinition } from './event-chain-definitions';
 
 function advanceToNextStage(state: GameState, chain: ActiveEventChain): ActiveEventChain {
@@ -50,9 +50,8 @@ export function applyEventChainChoice(
   chain: ActiveEventChain,
   optionId: string,
   actorCivId: string,
-  bus: EventBus,
   wasDefaulted: boolean,
-): ActiveEventChain {
+): { chain: ActiveEventChain; events: readonly PendingEvent[] } {
   const recordedTurn = Number.isFinite(state.turn)
     ? state.turn
     : (Number.isFinite(chain.startedTurn) ? chain.startedTurn : 0);
@@ -61,13 +60,18 @@ export function applyEventChainChoice(
     priorChoices: [...chain.priorChoices, { stageId: chain.stageId, optionId, turn: recordedTurn, actorCivId }],
   };
   const advanced = advanceToNextStage(state, recorded);
-  bus.emit('eventchain:choice-made', { chainId: chain.id, stageId: chain.stageId, optionId, actorCivId, wasDefaulted });
-  return advanced;
+  return {
+    chain: advanced,
+    events: [{
+      type: 'eventchain:choice-made',
+      data: { chainId: chain.id, stageId: chain.stageId, optionId, actorCivId, wasDefaulted },
+    }],
+  };
 }
 
 export type ChooseEventChainOptionResult =
-  | { ok: true; state: GameState }
-  | { ok: false; state: GameState; message: string };
+  | { ok: true; state: GameState; events: readonly PendingEvent[] }
+  | { ok: false; state: GameState; message: string; events: readonly PendingEvent[] };
 
 /** The player-facing command. `actorCivId` must be the chain's own
  * `targetCivId` — a chain is a first-person decision about your own
@@ -77,28 +81,28 @@ export function chooseEventChainOption(
   chainId: string,
   optionId: string,
   actorCivId: string,
-  bus: EventBus,
 ): ChooseEventChainOptionResult {
   const chain = state.activeEventChains?.[chainId];
-  if (!chain) return { ok: false, state, message: 'No such event.' };
+  if (!chain) return { ok: false, state, message: 'No such event.', events: [] };
   if (chain.targetCivId !== actorCivId) {
-    return { ok: false, state, message: 'This is not your decision to make.' };
+    return { ok: false, state, message: 'This is not your decision to make.', events: [] };
   }
   const actorCiv = state.civilizations[actorCivId];
   if (!actorCiv || actorCiv.isEliminated) {
-    return { ok: false, state, message: 'Civilization is eliminated.' };
+    return { ok: false, state, message: 'Civilization is eliminated.', events: [] };
   }
   if (!Number.isFinite(state.turn)) {
-    return { ok: false, state, message: 'Invalid turn state.' };
+    return { ok: false, state, message: 'Invalid turn state.', events: [] };
   }
-  if (!chain.pendingChoice) return { ok: false, state, message: 'No decision is pending.' };
+  if (!chain.pendingChoice) return { ok: false, state, message: 'No decision is pending.', events: [] };
   if (!chain.pendingChoice.optionIds.includes(optionId)) {
-    return { ok: false, state, message: 'Not a valid option.' };
+    return { ok: false, state, message: 'Not a valid option.', events: [] };
   }
 
-  const updated = applyEventChainChoice(state, chain, optionId, actorCivId, bus, false);
+  const { chain: updated, events } = applyEventChainChoice(state, chain, optionId, actorCivId, false);
   return {
     ok: true,
     state: { ...state, activeEventChains: { ...(state.activeEventChains ?? {}), [chainId]: updated } },
+    events,
   };
 }

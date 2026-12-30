@@ -14,7 +14,7 @@ import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { applyDiplomaticReaction } from '@/systems/minor-civ-system';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { applyPlannedRelocation } from '@/systems/pirate-behavior';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import {
   abandonWorkerTask,
   applyPostStepVisibilityAndDiscovery,
@@ -336,7 +336,7 @@ function applyAuthorizedWarDeclaration(
       return { ok: false, reason: 'not-hostile', message: `Cannot declare war on city-state ${targetOwnerId}.` };
     }
     const nextState = published(eventBuffer, { state: war.state, events: war.events });
-    emitMinorCivQuestTransitions(eventBuffer, war.transitions);
+    eventBuffer.enqueue(minorCivQuestTransitionEvents(war.transitions));
     return { ok: true, state: nextState, declaredWarOnCivId: targetOwnerId };
   }
 

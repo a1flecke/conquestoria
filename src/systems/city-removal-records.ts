@@ -32,8 +32,8 @@ export function removeDestroyedCity(state: GameState, cityId: string, bus?: Even
     } : released.civilizations,
   }).state;
   const afterRoutes = markTradeRoutesWithLostDestination(afterRemoval, cityId);
-  const afterCrises = bus ? published(bus, handleCityLeftCiv(afterRoutes, cityId)) : handleCityLeftCiv(afterRoutes, cityId).state;
-  return handleCityLeftForEventChains(afterCrises, cityId, bus);
+  const afterCrises = published(bus, handleCityLeftCiv(afterRoutes, cityId));
+  return published(bus, handleCityLeftForEventChains(afterCrises, cityId));
 }
 
 function releaseCityRecords(state: GameState, cityId: string): GameState {

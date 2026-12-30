@@ -10,7 +10,7 @@ import type {
   QuestReward,
   UnitType,
 } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { createUnitForCiv, findLegalSpawnTile, spawnNeighbours } from '@/domain/units';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
@@ -56,27 +56,28 @@ function payloadOf<T extends ChainTransition>(transition: T): Omit<T, 'type'> {
   return payload;
 }
 
-export function emitMinorCivQuestTransitions(bus: EventBus | undefined, transitions: ChainTransition[]): void {
-  if (!bus) return;
+export function minorCivQuestTransitionEvents(transitions: readonly ChainTransition[]): PendingEvent[] {
+  const events: PendingEvent[] = [];
   for (const transition of transitions) {
     switch (transition.type) {
-      case 'issued': bus.emit('minor-civ:quest-issued', payloadOf(transition)); break;
-      case 'pending': bus.emit('minor-civ:quest-chain-pending', payloadOf(transition)); break;
-      case 'progressed': bus.emit('minor-civ:quest-progressed', payloadOf(transition)); break;
+      case 'issued': events.push({ type: 'minor-civ:quest-issued', data: payloadOf(transition) }); break;
+      case 'pending': events.push({ type: 'minor-civ:quest-chain-pending', data: payloadOf(transition) }); break;
+      case 'progressed': events.push({ type: 'minor-civ:quest-progressed', data: payloadOf(transition) }); break;
       case 'completed': {
         const { completedTechId, ...completed } = payloadOf(transition);
-        bus.emit('minor-civ:quest-completed', completed);
+        events.push({ type: 'minor-civ:quest-completed', data: completed });
         // The reward's science finished a tech: announced like research (its consequences were applied with the reward).
-        if (completedTechId) bus.emit('tech:completed', { civId: transition.majorCivId, techId: completedTechId });
+        if (completedTechId) events.push({ type: 'tech:completed', data: { civId: transition.majorCivId, techId: completedTechId } });
         break;
       }
-      case 'expired': bus.emit('minor-civ:quest-expired', payloadOf(transition)); break;
-      case 'retargeted': bus.emit('minor-civ:quest-retargeted', payloadOf(transition)); break;
-      case 'cancelled': bus.emit('minor-civ:quest-cancelled', payloadOf(transition)); break;
-      case 'allied': bus.emit('minor-civ:allied', payloadOf(transition)); break;
-      case 'alliance-broken': bus.emit('minor-civ:alliance-broken', payloadOf(transition)); break;
+      case 'expired': events.push({ type: 'minor-civ:quest-expired', data: payloadOf(transition) }); break;
+      case 'retargeted': events.push({ type: 'minor-civ:quest-retargeted', data: payloadOf(transition) }); break;
+      case 'cancelled': events.push({ type: 'minor-civ:quest-cancelled', data: payloadOf(transition) }); break;
+      case 'allied': events.push({ type: 'minor-civ:allied', data: payloadOf(transition) }); break;
+      case 'alliance-broken': events.push({ type: 'minor-civ:alliance-broken', data: payloadOf(transition) }); break;
     }
   }
+  return events;
 }
 
 function getChainForMinor(state: GameState, minorCivId: string): QuestChainDefinition | null {

@@ -50,7 +50,7 @@ import { applyDiplomaticReaction, conquestMinorCiv } from '@/systems/minor-civ-s
 import { applyPillageToState } from '@/systems/pillage-system';
 import { assaultPirateEnclave } from '@/systems/pirate-actions';
 import { usePropagandistAction } from '@/systems/propagandist-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import {
@@ -531,7 +531,7 @@ export function reduceUnitAction(
       const destroyedCamp = applyCampDestructionAtTarget(spentState, actorCivId, camp.position, state.turn);
       let settled = destroyedCamp.campId ? destroyedCamp.state : spentState;
       if (destroyedCamp.campId) {
-        emitMinorCivQuestTransitions(eventBuffer, destroyedCamp.questTransitions);
+        eventBuffer.enqueue(minorCivQuestTransitionEvents(destroyedCamp.questTransitions));
         settled = Object.keys(settled.minorCivs).reduce(
           (next, mcId) => applyDiplomaticReaction(next, 'camp_destroyed_nearby', actorCivId, mcId),
           settled,
@@ -557,7 +557,7 @@ export function reduceUnitAction(
       }
       const conquered = conquestMinorCiv(working, action.minorCivId, actorCivId);
       emitMinorCivLeagueNotices(working, conquered.state, eventBuffer);
-      emitMinorCivQuestTransitions(eventBuffer, conquered.transitions);
+      eventBuffer.enqueue(minorCivQuestTransitionEvents(conquered.transitions));
       if (conquered.conquered) {
         eventBuffer.emit('minor-civ:destroyed', { minorCivId: action.minorCivId, conquerorId: actorCivId });
       }

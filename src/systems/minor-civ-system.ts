@@ -25,7 +25,7 @@ import type {
   City,
   Unit,
 } from '@/core/types';
-import { published, type EventBus } from '@/kernel/event-bus';
+import { publish, published, type EventBus } from '@/kernel/event-bus';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -53,7 +53,7 @@ import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from '.
 import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import {
   type ChainTransition,
-  emitMinorCivQuestTransitions,
+  minorCivQuestTransitionEvents,
   getMinorCivRelationshipStatus,
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
@@ -341,7 +341,7 @@ function processQuests(
 
     const reconciled = reconcileMinorCivQuestTurn(nextState, minorCivId, civId, nextState.turn);
     nextState = reconciled.state;
-    emitMinorCivQuestTransitions(bus, reconciled.transitions);
+    publish(bus, minorCivQuestTransitionEvents(reconciled.transitions));
 
     const current = requireIndex(nextState.minorCivs, minorCivId);
     if (current.activeQuests[civId] || current.chainStatusByCiv[civId]?.status === 'pending') continue;
@@ -365,7 +365,7 @@ function processQuests(
     );
     if (newQuest) {
       nextState = withMinorCiv({ ...nextState, idCounters }, minorCivId, { activeQuests: { ...current.activeQuests, [civId]: newQuest } });
-      emitMinorCivQuestTransitions(bus, [{ type: 'issued', minorCivId, majorCivId: civId, quest: newQuest }]);
+      publish(bus, minorCivQuestTransitionEvents([{ type: 'issued', minorCivId, majorCivId: civId, quest: newQuest }]));
     }
   }
   return nextState;

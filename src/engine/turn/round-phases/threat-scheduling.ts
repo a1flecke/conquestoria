@@ -18,7 +18,7 @@ function runThreatScheduling(state: GameState, context: RoundPhaseContext): Game
   // --- Threat pressure (spawn phase: land resurgence + pirate spawn) ---
   newState = processIndependentThreatPressure(newState, bus);
   newState = published(bus, processCrisisScheduler(newState));
-  newState = processEventChainScheduler(newState, bus);
+  newState = published(bus, processEventChainScheduler(newState));
   const stampedesBeforeScheduling = newState.stampedes;
   const hostsBeforeScheduling = newState.rogueElephantHosts;
   newState = processStampedeScheduling(newState);
