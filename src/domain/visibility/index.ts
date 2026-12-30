@@ -27,7 +27,7 @@ export {
   rememberTilesLearnedSecondHand,
   seeTilesWithOtherEyes,
 } from './last-seen.commands';
-export { isTrustedObservedLastSeenTile } from './last-seen.queries';
+export { healthBand, isTrustedObservedLastSeenTile } from './last-seen.queries';
 export {
   createVisibilityMap,
   updateVisibility,
@@ -52,7 +52,7 @@ export {
   HEALTH_BAND_MIDPOINTS,
 } from './viewer-military-intel.queries';
 export { getVisibility, isVisible } from './visibility-map.queries';
-export type { LastSeenTilePresentation, VisibilityMap } from './visibility.types';
+export type { LastSeenHealthBand, LastSeenTilePresentation, VisibilityMap } from './visibility.types';
 export {
   applyMassSurveillanceReveal,
   applyReconReveals,

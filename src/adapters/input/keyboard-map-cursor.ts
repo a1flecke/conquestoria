@@ -19,10 +19,9 @@ import type { KeyboardMapCursor, KeyboardMapCursorDeps } from '@/application/por
  * and ignores the keys.
  */
 import type { GameMap, GameState, HexCoord } from '@/core/types';
-import { resolveTilePresentationForViewer } from '@/application/view-models/tile-presentation';
+import { buildPlayerView } from '@/engine/views';
+import { describePlayerViewTile } from '@/application/view-models/player-tile-summary';
 import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
 
 const STEPS: Record<string, { plain: HexCoord; shift: HexCoord }> = {
   ArrowRight: { plain: { q: 1, r: 0 }, shift: { q: 1, r: 0 } },
@@ -41,42 +40,9 @@ export function stepCursor(from: HexCoord, key: string, shift: boolean, map: Gam
   return map.tiles[hexKey(next)] ? next : { ...from };
 }
 
-function words(value: string): string {
-  const spaced = value.replace(/[-_]/g, ' ');
-  return spaced.charAt(0).toUpperCase() + spaced.slice(1);
-}
-
-/** One sentence about a tile, limited to what the current player may know. */
-export function describeCursorTile(state: GameState, coord: HexCoord): string {
-  const viewerId = state.currentPlayer;
-  const viewer = state.civilizations[viewerId];
-  const completedByCiv = Object.fromEntries(
-    Object.entries(state.civilizations).map(([id, civ]) => [id, civ.techState.completed]),
-  );
-  const presentation = resolveTilePresentationForViewer(state.map, viewer?.visibility, coord, completedByCiv);
-  const place = `${coord.q}, ${coord.r}`;
-
-  if (presentation.kind === 'unexplored') return `Hex ${place}: unexplored.`;
-  const terrain = words(presentation.tile.terrain);
-  const parts = [`${terrain} at ${place}`];
-
-  if (presentation.kind !== 'live') {
-    const snapshotCity = viewer?.visibility.lastSeen?.[hexKey(coord)]?.city;
-    if (snapshotCity) parts.push(`last seen: city of ${snapshotCity.name}`);
-    parts.push(presentation.kind === 'last-seen' ? 'out of sight, in fog' : 'in fog, nothing known');
-    return `${parts.join(', ')}.`;
-  }
-
-  const key = hexKey(coord);
-  const city = Object.values(state.cities).find(candidate => hexKey(candidate.position) === key);
-  if (city) {
-    parts.push(city.owner === viewerId ? `your city ${city.name}` : `city ${city.name} (${state.civilizations[city.owner]?.name ?? city.owner})`);
-  }
-  for (const [, unit] of visibleUnitEntriesAtKey(state, key)) {
-    const name = UNIT_DEFINITIONS[unit.type].name;
-    parts.push(unit.owner === viewerId ? `your ${name}` : `${state.civilizations[unit.owner]?.name ?? unit.owner} ${name}`);
-  }
-  return `${parts.join(', ')}.`;
+/** One sentence about a tile, projected strictly through `PlayerView` for the active seat (#2468). */
+export function describeCursorTile(state: GameState, coord: HexCoord, viewerId: string = state.currentPlayer): string {
+  return describePlayerViewTile(buildPlayerView(state, viewerId), coord);
 }
 
 

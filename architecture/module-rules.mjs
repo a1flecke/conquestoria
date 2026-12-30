@@ -504,4 +504,11 @@ export const MODULE_RULES = [
     importers: ['src/engine/persistence/migrations/**'],
     why: 'Retired persisted save shapes belong strictly to schema migrations and must never leak into live runtime types or systems (#1977).',
   },
+  {
+    id: 'observer-view-headless-only',
+    kind: 'forbidden-import',
+    from: ['src/adapters/**', 'src/application/**', 'src/engine/ai/**', 'src/main'],
+    to: 'src/engine/views/observer-view',
+    why: 'ObserverView is an explicitly separate headless debug/replay projection and must never be imported by UI, renderer, application, or AI runtime code (#2468).',
+  },
 ];

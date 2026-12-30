@@ -91,6 +91,14 @@ describe('describeCursorTile', () => {
     expect(text.toLowerCase()).toContain('unexplored');
     expect(text.toLowerCase()).not.toContain('forest');
   });
+
+  it('says only "unexplored" for an unknown viewer instead of falling back to visible', () => {
+    const state = makeState({ visibility: 'visible' });
+    const text = describeCursorTile(state, { q: 1, r: 1 }, 'unknown-seat');
+    expect(text.toLowerCase()).toContain('unexplored');
+    expect(text).not.toContain('Warrior');
+    expect(text).not.toContain('Grassland');
+  });
 });
 
 describe('installKeyboardMapCursor', () => {
