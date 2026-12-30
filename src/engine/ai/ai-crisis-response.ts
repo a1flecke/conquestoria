@@ -150,11 +150,13 @@ function getHuntDispatchCandidates(state: GameState, civId: string, weight: numb
       }
       continue;
     }
-    const candidateUnitIds = spawnKind === 'pirate'
-      ? (state.pirateFleets?.[entityId]?.unitId ? [state.pirateFleets[entityId]!.unitId] : [])
-      : spawnKind === 'beast'
-        ? getHuntBeastUnitIds(state, crisis)
-        : [];
+    let candidateUnitIds: readonly string[] = [];
+    if (spawnKind === 'pirate') {
+      const pirateUnitId = state.pirateFleets?.[entityId]?.unitId;
+      if (pirateUnitId) candidateUnitIds = [pirateUnitId];
+    } else if (spawnKind === 'beast') {
+      candidateUnitIds = getHuntBeastUnitIds(state, crisis);
+    }
     const unit = candidateUnitIds
       .map(id => state.units[id])
       .find(u => u && isVisible(visibility, u.position) && !isUnitConcealedFrom(state, u, civId));
