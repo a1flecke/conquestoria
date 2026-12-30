@@ -383,6 +383,7 @@
         "src/systems/auto-explore-system.ts",
         "src/systems/civ-vision-refresh.ts",
         "src/systems/improvement-turn-system.ts",
+        "src/systems/movement-command-port.ts",
         "src/systems/movement-safety.ts",
         "src/systems/naval-endurance.ts",
         "src/systems/naval-operations.ts",
