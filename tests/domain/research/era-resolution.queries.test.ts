@@ -28,20 +28,18 @@ it('uses the lower participant personal era for combat pacing', () => {
 
 it('routes every AI and minor-civ combat resolution through the shared personal-era resolver', () => {
   const projectRoot = resolve(__dirname, '..', '..', '..');
-  const callers = [
-    // #1879: coastal pirate-response combat moved from basic-ai into ai-pirate-response.
-    'src/engine/ai/ai-pirate-response.ts',
-    // #1807: the AI combat execution moved from ai-major-turn's local executeAttack
-    // into the shared ai-unit-attack-execution module (verbatim extraction).
-    'src/engine/ai/ai-unit-attack-execution.ts',
-    'src/systems/minor-civ-system.ts',
-  ];
+  // #2462 (M2.3): all human, AI, pirate-response, and minor-civ unit-target combat moved into
+  // the single shared unit-attack-execution module (dispatched via `unit:attack-target`).
+  const sharedExecutor = readFileSync(resolve(projectRoot, 'src/systems/unit-attack-execution.ts'), 'utf8');
+  expect(sharedExecutor).toMatch(/import \{[^}]*resolveCombatEra[^}]*\} from ['"]@\/domain\/research['"]/);
+  expect(sharedExecutor).toMatch(/resolveCombatEra\((?:combatState|state),\s*attacker,\s*(?:liveDefender|defender)\)/);
 
-  for (const caller of callers) {
+  for (const caller of ['src/engine/ai/ai-pirate-response.ts', 'src/engine/ai/ai-unit-attack-execution.ts']) {
     const source = readFileSync(resolve(projectRoot, caller), 'utf8');
-    expect(source).toMatch(/import \{[^}]*resolveCombatEra[^}]*\} from ['"]@\/domain\/research['"]/);
-    expect(source).toMatch(/resolveCombatEra\((?:nextState|next|state),\s*(?:warship|attacker|attackerUnit),\s*(?:adjacentPirate|defender|defenderUnit)\)/);
+    expect(source, caller).toMatch(/dispatchEngineAttackTarget\(/);
   }
+  const minorCivSource = readFileSync(resolve(projectRoot, 'src/systems/minor-civ-system.ts'), 'utf8');
+  expect(minorCivSource).toMatch(/combatPort\.dispatchAttackTarget\(/);
 });
 
 it('uses the intended target personal era for neutral pressure', () => {
