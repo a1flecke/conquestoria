@@ -82,10 +82,10 @@ describe('#2333 F1: 13-era beast baseline against real catalog contemporaries', 
     }
   });
 
-  it('pins B1 (late-era non-dragon triviality) and B7 (dragon group-boss profile) across eras 1–13', () => {
+  it('holds #2333 F7 target bands across eras 1–13 (no Tier-1 rubber-banding, scaled Tier 2–3, group-boss Dragon)', () => {
     const rows = measureBeastBaselineAcrossEras(200);
     if (process.env.PRINT_THREAT_BASELINE === '1') {
-      console.info(`\n### Beast 13-era baseline (post-#2335, N=200)\n${formatBeastBaselineMarkdown(rows)}\n`);
+      console.info(`\n### Beast 13-era F7 baseline (N=200)\n${formatBeastBaselineMarkdown(rows)}\n`);
     }
     expect(rows.length).toBeGreaterThan(0);
 
@@ -95,26 +95,36 @@ describe('#2333 F1: 13-era beast baseline against real catalog contemporaries', 
       expect(row.squad3.winRate, `era ${row.era} ${row.beastId} squad3 >= solo`).toBeGreaterThanOrEqual(row.solo.winRate);
     }
 
-    // B1: fixed-strength non-dragon beasts (12–38) become 100% solo wins in eras 9–13,
-    // well above the proposed 25–65% solo target ceiling.
-    const lateNonDragons = rows.filter(row => row.era >= 9 && row.beastId !== 'ancient_dragon');
-    expect(lateNonDragons.length).toBeGreaterThan(0);
-    for (const row of lateNonDragons) {
-      expect(row.solo.winRate, `era ${row.era} ${row.playerUnit} vs ${row.beastId}`).toBeGreaterThan(
-        BEAST_TARGET_BANDS.standardSoloWinRateMax,
-      );
-      expect(row.solo.winRate, `era ${row.era} ${row.beastId} triviality`).toBeGreaterThanOrEqual(0.95);
+    // Tier 1 (Giant Boar): 50–70% 1v1 in Era 1, and intentionally outgrown in late eras (no rubber-banding).
+    const era1Boar = rows.find(row => row.era === 1 && row.beastId === 'giant_boar');
+    expect(era1Boar).toBeDefined();
+    expect(era1Boar!.solo.winRate, 'era 1 giant_boar 1v1').toBeGreaterThanOrEqual(0.45);
+    expect(era1Boar!.solo.winRate, 'era 1 giant_boar 1v1').toBeLessThanOrEqual(0.70);
+    const lateBoar = rows.find(row => row.era === 11 && row.beastId === 'giant_boar');
+    expect(lateBoar!.solo.winRate, 'era 11 giant_boar stays early-era').toBeGreaterThanOrEqual(0.95);
+
+    // Tier 2–3 beasts stay threatening across every era they are awake: 25–45% 1v1, >=85% 3v1.
+    const scaledMidTier = rows.filter(row => row.beastId !== 'giant_boar' && row.beastId !== 'ancient_dragon');
+    expect(scaledMidTier.length).toBeGreaterThan(0);
+    for (const row of scaledMidTier) {
+      expect(row.solo.winRate, `era ${row.era} ${row.playerUnit} vs ${row.beastId} 1v1`).toBeGreaterThanOrEqual(0.25);
+      expect(row.solo.winRate, `era ${row.era} ${row.playerUnit} vs ${row.beastId} 1v1`).toBeLessThanOrEqual(0.45);
+      expect(row.squad3.winRate, `era ${row.era} ${row.playerUnit} vs ${row.beastId} 3v1`).toBeGreaterThanOrEqual(0.85);
     }
 
-    // B7: Ancient Dragon (120) stays unbeatable 1v1 across every era it is awake (eras 4–13),
-    // while a 5-unit contemporary group can defeat it.
+    // Tier 4 (Ancient Dragon): explicit group boss across eras 4–13 (1v1 <=15%, 5v1 40–85%).
     const dragonRows = rows.filter(row => row.beastId === 'ancient_dragon');
     expect(dragonRows.map(row => row.era)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     for (const row of dragonRows) {
       expect(row.solo.winRate, `era ${row.era} solo vs dragon`).toBeLessThanOrEqual(
         BEAST_TARGET_BANDS.dragonSoloWinRateMax,
       );
-      expect(fixtureValue(row.group5).winRate, `era ${row.era} 5v1 vs dragon`).toBeGreaterThanOrEqual(0.8);
+      expect(fixtureValue(row.group5).winRate, `era ${row.era} 5v1 vs dragon`).toBeGreaterThanOrEqual(
+        BEAST_TARGET_BANDS.dragonGroupWinRateMin,
+      );
+      expect(fixtureValue(row.group5).winRate, `era ${row.era} 5v1 vs dragon`).toBeLessThanOrEqual(
+        BEAST_TARGET_BANDS.dragonGroupWinRateMax,
+      );
     }
   });
 });

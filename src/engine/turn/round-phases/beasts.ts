@@ -1,10 +1,9 @@
 import { draftOf } from '@/kernel/immutability';
 import { withCollectedEvent } from '@/engine/turn/hotseat-events';
 import type { GameState } from '@/core/types';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
+import { BEAST_DEFINITIONS, computeBeastCombatStrength, UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit, getBlockingMapEntityKeysForOwner } from '@/domain/units';
 import { processBeasts, placeBeastLairs, LAIR_GROWTH_INTERVAL_TURNS, LAIR_GROWTH_CAP, LAIR_GROWTH_EXPERIENCE } from '@/systems/beast-system';
-import { BEAST_DEFINITIONS } from '@/domain/roster';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -80,14 +79,19 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     let updatedLairs: Record<string, import('@/core/types').BeastLair> = {};
     for (const lair of beastResult.updatedLairs) updatedLairs[lair.id] = lair;
 
-    // Apply spawn orders — create beast units and wire them into lairs
+    // Apply spawn orders — create beast units with local-era scaled strength and wire them into lairs
     for (const spawn of beastResult.spawnOrders) {
       const def = BEAST_DEFINITIONS[spawn.beastId];
       const idCounters = draftOf(newState.idCounters);
-      const beast = createUnit(def.unitType, BEAST_OWNER, spawn.position, idCounters);
+      const lair = updatedLairs[spawn.lairId];
+      const localEra = resolveNeutralPressureEra(newState, lair?.position ?? spawn.position) ?? 1;
+      const scaledStrength = computeBeastCombatStrength(spawn.beastId, localEra, lair?.strength ?? 0);
+      const created = createUnit(def.unitType, BEAST_OWNER, spawn.position, idCounters);
+      const beast = scaledStrength !== UNIT_DEFINITIONS[def.unitType].strength
+        ? { ...created, combatStrengthOverride: scaledStrength }
+        : created;
       newState = { ...withUnit(newState, beast), idCounters };
       bus.emit('unit:created', { unit: beast }); // register with SfxDirector's unitTypeCache
-      const lair = updatedLairs[spawn.lairId];
       if (lair) updatedLairs = { ...updatedLairs, [spawn.lairId]: { ...lair, unitIds: [...lair.unitIds, beast.id] } };
     }
 
@@ -98,17 +102,31 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       bus.emit('beast:awakened', awakening);
     }
 
-    // Growth while ignored: every N turns an awake lair hardens and its beasts gain veterancy
+    // Growth while ignored: every N turns an awake lair hardens and its beasts gain veterancy.
+    // Every growth step (1..5) also raises combatStrengthOverride via computeBeastCombatStrength (#2333 F7).
     if (newState.turn % LAIR_GROWTH_INTERVAL_TURNS === 0) {
       for (const lair of Object.values(updatedLairs)) {
         if (lair.status !== 'awake' || lair.strength >= LAIR_GROWTH_CAP) continue;
         updatedLairs = { ...updatedLairs, [lair.id]: { ...lair, strength: lair.strength + 1 } };
-        let nextUnits = newState.units;
         for (const unitId of lair.unitIds) {
-          const beast = nextUnits[unitId];
-          if (beast) nextUnits = { ...nextUnits, [unitId]: { ...beast, experience: beast.experience + LAIR_GROWTH_EXPERIENCE } };
+          const beast = newState.units[unitId];
+          if (beast) newState = withUnit(newState, { ...beast, experience: beast.experience + LAIR_GROWTH_EXPERIENCE });
         }
-        newState = { ...newState, units: nextUnits };
+      }
+    }
+
+    // Keep awake beasts scaled to their local era and lair growth (monotonic: never weakens a beast).
+    for (const lair of Object.values(updatedLairs)) {
+      if (lair.status !== 'awake' || lair.unitIds.length === 0) continue;
+      const localEra = resolveNeutralPressureEra(newState, lair.position) ?? 1;
+      const targetStrength = computeBeastCombatStrength(lair.beastId, localEra, lair.strength);
+      for (const unitId of lair.unitIds) {
+        const beast = newState.units[unitId];
+        if (!beast) continue;
+        const currentStrength = beast.combatStrengthOverride ?? UNIT_DEFINITIONS[beast.type].strength;
+        if (targetStrength > currentStrength) {
+          newState = withUnit(newState, { ...beast, combatStrengthOverride: targetStrength });
+        }
       }
     }
 

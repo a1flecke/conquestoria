@@ -3,7 +3,7 @@
  * notifications (#787 phase 7). Moved verbatim from `main.ts`.
  */
 import { BEAST_DEFINITIONS } from '@/domain/roster';
-import { getBeastTrophyGoldPerTurn, getHoardChoicePreview } from '@/systems/beast-system';
+import { getHoardChoicePreview } from '@/systems/beast-system';
 import { getVisibility } from '@/domain/visibility';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 
@@ -35,7 +35,7 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
         if (def.tier >= 3) {
           let rewardLines: string[];
           if (isApex) {
-            const trophyGold = getBeastTrophyGoldPerTurn(def.tier);
+            const trophyGold = getHoardChoicePreview(state, lairId, slayerCivId).trophyGoldPerTurn;
             rewardLines = [
               `+${goldAwarded} gold`,
               'Ancient Lore claimed (+research)',

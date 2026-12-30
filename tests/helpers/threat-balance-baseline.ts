@@ -8,7 +8,7 @@ import { UNIT_DEFINITIONS, type PirateHullType } from '@/domain/roster';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { BEAST_DEFINITIONS, type BeastDefinition } from '@/domain/roster/beast-definitions.catalog';
+import { BEAST_DEFINITIONS, computeBeastCombatStrength, type BeastDefinition } from '@/domain/roster/beast-definitions.catalog';
 import { resolveCombat } from '@/systems/combat-system';
 import { getPirateStageDefinition, PIRATE_STAGE_DEFINITIONS } from '@/systems/pirate-definitions';
 
@@ -165,13 +165,17 @@ function simulateThreatMatchup(
   era: number,
   trials: number,
   terrain: 'ocean' | 'plains',
+  defenderStrengthOverride?: number,
 ): MatchupMeasurement {
   const map = terrain === 'ocean' ? OCEAN_MAP : PLAINS_MAP;
   let wins = 0;
   let totalExchanges = 0;
 
   for (let trial = 0; trial < trials; trial++) {
-    let defender = makeCombatUnit(defenderType, 'threat', 1);
+    const baseDefender = makeCombatUnit(defenderType, 'threat', 1);
+    let defender: Unit = defenderStrengthOverride !== undefined
+      ? { ...baseDefender, combatStrengthOverride: defenderStrengthOverride }
+      : baseDefender;
     let exchanges = 0;
     let won = false;
 
@@ -275,17 +279,18 @@ export function measureBeastBaselineAcrossEras(trials = 200): BeastEraBaselineRo
       const playerUnit = isNaval ? navalUnit : landUnit;
       if (!playerUnit) continue;
       const terrain = isNaval ? 'ocean' : 'plains';
+      const beastStrength = computeBeastCombatStrength(beastId, era, 0);
       rows.push({
         era,
         beastId,
         beastType: beast.unitType,
-        beastStrength: UNIT_DEFINITIONS[beast.unitType].strength,
+        beastStrength,
         playerUnit,
         playerStrength: UNIT_DEFINITIONS[playerUnit].strength,
-        solo: simulateThreatMatchup(playerUnit, 1, beast.unitType, era, trials, terrain),
-        squad3: simulateThreatMatchup(playerUnit, 3, beast.unitType, era, trials, terrain),
+        solo: simulateThreatMatchup(playerUnit, 1, beast.unitType, era, trials, terrain, beastStrength),
+        squad3: simulateThreatMatchup(playerUnit, 3, beast.unitType, era, trials, terrain, beastStrength),
         ...(beast.tier === 4
-          ? { group5: simulateThreatMatchup(playerUnit, 5, beast.unitType, era, trials, terrain) }
+          ? { group5: simulateThreatMatchup(playerUnit, 5, beast.unitType, era, trials, terrain, beastStrength) }
           : {}),
       });
     }

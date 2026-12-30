@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
-import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
+import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, getBeastTrophyGoldPerTurn, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { openNpcSenses } from '../helpers/open-npc-senses';
 import { BEAST_DEFINITIONS } from '@/domain/roster/beast-definitions.catalog';
@@ -868,4 +868,17 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     expect(insertionOrder.moveOrders).toStrictEqual(sortedReloadOrder.moveOrders);
     expect(insertionOrder.updatedLairs.map(l => l.id)).toEqual(sortedReloadOrder.updatedLairs.map(l => l.id));
   });
+
+  it('scales beast trophy gold per turn above Era 4 while preserving early-era base yields (#2333 F7)', () => {
+    expect(getBeastTrophyGoldPerTurn(1, 10)).toBe(0);
+    expect(getBeastTrophyGoldPerTurn(2, 1)).toBe(3);
+    expect(getBeastTrophyGoldPerTurn(2, 4)).toBe(3);
+    expect(getBeastTrophyGoldPerTurn(3, 4)).toBe(5);
+    expect(getBeastTrophyGoldPerTurn(4, 4)).toBe(8);
+    expect(getBeastTrophyGoldPerTurn(2, 8)).toBe(6);
+    expect(getBeastTrophyGoldPerTurn(3, 8)).toBe(10);
+    expect(getBeastTrophyGoldPerTurn(4, 8)).toBe(16);
+    expect(getBeastTrophyGoldPerTurn(4, 12)).toBe(24);
+  });
 });
+

@@ -47,12 +47,12 @@ export function getReligionTithesGold(state: ReligionGoldState, civId: string): 
   return Math.min(TITHES_CAP, foreignFollowerCount);
 }
 
-export function getClaimedTrophyGoldPerTurn(state: BeastTrophyGoldState, civId: string): number {
+export function getClaimedTrophyGoldPerTurn(state: BeastTrophyGoldState, civId: string, era = 1): number {
   if (!state.beasts) return 0;
   let total = 0;
   for (const lair of Object.values(state.beasts.lairs)) {
     if (lair.status === 'claimed' && lair.claimedBy === civId) {
-      total += getBeastTrophyGoldPerTurn(BEAST_DEFINITIONS[lair.beastId].tier);
+      total += getBeastTrophyGoldPerTurn(BEAST_DEFINITIONS[lair.beastId].tier, era);
     }
   }
   return total;
