@@ -7,6 +7,7 @@
  *
  * No behaviour change: same commits, same panels, same copy.
  */
+import { engineMovementCommandPort } from '@/engine/commands';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
 import type { SelectionCommonDeps, SelectionCore } from './selection-shared';
 import { withUnit } from '@/domain/civs';
@@ -38,7 +39,10 @@ export function createSelectionAutomationSlice(
 
     if (withAutomation.movementPointsLeft > 0 && !withAutomation.hasActed) {
       const armed = deps.session.getState();
-      const explored = applyAutoExploreOrder(armed, unitId, { bus: deps.bus });
+      const explored = applyAutoExploreOrder(armed, unitId, {
+        bus: deps.bus,
+        movementPort: engineMovementCommandPort,
+      });
       if (explored && explored.state !== armed) {
         deps.session.commit(explored.state);
       }

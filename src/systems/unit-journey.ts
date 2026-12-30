@@ -9,7 +9,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from './unit-pathfinding';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { executeValidatedUnitMove, resolveUnitMoveIntent } from './unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
 import { getSeenForeignOccupiedKeys } from './unit-movement-validation';
 import { getDeniedTerritoryOwners } from './territorial-access';
 import { getBlockingMapEntityKeys } from './unit-movement-legality';
@@ -82,7 +82,14 @@ function journeyNextStep(state: GameState, unit: Unit): HexCoord | null {
  * The unit with the lower id gives way: it steps to a free tile, farthest from the other first, and keeps its order. Both
  * units reach the same answer from the same state, so exactly one of them yields, whichever civ moves first.
  */
-function giveWayHeadOn(state: GameState, unitId: string, heldStep: HexCoord, civId: string, bus: EventBus): GameState {
+function giveWayHeadOn(
+  state: GameState,
+  unitId: string,
+  heldStep: HexCoord,
+  civId: string,
+  bus: EventBus,
+  movementPort: MovementCommandPort,
+): GameState {
   const walker = entryOf(state.units, unitId);
   const holder = walker && unitAt(state, heldStep, unitId);
   if (!walker || !holder || walker.id.localeCompare(holder.id) >= 0) return state;
@@ -93,9 +100,12 @@ function giveWayHeadOn(state: GameState, unitId: string, heldStep: HexCoord, civ
     .sort((a, b) => mapDistance(state.map, b, holder.position) - mapDistance(state.map, a, holder.position)
       || hexKey(a).localeCompare(hexKey(b)));
   for (const aside of asides) {
-    const resolution = resolveUnitMoveIntent(state, unitId, aside, { actor: 'automation', civId, bus });
-    if (!resolution.ok) continue;
-    const movement = executeValidatedUnitMove(state, resolution.command);
+    const movement = movementPort.dispatchMove(state, {
+      actor: { kind: 'automation', civId },
+      unitId,
+      to: aside,
+      bus,
+    });
     if (movement.ok) return movement.state;
   }
   return state;
@@ -119,6 +129,7 @@ export function advanceJourney(
   civId: string,
   completedTechs: readonly string[],
   bus: EventBus,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
 ): GameState {
   let newState = state;
   const start = requireIndex(newState.units, unitId);
@@ -134,7 +145,7 @@ export function advanceJourney(
   const waitAt = (): GameState => {
     const waiting = entryOf(newState.units, unitId);
     return heldAtStart && waiting && hexKey(waiting.position) === hexKey(start.position)
-      ? giveWayHeadOn(newState, unitId, heldAtStart, civId, bus)
+      ? giveWayHeadOn(newState, unitId, heldAtStart, civId, bus, movementPort)
       : newState;
   };
   for (let replans = 0; replans <= JOURNEY_REPLANS; replans += 1) {
@@ -166,9 +177,13 @@ export function advanceJourney(
         || !Number.isFinite(mover.movementPointsLeft)
         || mover.movementPointsLeft <= 0
       ) return newState;
-      // Ask before stepping (#1934): a step the unit cannot afford this turn ends the walk without an attempt.
-      const resolution = resolveUnitMoveIntent(newState, unitId, step, { actor: 'automation', civId, bus });
-      const movement = resolution.ok ? executeValidatedUnitMove(newState, resolution.command) : resolution;
+      // Revalidate each queued step against the previous step's resulting state (#1934, #2461).
+      const movement = movementPort.dispatchMove(newState, {
+        actor: { kind: 'automation', civId },
+        unitId,
+        to: step,
+        bus,
+      });
       if (!movement.ok) {
         if (movement.reason === 'occupied' && hexKey(step) !== hexKey(destination)) {
           if (!heldAtStart && hexKey(mover.position) === hexKey(start.position)) heldAtStart = step;

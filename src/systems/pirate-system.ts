@@ -54,7 +54,7 @@ import {
 import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';
-import { executeUnitMove } from './unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
 import { emitMinorCivQuestTransitions } from './quest-chain-system';
 import { buildCombatPresentation, buildMovePresentationByViewer } from '@/domain/visibility';
 import { removeUnits } from '@/systems/unit-removal-system';
@@ -311,6 +311,7 @@ function processPurposefulMovementAndCombat(
   relocated: Set<string>,
   bus: EventBus,
   spawnPolicy?: IndependentThreatSpawnPolicy,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
 ): {
   state: GameState;
   facts: PirateRoundFacts;
@@ -409,7 +410,7 @@ function processPurposefulMovementAndCombat(
         );
         if (destination) {
           const beforeMove = nextState;
-          const move = executeUnitMove(nextState, unitId, destination, { actor: 'world' });
+          const move = movementPort.dispatchMove(nextState, { actor: { kind: 'world' }, unitId, to: destination });
           if (move.ok) {
             nextState = move.state;
             facts.movements.push({
@@ -658,6 +659,8 @@ export function processPiratesForCompletedRound(
   bus: EventBus,
   options: {
     spawnPolicy?: IndependentThreatSpawnPolicy;
+    movementPort?: MovementCommandPort;
+    relocateArmada?: (state: GameState, factionId: string) => ReturnType<typeof applyPlannedRelocation>;
   } = {},
 ): ProcessPiratesResult {
   const spawnPolicy = options.spawnPolicy ?? {
@@ -691,7 +694,9 @@ export function processPiratesForCompletedRound(
       }
     }
     const beforeRelocation = nextState;
-    const result = applyPlannedRelocation(nextState, factionId);
+    const result = options.relocateArmada
+      ? options.relocateArmada(nextState, factionId)
+      : applyPlannedRelocation(nextState, factionId);
     nextState = result.state;
     for (const movement of result.facts.movements) {
       relocated.add(movement.unitId);
@@ -714,6 +719,7 @@ export function processPiratesForCompletedRound(
     relocated,
     bus,
     spawnPolicy,
+    options.movementPort,
   );
   nextState = processed.state;
   const facts: PirateRoundFacts = {

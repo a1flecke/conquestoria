@@ -34,18 +34,90 @@ function isValidIntegerCoord(value: unknown): value is { readonly q: number; rea
 }
 
 function isStructurallyValidCommand(value: unknown): value is GameCommand {
-  if (!isRecord(value)) return false;
-  if (value.type !== 'unit:move') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (!isValidActor(value.actor)) return false;
   if (!isValidRevision(value.expectedRevision)) return false;
-  if (!isNonEmptyString(value.unitId)) return false;
-  if (!isValidIntegerCoord(value.to)) return false;
-  if (value.foreignCityEntryId !== undefined && !isNonEmptyString(value.foreignCityEntryId)) return false;
-  return true;
+
+  switch (value.type) {
+    case 'unit:move':
+      if (!isNonEmptyString(value.unitId)) return false;
+      if (!isValidIntegerCoord(value.to)) return false;
+      if (value.foreignCityEntryId !== undefined && !isNonEmptyString(value.foreignCityEntryId)) return false;
+      if (value.abandonWorkerTask !== undefined && typeof value.abandonWorkerTask !== 'boolean') return false;
+      return true;
+    case 'unit:embark':
+      return isNonEmptyString(value.unitId) && isNonEmptyString(value.transportId);
+    case 'unit:disembark':
+      return isNonEmptyString(value.transportId)
+        && isNonEmptyString(value.unitId)
+        && isValidIntegerCoord(value.to);
+    case 'unit:beast-move':
+      return value.actor.kind === 'world'
+        && isNonEmptyString(value.unitId)
+        && isValidIntegerCoord(value.to)
+        && typeof value.movementCost === 'number'
+        && Number.isFinite(value.movementCost)
+        && value.movementCost >= 0
+        && typeof value.stoppedByZoneOfControl === 'boolean';
+    case 'unit:pirate-armada-relocate':
+      return value.actor.kind === 'world' && isNonEmptyString(value.factionId);
+    default:
+      return false;
+  }
+}
+
+function validateUnitActorAuthority(
+  state: GameState,
+  actor: CommandActor,
+  unitId: string,
+  unitOwner: string,
+  allowWorldActor: boolean,
+): Result<object, CommandRejectionReason, { readonly detail: string }> {
+  switch (actor.kind) {
+    case 'human': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated || !civ.isHuman) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active human civilization.` };
+      }
+      if (state.currentPlayer !== actor.civId) {
+        return { ok: false, reason: 'wrong-seat', detail: `Active seat is ${state.currentPlayer}, not ${actor.civId}.` };
+      }
+      if (unitOwner !== actor.civId) {
+        return { ok: false, reason: 'not-unit-owner', detail: `Unit ${unitId} is owned by ${unitOwner}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'ai': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated || civ.isHuman) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active AI civilization.` };
+      }
+      if (unitOwner !== actor.civId) {
+        return { ok: false, reason: 'not-unit-owner', detail: `Unit ${unitId} is owned by ${unitOwner}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'automation': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active civilization.` };
+      }
+      if (unitOwner !== actor.civId) {
+        return { ok: false, reason: 'not-unit-owner', detail: `Unit ${unitId} is owned by ${unitOwner}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'world': {
+      if (!allowWorldActor || state.civilizations[unitOwner]) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `World actor cannot act on unit ${unitId}.` };
+      }
+      return { ok: true };
+    }
+  }
 }
 
 /**
- * Pure structural, revision, and canonical-authority validation for a `GameCommand` (#2460).
+ * Pure structural, revision, and canonical-authority validation for a `GameCommand` (#2460, #2461).
  * Resolves seat and actor authority strictly from canonical `GameState` — never from UI flags.
  */
 export function validateGameCommand(state: GameState, rawCommand: unknown): CommandValidationResult {
@@ -66,49 +138,45 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
     };
   }
 
-  const unit = state.units[rawCommand.unitId];
-  if (!unit) {
-    return { ok: false, reason: 'unknown-unit', detail: `Unit ${rawCommand.unitId} does not exist.` };
-  }
-
-  const { actor } = rawCommand;
-  switch (actor.kind) {
-    case 'human': {
-      const civ = state.civilizations[actor.civId];
-      if (!civ || civ.isEliminated || !civ.isHuman) {
-        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active human civilization.` };
+  switch (rawCommand.type) {
+    case 'unit:move': {
+      const unit = state.units[rawCommand.unitId];
+      if (!unit) {
+        return { ok: false, reason: 'unknown-unit', detail: `Unit ${rawCommand.unitId} does not exist.` };
       }
-      if (state.currentPlayer !== actor.civId) {
-        return { ok: false, reason: 'wrong-seat', detail: `Active seat is ${state.currentPlayer}, not ${actor.civId}.` };
+      const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.unitId, unit.owner, true);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'unit:embark':
+    case 'unit:disembark': {
+      const unit = state.units[rawCommand.unitId];
+      if (!unit) {
+        return { ok: false, reason: 'unknown-unit', detail: `Unit ${rawCommand.unitId} does not exist.` };
       }
-      if (unit.owner !== actor.civId) {
-        return { ok: false, reason: 'not-unit-owner', detail: `Unit ${rawCommand.unitId} is owned by ${unit.owner}, not ${actor.civId}.` };
+      const transport = state.units[rawCommand.transportId];
+      if (!transport) {
+        return { ok: false, reason: 'unknown-unit', detail: `Transport ${rawCommand.transportId} does not exist.` };
+      }
+      const unitAuth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.unitId, unit.owner, false);
+      if (!unitAuth.ok) return unitAuth;
+      const transportAuth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.transportId, transport.owner, false);
+      if (!transportAuth.ok) return transportAuth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'unit:beast-move': {
+      const unit = state.units[rawCommand.unitId];
+      if (!unit) {
+        return { ok: false, reason: 'unknown-unit', detail: `Beast ${rawCommand.unitId} does not exist.` };
+      }
+      if (unit.owner !== 'beasts') {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Unit ${rawCommand.unitId} is not a beast.` };
       }
       return { ok: true, command: rawCommand };
     }
-    case 'ai': {
-      const civ = state.civilizations[actor.civId];
-      if (!civ || civ.isEliminated || civ.isHuman) {
-        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active AI civilization.` };
-      }
-      if (unit.owner !== actor.civId) {
-        return { ok: false, reason: 'not-unit-owner', detail: `Unit ${rawCommand.unitId} is owned by ${unit.owner}, not ${actor.civId}.` };
-      }
-      return { ok: true, command: rawCommand };
-    }
-    case 'automation': {
-      const civ = state.civilizations[actor.civId];
-      if (!civ || civ.isEliminated) {
-        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active civilization.` };
-      }
-      if (unit.owner !== actor.civId) {
-        return { ok: false, reason: 'not-unit-owner', detail: `Unit ${rawCommand.unitId} is owned by ${unit.owner}, not ${actor.civId}.` };
-      }
-      return { ok: true, command: rawCommand };
-    }
-    case 'world': {
-      if (state.civilizations[unit.owner]) {
-        return { ok: false, reason: 'unauthorized-actor', detail: `World actor cannot move major-civilization unit ${rawCommand.unitId}.` };
+    case 'unit:pirate-armada-relocate': {
+      if (!state.pirates?.factions[rawCommand.factionId]) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Pirate faction ${rawCommand.factionId} does not exist.` };
       }
       return { ok: true, command: rawCommand };
     }

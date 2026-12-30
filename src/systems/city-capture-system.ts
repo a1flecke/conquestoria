@@ -30,7 +30,7 @@ import { findStrandedUnitExit } from '@/systems/unit-spawn-placement';
 import { syncTransportCargoPositions } from '@/systems/transport-system';
 import { getMovementStepCostFor, movementStepCostParamsForType } from '@/systems/unit-movement-cost';
 import { getUnitMovementBudget } from '@/systems/unit-movement-legality';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveAirBaseLoss } from '@/systems/air-operations-system';
@@ -184,6 +184,7 @@ export interface BeginMajorCityAssaultOptions {
   bus?: EventBus;
   precedingCombat?: CombatResult;
   attackerMultiplier?: number;
+  movementPort?: MovementCommandPort;
 }
 
 /**
@@ -408,17 +409,14 @@ export function beginMajorCityAssault(
       }
     }
 
-    const movement = executeUnitMove(
-      nextState,
-      attackerId,
-      city.position,
-      {
-        actor: options.actor,
-        civId: options.civId,
-        bus: options.bus,
-        foreignCityEntryId: cityId,
-      },
-    );
+    const movementPort = options.movementPort ?? fallbackMovementCommandPort;
+    const movement = movementPort.dispatchMove(nextState, {
+      actor: options.actor === 'ai' ? { kind: 'ai', civId: options.civId } : { kind: 'human', civId: options.civId },
+      unitId: attackerId,
+      to: city.position,
+      bus: options.bus,
+      foreignCityEntryId: cityId,
+    });
     if (!movement.ok) {
       return assaultFailure(state, 'illegal-movement');
     }

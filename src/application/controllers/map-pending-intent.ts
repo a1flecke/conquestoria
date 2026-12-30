@@ -11,7 +11,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath } from '@/systems/unit-pathfinding';
 import { AIR_MISSION_FAILURE_MESSAGES, resolveAirStrike, resolveAirStrikeTarget, resolveReconMission, resolvePatrolMission } from '@/systems/air-operations-system';
 import { executeParadrop, PARADROP_FAILURE_MESSAGES, executeAirAssault, AIR_ASSAULT_FAILURE_MESSAGES } from '@/systems/airborne-system';
-import { unloadUnitFromTransport } from '@/systems/transport-system';
+import { dispatchPlayerDisembarkCommand } from './command-move-dispatch';
 import { airForecastSignature, buildAirStrikeForecastView } from '@/application/view-models/air-strike-forecast-projection';
 import { getLastStandPreview, issueLastStand } from '@/systems/great-general-abilities';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
@@ -232,15 +232,18 @@ export function resolvePendingIntent(deps: MapInteractionControllerDeps, pending
           // Re-invoke via the callback registered in SelectionController's renderSelectedUnitInfo block
           // by triggering the transport system directly here (callbacks are not stored).
           const { transportId, cargoUnitId } = pending0;
-          const result = unloadUnitFromTransport(session.getState(), transportId, cargoUnitId, coord);
+          const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
+          const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior'].name;
+          const result = dispatchPlayerDisembarkCommand({ session, bus }, {
+            transportId,
+            unitId: cargoUnitId,
+            to: coord,
+          });
           if (!result.ok) {
             deps.showNotification(result.message, 'warning');
             deps.audio.playCue('error');
           } else {
-            const tName = UNIT_DEFINITIONS[session.getState().units[transportId]?.type ?? 'transport'].name;
-            const cName = UNIT_DEFINITIONS[session.getState().units[cargoUnitId]?.type ?? 'warrior'].name;
             deps.clearUnloadState();
-            session.commit(result.state);
             renderLoop.animateUnitAppear(coord);
             selectionController.selectUnit(transportId);
             deps.showNotification(`${cName} disembarked from ${tName}.`, 'info');

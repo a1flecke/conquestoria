@@ -7,10 +7,10 @@ import { isCityCenterTerrain } from '@/domain/world';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
-import { getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
+import { getUnloadDestinations } from '@/systems/transport-system';
 import { findPath } from '@/systems/unit-pathfinding';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineDisembark, dispatchEngineMove } from '@/engine/commands';
 import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
 import { sameCoord } from '@/kernel/compare';
 
@@ -53,7 +53,7 @@ function visibleEscapeSites(state: GameState, civId: string, settler: Unit): Hex
     .map(tile => tile.coord);
 }
 
-function processEmbarkedSettler(state: GameState, civId: string, settler: Unit): GameState {
+function processEmbarkedSettler(state: GameState, civId: string, settler: Unit, bus: EventBus): GameState {
   if (!settler.transportId) return state;
   const visibility = requireMajorCiv(state.civilizations, civId, 'processEmbarkedSettler').visibility;
   const destinations = getUnloadDestinations(state, settler.transportId, settler.id)
@@ -61,7 +61,13 @@ function processEmbarkedSettler(state: GameState, civId: string, settler: Unit):
     .sort((left, right) => hexKey(left).localeCompare(hexKey(right)));
   const destination = destinations[0];
   if (!destination) return state;
-  const unloaded = unloadUnitFromTransport(state, settler.transportId, settler.id, destination);
+  const unloaded = dispatchEngineDisembark(state, {
+    actor: { kind: 'ai', civId },
+    transportId: settler.transportId,
+    unitId: settler.id,
+    to: destination,
+    bus,
+  });
   return unloaded.ok ? unloaded.state : state;
 }
 
@@ -92,7 +98,7 @@ export function processAIResettlement(
   const settler = settlers[0];
   if (!settler) return state;
 
-  if (settler.transportId) return processEmbarkedSettler(state, civId, settler);
+  if (settler.transportId) return processEmbarkedSettler(state, civId, settler, bus);
   if (canFoundCityAt(state, settler.position)) {
     return foundCityInState(state, settler.id, bus).state;
   }
@@ -115,7 +121,12 @@ export function processAIResettlement(
       candidate.path !== null && candidate.path.length > 1 && !blockedHexKeys.has(hexKey(candidate.destination)));
   if (!path) return state;
 
-  const movement = executeUnitMove(state, settler.id, requireIndex(path.path, 1), { actor: 'ai', civId, bus });
+  const movement = dispatchEngineMove(state, {
+    actor: { kind: 'ai', civId },
+    unitId: settler.id,
+    to: requireIndex(path.path, 1),
+    bus,
+  });
   if (!movement.ok) return state;
   const movedState = movement.state;
   const movedSettler = movedState.units[settler.id];

@@ -6,7 +6,8 @@ import type { MajorCivPlanPortfolio } from '@/core/types/ai';
 import { getCivAvailableResources } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath, getPathMovementCost, minimumStepCost } from '@/systems/unit-pathfinding';
-import { executeValidatedUnitMove, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
+import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { openGoldBudget } from './ai-gold-budget';
 import { createOperationalRouting, knownBlockedHexKeys, type AIOperationalRouting } from './ai-operational-routing';
 import {
@@ -188,7 +189,7 @@ function stepTowardUpgrade(
 ): { outcome: 'moved'; state: GameState } | { outcome: 'waits' } | { outcome: 'refused' } {
   const resolution = resolveUnitMoveIntent(state, unitId, step, { actor: 'ai', civId, bus });
   if (!resolution.ok) return STEP_WAITS_FOR_MOVEMENT.has(resolution.reason) ? { outcome: 'waits' } : { outcome: 'refused' };
-  const movement = executeValidatedUnitMove(state, resolution.command);
+  const movement = dispatchEngineMove(state, { actor: { kind: 'ai', civId }, unitId, to: step, bus });
   return movement.ok ? { outcome: 'moved', state: movement.state } : { outcome: 'refused' };
 }
 

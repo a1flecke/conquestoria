@@ -13,6 +13,7 @@ import { canUnitAttackTarget } from './attack-targeting';
 import { REVOLT_REBEL_RADIUS } from './faction-unrest-model';
 import { chooseFocusTarget, isWorthStriking, type NpcWorldSenses, routeNpcUnitFullTurn } from './npc-tactics-shared';
 import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
+import type { MovementCommandPort } from './movement-command-port';
 import { createNpcWorldSenses } from './npc-world-senses';
 import { applyPillageToState, canPillageTile } from './pillage-system';
 import { resetUnitTurn } from './unit-lifecycle';
@@ -95,23 +96,23 @@ function canStandFor(state: GameState, band: Band): (coord: HexCoord) => boolean
   };
 }
 
-function march(state: GameState, band: Band, goal: HexCoord, bus: EventBus): GameState {
+function march(state: GameState, band: Band, goal: HexCoord, bus: EventBus, movementPort?: MovementCommandPort): GameState {
   const route = routeNpcUnitFullTurn(state.map, band.unit, goal, {
     canEnter: canStandFor(state, band),
     stopsOn: band.senses.zoneOfControlKeys(band.unit),
   });
-  return route ? walkNpcRoute(state, band.unit.id, route.path, bus) : state;
+  return route ? walkNpcRoute(state, band.unit.id, route.path, bus, movementPort) : state;
 }
 
 /** One step that puts more ground between a failing band and the nearest soldier. */
-function fallBack(state: GameState, band: Band, bus: EventBus): GameState {
+function fallBack(state: GameState, band: Band, bus: EventBus, movementPort?: MovementCommandPort): GameState {
   // straight-line: distance from the blades beside it, a step away
   const gap = (coord: HexCoord) => Math.min(...band.soldiers.map(soldier => mapDistance(state.map, coord, soldier.position)));
   const canStand = canStandFor(state, band);
   const step = mapNeighbors(state.map, band.unit.position)
     .filter(coord => canStand(coord) && gap(coord) > gap(band.unit.position))
     .sort((a, b) => gap(b) - gap(a) || hexKey(a).localeCompare(hexKey(b)))[0];
-  return step ? walkNpcRoute(state, band.unit.id, [step], bus) : state;
+  return step ? walkNpcRoute(state, band.unit.id, [step], bus, movementPort) : state;
 }
 
 /** Where a band with nothing in reach goes: something to burn, else someone alone, else the city. */
@@ -131,7 +132,7 @@ function marchingGoal(state: GameState, band: Band): HexCoord {
     ?? city.position;
 }
 
-export function processRebelTurn(state: GameState, bus: EventBus): GameState {
+export function processRebelTurn(state: GameState, bus: EventBus, movementPort?: MovementCommandPort): GameState {
   const bandIds = Object.values(state.units)
     .filter(unit => unit.owner === REBELS && !unit.transportId && !unit.airBase && Number.isFinite(unit.health) && unit.health > 0)
     .map(unit => unit.id)
@@ -181,7 +182,7 @@ export function processRebelTurn(state: GameState, bus: EventBus): GameState {
       continue;
     }
     if (worn && beside(unit.position, 2)) {
-      next = fallBack(next, band, bus);
+      next = fallBack(next, band, bus, movementPort);
       continue;
     }
 
@@ -201,7 +202,7 @@ export function processRebelTurn(state: GameState, bus: EventBus): GameState {
       next = withUnit(next, { ...unit, health: Math.min(100, unit.health + REST_HEAL), isResting: true });
       continue;
     }
-    next = march(next, band, marchingGoal(next, band), bus);
+    next = march(next, band, marchingGoal(next, band), bus, movementPort);
   }
   return next;
 }

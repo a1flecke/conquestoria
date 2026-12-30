@@ -13,7 +13,8 @@ import {
 } from '@/domain/resources';
 import { getRoadBuildTarget } from '@/systems/road-network';
 import { applyWorkerAction, getWorkerChargesRemaining } from '@/systems/worker-action-system';
-import { executeUnitMove, isWorkerBusy, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
+import { isWorkerBusy, resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { getBlockingMapEntityKeys } from '@/systems/unit-movement-legality';
 import { getDeniedTerritoryOwners } from '@/systems/territorial-access';
 import { findPath } from '@/systems/unit-pathfinding';
@@ -286,7 +287,7 @@ function dispatchWorkerAssignments(
   let next = working;
   for (const assignment of assignments) {
     if (assignment.nextStep) {
-      const movement = executeUnitMove(next, assignment.workerId, assignment.nextStep, { actor: 'ai', civId, bus });
+      const movement = dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: assignment.workerId, to: assignment.nextStep, bus });
       if (movement.ok) next = movement.state;
     } else {
       const result = applyWorkerAction(next, assignment.workerId, assignment.job.action, { allowReplacement: true });

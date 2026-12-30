@@ -10,7 +10,7 @@ import { normalizeCrisisForces, registerCrisisForce } from '@/systems/crisis-for
 import { createUnit } from '@/systems/unit-lifecycle';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from '@/systems/movement-command-port';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getCivAvailableResources } from '@/domain/resources';
@@ -320,7 +320,11 @@ function removeStampedeForce(state: GameState, forceId: string): GameState {
 }
 
 /** The warning-to-active boundary intentionally consumes no herd movement. */
-export function processStampedeTurn(state: GameState, targetCivId: string): GameState {
+export function processStampedeTurn(
+  state: GameState,
+  targetCivId: string,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
+): GameState {
   const stateWithInsight = processHerdingInsight(state, targetCivId);
   const stampede = stateWithInsight.stampedes?.[targetCivId];
   if (!stampede) return stateWithInsight;
@@ -331,7 +335,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
     };
     // The warning lasts exactly one target turn; the following target turn immediately
     // begins its first ordered herd pass rather than adding an accidental extra delay.
-    return processStampedeTurn(activated, targetCivId);
+    return processStampedeTurn(activated, targetCivId, movementPort);
   }
   if (stampede.phase !== 'active' || !stampede.forceId) return stateWithInsight;
   let next = stateWithInsight;
@@ -372,7 +376,7 @@ export function processStampedeTurn(state: GameState, targetCivId: string): Game
         }
         if (!next.units[unitId] || next.units[blocker.id]) break;
       }
-      const moved = executeUnitMove(next, unitId, step, { actor: 'world' });
+      const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step });
       if (!moved.ok) break;
       next = moved.state;
       next = applyStampedePillage(next, targetCivId, unitId);

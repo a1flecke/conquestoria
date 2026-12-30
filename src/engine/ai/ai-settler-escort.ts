@@ -13,7 +13,7 @@ import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { getMajorCiv, getOwnedCities } from '@/domain/civs';
 import { entryOf } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
 import { hasAICombatRole } from '@/systems/unit-strategic-roles';
 import { isStruckBy, knownWarStrikers } from './ai-founding-safety';
 import { createOperationalRouting, getKnownMoves } from './ai-operational-routing';
@@ -95,7 +95,7 @@ export function escortSettlers(
       if (!route || turnsFor(unit, route.length - 1) > ESCORT_TURNS + 1) continue;
       const open = new Set(getKnownMoves(next, unit, routing).reachable.map(hexKey));
       const stop = route.filter(hex => open.has(hexKey(hex))).at(-1);
-      const move = stop && executeUnitMove(next, unit.id, stop, { actor: 'ai', civId, bus });
+      const move = stop && dispatchEngineMove(next, { actor: { kind: 'ai', civId }, unitId: unit.id, to: stop, bus });
       if (!move || !move.ok) continue;
       next = move.state;
       escortIds.add(unit.id);

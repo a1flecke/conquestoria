@@ -5,6 +5,7 @@ import { resetUnitTurn, createUnit } from '@/systems/unit-lifecycle';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
 import { applyPillageToState } from '@/systems/pillage-system';
+import { engineMovementCommandPort } from '@/engine/commands';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
 import { resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -73,7 +74,13 @@ function runBarbarians(state: GameState, context: RoundPhaseContext): GameState 
 
   // Move barbarian units (skipping raiders whose movement/action was just spent pillaging, #2251)
   for (const order of barbResult.moveOrders) {
-    newState = walkNpcRoute(newState, order.unitId, barbResult.marchRoutes[order.unitId] ?? [order.toCoord], bus);
+    newState = walkNpcRoute(
+      newState,
+      order.unitId,
+      barbResult.marchRoutes[order.unitId] ?? [order.toCoord],
+      bus,
+      engineMovementCommandPort,
+    );
   }
 
   // Barbarian attacks

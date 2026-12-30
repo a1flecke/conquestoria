@@ -37,6 +37,8 @@ import { dispatchPlayerMoveCommand, getAcceptedCommandsForSession } from '@/appl
 import { dispatchCommand } from '@/engine/commands';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { canonicalHash } from '@/kernel/canonical-serialization';
+import { processTurn } from '@/engine/turn/turn-manager';
+import { assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { installKeyboardMapCursor } from '@/adapters/input/keyboard-map-cursor';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/adapters/ui/panel-views';
@@ -1255,6 +1257,193 @@ describe('MapInteractionController', () => {
         replayed = step.state;
       }
       expect(canonicalHash(replayed)).toBe(canonicalHash(harness.session.getState()));
+    });
+
+    it('#2461 (M2.2): real click, hotkey, embark/unload, auto-explore, and turn advancement produce one animation, fresh highlights, no phantom animation on refusal, and usable selection', () => {
+      const state = makeFixture();
+      const map = owned(state, 'map');
+      map.tiles['2,2'] = { ...fixtureValue(map.tiles['2,2']), terrain: 'plains', owner: 'player' };
+      map.tiles['3,2'] = { ...fixtureValue(map.tiles['3,2']), terrain: 'plains', owner: 'player' };
+      map.tiles['4,2'] = { ...fixtureValue(map.tiles['4,2']), terrain: 'coast', owner: null };
+      map.tiles['5,2'] = { ...fixtureValue(map.tiles['5,2']), terrain: 'plains', owner: 'player' };
+      map.tiles['6,2'] = { ...fixtureValue(map.tiles['6,2']), terrain: 'plains', owner: 'player' };
+      map.tiles['2,6'] = { ...fixtureValue(map.tiles['2,6']), terrain: 'plains', owner: null };
+      map.tiles['3,6'] = { ...fixtureValue(map.tiles['3,6']), terrain: 'plains', owner: null };
+      map.tiles['4,6'] = { ...fixtureValue(map.tiles['4,6']), terrain: 'plains', owner: null };
+      map.tiles['5,6'] = { ...fixtureValue(map.tiles['5,6']), terrain: 'plains', owner: null };
+      map.tiles['6,6'] = { ...fixtureValue(map.tiles['6,6']), terrain: 'plains', owner: null };
+      map.tiles['7,6'] = { ...fixtureValue(map.tiles['7,6']), terrain: 'plains', owner: null };
+      for (const [id, unit] of Object.entries(state.units)) {
+        if (['2,2', '3,2', '4,2', '5,2', '6,2', '2,6', '3,6', '4,6', '5,6', '6,6', '7,6', '2,4', '3,4', '4,4', '5,4'].includes(hexKey(unit.position))) {
+          delete state.units[id];
+        }
+      }
+      placeCity(state, 'm22-home', 'player', { q: 6, r: 2 });
+      const rivalId = Object.keys(state.civilizations).find(id => id !== 'player');
+      if (rivalId) {
+        map.tiles['10,8'] = { ...fixtureValue(map.tiles['10,8']), terrain: 'plains', owner: rivalId };
+        placeCity(state, 'm22-rival-home', rivalId, { q: 10, r: 8 });
+      }
+      placePlayerUnit(state, 'm22-soldier', { type: 'warrior', position: { q: 2, r: 2 }, movementPointsLeft: 2 });
+      placePlayerUnit(state, 'm22-transport', { type: 'transport', position: { q: 4, r: 2 }, movementPointsLeft: 4 });
+      placePlayerUnit(state, 'm22-explorer', { type: 'warrior', position: { q: 2, r: 6 }, movementPointsLeft: 2 });
+      placePlayerUnit(state, 'm22-marcher', {
+        type: 'warrior',
+        position: { q: 2, r: 4 },
+        movementPointsLeft: 0,
+        automation: { mode: 'journey', destination: { q: 5, r: 4 } },
+      });
+      map.tiles['2,4'] = { ...fixtureValue(map.tiles['2,4']), terrain: 'plains', owner: null };
+      map.tiles['3,4'] = { ...fixtureValue(map.tiles['3,4']), terrain: 'plains', owner: null };
+      map.tiles['4,4'] = { ...fixtureValue(map.tiles['4,4']), terrain: 'plains', owner: null };
+      map.tiles['5,4'] = { ...fixtureValue(map.tiles['5,4']), terrain: 'plains', owner: null };
+      makeVisible(state, { q: 2, r: 2 });
+      makeVisible(state, { q: 3, r: 2 });
+      makeVisible(state, { q: 4, r: 2 });
+      makeVisible(state, { q: 5, r: 2 });
+      makeVisible(state, { q: 2, r: 6 });
+      makeVisible(state, { q: 2, r: 4 });
+      makeVisible(state, { q: 3, r: 4 });
+      makeVisible(state, { q: 4, r: 4 });
+      makeVisible(state, { q: 5, r: 4 });
+      // Ensure unexplored land ahead on row 6 so auto-explore moves without touching (5,2)
+      delete owned(owned(state.civilizations, 'player'), 'visibility').tiles['5,6'];
+      delete owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,6'];
+      delete owned(owned(state.civilizations, 'player'), 'visibility').tiles['7,6'];
+
+      const animateMoveSpy = vi.fn();
+      const animateSlideSpy = vi.fn();
+      const animateAppearSpy = vi.fn();
+      const setHighlightsSpy = vi.fn();
+      const showNotificationSpy = vi.fn();
+      const harness = baseDeps(state, { showNotification: showNotificationSpy });
+      const selectionRenderer = {
+        ...fakeSelectionRenderer(),
+        animateUnitMove: animateMoveSpy,
+        animateUnitSlide: animateSlideSpy,
+        animateUnitAppear: animateAppearSpy,
+        setHighlights: setHighlightsSpy,
+      };
+      const selectionController = createSelectionController({
+        focusMap: vi.fn(),
+        session: harness.session,
+        audio: { playCue: vi.fn() },
+        saves: createModuleBackedSaveRepository(),
+        selection: harness.selection,
+        renderLoop: selectionRenderer,
+        bus: harness.deps.bus,
+        uiLayer: document.createElement('div'),
+        panelViews,
+        host: createPanelHost(document.createElement('div')),
+        ceremonies: fakeCeremonies(),
+        getInfoPanel: () => document.getElementById('info-panel'),
+        showNotification: showNotificationSpy,
+        updateHUD: vi.fn(),
+        clearUnloadState: vi.fn(),
+        getUnitTurnFlow: () => fakeUnitTurnFlow(),
+        foundCityAction: vi.fn(),
+        performWorkerAction: vi.fn(),
+        performPreach: vi.fn(),
+        restAction: vi.fn(),
+        openNetworkIntentPanel: vi.fn(),
+        openUnitStackPicker: vi.fn(),
+        openPirateHeadquartersAssault: vi.fn(),
+        handleEstablishRoute: vi.fn(),
+        executeUpgrade: vi.fn(() => false),
+        ensurePlayerWarState: vi.fn(),
+        scanBeastSightings: vi.fn(),
+        scanSubmarineSightings: vi.fn(),
+        currentCiv: () => fixtureValue(harness.session.getState().civilizations[harness.session.getState().currentPlayer]),
+        advisorSystem: { resetMessage: vi.fn(), check: vi.fn() },
+      });
+      const controller = createMapInteractionController({
+        ...harness.deps,
+        renderLoop: selectionRenderer as unknown as typeof harness.deps.renderLoop,
+        selectionController,
+      });
+
+      // 1. Real click move (2,2) -> (3,2): 1 animation + fresh highlights
+      selectionController.selectUnit('m22-soldier');
+      setHighlightsSpy.mockClear();
+      controller.handleHexTap({ q: 3, r: 2 });
+      vi.advanceTimersByTime(500);
+      expect(harness.session.getState().units['m22-soldier']?.position).toEqual({ q: 3, r: 2 });
+      expect(animateMoveSpy).toHaveBeenCalledTimes(1);
+      expect(setHighlightsSpy).toHaveBeenCalled();
+
+      // 2. Refusal (tapping unreachable distant tile): zero phantom animation, selection remains usable
+      animateMoveSpy.mockClear();
+      controller.handleHexTap({ q: 0, r: 0 });
+      expect(animateMoveSpy).not.toHaveBeenCalled();
+      expect(harness.selection.getSelectedUnitId()).toBe('m22-soldier');
+
+      // 3. Real click embark onto adjacent transport at (4,2) through dispatchCommand
+      const seqBeforeEmbark = harness.session.getState().commandSequence ?? 0;
+      controller.handleHexTap({ q: 4, r: 2 });
+      expect(harness.session.getState().units['m22-soldier']?.transportId).toBe('m22-transport');
+      expect(harness.session.getState().commandSequence).toBe(seqBeforeEmbark + 1);
+      expect(animateSlideSpy).toHaveBeenCalledTimes(1);
+      expect(harness.selection.getSelectedUnitId()).toBe('m22-transport');
+      assertCargoReciprocity(harness.session.getState());
+
+      // 4. Auto-explore + turn advancement (processTurn) run standing orders through dispatchCommand
+      const seqBeforeAuto = harness.session.getState().commandSequence ?? 0;
+      selectionController.startAutoExplore('m22-explorer');
+      expect(harness.session.getState().commandSequence).toBeGreaterThan(seqBeforeAuto);
+      const seqBeforeTurn = harness.session.getState().commandSequence ?? 0;
+      const afterTurn = processTurn(harness.session.getState(), harness.deps.bus);
+      harness.session.commit(afterTurn);
+      expect(afterTurn.turn).toBe(state.turn + 1);
+      expect(afterTurn.commandSequence).toBeGreaterThan(seqBeforeTurn);
+      expect(afterTurn.units['m22-marcher']?.position).toEqual({ q: 4, r: 4 });
+
+      // Disembark via selecting the transport, pending unload intent, and keyboard cursor Enter on (5,2)
+      selectionController.selectUnit('m22-transport');
+      const infoPanel = document.createElement('div');
+      infoPanel.id = 'info-panel';
+      document.body.appendChild(infoPanel);
+      try {
+        harness.selection.setPendingIntent({
+          kind: 'unload',
+          transportId: 'm22-transport',
+          cargoUnitId: 'm22-soldier',
+          range: [{ q: 5, r: 2 }],
+        });
+        const seqBeforeUnload = harness.session.getState().commandSequence ?? 0;
+        const tappedCoords: Array<{ q: number; r: number }> = [];
+        const cursor = installKeyboardMapCursor({
+          target: document,
+          getState: () => harness.session.getState(),
+          getSelectedUnitId: () => harness.selection.getSelectedUnitId(),
+          getViewCenter: () => ({ q: 4, r: 2 }),
+          isInteractionBlocked: () => false,
+          onCursorChange: () => {},
+          announce: () => {},
+          onTap: coord => {
+            tappedCoords.push(coord);
+            controller.handleHexTap(coord);
+          },
+        });
+        try {
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        } finally {
+          cursor.dispose();
+        }
+        expect(tappedCoords).toEqual([{ q: 5, r: 2 }]);
+        expect(showNotificationSpy.mock.calls.at(-1)).toEqual(['Warrior disembarked from Transport.', 'info']);
+        expect(harness.session.getState().units['m22-soldier']?.transportId).toBeUndefined();
+        expect(harness.session.getState().units['m22-soldier']?.position).toEqual({ q: 5, r: 2 });
+        expect(harness.session.getState().commandSequence).toBe(seqBeforeUnload + 1);
+        expect(animateAppearSpy).toHaveBeenCalledTimes(1);
+        assertCargoReciprocity(harness.session.getState());
+
+        const recorded = getAcceptedCommandsForSession(harness.session);
+        expect(recorded.map(r => r.command.type)).toEqual(['unit:move', 'unit:embark', 'unit:disembark']);
+      } finally {
+        infoPanel.remove();
+      }
     });
   });
 });

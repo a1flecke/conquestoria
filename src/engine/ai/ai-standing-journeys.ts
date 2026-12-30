@@ -1,5 +1,6 @@
 import { getMajorCiv, getOwnedCities, requireMajorCiv, withUnit } from '@/domain/civs';
 import type { HexCoord } from '@/kernel/hex';
+import { engineMovementCommandPort } from '@/engine/commands';
 import { advanceJourney } from '@/systems/unit-journey';
 import { planHomeGuardStations, planScoutWatch } from './ai-home-guard';
 import { isStruckBy, knownWarStrikers } from './ai-founding-safety';
@@ -122,7 +123,15 @@ function setOff(state: GameState, civId: string, unitId: string, destination: He
   const next = withJourney(state, unitId, destination);
   const unit = entryOf(next.units, unitId);
   if (!unit || unit.movementPointsLeft <= 0 || unit.hasActed) return next;
-  return advanceJourney(next, unitId, destination, civId, requireMajorCiv(next.civilizations, civId, 'setOff').techState.completed, bus);
+  return advanceJourney(
+    next,
+    unitId,
+    destination,
+    civId,
+    requireMajorCiv(next.civilizations, civId, 'setOff').techState.completed,
+    bus,
+    engineMovementCommandPort,
+  );
 }
 
 /**

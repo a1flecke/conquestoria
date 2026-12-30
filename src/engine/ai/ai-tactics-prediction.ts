@@ -16,11 +16,10 @@ import { hexKey } from '@/kernel/hex-utils';
 import { performEstablishOutpost } from '@/systems/worker-action-system';
 import {
   detachCargoForEmbarkedAssault,
-  loadUnitOntoTransport,
   syncTransportCargoPositions,
-  unloadUnitFromTransport,
 } from '@/systems/transport-system';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { dispatchEngineDisembark, dispatchEngineEmbark } from '@/engine/commands';
 import { applyWorkerAction } from '@/systems/worker-action-system';
 import { executeAirAssault, executeParadrop } from '@/systems/airborne-system';
 import { resolveAirStrike, resolveReconMission, resolvePatrolMission, rebaseAircraft, startIntercept } from '@/systems/air-operations-system';
@@ -239,16 +238,20 @@ export function applyPredictedAction(
       return applyCampDestructionAtTarget(actedState, context.actorId, camp.position, actedState.turn).state;
     }
     case 'load': {
-      const result = loadUnitOntoTransport(state, action.unitId, action.transportId);
+      const result = dispatchEngineEmbark(state, {
+        actor: { kind: 'ai', civId: context.actorId },
+        unitId: action.unitId,
+        transportId: action.transportId,
+      });
       return result.ok ? result.state : state;
     }
     case 'unload': {
-      const result = unloadUnitFromTransport(
-        state,
-        unit.transportId ?? '',
-        action.unitId,
-        action.destination,
-      );
+      const result = dispatchEngineDisembark(state, {
+        actor: { kind: 'ai', civId: context.actorId },
+        transportId: unit.transportId ?? '',
+        unitId: action.unitId,
+        to: action.destination,
+      });
       return result.ok ? result.state : state;
     }
     case 'paradrop': {

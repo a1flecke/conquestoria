@@ -1,4 +1,5 @@
 import type { GameState } from '@/core/types';
+import { dispatchEnginePirateArmadaRelocate, engineMovementCommandPort } from '@/engine/commands';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
@@ -12,7 +13,10 @@ import type { RoundPhase, RoundPhaseContext } from './types';
 function runPirates(state: GameState, context: RoundPhaseContext): GameState {
   let newState = state;
   const { bus } = context;
-  const pirateRound = processPiratesForCompletedRound(newState, bus);
+  const pirateRound = processPiratesForCompletedRound(newState, bus, {
+    movementPort: engineMovementCommandPort,
+    relocateArmada: dispatchEnginePirateArmadaRelocate,
+  });
   newState = pirateRound.state;
   context.pirateEconomyModifiers = pirateRound.economyModifiers;
   return newState;

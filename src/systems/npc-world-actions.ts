@@ -10,19 +10,25 @@ import { buildCombatContextForDefender } from './combat-context';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
 import { emitMinorCivQuestTransitions } from './quest-chain-system';
-import { executeUnitMove } from './unit-movement-system';
+import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
 import { buildCombatPresentation } from '@/domain/visibility';
 
 /**
  * Walks `path` one tile at a time, so the executor takes the way the planner found and no other. It stops where a step
  * is refused or an enemy's zone of control holds the unit.
  */
-export function walkNpcRoute(state: GameState, unitId: string, path: readonly HexCoord[], bus?: EventBus): GameState {
+export function walkNpcRoute(
+  state: GameState,
+  unitId: string,
+  path: readonly HexCoord[],
+  bus?: EventBus,
+  movementPort: MovementCommandPort = fallbackMovementCommandPort,
+): GameState {
   let next = state;
   for (const step of path) {
     const unit = next.units[unitId];
     if (!unit || unit.hasActed || !Number.isFinite(unit.movementPointsLeft) || unit.movementPointsLeft <= 0) break;
-    const moved = executeUnitMove(next, unitId, step, { actor: 'world', bus });
+    const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step, bus });
     if (!moved.ok) break;
     next = moved.state;
     if (moved.stopReason) break;

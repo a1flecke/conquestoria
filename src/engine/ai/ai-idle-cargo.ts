@@ -1,9 +1,9 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { BEAST_OWNER, classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
-import { getTransportCargo, getUnloadDestinations, unloadUnitFromTransport } from '@/systems/transport-system';
+import { getTransportCargo, getUnloadDestinations } from '@/systems/transport-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineDisembark, dispatchEngineMove } from '@/engine/commands';
 import { chooseSaferAnchorage } from './ai-hostility';
 import { ownCiv, type AITurn, type GameState, type Unit } from './ai-turn-agenda';
 
@@ -30,6 +30,7 @@ function releaseUnplannedCargo(
   civId: string,
   transportId: string,
   heldUnitIds: ReadonlySet<string>,
+  bus: EventBus,
 ): GameState {
   let next = state;
   const preference = (coord: { q: number; r: number }) => {
@@ -41,7 +42,13 @@ function releaseUnplannedCargo(
     const destination = [...getUnloadDestinations(next, transportId, cargo.id)]
       .sort((a, b) => preference(a) - preference(b) || hexKey(a).localeCompare(hexKey(b)))[0];
     if (!destination) continue;
-    const result = unloadUnitFromTransport(next, transportId, cargo.id, destination);
+    const result = dispatchEngineDisembark(next, {
+      actor: { kind: 'ai', civId },
+      transportId,
+      unitId: cargo.id,
+      to: destination,
+      bus,
+    });
     if (result.ok) next = result.state;
   }
   return next;
@@ -57,7 +64,7 @@ function withdrawExposedTransport(state: GameState, civId: string, transportId: 
   if (!transport || transport.hasActed || transport.movementPointsLeft <= 0) return state;
   const anchorage = chooseSaferAnchorage(state, civId, transport);
   if (!anchorage) return state;
-  const movement = executeUnitMove(state, transportId, anchorage, { actor: 'ai', civId, bus });
+  const movement = dispatchEngineMove(state, { actor: { kind: 'ai', civId }, unitId: transportId, to: anchorage, bus });
   return movement.ok ? movement.state : state;
 }
 
@@ -110,7 +117,13 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
           return owner !== null && owner !== undefined && transportHostileOwners.has(owner);
         });
       if (!destination) continue;
-      const result = unloadUnitFromTransport(next, transport.id, current.id, destination);
+      const result = dispatchEngineDisembark(next, {
+        actor: { kind: 'ai', civId },
+        transportId: transport.id,
+        unitId: current.id,
+        to: destination,
+        bus,
+      });
       if (result.ok) {
         next = result.state;
         units.claim([current.id], 'transport');
@@ -126,7 +139,7 @@ export function unloadIdleTransports(state: GameState, { civId, bus, units }: AI
     // Loading is the purposeful amphibious plan's job (`ai-tactics` 'load'); here the only
     // administrative duty left is to put ashore cargo that no plan owns.
     const aboard = next;
-    next = releaseUnplannedCargo(next, civId, transport.id, units.heldBy('plan', 'army', 'resettlement'));
+    next = releaseUnplannedCargo(next, civId, transport.id, units.heldBy('plan', 'army', 'resettlement'), bus);
     units.claim(getTransportCargo(aboard, transport.id).map(({ id }) => id).filter(id => next.units[id]?.transportId === undefined), 'transport');
     next = withdrawExposedTransport(next, civId, transport.id, bus);
   }

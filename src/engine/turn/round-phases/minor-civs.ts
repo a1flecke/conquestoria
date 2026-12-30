@@ -1,5 +1,6 @@
 import type { GameState } from '@/core/types';
 import { withoutBarbarianCamp } from '@/systems/barbarian-system';
+import { engineMovementCommandPort } from '@/engine/commands';
 import { processMinorCivTurn, checkCampEvolution, registerEvolvedCamp } from '@/systems/minor-civ-system';
 import { buildTerritoryTileFlippedEvents, getCityTerritoryClaimInputs, recalculateTerritory } from '@/domain/cities';
 import type { RoundPhase, RoundPhaseContext } from './types';
@@ -14,7 +15,7 @@ function runMinorCivs(state: GameState, context: RoundPhaseContext): GameState {
   const { bus } = context;
   // --- Minor civ turn phase ---
   const claimInputsBefore = getCityTerritoryClaimInputs(newState);
-  newState = processMinorCivTurn(newState, bus);
+  newState = processMinorCivTurn(newState, bus, engineMovementCommandPort);
   // #1985: city-states grow (or pay a levy in citizens) here, after the round's territory pass. Their borders follow
   // now, with the same recompute that pass and a reload use, so a save made between rounds reloads unchanged.
   if (getCityTerritoryClaimInputs(newState) !== claimInputsBefore) {

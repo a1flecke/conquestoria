@@ -11,7 +11,7 @@ import {
 } from './ai-operational-routing';
 import { nearestSeaTarget } from './ai-known-sea';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { executeUnitMove } from '@/systems/unit-movement-system';
+import { dispatchEngineMove } from '@/engine/commands';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPathToCity } from '@/systems/unit-pathfinding';
 import { buildCombatPresentation, getVisibility } from '@/domain/visibility';
@@ -73,7 +73,7 @@ function moveWarshipToward(state: GameState, civId: string, unit: Unit, target: 
     }
   }
   if (!bestCoord) return state;
-  const result = executeUnitMove(state, unit.id, bestCoord, { actor: 'ai', civId, bus });
+  const result = dispatchEngineMove(state, { actor: { kind: 'ai', civId }, unitId: unit.id, to: bestCoord, bus });
   return result.ok ? result.state : state;
 }
 

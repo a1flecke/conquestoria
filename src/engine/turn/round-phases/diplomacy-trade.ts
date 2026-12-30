@@ -4,6 +4,7 @@ import { joinEmbargo, cleanupEmbargoes } from '@/systems/diplomacy-embargoes';
 import { processVassalageTurn } from '@/systems/diplomacy-vassalage';
 import { scrubStaleForeignRoutes, scrubEmbargoedRoutes, scrubUnpermittedRoutes } from '@/systems/trade-route-lifecycle';
 import { pruneExpiredRouteAllowances } from '@/systems/commerce-permissions';
+import { engineMovementCommandPort } from '@/engine/commands';
 import { advanceRouteRunners } from '@/systems/trade-route-runner';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
@@ -49,7 +50,7 @@ function runDiplomacyTrade(state: GameState, context: RoundPhaseContext): GameSt
 
   // --- S6b: advance caravan route-runners ---
   if (newState.marketplace) {
-    newState = advanceRouteRunners(newState, bus);
+    newState = advanceRouteRunners(newState, bus, engineMovementCommandPort);
   }
   return newState;
 }
