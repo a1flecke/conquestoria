@@ -347,8 +347,8 @@ export function executePurposefulMinorCivOrders(
   state: GameState,
   planned: PurposefulMinorCivPlanResult,
   bus: EventBus,
-  movementPort?: MovementCommandPort,
-  combatPort?: CombatCommandPort,
+  movementPort: MovementCommandPort | undefined,
+  combatPort: CombatCommandPort,
 ): GameState {
   let next = state;
   for (const order of planned.moveOrders) next = walkNpcRoute(next, order.unitId, order.route, bus, movementPort);

@@ -363,14 +363,7 @@ export function issueLastStand(state: GameState, generalUnitId: string, targetHe
 
 /** Mirrors resolveLandSupplyCombatPenalty's { multiplier, label? } shape
  * (supply-combat.ts) so combat-context.ts wires both identically. */
-export function resolveLastStandDefenseBonus(
-  unit: Pick<Unit, 'lastStandHold'>,
-  currentTurn: number,
-): { multiplier: number; label?: string } {
-  const hold = unit.lastStandHold;
-  if (!hold || !Number.isFinite(currentTurn) || !Number.isFinite(hold.expiresTurn) || currentTurn > hold.expiresTurn) return { multiplier: 1 };
-  return { multiplier: hold.defenseBonusMultiplier, label: `Last Stand +${Math.round((hold.defenseBonusMultiplier - 1) * 100)}%` };
-}
+export { resolveLastStandDefenseBonus } from './combat-modifiers';
 
 /** #544 MR4 contract §20: "one shared formation-wide Hold! survival save."
  * Consumed exactly once per formation -- called by applyCombatOutcomeToState

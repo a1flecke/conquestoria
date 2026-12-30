@@ -8,7 +8,12 @@ import {
   processMinorCivLeagueTurn,
   reconcileMinorCivLeagues,
 } from '@/systems/minor-civ-league-system';
-import { conquestMinorCiv, peacefullyAbsorbMinorCiv, processMinorCivTurn } from '@/systems/minor-civ-system';
+import { conquestMinorCiv, peacefullyAbsorbMinorCiv, processMinorCivTurn as rawProcessMinorCivTurn } from '@/systems/minor-civ-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processMinorCivTurn = (
+  state: Parameters<typeof rawProcessMinorCivTurn>[0],
+  bus: Parameters<typeof rawProcessMinorCivTurn>[1],
+) => rawProcessMinorCivTurn(state, bus, undefined, fallbackCombatCommandPort);
 import { chooseMinorCivQueueItem, evaluateMinorCivEconomyPosture } from '@/systems/minor-civ-economy-system';
 import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';

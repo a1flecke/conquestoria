@@ -6,7 +6,12 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { processMinorCivTurn } from '@/systems/minor-civ-system';
+import { processMinorCivTurn as rawProcessMinorCivTurn } from '@/systems/minor-civ-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processMinorCivTurn = (
+  state: Parameters<typeof rawProcessMinorCivTurn>[0],
+  bus: Parameters<typeof rawProcessMinorCivTurn>[1],
+) => rawProcessMinorCivTurn(state, bus, undefined, fallbackCombatCommandPort);
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import { simTimeout } from '../helpers/sim-timeout';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

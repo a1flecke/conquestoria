@@ -12,11 +12,11 @@ import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
 import {
   applyCityHpRegeneration,
   expireCityBreaches,
-  applyCitySiegeOutcome,
   getCityCounterFireDamage,
   getCityGarrisonUnit,
   resolveCitySiegeDamage,
 } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

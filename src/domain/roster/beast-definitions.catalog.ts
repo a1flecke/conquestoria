@@ -1,5 +1,7 @@
 import type { UnitType } from '@/core/types/unit-type';
+import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { BEAST_HABITATS, type BeastHabitat, type BeastUnitType } from './beast-habitats.catalog';
+import { UNIT_DEFINITIONS } from './unit-definitions.catalog';
 import type { BeastId } from '@/core/types/world';
 
 export interface BeastDefinition extends BeastHabitat {
@@ -209,4 +211,21 @@ export function getEffectiveBeastLeashRadius(
     ? (clampedGrowth >= 3 ? 1 : 0)
     : Math.floor(clampedGrowth / 2);
   return base + expansion;
+}
+
+export interface BeastAttackEligibility { allowed: boolean; reason?: string }
+
+export function canUnitAttackBeast(
+  attacker: { readonly type: UnitType },
+  target: { readonly type: UnitType; readonly owner: string },
+): BeastAttackEligibility {
+  const def = getBeastDefinitionByUnitType(target.type);
+  if (!def?.navalOnly || target.owner !== BEAST_OWNER) return { allowed: true };
+  const attackerDef = UNIT_DEFINITIONS[attacker.type];
+  const isNaval = attackerDef.domain === 'naval';
+  const isRanged = attackerDef.attackProfile?.kind === 'ranged'
+    || attackerDef.attackProfile?.kind === 'siege'
+    || attackerDef.attackProfile?.kind === 'bombard';
+  if (isNaval || isRanged) return { allowed: true };
+  return { allowed: false, reason: `Only ships and ranged units can fight the ${def.name}.` };
 }

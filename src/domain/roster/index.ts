@@ -1,7 +1,9 @@
 export { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-eligibility.catalog';
 export {
   BEAST_DEFINITIONS,
+  type BeastAttackEligibility,
   type BeastDefinition,
+  canUnitAttackBeast,
   computeBeastCombatStrength,
   getBeastDefinitionByUnitType,
   getBeastTrophyGoldPerTurn,

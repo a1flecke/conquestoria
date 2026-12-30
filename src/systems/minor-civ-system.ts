@@ -69,7 +69,7 @@ import {
   reconcileMinorCivLeagues,
 } from './minor-civ-league-system';
 import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
-import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
+import type { CombatCommandPort } from './combat-command-port';
 import { canAttackByProfileOnMap } from './attack-targeting';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';
 
@@ -255,8 +255,8 @@ function withoutDestroyedMinorCivWars(state: GameState, minorCivId: string): Gam
 export function processMinorCivTurn(
   state: GameState,
   bus: EventBus,
-  movementPort?: MovementCommandPort,
-  combatPort?: CombatCommandPort,
+  movementPort: MovementCommandPort | undefined,
+  combatPort: CombatCommandPort,
 ): GameState {
   let nextState = state;
   // All member-owned grievance decay must settle before compact readiness or an
@@ -612,7 +612,7 @@ export function processGuerrilla(state: GameState, mc: MinorCivState, bus: Event
 export function processScuffles(
   state: GameState,
   bus: EventBus,
-  combatPort: CombatCommandPort = fallbackCombatCommandPort,
+  combatPort: CombatCommandPort,
 ): GameState {
   const activeMcs = Object.values(state.minorCivs).filter(mc => !mc.isDestroyed);
 

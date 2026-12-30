@@ -6,8 +6,9 @@ import { classifyLandSupplyTerritory } from './supply-territory';
 import { getCivSupplySourceCandidates, getLandSupplySourceCoverage } from './supply-sources';
 import { getNavalShoreSupplyAssignments } from './supply-naval';
 import { advanceOverextensionStage, resolveSupplyRecoveryForUnit } from './supply-progression';
-import { getPassiveStabilizationTargets } from './great-general-system';
 import { getFreeStandingOwnedUnits } from '@/domain/civs';
+
+const EMPTY_STABILIZATION_TARGETS: ReadonlySet<string> = new Set();
 
 /**
  * Thin composition root — the only supply module `turn-manager.ts` imports
@@ -15,7 +16,11 @@ import { getFreeStandingOwnedUnits } from '@/domain/civs';
  * returns a new `GameState` with a spread-copied `units` map, never
  * writing a unit back into the caller's original state object.
  */
-export function resolveLandSupplyForCiv(state: GameState, civId: string): GameState {
+export function resolveLandSupplyForCiv(
+  state: GameState,
+  civId: string,
+  passiveStabilizationTargets: ReadonlySet<string> = EMPTY_STABILIZATION_TARGETS,
+): GameState {
   if (state.civilizations[civId]?.isEliminated) return state;
   const shoreAssignments = getNavalShoreSupplyAssignments(state, civId);
   // Computed once per civ per round (not once per unit) — contract §35's
@@ -23,9 +28,6 @@ export function resolveLandSupplyForCiv(state: GameState, civId: string): GameSt
   // getLandSupplySourceCoverage per unit with no precomputed candidates,
   // turning a full-map tile scan into O(units × map size) per civ.
   const sourceCandidates = getCivSupplySourceCandidates(state, civId);
-  // #544 MR4: computed once per civ per round, same discipline as
-  // sourceCandidates above (contract §35 -- avoid unbounded per-unit scans).
-  const passiveStabilizationTargets = getPassiveStabilizationTargets(state, civId);
   let units: WorkingState['units'] | null = null;
 
   for (const unit of getFreeStandingOwnedUnits(state, civId)) {

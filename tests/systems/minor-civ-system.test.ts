@@ -3,7 +3,19 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { mapDistance } from '@/kernel/hex-utils';
 import { draftOf } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
-import { placeMinorCivs, processMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
+import { placeMinorCivs, processMinorCivTurn as rawProcessMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles as rawProcessScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processMinorCivTurn = (
+  state: Parameters<typeof rawProcessMinorCivTurn>[0],
+  bus: Parameters<typeof rawProcessMinorCivTurn>[1],
+  movementPort?: Parameters<typeof rawProcessMinorCivTurn>[2],
+  combatPort = fallbackCombatCommandPort,
+) => rawProcessMinorCivTurn(state, bus, movementPort, combatPort);
+const processScuffles = (
+  state: Parameters<typeof rawProcessScuffles>[0],
+  bus: Parameters<typeof rawProcessScuffles>[1],
+  combatPort = fallbackCombatCommandPort,
+) => rawProcessScuffles(state, bus, combatPort);
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';

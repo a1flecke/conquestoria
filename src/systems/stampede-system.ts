@@ -16,7 +16,7 @@ import {
 } from '@/domain/units';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
-import { fallbackCombatCommandPort, type CombatCommandPort } from '@/systems/combat-command-port';
+import type { CombatCommandPort } from '@/systems/combat-command-port';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getCivAvailableResources } from '@/domain/resources';
@@ -325,9 +325,10 @@ function removeStampedeForce(state: GameState, forceId: string): GameState {
 export function processStampedeTurn(
   state: GameState,
   targetCivId: string,
-  movementPort: MovementCommandPort = fallbackMovementCommandPort,
-  combatPort: CombatCommandPort = fallbackCombatCommandPort,
+  movementPort: MovementCommandPort | undefined,
+  combatPort: CombatCommandPort,
 ): GameState {
+  const effectiveMovementPort = movementPort ?? fallbackMovementCommandPort;
   const stateWithInsight = processHerdingInsight(state, targetCivId);
   const stampede = stateWithInsight.stampedes?.[targetCivId];
   if (!stampede) return stateWithInsight;
@@ -377,7 +378,7 @@ export function processStampedeTurn(
         }
         if (!next.units[unitId] || next.units[blocker.id]) break;
       }
-      const moved = movementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step });
+      const moved = effectiveMovementPort.dispatchMove(next, { actor: { kind: 'world' }, unitId, to: step });
       if (!moved.ok) break;
       next = moved.state;
       next = applyStampedePillage(next, targetCivId, unitId);

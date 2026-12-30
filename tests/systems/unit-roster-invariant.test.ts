@@ -14,6 +14,7 @@ import {
   peacefullyAbsorbMinorCiv,
   processMinorCivTurn,
 } from '@/systems/minor-civ-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { spawnGeneralForCiv } from '@/systems/great-general-system';
 import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
@@ -374,7 +375,7 @@ describe('#996 rosterless owners are never forced into a roster', () => {
 describe('#996 minor-civ turn keeps every minor roster in agreement', () => {
   it('a full minor-civ turn leaves each minor civ owner and roster in agreement', () => {
     const state = baseState('996-minor-turn');
-    const next = processMinorCivTurn(state, new EventBus());
+    const next = processMinorCivTurn(state, new EventBus(), undefined, fallbackCombatCommandPort);
 
     assertUnitRosters(next);
     for (const mcId of Object.keys(next.minorCivs)) {

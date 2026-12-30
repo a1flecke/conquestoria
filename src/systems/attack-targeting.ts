@@ -3,8 +3,7 @@ import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } 
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { canonicalMapCoord, hexKey, mapHexesInRange, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { canUnitAttackBeast } from '@/systems/beast-system';
+import { canUnitAttackBeast, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { canSpendUnitAction, isBasedAirUnit, isCoastalLandDestination, isNavalTransportUnit } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';

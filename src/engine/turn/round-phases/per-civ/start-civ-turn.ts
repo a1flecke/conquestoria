@@ -1,6 +1,7 @@
 import type { GameState, Civilization } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { appendLegendaryWonderNetworkPlanResolutions } from '@/domain/wonders';
+import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resolveAirReadinessForCiv, resolveNavalOperationsForCiv } from '@/domain/units';
 import {
@@ -23,7 +24,7 @@ import type { CivTurn } from './types';
  */
 function resolveSupplyAndReadiness(state: GameState, civId: string): GameState {
   let newState = state;
-  newState = resolveLandSupplyForCiv(newState, civId);
+  newState = resolveLandSupplyForCiv(newState, civId, getPassiveStabilizationTargets(newState, civId));
   newState = resolveNavalOperationsForCiv(newState, civId);
   newState = resolveAirReadinessForCiv(newState, civId);
   return newState;

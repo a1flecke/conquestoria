@@ -7,7 +7,7 @@ import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import {
-  applyCitySiegeOutcome,
+  applyCitySiegeDamage,
   getBombardmentGarrisonMitigation,
   getCityCounterFireDamage,
   getCityGarrisonUnit,
@@ -279,7 +279,7 @@ export function resolveUnitCityBombardment(
     source: input.source,
   });
 
-  let nextState = applyCitySiegeOutcome(battery.state, city.id, siege).state;
+  let nextState = applyCitySiegeDamage(battery.state, city.id, siege);
   const bombardedCity = nextState.cities[city.id];
   if (bombardedCity) {
     nextState = withCity(nextState, { ...bombardedCity, bombardment: recordBombardment(city, state.turn, siege.hpLost) });

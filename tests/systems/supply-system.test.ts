@@ -4,6 +4,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
+import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 
@@ -50,7 +51,7 @@ describe('resolveLandSupplyForCiv (integration)', () => {
       u1: { id: 'u1', type: 'warrior', owner: 'rome', position: { q: 19, r: 19 }, health: 100, movementPointsLeft: 1, hasMoved: false, hasActed: false } as Unit,
     };
     owned(state, 'map').tiles[hexKey({ q: 19, r: 19 })] = { ...draftOf(state.map.tiles[hexKey({ q: 19, r: 19 })]!), owner: 'carthage' };
-    const next = resolveLandSupplyForCiv(state, 'rome');
+    const next = resolveLandSupplyForCiv(state, 'rome', getPassiveStabilizationTargets(state, 'rome'));
     expect(next.units.u1!.landSupply).toEqual({ state: 'grace', hostileUnsupportedTurns: 1, suppliedTurnsSinceRecovery: 0 });
     expect(next).not.toBe(state);
     expect(state.units.u1!.landSupply).toBeUndefined();
@@ -59,7 +60,7 @@ describe('resolveLandSupplyForCiv (integration)', () => {
   it('a non-participating unit (settler) is left completely untouched', () => {
     const state = makeStateWithSource({ sourceCoord: { q: 0, r: 0 }, sourceKind: 'city', ownerId: 'rome' });
     state.units = { s1: { id: 's1', type: 'settler', owner: 'rome', position: { q: 19, r: 19 }, health: 100, movementPointsLeft: 1, hasMoved: false, hasActed: false } as Unit };
-    const next = resolveLandSupplyForCiv(state, 'rome');
+    const next = resolveLandSupplyForCiv(state, 'rome', getPassiveStabilizationTargets(state, 'rome'));
     expect(next.units.s1!.landSupply).toBeUndefined();
   });
 });
@@ -83,7 +84,7 @@ describe('#544 MR4 — passive command stabilization integration', () => {
     };
     (state.civilizations.rome as any).units = ['u1', 'gen1'];
 
-    const next = resolveLandSupplyForCiv(state, 'rome');
+    const next = resolveLandSupplyForCiv(state, 'rome', getPassiveStabilizationTargets(state, 'rome'));
     expect(next.units.u1!.landSupply!.state).toBe('degraded'); // not 'severe'
     expect(next.units.u1!.landSupply!.hostileUnsupportedTurns).toBe(3); // frozen
   });

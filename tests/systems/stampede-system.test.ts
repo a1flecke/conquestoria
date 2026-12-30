@@ -14,9 +14,16 @@ import {
   processHerdingInsight,
   processStampedeScheduling,
   resolveStampedeOutcome,
-  processStampedeTurn,
+  processStampedeTurn as rawProcessStampedeTurn,
   startStampedeWarning,
 } from '@/systems/stampede-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
+const processStampedeTurn = (
+  state: Parameters<typeof rawProcessStampedeTurn>[0],
+  targetCivId: string,
+  movementPort?: Parameters<typeof rawProcessStampedeTurn>[2],
+  combatPort = fallbackCombatCommandPort,
+) => rawProcessStampedeTurn(state, targetCivId, movementPort, combatPort);
 import { hasActiveHerdingInsight } from '@/domain/cities/discount-charges.queries';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedAll } from '../helpers/owned-state';

@@ -121,6 +121,13 @@ export interface PirateFactionState {
   readonly blockadeStreakByCity?: Readonly<Record<string, number>>;
 }
 
+export type PirateActionEvent =
+  | { type: 'tribute-paid'; factionId: string; civId: string; cost: number }
+  | { type: 'contract-accepted'; factionId: string; employerId: string; targetId: string; cost: number }
+  | { type: 'contract-exposed'; factionId: string; employerId: string; targetId: string }
+  | { type: 'enclave-assaulted'; factionId: string; unitId: string; damage: number; counterfireDamage: number }
+  | { type: 'faction-destroyed'; factionId: string; destroyedByOwnerId: string | null; bountyAwarded: number };
+
 export interface PirateIntelRegion {
   readonly center: HexCoord;
   readonly radius: number;

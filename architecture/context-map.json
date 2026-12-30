@@ -569,7 +569,7 @@
     },
     {
       "name": "combat",
-      "holds": "attacks, forecasts, air operations, supply, sieges, bombardment, strategic strikes, forts, pillage",
+      "holds": "attacks, forecasts, air basing, supply, sieges, bombardment, forts, pillage",
       "dependsOn": [
         "world",
         "civs",
@@ -587,18 +587,17 @@
         "victory"
       ],
       "files": [
+        "src/systems/air-basing-system.ts",
         "src/systems/air-defense-system.ts",
         "src/systems/air-mission-failure.ts",
-        "src/systems/combat-command-port.ts",
-        "src/systems/air-operations-system.ts",
         "src/systems/air-strike-forecast.ts",
-        "src/systems/airborne-system.ts",
         "src/systems/attack-targeting.ts",
         "src/systems/battle-forecast.ts",
         "src/systems/city-bombardment-system.ts",
         "src/systems/city-breach.ts",
         "src/systems/city-siege-system.ts",
         "src/systems/coastal-defense-system.ts",
+        "src/systems/combat-command-port.ts",
         "src/systems/combat-context.ts",
         "src/systems/combat-damage.ts",
         "src/systems/combat-defense-strength.ts",
@@ -610,11 +609,9 @@
         "src/systems/gene-therapy-system.ts",
         "src/systems/network-combat-coordination.ts",
         "src/systems/npc-tactics-shared.ts",
+        "src/systems/npc-world-actions.ts",
         "src/systems/npc-world-senses.ts",
         "src/systems/pillage-system.ts",
-        "src/systems/strategic-launch-execution-system.ts",
-        "src/systems/strategic-launch-preview-presentation.ts",
-        "src/systems/strategic-strike-system.ts",
         "src/systems/supply-combat.ts",
         "src/systems/supply-naval.ts",
         "src/systems/supply-overlay-presentation.ts",
@@ -623,7 +620,8 @@
         "src/systems/supply-sources.ts",
         "src/systems/supply-system.ts",
         "src/systems/supply-territory.ts",
-        "src/systems/supply-warning-system.ts"
+        "src/systems/supply-warning-system.ts",
+        "src/systems/world-actor-queries.ts"
       ]
     },
     {
@@ -786,7 +784,6 @@
         "src/systems/stampede-route-system.ts",
         "src/systems/stampede-system.ts",
         "src/systems/threat-pressure-system.ts",
-        "src/systems/world-actor-queries.ts",
         "src/systems/world-pressure-presentation.ts"
       ]
     },
@@ -877,17 +874,23 @@
         "espionage"
       ],
       "files": [
-        "src/systems/npc-world-actions.ts",
+        "src/systems/air-operations-system.ts",
+        "src/systems/airborne-system.ts",
         "src/systems/breakaway-system.ts",
         "src/systems/city-capture-system.ts",
         "src/systems/city-founding-system.ts",
         "src/systems/city-handover.ts",
         "src/systems/city-interaction.ts",
         "src/systems/city-removal-records.ts",
-        "src/systems/national-project-lapse.ts",
+        "src/systems/city-siege-outcome.ts",
         "src/systems/civilization-elimination-system.ts",
+        "src/systems/combat-command-fallback.ts",
         "src/systems/combat-reward-system.ts",
+        "src/systems/national-project-lapse.ts",
         "src/systems/settlement-system.ts",
+        "src/systems/strategic-launch-execution-system.ts",
+        "src/systems/strategic-launch-preview-presentation.ts",
+        "src/systems/strategic-strike-system.ts",
         "src/systems/unit-attack-execution.ts",
         "src/systems/unit-lifecycle-system.ts"
       ]
@@ -932,88 +935,9 @@
   "leaving": [],
   "backlog": [
     {
-      "from": "combat",
-      "to": "generals",
-      "imports": [
-        {
-          "from": "src/systems/combat-context.ts",
-          "to": "src/systems/great-general-abilities.ts",
-          "cut": "port"
-        },
-        {
-          "from": "src/systems/supply-system.ts",
-          "to": "src/systems/great-general-system.ts",
-          "cut": "port"
-        }
-      ]
-    },
-    {
-      "from": "combat",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/air-operations-system.ts",
-          "to": "src/systems/barbarian-pressure.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/attack-targeting.ts",
-          "to": "src/systems/beast-system.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/combat-system.ts",
-          "to": "src/systems/world-actor-queries.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
-    {
-      "from": "combat",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/air-operations-system.ts",
-          "to": "src/systems/combat-reward-system.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/airborne-system.ts",
-          "to": "src/systems/combat-reward-system.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/city-siege-system.ts",
-          "to": "src/systems/city-removal-records.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/combat-command-port.ts",
-          "to": "src/systems/unit-attack-execution.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "minor-civs",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/minor-civ-tactics.ts",
-          "to": "src/systems/npc-world-actions.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
       "from": "governance",
       "to": "conquest",
       "imports": [
-        {
-          "from": "src/systems/rebel-behavior.ts",
-          "to": "src/systems/npc-world-actions.ts",
-          "cut": "compose-up"
-        },
         {
           "from": "src/systems/faction-system.ts",
           "to": "src/systems/breakaway-system.ts",

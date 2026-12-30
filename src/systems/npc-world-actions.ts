@@ -4,7 +4,7 @@
  */
 import type { GameState, HexCoord } from '@/core/types';
 import { publish, type EventBus } from '@/kernel/event-bus';
-import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
+import type { CombatCommandPort } from './combat-command-port';
 import { fallbackMovementCommandPort, type MovementCommandPort } from '@/domain/units';
 
 /**
@@ -37,7 +37,7 @@ export function resolveWorldActorAttack(
   attackerId: string,
   defenderId: string,
   bus: EventBus,
-  combatPort: CombatCommandPort = fallbackCombatCommandPort,
+  combatPort: CombatCommandPort,
 ): GameState {
   const result = combatPort.dispatchAttackTarget(state, {
     actor: { kind: 'world' },

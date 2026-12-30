@@ -2,7 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus, published, announced } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
-import { applyCitySiegeOutcome, resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import {
   processCrisisTurn,
   applyQuarantine,

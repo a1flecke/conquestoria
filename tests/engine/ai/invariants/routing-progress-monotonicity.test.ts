@@ -11,6 +11,7 @@ import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { isTerrainPassableForBeast } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { EventBus } from '@/kernel/event-bus';
 import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
 import { createMicroBoard, type MicroBoardOptions } from '../../../helpers/micro-board';
@@ -152,7 +153,7 @@ describe('routing progress (#2301)', () => {
     let now = state;
     const path = [hexKey(start)];
     for (let step = 0; step < 8 && now.units.prize && mapDistance(now.map, now.units.flag!.position, goal) > 1; step++) {
-      now = { ...processPiratesForCompletedRound(now, new EventBus()).state, turn: now.turn + 1 } as typeof now;
+      now = { ...processPiratesForCompletedRound(now, new EventBus(), { combatPort: fallbackCombatCommandPort }).state, turn: now.turn + 1 } as typeof now;
       const at = hexKey(now.units.flag!.position);
       if (at === path.at(-1)) break;
       path.push(at);

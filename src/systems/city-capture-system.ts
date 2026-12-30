@@ -39,7 +39,7 @@ import { recordWarGoalCityCapture, applyWarGoalOverreachIfNeeded } from '@/domai
 import { recordCityCaptured } from '@/domain/diplomacy';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { resolveAirBaseLoss } from '@/systems/air-operations-system';
+import { resolveAirBaseLoss } from '@/domain/units';
 import { buildMovePresentationByViewer } from '@/domain/visibility';
 import { reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { handleCityLeftCiv } from '@/systems/crisis-system';

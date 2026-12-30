@@ -5,6 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyPirateState, PIRATE_STATE_VERSION } from '@/core/pirate-state';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
+import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 
 describe('pirate state', () => {
   it('initializes complete versioned pirate and notification state for new games', () => {
@@ -165,7 +166,7 @@ describe('pirate state', () => {
 
     // The faction can be processed through a full round without throwing, and starts
     // accruing a fresh streak from 0 rather than crashing on the missing field.
-    const result = processPiratesForCompletedRound(normalized, new EventBus());
+    const result = processPiratesForCompletedRound(normalized, new EventBus(), { combatPort: fallbackCombatCommandPort });
     expect(() => result).not.toThrow();
     expect(result.state.pirates!.factions['pirate-9']!.blockadeStreakByCity).toBeDefined();
   });
