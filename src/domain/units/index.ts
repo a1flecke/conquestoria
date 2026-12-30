@@ -109,7 +109,6 @@ export {
 } from './road-network.queries';
 export { canBuildRoad, getRoadBlockerReason, getRoadBuildTurns } from './roads.queries';
 export {
-  buildSpawnPlacementIndex,
   filterLegalSpawnTiles,
   findCityUnitSpawnTile,
   findLegalSpawnTile,
