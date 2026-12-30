@@ -17,6 +17,7 @@ import { getTerrainDefenseBonus } from './combat-defense-strength';
 import { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions';
 import { isWorthStriking, type NpcWorldSenses, planFocusStrikes, routeNpcUnitFullTurn } from './npc-tactics-shared';
 import { resolveWorldActorAttack, walkNpcRoute } from './npc-world-actions';
+import type { CombatCommandPort } from './combat-command-port';
 import type { MovementCommandPort } from './movement-command-port';
 import { createNpcWorldSenses } from './npc-world-senses';
 import { getBlockingMapEntityKeysForOwner } from './unit-movement-legality';
@@ -348,11 +349,12 @@ export function executePurposefulMinorCivOrders(
   planned: PurposefulMinorCivPlanResult,
   bus: EventBus,
   movementPort?: MovementCommandPort,
+  combatPort?: CombatCommandPort,
 ): GameState {
   let next = state;
   for (const order of planned.moveOrders) next = walkNpcRoute(next, order.unitId, order.route, bus, movementPort);
   for (const strike of planned.attackOrders) {
-    next = resolveWorldActorAttack(next, strike.attackerUnitId, strike.defenderUnitId, bus);
+    next = resolveWorldActorAttack(next, strike.attackerUnitId, strike.defenderUnitId, bus, combatPort);
   }
   return next;
 }

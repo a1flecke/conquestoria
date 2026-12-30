@@ -3,6 +3,15 @@ import type { HexCoord } from '@/kernel/hex';
 import type { VillageOutcomeType } from '@/core/types/world';
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
+import type { CaptureKind } from '@/core/types/combat';
+import type { CombatOutcomeApplication } from '@/systems/combat-reward-system';
+import type { WorldCombatRule } from '@/systems/combat-command-port';
+import type {
+  UnitAttackCombatPresentation,
+  UnitAttackCombatResult,
+  UnitAttackExecutionFailure,
+  UnitAttackSpyIdentifications,
+} from '@/systems/unit-attack-execution';
 import type { MovementRejection, WonderDiscoveryResult } from '@/systems/unit-movement-system';
 import type { TransportFailureReason } from '@/systems/transport-system';
 import type { PirateMovementFact, PirateMutationResult } from '@/systems/pirate-behavior';
@@ -68,12 +77,29 @@ export interface PirateArmadaRelocateCommand {
   readonly factionId: string;
 }
 
+export interface AttackTargetCommand {
+  readonly type: 'unit:attack-target';
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly attackerId: string;
+  readonly targetUnitId: string;
+  /** Explicit war authorization (human confirmation only); neutral targets are otherwise rejected. */
+  readonly authorizeWarDeclaration?: boolean;
+  /** Direct coastal assault by embarked cargo; validates & detaches cargo atomically inside reducer. */
+  readonly embarkedAssault?: boolean;
+  /** Explicit world-actor combat rule (`beast`, `stampede-trample`, `minor-civ-scuffle`). */
+  readonly worldRule?: WorldCombatRule;
+  /** Required when `worldRule === 'stampede-trample'` so era resolution stays exact. */
+  readonly stampedeTargetCivId?: string;
+}
+
 export type GameCommand =
   | MoveUnitCommand
   | EmbarkUnitCommand
   | DisembarkUnitCommand
   | BeastMoveCommand
-  | PirateArmadaRelocateCommand;
+  | PirateArmadaRelocateCommand
+  | AttackTargetCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -125,12 +151,33 @@ export interface PirateArmadaRelocateOutcome {
   readonly movements: readonly PirateMovementFact[];
 }
 
+export interface AttackTargetOutcome {
+  readonly kind: 'unit:attack-target';
+  readonly attackerId: string;
+  readonly targetUnitId: string;
+  readonly combatResult: UnitAttackCombatResult;
+  readonly presentation: UnitAttackCombatPresentation;
+  readonly attackerDefeated: boolean;
+  readonly defenderDefeated: boolean;
+  readonly attackerCaptured: boolean;
+  readonly defenderCaptured: boolean;
+  readonly attackerCaptureKind?: CaptureKind;
+  readonly defenderCaptureKind?: CaptureKind;
+  readonly rewards: CombatOutcomeApplication['rewards'];
+  readonly pirateEvents: CombatOutcomeApplication['pirateEvents'];
+  readonly beastsSlain: CombatOutcomeApplication['beastsSlain'];
+  readonly campDestroyed?: CombatOutcomeApplication['campDestroyed'];
+  readonly spyIdentifications?: UnitAttackSpyIdentifications;
+  readonly declaredWarOnCivId?: string;
+}
+
 export type CommandOutcome =
   | MoveUnitOutcome
   | EmbarkUnitOutcome
   | DisembarkUnitOutcome
   | BeastMoveOutcome
-  | PirateArmadaRelocateOutcome;
+  | PirateArmadaRelocateOutcome
+  | AttackTargetOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -144,10 +191,16 @@ export type CommandRejectionReason =
   | 'illegal-embark'
   | 'illegal-disembark'
   | 'illegal-beast-move'
-  | 'illegal-armada-relocation';
+  | 'illegal-armada-relocation'
+  | 'illegal-attack';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
+  readonly message: string;
+}
+
+export interface AttackCommandRejection {
+  readonly reason: UnitAttackExecutionFailure;
   readonly message: string;
 }
 
@@ -165,6 +218,7 @@ export interface CommandRejectedPayload {
   readonly detail?: string;
   readonly movementRejection?: MovementRejection;
   readonly transportRejection?: TransportCommandRejection;
+  readonly attackRejection?: AttackCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<
@@ -270,5 +324,28 @@ export function createPirateArmadaRelocateCommand(params: {
     actor: { kind: 'world' },
     expectedRevision: cloneRevision(params.expectedRevision),
     factionId: params.factionId,
+  };
+}
+
+export function createAttackTargetCommand(params: {
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly attackerId: string;
+  readonly targetUnitId: string;
+  readonly authorizeWarDeclaration?: boolean;
+  readonly embarkedAssault?: boolean;
+  readonly worldRule?: WorldCombatRule;
+  readonly stampedeTargetCivId?: string;
+}): AttackTargetCommand {
+  return {
+    type: 'unit:attack-target',
+    actor: cloneActor(params.actor),
+    expectedRevision: cloneRevision(params.expectedRevision),
+    attackerId: params.attackerId,
+    targetUnitId: params.targetUnitId,
+    ...(params.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+    ...(params.embarkedAssault === true ? { embarkedAssault: true } : {}),
+    ...(params.worldRule !== undefined ? { worldRule: params.worldRule } : {}),
+    ...(params.stampedeTargetCivId !== undefined ? { stampedeTargetCivId: params.stampedeTargetCivId } : {}),
   };
 }

@@ -2,6 +2,7 @@ import type { HexCoord } from '@/kernel/hex';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameSession } from '@/application/ports';
 import {
+  createAttackTargetCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
   createMoveUnitCommand,
@@ -11,6 +12,7 @@ import {
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { TransportActionResult } from '@/systems/transport-system';
+import type { UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 
 export interface PlayerMoveDispatchDeps {
@@ -38,6 +40,14 @@ export interface PlayerDisembarkDispatchInput {
   readonly unitId: string;
   readonly to: HexCoord;
   readonly expectedRevision?: CommandRevision;
+}
+
+export interface PlayerAttackDispatchInput {
+  readonly attackerId: string;
+  readonly targetUnitId: string;
+  readonly expectedRevision?: CommandRevision;
+  readonly authorizeWarDeclaration?: boolean;
+  readonly embarkedAssault?: boolean;
 }
 
 interface SessionCommandLedger {
@@ -258,5 +268,78 @@ export function dispatchPlayerDisembarkCommand(
     ok: true,
     state: result.state,
     message: result.outcome.message,
+  };
+}
+
+export function dispatchPlayerAttackCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerAttackDispatchInput,
+): UnitAttackExecutionResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createAttackTargetCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    attackerId: input.attackerId,
+    targetUnitId: input.targetUnitId,
+    ...(input.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+    ...(input.embarkedAssault === true ? { embarkedAssault: true } : {}),
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.attackRejection) {
+      return {
+        ok: false,
+        reason: result.attackRejection.reason,
+        message: result.attackRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      reason: result.reason === 'unknown-unit' ? 'no-target' : 'not-hostile',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'unit:attack-target') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target`);
+  }
+
+  const acceptedRecord: AcceptedCommandRecord = {
+    command,
+    resultingSequence: result.commandSequence,
+    turn: result.state.turn,
+  };
+  const eventBuffer = new GameEventBuffer();
+  eventBuffer.enqueue(result.events);
+  deps.session.batch(() => {
+    deps.session.commit(result.state);
+    recordAcceptedCommandForSession(deps.session, result.state.playthroughId, acceptedRecord);
+    // Flush inside batch so RenderLoop still holds pre-combat units for death snapshots
+    // while session.getState() reflects the committed outcome (#1015, #2462).
+    eventBuffer.commitTo(deps.bus);
+  });
+  deps.onAcceptedCommand?.(structuredClone(acceptedRecord));
+
+  const { outcome } = result;
+  return {
+    ok: true,
+    state: result.state,
+    combatResult: outcome.combatResult,
+    presentation: outcome.presentation,
+    attackerDefeated: outcome.attackerDefeated,
+    defenderDefeated: outcome.defenderDefeated,
+    attackerCaptured: outcome.attackerCaptured,
+    defenderCaptured: outcome.defenderCaptured,
+    ...(outcome.attackerCaptureKind !== undefined ? { attackerCaptureKind: outcome.attackerCaptureKind } : {}),
+    ...(outcome.defenderCaptureKind !== undefined ? { defenderCaptureKind: outcome.defenderCaptureKind } : {}),
+    rewards: outcome.rewards,
+    pirateEvents: outcome.pirateEvents,
+    beastsSlain: outcome.beastsSlain,
+    ...(outcome.campDestroyed !== undefined ? { campDestroyed: outcome.campDestroyed } : {}),
+    ...(outcome.spyIdentifications !== undefined ? { spyIdentifications: outcome.spyIdentifications } : {}),
   };
 }

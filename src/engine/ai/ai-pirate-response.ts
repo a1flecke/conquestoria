@@ -11,19 +11,14 @@ import {
 } from './ai-operational-routing';
 import { nearestSeaTarget } from './ai-known-sea';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { dispatchEngineMove } from '@/engine/commands';
+import { dispatchEngineAttackTarget, dispatchEngineMove } from '@/engine/commands';
 import { getMovementRangeDetails } from '@/systems/unit-movement-queries';
 import { findPathToCity } from '@/systems/unit-pathfinding';
-import { buildCombatPresentation, getVisibility } from '@/domain/visibility';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
+import { getVisibility } from '@/domain/visibility';
 import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { resolveCombatEra } from '@/domain/research';
 import { payPirateTribute, hirePirateFlotilla, getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
 import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
 import { derivePirateBlockades } from '@/systems/pirate-behavior';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { isAIHostileOwner } from './ai-hostility';
 import { getPersonality } from './ai-personality';
 import { requireMajorCiv } from '@/domain/civs';
@@ -195,27 +190,13 @@ export function applyPirateAiResponse(
       .filter(unit => resolveUnitVsUnitAttack(nextState, warship, unit, { viewerId: civId, requireVisibility: true }).ok)
       .sort((left, right) => left.id.localeCompare(right.id))[0];
     if (adjacentPirate) {
-      const seed = deterministicCombatSeed(nextState.gameId, nextState.turn, warship.id, adjacentPirate.id);
-      const combat = resolveCombat(
-        warship,
-        adjacentPirate,
-        nextState.map,
-        seed,
-        buildCombatContextForDefender(nextState, warship, adjacentPirate),
-        resolveCombatEra(nextState, warship, adjacentPirate),
-        nextState,
-      );
-      const combatPresentation = buildCombatPresentation(nextState, combat, warship, adjacentPirate);
-      const applied = applyCombatOutcomeToState(nextState, combat, seed, bus);
-      nextState = applied.state;
-      emitMinorCivQuestTransitions(bus, applied.questTransitions);
-      bus.emit('combat:resolved', {
-        result: combat,
-        ...combatPresentation,
-        attackerCaptureKind: applied.attackerCaptureKind,
-        defenderCaptureKind: applied.defenderCaptureKind,
+      const attack = dispatchEngineAttackTarget(nextState, {
+        actor: { kind: 'ai', civId },
+        attackerId: warship.id,
+        targetUnitId: adjacentPirate.id,
+        bus,
       });
-      for (const reward of applied.rewards) bus.emit('combat:reward-earned', { reward });
+      if (attack.ok) nextState = attack.state;
       continue;
     }
 

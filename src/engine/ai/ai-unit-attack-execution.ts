@@ -1,11 +1,7 @@
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState } from '@/core/types';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { buildCombatContextForDefender, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
-import { resolveCombatEra } from '@/domain/research';
-import { engineMovementCommandPort } from '@/engine/commands';
+import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { dispatchEngineAttackTarget, engineMovementCommandPort } from '@/engine/commands';
 import {
   beginMajorCityAssault,
   canUnitOccupyCity,
@@ -14,9 +10,7 @@ import {
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { getUnitIdsAtCoord, buildUnitOccupancy } from '@/systems/unit-occupancy';
-import { buildCombatPresentation, buildCombatSpyIdentifications } from '@/domain/visibility';
 import type { AITacticalAction } from './ai-tactics';
 
 /**
@@ -109,50 +103,26 @@ export function executeAIUnitAttack(
   bus: EventBus,
   amphibiousAssault = false,
 ): { state: GameState; followUps: AITacticalAction[] } {
-  // #1934: no whole-state copy. Every step below returns a new state and leaves its input as it was
-  // (`applyCombatOutcomeToState`, `occupyMajorCity`), so `next` is both the input and the before-fight state the spy
-  // identifications compare against.
-  const next = state;
-  const attacker = next.units[attackerId];
-  const defender = next.units[targetUnitId];
-  if (!attacker || !defender || attacker.owner !== civId) {
-    return { state, followUps: [] };
-  }
-  if (!resolveUnitVsUnitAttack(next, attacker, defender, { viewerId: civId, requireVisibility: true }).ok) {
-    return { state, followUps: [] };
-  }
-
-  const seed = deterministicCombatSeed(next.gameId, next.turn, attacker.id, defender.id);
-  const combat = resolveCombat(
-    attacker,
-    defender,
-    next.map,
-    seed,
-    buildCombatContextForDefender(next, attacker, defender, { amphibiousAssault }),
-    resolveCombatEra(next, attacker, defender),
-    next,
-  );
-  const presentation = buildCombatPresentation(next, combat, attacker, defender);
-  const applied = applyCombatOutcomeToState(next, combat, seed, bus);
-  let working = applied.state;
-  emitMinorCivQuestTransitions(bus, applied.questTransitions);
-  bus.emit('combat:resolved', {
-    result: combat,
-    ...presentation,
-    attackerCaptureKind: applied.attackerCaptureKind,
-    defenderCaptureKind: applied.defenderCaptureKind,
-    spyIdentifications: buildCombatSpyIdentifications(next, working, attacker, defender),
+  const defenderBefore = state.units[targetUnitId];
+  const applied = dispatchEngineAttackTarget(state, {
+    actor: { kind: 'ai', civId },
+    attackerId,
+    targetUnitId,
+    embarkedAssault: amphibiousAssault,
+    bus,
   });
-  for (const reward of applied.rewards) {
-    bus.emit('combat:reward-earned', { reward });
+  if (!applied.ok) {
+    return { state, followUps: [] };
   }
+  let working = applied.state;
+  const combat = applied.combatResult;
 
   const followUps: AITacticalAction[] = [];
-  if (applied.defenderDefeated) {
+  if (applied.defenderDefeated && defenderBefore) {
     const city = Object.values(working.cities).find(candidate =>
-      hexKey(candidate.position) === hexKey(defender.position)
+      hexKey(candidate.position) === hexKey(defenderBefore.position)
       && candidate.owner !== civId);
-    const attackerAfterCombat = working.units[attacker.id];
+    const attackerAfterCombat = working.units[attackerId];
     const occupancy = buildUnitOccupancy(working.units);
     if (
       city
@@ -166,7 +136,7 @@ export function executeAIUnitAttack(
       const capture = occupyMajorCity(
         working,
         city.id,
-        attacker.id,
+        attackerId,
         civId,
         bus,
         combat,
@@ -179,7 +149,7 @@ export function executeAIUnitAttack(
       if (capture.captured) {
         followUps.push({
           kind: 'capture-city',
-          unitId: attacker.id,
+          unitId: attackerId,
           cityId: city.id,
         });
       }

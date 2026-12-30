@@ -1,9 +1,24 @@
 import type { GameState } from '@/core/types';
-import { withUnit } from '@/domain/civs';
+import { isMinorCivAtWar, withUnit } from '@/domain/civs';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
+import type { Result } from '@/kernel/result';
+import { published } from '@/kernel/event-bus';
 import { canonicalMapCoord, hexKey } from '@/kernel/hex-utils';
+import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
+import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
+import { declareMajorWar } from '@/systems/diplomacy-system';
+import { resolveOpponentKind } from '@/systems/diplomacy-war';
+import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { applyPlannedRelocation } from '@/systems/pirate-behavior';
+import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/systems/transport-system';
+import {
+  executeBeastUnitAttack,
+  executeMinorCivScuffleAttack,
+  executeStampedeTrampleAttack,
+  executeStandardUnitAttack,
+} from '@/systems/unit-attack-execution';
 import { getBlockingMapEntityKeysForOwner } from '@/systems/unit-movement-legality';
 import {
   abandonWorkerTask,
@@ -14,6 +29,9 @@ import {
 } from '@/systems/unit-movement-system';
 import { buildUnitOccupancy, getUnitIdsAtCoord } from '@/systems/unit-occupancy';
 import type {
+  AttackCommandRejection,
+  AttackTargetCommand,
+  AttackTargetOutcome,
   BeastMoveCommand,
   BeastMoveOutcome,
   CommandActor,
@@ -39,6 +57,7 @@ function rejectCommand(
     readonly detail?: string;
     readonly movementRejection?: Extract<CommandResult, { ok: false }>['movementRejection'];
     readonly transportRejection?: TransportCommandRejection;
+    readonly attackRejection?: AttackCommandRejection;
   },
 ): Extract<CommandResult, { ok: false }> {
   return {
@@ -50,6 +69,7 @@ function rejectCommand(
     ...(extras?.detail !== undefined ? { detail: extras.detail } : {}),
     ...(extras?.movementRejection !== undefined ? { movementRejection: extras.movementRejection } : {}),
     ...(extras?.transportRejection !== undefined ? { transportRejection: extras.transportRejection } : {}),
+    ...(extras?.attackRejection !== undefined ? { attackRejection: extras.attackRejection } : {}),
   };
 }
 
@@ -309,6 +329,153 @@ function reducePirateArmadaRelocate(
   };
 }
 
+function applyAuthorizedWarDeclaration(
+  state: GameState,
+  actorCivId: string,
+  targetOwnerId: string,
+  eventBuffer: GameEventBuffer,
+): Result<{ readonly state: GameState; readonly declaredWarOnCivId?: string }, 'not-hostile', { readonly message: string }> {
+  if (classifyOwner(targetOwnerId) === 'minor') {
+    if (isMinorCivAtWar(state, actorCivId, targetOwnerId)) {
+      return { ok: true, state };
+    }
+    const war = setMinorCivWarState(state, actorCivId, targetOwnerId, true);
+    if (!war.ok) {
+      return { ok: false, reason: 'not-hostile', message: `Cannot declare war on city-state ${targetOwnerId}.` };
+    }
+    const nextState = published(eventBuffer, { state: war.state, events: war.events });
+    emitMinorCivQuestTransitions(eventBuffer, war.transitions);
+    return { ok: true, state: nextState, declaredWarOnCivId: targetOwnerId };
+  }
+
+  const targetCiv = state.civilizations[targetOwnerId];
+  const attackerCiv = state.civilizations[actorCivId];
+  if (!targetCiv || targetCiv.isEliminated || !attackerCiv || !isMajorCivOwner(targetOwnerId) || targetOwnerId === actorCivId) {
+    return { ok: true, state };
+  }
+  const alreadyAtWar = attackerCiv.diplomacy.atWarWith.includes(targetOwnerId)
+    || targetCiv.diplomacy.atWarWith.includes(actorCivId);
+  if (alreadyAtWar) {
+    return { ok: true, state };
+  }
+
+  const declaredState = published(eventBuffer, declareMajorWar(state, actorCivId, targetOwnerId));
+  if (declaredState === state) {
+    return { ok: false, reason: 'not-hostile', message: `Cannot declare war on ${targetOwnerId}.` };
+  }
+  eventBuffer.emit('diplomacy:war-declared', {
+    attackerId: actorCivId,
+    defenderId: targetOwnerId,
+    opponentKind: resolveOpponentKind(targetOwnerId),
+  });
+  const afterPenalty = published(eventBuffer, applyOpportunisticWarPenaltyIfCrisisStruck(declaredState, actorCivId, targetOwnerId));
+  emitMinorCivLeagueNotices(state, afterPenalty, eventBuffer);
+  return { ok: true, state: afterPenalty, declaredWarOnCivId: targetOwnerId };
+}
+
+function reduceAttackTarget(state: GameState, command: AttackTargetCommand): CommandResult<AttackTargetOutcome> {
+  const eventBuffer = new GameEventBuffer();
+  let workingState = state;
+  let declaredWarOnCivId: string | undefined;
+
+  if (command.authorizeWarDeclaration === true && command.actor.kind === 'human') {
+    const defender = state.units[command.targetUnitId];
+    if (defender) {
+      const war = applyAuthorizedWarDeclaration(workingState, command.actor.civId, defender.owner, eventBuffer);
+      if (!war.ok) {
+        eventBuffer.discard();
+        return rejectCommand(state, 'illegal-attack', {
+          detail: war.message,
+          attackRejection: { reason: 'not-hostile', message: war.message },
+        });
+      }
+      workingState = war.state;
+      declaredWarOnCivId = war.declaredWarOnCivId;
+    }
+  }
+
+  const execution = (() => {
+    if (command.actor.kind === 'world') {
+      if (command.worldRule === 'beast') {
+        return executeBeastUnitAttack(workingState, {
+          attackerId: command.attackerId,
+          targetUnitId: command.targetUnitId,
+          bus: eventBuffer,
+        });
+      }
+      if (command.worldRule === 'stampede-trample') {
+        return executeStampedeTrampleAttack(workingState, {
+          attackerId: command.attackerId,
+          targetUnitId: command.targetUnitId,
+          targetCivId: command.stampedeTargetCivId ?? '',
+        });
+      }
+      if (command.worldRule === 'minor-civ-scuffle') {
+        return executeMinorCivScuffleAttack(workingState, {
+          attackerId: command.attackerId,
+          targetUnitId: command.targetUnitId,
+          bus: eventBuffer,
+        });
+      }
+      return executeStandardUnitAttack(workingState, {
+        attackerId: command.attackerId,
+        targetUnitId: command.targetUnitId,
+        requireVisibility: false,
+        bus: eventBuffer,
+      });
+    }
+    return executeStandardUnitAttack(workingState, {
+      attackerId: command.attackerId,
+      targetUnitId: command.targetUnitId,
+      viewerId: command.actor.civId,
+      requireVisibility: true,
+      embarkedAssault: command.embarkedAssault,
+      bus: eventBuffer,
+    });
+  })();
+
+  if (!execution.ok) {
+    eventBuffer.discard();
+    return rejectCommand(state, 'illegal-attack', {
+      detail: execution.message,
+      attackRejection: { reason: execution.reason, message: execution.message },
+    });
+  }
+
+  const nextSequence = (state.commandSequence ?? 0) + 1;
+  const nextState: GameState = {
+    ...execution.state,
+    commandSequence: nextSequence,
+  };
+  const events = eventBuffer.drain();
+
+  return {
+    ok: true,
+    state: nextState,
+    commandSequence: nextSequence,
+    events,
+    outcome: {
+      kind: 'unit:attack-target',
+      attackerId: command.attackerId,
+      targetUnitId: command.targetUnitId,
+      combatResult: execution.combatResult,
+      presentation: execution.presentation,
+      attackerDefeated: execution.attackerDefeated,
+      defenderDefeated: execution.defenderDefeated,
+      attackerCaptured: execution.attackerCaptured,
+      defenderCaptured: execution.defenderCaptured,
+      ...(execution.attackerCaptureKind !== undefined ? { attackerCaptureKind: execution.attackerCaptureKind } : {}),
+      ...(execution.defenderCaptureKind !== undefined ? { defenderCaptureKind: execution.defenderCaptureKind } : {}),
+      rewards: execution.rewards,
+      pirateEvents: execution.pirateEvents,
+      beastsSlain: execution.beastsSlain,
+      ...(execution.campDestroyed !== undefined ? { campDestroyed: execution.campDestroyed } : {}),
+      ...(execution.spyIdentifications !== undefined ? { spyIdentifications: execution.spyIdentifications } : {}),
+      ...(declaredWarOnCivId !== undefined ? { declaredWarOnCivId } : {}),
+    },
+  };
+}
+
 const COMMAND_HANDLERS: {
   readonly [K in GameCommand['type']]: (
     state: GameState,
@@ -320,10 +487,11 @@ const COMMAND_HANDLERS: {
   'unit:disembark': reduceDisembarkUnit,
   'unit:beast-move': reduceBeastMove,
   'unit:pirate-armada-relocate': reducePirateArmadaRelocate,
+  'unit:attack-target': reduceAttackTarget,
 };
 
 /**
- * Pure, synchronous, deterministic command reducer (#2460 M2.1, #2461 M2.2).
+ * Pure, synchronous, deterministic command reducer (#2460 M2.1, #2461 M2.2, #2462 M2.3).
  *
  * Validates structural shape, revision, and canonical authority before delegating
  * to the canonical gameplay rule. On rejection returns the exact original `state`,
@@ -348,5 +516,7 @@ export function dispatchCommand(state: GameState, command: GameCommand): Command
       return COMMAND_HANDLERS['unit:beast-move'](state, validated.command);
     case 'unit:pirate-armada-relocate':
       return COMMAND_HANDLERS['unit:pirate-armada-relocate'](state, validated.command);
+    case 'unit:attack-target':
+      return COMMAND_HANDLERS['unit:attack-target'](state, validated.command);
   }
 }

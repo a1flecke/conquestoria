@@ -122,17 +122,10 @@ function executeEmbarkedAttack(
   civId: string,
   bus: EventBus,
 ): { state: GameState; followUps: AITacticalAction[] } {
-  const cargo = state.units[action.unitId];
-  const defender = state.units[action.targetUnitId];
-  if (!cargo || !defender || cargo.owner !== civId) return { state, followUps: [] };
-  const legality = getEmbarkedAssaultTarget(state, cargo.id, defender.position, { viewerId: civId, requireVisibility: true });
-  if (!legality.ok || legality.targetType !== 'unit' || legality.targetUnitId !== defender.id) return { state, followUps: [] };
-  const detached = detachCargoForEmbarkedAssault(state, cargo.id);
-  if (!detached.ok) return { state, followUps: [] };
   return executeAIUnitAttack(
-    detached.state,
-    cargo.id,
-    defender.id,
+    state,
+    action.unitId,
+    action.targetUnitId,
     civId,
     bus,
     true,

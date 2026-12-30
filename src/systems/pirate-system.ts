@@ -6,12 +6,9 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import type { PirateFactionState } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
-import { resolveCivilizationEra, resolveCombatEra } from '@/domain/research';
+import { resolveCivilizationEra } from '@/domain/research';
 import { getOwnedCityCount, isPiratePressureEligible, resolveChallengeForCiv, withUnit } from '@/domain/civs';
-import { resolveUnitVsUnitAttack } from './attack-targeting';
-import { applyCombatOutcomeToState } from './combat-reward-system';
-import { deterministicCombatSeed, resolveCombat } from './combat-system';
-import { buildCombatContextForDefender } from './combat-context';
+import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-command-port';
 import { applyCitySiegeOutcome, getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -55,8 +52,7 @@ import { createUnit, resetUnitTurn } from './unit-lifecycle';
 import { getMovementStepCost } from './unit-movement-cost';
 import { findPath } from './unit-pathfinding';
 import { fallbackMovementCommandPort, type MovementCommandPort } from './movement-command-port';
-import { emitMinorCivQuestTransitions } from './quest-chain-system';
-import { buildCombatPresentation, buildMovePresentationByViewer } from '@/domain/visibility';
+import { buildMovePresentationByViewer } from '@/domain/visibility';
 import { removeUnits } from '@/systems/unit-removal-system';
 import { isPirateContractInForce, isPirateTributeInForce } from './pirate-lapse';
 
@@ -152,6 +148,7 @@ function attackTarget(
   attacker: Unit,
   targetUnitId: string | undefined,
   bus?: EventBus,
+  combatPort: CombatCommandPort = fallbackCombatCommandPort,
 ): {
   state: GameState;
   result: CombatResult | null;
@@ -161,34 +158,24 @@ function attackTarget(
 } {
   const defender = targetUnitId ? state.units[targetUnitId] : undefined;
   if (!defender || !isMajorCivOwner(defender.owner)) return { state, result: null, presentation: null, transportKill: null, events: [] };
-  if (!resolveUnitVsUnitAttack(state, attacker, defender, { requireVisibility: false }).ok) {
+  const applied = combatPort.dispatchAttackTarget(state, {
+    actor: { kind: 'world' },
+    attackerId: attacker.id,
+    targetUnitId: defender.id,
+    bus,
+    emitCombatResolved: false,
+  });
+  if (!applied.ok) {
     return { state, result: null, presentation: null, transportKill: null, events: [] };
   }
-  const seed = deterministicCombatSeed(state.gameId, state.turn, attacker.id, defender.id);
-  const result = resolveCombat(
-    attacker,
-    defender,
-    state.map,
-    seed,
-    buildCombatContextForDefender(state, attacker, defender),
-    resolveCombatEra(state, attacker, defender),
-    state,
-  );
-  // #1200: route cleanup, camp, combat record and kill consequences are the shared outcome's job; a bus is a
-  // real execution and announces them from there.
-  const applied = applyCombatOutcomeToState(state, result, seed, bus);
-  const appliedState = applied.state;
-  if (bus) {
-    emitMinorCivQuestTransitions(bus, applied.questTransitions);
-    for (const reward of applied.rewards) bus.emit('combat:reward-earned', { reward });
-  }
+  const result = applied.combatResult;
   const transportKill = !result.defenderSurvived && UNIT_DEFINITIONS[defender.type].cargoCapacity !== undefined
     ? { factionId: attacker.owner as `pirate-${number}`, victimCivId: defender.owner, unitId: defender.id }
     : null;
   return {
-    state: appliedState,
+    state: applied.state,
     result,
-    presentation: buildCombatPresentation(state, result, attacker, defender),
+    presentation: applied.presentation,
     transportKill,
     events: applied.pirateEvents,
   };
@@ -312,6 +299,7 @@ function processPurposefulMovementAndCombat(
   bus: EventBus,
   spawnPolicy?: IndependentThreatSpawnPolicy,
   movementPort: MovementCommandPort = fallbackMovementCommandPort,
+  combatPort: CombatCommandPort = fallbackCombatCommandPort,
 ): {
   state: GameState;
   facts: PirateRoundFacts;
@@ -381,7 +369,7 @@ function processPurposefulMovementAndCombat(
       nextState = withUnit(nextState, unit);
 
       let attack = intent?.mode !== 'withdraw'
-        ? attackTarget(nextState, unit, intent?.targetUnitId, bus)
+        ? attackTarget(nextState, unit, intent?.targetUnitId, bus, combatPort)
         : { state: nextState, result: null, presentation: null, transportKill: null, events: [] };
       if (attack.result) {
         nextState = attack.state;
@@ -431,7 +419,7 @@ function processPurposefulMovementAndCombat(
       }
 
       attack = intent?.mode !== 'withdraw' && nextState.units[unitId]
-        ? attackTarget(nextState, nextState.units[unitId], intent?.targetUnitId, bus)
+        ? attackTarget(nextState, nextState.units[unitId], intent?.targetUnitId, bus, combatPort)
         : attack;
       if (attack.result) {
         nextState = attack.state;
@@ -660,6 +648,7 @@ export function processPiratesForCompletedRound(
   options: {
     spawnPolicy?: IndependentThreatSpawnPolicy;
     movementPort?: MovementCommandPort;
+    combatPort?: CombatCommandPort;
     relocateArmada?: (state: GameState, factionId: string) => ReturnType<typeof applyPlannedRelocation>;
   } = {},
 ): ProcessPiratesResult {
@@ -720,6 +709,7 @@ export function processPiratesForCompletedRound(
     bus,
     spawnPolicy,
     options.movementPort,
+    options.combatPort,
   );
   nextState = processed.state;
   const facts: PirateRoundFacts = {

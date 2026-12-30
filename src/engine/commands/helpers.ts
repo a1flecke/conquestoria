@@ -2,12 +2,15 @@ import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import type { PirateFactionId } from '@/core/pirate-state';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
+import type { CombatCommandPort, WorldCombatRule } from '@/systems/combat-command-port';
 import type { MovementCommandPort } from '@/systems/movement-command-port';
 import type { PirateMutationResult } from '@/systems/pirate-behavior';
 import type { TransportActionResult } from '@/systems/transport-system';
+import type { UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
 import type { ExecuteUnitMoveResult } from '@/systems/unit-movement-system';
 import { dispatchCommand } from './dispatch';
 import {
+  createAttackTargetCommand,
   createBeastMoveCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
@@ -238,6 +241,72 @@ export function dispatchEnginePirateArmadaRelocate(
   };
 }
 
+export function dispatchEngineAttackTarget(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly attackerId: string;
+    readonly targetUnitId: string;
+    readonly authorizeWarDeclaration?: boolean;
+    readonly embarkedAssault?: boolean;
+    readonly worldRule?: WorldCombatRule;
+    readonly stampedeTargetCivId?: string;
+    readonly bus?: EventBus;
+    readonly emitCombatResolved?: boolean;
+  },
+): UnitAttackExecutionResult {
+  const command = createAttackTargetCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    attackerId: params.attackerId,
+    targetUnitId: params.targetUnitId,
+    ...(params.authorizeWarDeclaration === true ? { authorizeWarDeclaration: true } : {}),
+    ...(params.embarkedAssault === true ? { embarkedAssault: true } : {}),
+    ...(params.worldRule !== undefined ? { worldRule: params.worldRule } : {}),
+    ...(params.stampedeTargetCivId !== undefined ? { stampedeTargetCivId: params.stampedeTargetCivId } : {}),
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.attackRejection) {
+      return {
+        ok: false,
+        reason: result.attackRejection.reason,
+        message: result.attackRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      reason: result.reason === 'unknown-unit' ? 'no-target' : 'not-hostile',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'unit:attack-target') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for unit:attack-target`);
+  }
+  const eventsToFlush = params.emitCombatResolved === false
+    ? result.events.filter(event => event.type !== 'combat:resolved')
+    : result.events;
+  flushEvents(params.bus, eventsToFlush);
+  const { outcome } = result;
+  return {
+    ok: true,
+    state: result.state,
+    combatResult: outcome.combatResult,
+    presentation: outcome.presentation,
+    attackerDefeated: outcome.attackerDefeated,
+    defenderDefeated: outcome.defenderDefeated,
+    attackerCaptured: outcome.attackerCaptured,
+    defenderCaptured: outcome.defenderCaptured,
+    ...(outcome.attackerCaptureKind !== undefined ? { attackerCaptureKind: outcome.attackerCaptureKind } : {}),
+    ...(outcome.defenderCaptureKind !== undefined ? { defenderCaptureKind: outcome.defenderCaptureKind } : {}),
+    rewards: outcome.rewards,
+    pirateEvents: outcome.pirateEvents,
+    beastsSlain: outcome.beastsSlain,
+    ...(outcome.campDestroyed !== undefined ? { campDestroyed: outcome.campDestroyed } : {}),
+    ...(outcome.spyIdentifications !== undefined ? { spyIdentifications: outcome.spyIdentifications } : {}),
+  };
+}
+
 /**
  * Engine-layer implementation of `MovementCommandPort` injected into Layer-1 domain/systems
  * orchestrators (standing orders, caravans, minor civs, barbarians, rebels, pirates, crises).
@@ -245,5 +314,15 @@ export function dispatchEnginePirateArmadaRelocate(
 export const engineMovementCommandPort: MovementCommandPort = {
   dispatchMove(state, request) {
     return dispatchEngineMove(state, request);
+  },
+};
+
+/**
+ * Engine-layer implementation of `CombatCommandPort` injected into Layer-1 domain/systems
+ * orchestrators (barbarians, rebels, minor civs, pirates, crises) (#2462 M2.3).
+ */
+export const engineCombatCommandPort: CombatCommandPort = {
+  dispatchAttackTarget(state, request) {
+    return dispatchEngineAttackTarget(state, request);
   },
 };

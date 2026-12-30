@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, HexCoord, HotSeatConfig } from '@/core/types';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import {
+  createAttackTargetCommand,
   createBeastMoveCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
@@ -9,10 +10,18 @@ import {
   createPirateArmadaRelocateCommand,
   dispatchCommand,
   dispatchEnginePirateArmadaRelocate,
+  engineCombatCommandPort,
   engineMovementCommandPort,
   type GameCommand,
 } from '@/engine/commands';
+import { dispatchPlayerAttackCommand, getAcceptedCommandsForSession } from '@/application/controllers/command-move-dispatch';
+import { createGameSession } from '@/application/game-session';
+import { handleCombatResolvedEvent } from '@/application/notifications/combat-resolved-presentation';
+import { foundCity } from '@/domain/cities/city-founding.commands';
+import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
+import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { EventBus } from '@/kernel/event-bus';
+import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canonicalHash } from '@/kernel/canonical-serialization';
@@ -20,13 +29,14 @@ import { resolveUnitMoveIntent } from '@/systems/unit-movement-system';
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { advanceJourney } from '@/systems/unit-journey';
 import { applyAutoExploreOrder } from '@/systems/auto-explore-system';
-import { walkNpcRoute } from '@/systems/npc-world-actions';
+import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
+import { createDiplomacyState } from '@/systems/diplomacy-state';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
-import { assertCargoReciprocity } from '../../helpers/save-state-invariants';
+import { assertBilateralWar, assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { workingStateOf } from '@/core/working-state';
 import { createUnit } from '@/systems/unit-lifecycle';
-import { owned } from '../../helpers/owned-state';
+import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 
 function findLegalHumanMove(state: GameState, civId: string): { readonly unitId: string; readonly to: HexCoord } {
@@ -776,5 +786,553 @@ describe('#2461 (M2.2) — mirrored human/AI/world movement, embarkation, disemb
         expect(badArmada.state).toBe(state);
       }
     }
+  });
+});
+
+describe('#2462 (M2.3) — unified unit:attack-target command across human, AI, and world actors', () => {
+  const attackCounters = { nextUnitId: 5000, nextCityId: 5000, nextCampId: 5000, nextQuestId: 5000 };
+
+  function buildCombatArena(options: {
+    atWar?: boolean;
+    visibleToPlayer?: boolean;
+    visibleToAi?: boolean;
+    seaAt?: readonly HexCoord[];
+  } = {}) {
+    const state = workingStateOf(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm23-combat-arena',
+      gameTitle: 'M2.3 Combat Arena',
+    }));
+    state.gameId = 'm23-combat-arena-game';
+    state.turn = 10;
+    state.currentPlayer = 'player';
+    state.units = {};
+    const map = owned(state, 'map');
+    map.wrapsHorizontally = false;
+    map.rivers = [];
+    for (const tile of Object.values(map.tiles)) {
+      map.tiles[hexKey(tile.coord)] = {
+        ...tile,
+        terrain: 'grassland',
+        elevation: 'lowland',
+        owner: null,
+        improvement: 'none',
+        improvementTurnsLeft: 0,
+        resource: null,
+        hasRiver: false,
+        wonder: null,
+      };
+    }
+    for (const coord of options.seaAt ?? []) {
+      const existing = map.tiles[hexKey(coord)];
+      if (existing) map.tiles[hexKey(coord)] = { ...existing, terrain: 'coast' };
+    }
+    // Keep one distant city per civ so neither civ is eliminated during combat tests
+    state.cities = {};
+    for (const civId of Object.keys(state.civilizations)) {
+      const civ = owned(state.civilizations, civId);
+      civ.units = [];
+      civ.cities = [];
+      civ.visibility = { tiles: {} };
+      civ.knownCivilizations = Object.keys(state.civilizations).filter(id => id !== civId);
+      ownedDiplomacy(civ).atWarWith = [];
+    }
+    const playerCapital = foundCity('player', { q: 0, r: 0 }, state.map, attackCounters);
+    const aiCapital = foundCity('ai-1', { q: 9, r: 9 }, state.map, attackCounters);
+    state.cities[playerCapital.id] = playerCapital;
+    state.cities[aiCapital.id] = aiCapital;
+    owned(state.civilizations, 'player').cities.push(playerCapital.id);
+    owned(state.civilizations, 'ai-1').cities.push(aiCapital.id);
+    if (options.atWar) {
+      ownedDiplomacy(owned(state.civilizations, 'player')).atWarWith = ['ai-1'];
+      ownedDiplomacy(owned(state.civilizations, 'ai-1')).atWarWith = ['player'];
+    }
+    const setVisible = (civId: string) => {
+      owned(owned(state.civilizations, civId), 'visibility').tiles = Object.fromEntries(
+        Object.keys(state.map.tiles).map(k => [k, 'visible' as const]),
+      );
+    };
+    if (options.visibleToPlayer !== false) setVisible('player');
+    if (options.visibleToAi !== false) setVisible('ai-1');
+    return state;
+  }
+
+  function spawnUnit(
+    state: ReturnType<typeof buildCombatArena>,
+    id: string,
+    owner: string,
+    type: GameState['units'][string]['type'],
+    position: HexCoord,
+    overrides: Partial<GameState['units'][string]> = {},
+  ): void {
+    const unit = createUnit(type, owner, position, attackCounters);
+    state.units[id] = { ...unit, id, owner, ...overrides };
+    if (state.civilizations[owner] && !owned(state.civilizations, owner).units.includes(id)) {
+      owned(state.civilizations, owner).units.push(id);
+    }
+  }
+
+  it('produces identical combat rolls, damage, costs, XP/rewards, and ordered events for equivalent human and AI entry points', () => {
+    // 1. Survivable fight parity (human vs AI with mirrored units & identical seed/context)
+    const humanArena = buildCombatArena({ atWar: true });
+    spawnUnit(humanArena, 'atk', 'player', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(humanArena, 'def', 'ai-1', 'swordsman', { q: 4, r: 3 }, { health: 100 });
+
+    const aiArena = buildCombatArena({ atWar: true });
+    spawnUnit(aiArena, 'atk', 'ai-1', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(aiArena, 'def', 'player', 'swordsman', { q: 4, r: 3 }, { health: 100 });
+
+    const humanRes = dispatchCommand(freezePublishedState(humanArena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanArena.turn, commandSequence: humanArena.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    const aiRes = dispatchCommand(freezePublishedState(aiArena), createAttackTargetCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiArena.turn, commandSequence: aiArena.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+
+    expect(humanRes.ok).toBe(true);
+    expect(aiRes.ok).toBe(true);
+    if (!humanRes.ok || !aiRes.ok) return;
+    if (humanRes.outcome.kind !== 'unit:attack-target' || aiRes.outcome.kind !== 'unit:attack-target') return;
+
+    expect(humanRes.outcome.combatResult.attackerDamage).toBe(aiRes.outcome.combatResult.attackerDamage);
+    expect(humanRes.outcome.combatResult.defenderDamage).toBe(aiRes.outcome.combatResult.defenderDamage);
+    expect(humanRes.outcome.combatResult.attackerSurvived).toBe(true);
+    expect(humanRes.outcome.combatResult.defenderSurvived).toBe(true);
+    expect(humanRes.state.units.atk?.health).toBe(aiRes.state.units.atk?.health);
+    expect(humanRes.state.units.def?.health).toBe(aiRes.state.units.def?.health);
+    expect(humanRes.state.units.atk?.hasActed).toBe(true);
+    expect(aiRes.state.units.atk?.hasActed).toBe(true);
+    expect(humanRes.state.units.atk?.movementPointsLeft).toBe(0);
+    expect(aiRes.state.units.atk?.movementPointsLeft).toBe(0);
+    expect(humanRes.commandSequence).toBe(aiRes.commandSequence);
+    expect(humanRes.state.rngState).toEqual(aiRes.state.rngState);
+    expect(humanRes.events.map(e => e.type)).toEqual(aiRes.events.map(e => e.type));
+    expect(humanRes.events.some(e => e.type === 'combat:resolved')).toBe(true);
+
+    // 2. Kill fight parity (including XP, gold reward, defender removal, and deterministic replay)
+    const humanKill = buildCombatArena({ atWar: true });
+    spawnUnit(humanKill, 'atk', 'player', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(humanKill, 'def', 'ai-1', 'warrior', { q: 4, r: 3 }, { health: 5 });
+    spawnUnit(humanKill, 'spare-ai', 'ai-1', 'warrior', { q: 8, r: 8 });
+    spawnUnit(humanKill, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+
+    const aiKill = buildCombatArena({ atWar: true });
+    spawnUnit(aiKill, 'atk', 'ai-1', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(aiKill, 'def', 'player', 'warrior', { q: 4, r: 3 }, { health: 5 });
+    spawnUnit(aiKill, 'spare-ai', 'ai-1', 'warrior', { q: 8, r: 8 });
+    spawnUnit(aiKill, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+
+    const hKillCmd = createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanKill.turn, commandSequence: humanKill.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    });
+    const aKillCmd = createAttackTargetCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiKill.turn, commandSequence: aiKill.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    });
+    const hKillRes = dispatchCommand(freezePublishedState(humanKill), hKillCmd);
+    const hKillReplay = dispatchCommand(freezePublishedState(humanKill), JSON.parse(JSON.stringify(hKillCmd)) as GameCommand);
+    const aKillRes = dispatchCommand(freezePublishedState(aiKill), aKillCmd);
+
+    expect(hKillRes.ok).toBe(true);
+    expect(hKillReplay.ok).toBe(true);
+    expect(aKillRes.ok).toBe(true);
+    if (!hKillRes.ok || !hKillReplay.ok || !aKillRes.ok) return;
+    if (hKillRes.outcome.kind !== 'unit:attack-target' || aKillRes.outcome.kind !== 'unit:attack-target') return;
+
+    expect(canonicalHash(hKillReplay.state)).toBe(canonicalHash(hKillRes.state));
+    expect(hKillRes.outcome.defenderDefeated).toBe(true);
+    expect(aKillRes.outcome.defenderDefeated).toBe(true);
+    expect(hKillRes.state.units.def).toBeUndefined();
+    expect(aKillRes.state.units.def).toBeUndefined();
+    expect(hKillRes.state.units.atk?.experience).toBe(aKillRes.state.units.atk?.experience);
+    expect(hKillRes.outcome.rewards[0]?.experienceAwarded).toBe(aKillRes.outcome.rewards[0]?.experienceAwarded);
+    expect(hKillRes.outcome.rewards[0]?.goldAwarded).toBe(aKillRes.outcome.rewards[0]?.goldAwarded);
+    expect(hKillRes.events.map(e => e.type)).toEqual(aKillRes.events.map(e => e.type));
+    expect(hKillRes.events.map(e => e.type)).toEqual(['combat:resolved', 'combat:reward-earned']);
+
+    // 3. Counter-kill parity (weak attacker dies on retaliation; defender earns reward)
+    const humanCounter = buildCombatArena({ atWar: true });
+    spawnUnit(humanCounter, 'atk', 'player', 'warrior', { q: 3, r: 3 }, { health: 1 });
+    spawnUnit(humanCounter, 'def', 'ai-1', 'swordsman', { q: 4, r: 3 }, { health: 100 });
+    spawnUnit(humanCounter, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+
+    const aiCounter = buildCombatArena({ atWar: true });
+    spawnUnit(aiCounter, 'atk', 'ai-1', 'warrior', { q: 3, r: 3 }, { health: 1 });
+    spawnUnit(aiCounter, 'def', 'player', 'swordsman', { q: 4, r: 3 }, { health: 100 });
+    spawnUnit(aiCounter, 'spare-ai', 'ai-1', 'warrior', { q: 8, r: 8 });
+
+    const hCounterRes = dispatchCommand(freezePublishedState(humanCounter), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanCounter.turn, commandSequence: humanCounter.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    const aCounterRes = dispatchCommand(freezePublishedState(aiCounter), createAttackTargetCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiCounter.turn, commandSequence: aiCounter.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    expect(hCounterRes.ok).toBe(true);
+    expect(aCounterRes.ok).toBe(true);
+    if (!hCounterRes.ok || !aCounterRes.ok) return;
+    if (hCounterRes.outcome.kind !== 'unit:attack-target' || aCounterRes.outcome.kind !== 'unit:attack-target') return;
+
+    expect(hCounterRes.outcome.attackerDefeated).toBe(true);
+    expect(aCounterRes.outcome.attackerDefeated).toBe(true);
+    expect(hCounterRes.state.units.atk).toBeUndefined();
+    expect(aCounterRes.state.units.atk).toBeUndefined();
+    expect(hCounterRes.state.units.def?.experience).toBe(aCounterRes.state.units.def?.experience);
+  });
+
+  it('rejects hidden targets, stale/repeat inputs, neutral attacks without war authorization, and atomically rolls back failed war-authorized attacks', () => {
+    // 1. Hidden target (tile not visible)
+    const hidden = buildCombatArena({ atWar: true, visibleToPlayer: false, visibleToAi: false });
+    spawnUnit(hidden, 'atk', 'player', 'swordsman', { q: 3, r: 3 });
+    spawnUnit(hidden, 'def', 'ai-1', 'warrior', { q: 4, r: 3 });
+    const hiddenFrozen = freezePublishedState(hidden);
+    const hiddenRes = dispatchCommand(hiddenFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: hiddenFrozen.turn, commandSequence: hiddenFrozen.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    expect(hiddenRes.ok).toBe(false);
+    if (!hiddenRes.ok) {
+      expect(hiddenRes.reason).toBe('illegal-attack');
+      expect(hiddenRes.attackRejection?.reason).toBe('not-visible');
+      expect(hiddenRes.state).toBe(hiddenFrozen);
+      expect(hiddenRes.events).toEqual([]);
+    }
+
+    // 2. Neutral denial without explicit war authorization (human and AI both refused; no war declared)
+    const neutral = buildCombatArena({ atWar: false });
+    spawnUnit(neutral, 'atk', 'player', 'swordsman', { q: 3, r: 3 });
+    spawnUnit(neutral, 'def', 'ai-1', 'warrior', { q: 4, r: 3 });
+    const neutralFrozen = freezePublishedState(neutral);
+    const refusedNeutral = dispatchCommand(neutralFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: neutralFrozen.turn, commandSequence: neutralFrozen.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    expect(refusedNeutral.ok).toBe(false);
+    if (!refusedNeutral.ok) {
+      expect(refusedNeutral.reason).toBe('illegal-attack');
+      expect(refusedNeutral.attackRejection?.reason).toBe('not-hostile');
+      expect(refusedNeutral.state).toBe(neutralFrozen);
+      expect(refusedNeutral.events).toEqual([]);
+    }
+    assertBilateralWar(neutralFrozen);
+
+    // 3. AI cannot pass authorizeWarDeclaration: true
+    const aiAuthRefused = dispatchCommand(neutralFrozen, createAttackTargetCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: neutralFrozen.turn, commandSequence: neutralFrozen.commandSequence ?? 0 },
+      attackerId: 'def',
+      targetUnitId: 'atk',
+      authorizeWarDeclaration: true,
+    }));
+    expect(aiAuthRefused.ok).toBe(false);
+    if (!aiAuthRefused.ok) {
+      expect(aiAuthRefused.reason).toBe('unauthorized-actor');
+      expect(aiAuthRefused.state).toBe(neutralFrozen);
+    }
+
+    // 4. Atomic rollback: authorizeWarDeclaration on an out-of-range neutral target leaves NO war declared
+    const outOfRangeNeutral = buildCombatArena({ atWar: false });
+    spawnUnit(outOfRangeNeutral, 'atk', 'player', 'swordsman', { q: 2, r: 2 });
+    spawnUnit(outOfRangeNeutral, 'def', 'ai-1', 'warrior', { q: 6, r: 6 });
+    const oorFrozen = freezePublishedState(outOfRangeNeutral);
+    const oorRes = dispatchCommand(oorFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: oorFrozen.turn, commandSequence: oorFrozen.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+      authorizeWarDeclaration: true,
+    }));
+    expect(oorRes.ok).toBe(false);
+    if (!oorRes.ok) {
+      expect(oorRes.reason).toBe('illegal-attack');
+      expect(oorRes.attackRejection?.reason).toBe('out-of-range');
+      expect(oorRes.state).toBe(oorFrozen);
+      expect(oorRes.state.civilizations.player?.diplomacy.atWarWith).toEqual([]);
+      expect(oorRes.events).toEqual([]);
+    }
+
+    // 5. Explicit human war authorization on legal adjacent neutral target atomically declares bilateral war + fights
+    const authWarRes = dispatchCommand(neutralFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: neutralFrozen.turn, commandSequence: neutralFrozen.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+      authorizeWarDeclaration: true,
+    }));
+    expect(authWarRes.ok).toBe(true);
+    if (!authWarRes.ok) return;
+    expect(authWarRes.state.civilizations.player?.diplomacy.atWarWith).toContain('ai-1');
+    expect(authWarRes.state.civilizations['ai-1']?.diplomacy.atWarWith).toContain('player');
+    assertBilateralWar(authWarRes.state);
+    expect(authWarRes.events.some(e => e.type === 'diplomacy:war-declared')).toBe(true);
+    expect(authWarRes.events.some(e => e.type === 'combat:resolved')).toBe(true);
+
+    // 6. Repeat input (same revision -> stale-revision; refreshed revision on acted unit -> no-action-points; dead target -> unknown-unit)
+    const staleRepeat = dispatchCommand(authWarRes.state, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: neutralFrozen.turn, commandSequence: neutralFrozen.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    expect(staleRepeat.ok).toBe(false);
+    if (!staleRepeat.ok) expect(staleRepeat.reason).toBe('stale-revision');
+
+    const actedRepeat = dispatchCommand(authWarRes.state, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: authWarRes.state.turn, commandSequence: authWarRes.commandSequence },
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    }));
+    expect(actedRepeat.ok).toBe(false);
+    if (!actedRepeat.ok) {
+      expect(actedRepeat.reason).toBe('illegal-attack');
+      expect(actedRepeat.attackRejection?.reason).toBe('no-action-points');
+    }
+
+    const unknownTarget = dispatchCommand(neutralFrozen, createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: neutralFrozen.turn, commandSequence: neutralFrozen.commandSequence ?? 0 },
+      attackerId: 'atk',
+      targetUnitId: 'unit-gone',
+    }));
+    expect(unknownTarget.ok).toBe(false);
+    if (!unknownTarget.ok) expect(unknownTarget.reason).toBe('unknown-unit');
+  });
+
+  it('executes embarked assaults atomically with cargo detachment for human and AI, preserving cargo on rejection', () => {
+    const seaCoord = { q: 3, r: 3 };
+    const shoreCoord = { q: 4, r: 3 };
+
+    const arena = buildCombatArena({ atWar: true, seaAt: [seaCoord] });
+    spawnUnit(arena, 'ship-1', 'player', 'transport', seaCoord, { cargoUnitIds: ['marine-1'] });
+    spawnUnit(arena, 'marine-1', 'player', 'swordsman', seaCoord, { transportId: 'ship-1', health: 100 });
+    spawnUnit(arena, 'shore-def', 'ai-1', 'warrior', shoreCoord, { health: 10 });
+    spawnUnit(arena, 'spare-ai', 'ai-1', 'warrior', { q: 8, r: 8 });
+    assertCargoReciprocity(arena);
+
+    // Rejected embarked assault (target out of range) leaves cargo still aboard ship-1
+    const badEmbarked = dispatchCommand(freezePublishedState(arena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: arena.turn, commandSequence: arena.commandSequence ?? 0 },
+      attackerId: 'marine-1',
+      targetUnitId: 'spare-ai',
+      embarkedAssault: true,
+    }));
+    expect(badEmbarked.ok).toBe(false);
+    if (!badEmbarked.ok) {
+      expect(badEmbarked.state.units['marine-1']?.transportId).toBe('ship-1');
+      expect(badEmbarked.state.units['ship-1']?.cargoUnitIds).toEqual(['marine-1']);
+      assertCargoReciprocity(badEmbarked.state);
+    }
+
+    // Accepted embarked assault detaches cargo and fights in one atomic step
+    const okEmbarked = dispatchCommand(freezePublishedState(arena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: arena.turn, commandSequence: arena.commandSequence ?? 0 },
+      attackerId: 'marine-1',
+      targetUnitId: 'shore-def',
+      embarkedAssault: true,
+    }));
+    expect(okEmbarked.ok).toBe(true);
+    if (!okEmbarked.ok) return;
+    expect(okEmbarked.state.units['marine-1']?.transportId).toBeUndefined();
+    expect(okEmbarked.state.units['ship-1']?.cargoUnitIds ?? []).toEqual([]);
+    expect(okEmbarked.state.units['shore-def']).toBeUndefined();
+    assertCargoReciprocity(okEmbarked.state);
+  });
+
+  it('routes world actors (barbarian, beast, stampede trample, minor-civ scuffle) through unit:attack-target and rejects unauthorized world rules', () => {
+    // 1. Barbarian world actor via resolveWorldActorAttack + engineCombatCommandPort (survivable + kill)
+    const barbArena = buildCombatArena();
+    spawnUnit(barbArena, 'barb-1', 'barbarian', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(barbArena, 'victim-1', 'player', 'warrior', { q: 4, r: 3 }, { health: 5 });
+    spawnUnit(barbArena, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+    const barbBus = new EventBus();
+    const barbEvents: string[] = [];
+    barbBus.on('combat:resolved', () => barbEvents.push('combat:resolved'));
+    const afterBarb = resolveWorldActorAttack(barbArena, 'barb-1', 'victim-1', barbBus, engineCombatCommandPort);
+    expect(afterBarb.units['victim-1']).toBeUndefined();
+    expect(afterBarb.commandSequence).toBe((barbArena.commandSequence ?? 0) + 1);
+    expect(barbEvents).toEqual(['combat:resolved']);
+
+    // 2. Beast world actor (survivable fight & kill; non-world actor rejected)
+    const beastArena = buildCombatArena();
+    spawnUnit(beastArena, 'beast-1', 'beasts', 'beast_wolf', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(beastArena, 'target-1', 'player', 'swordsman', { q: 4, r: 3 }, { health: 100 });
+    const badWorldRule = dispatchCommand(freezePublishedState(beastArena), createAttackTargetCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: beastArena.turn, commandSequence: beastArena.commandSequence ?? 0 },
+      attackerId: 'target-1',
+      targetUnitId: 'beast-1',
+      worldRule: 'beast',
+    }));
+    expect(badWorldRule.ok).toBe(false);
+    if (!badWorldRule.ok) expect(badWorldRule.reason).toBe('unauthorized-actor');
+
+    const beastHit = dispatchCommand(freezePublishedState(beastArena), createAttackTargetCommand({
+      actor: { kind: 'world' },
+      expectedRevision: { turn: beastArena.turn, commandSequence: beastArena.commandSequence ?? 0 },
+      attackerId: 'beast-1',
+      targetUnitId: 'target-1',
+      worldRule: 'beast',
+    }));
+    expect(beastHit.ok).toBe(true);
+    if (beastHit.ok) {
+      expect(beastHit.commandSequence).toBe((beastArena.commandSequence ?? 0) + 1);
+      expect(beastHit.events.some(e => e.type === 'combat:resolved')).toBe(true);
+    }
+
+    // 3. Stampede trample world rule
+    const stampedeArena = buildCombatArena();
+    spawnUnit(stampedeArena, 'herd-1', CRISIS_FORCE_OWNER, 'warrior', { q: 3, r: 3 }, { health: 100, combatStrengthOverride: 30 });
+    stampedeArena.crisisForces = {
+      'stampede-test': {
+        id: 'stampede-test',
+        targetCivId: 'player',
+        unitIds: ['herd-1'],
+        createdTurn: stampedeArena.turn,
+        severity: 'standard',
+      },
+    };
+    spawnUnit(stampedeArena, 'blocker-1', 'player', 'warrior', { q: 4, r: 3 }, { health: 5 });
+    spawnUnit(stampedeArena, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+    const trampleRes = dispatchCommand(freezePublishedState(stampedeArena), createAttackTargetCommand({
+      actor: { kind: 'world' },
+      expectedRevision: { turn: stampedeArena.turn, commandSequence: stampedeArena.commandSequence ?? 0 },
+      attackerId: 'herd-1',
+      targetUnitId: 'blocker-1',
+      worldRule: 'stampede-trample',
+      stampedeTargetCivId: 'player',
+    }));
+    expect(trampleRes.ok).toBe(true);
+    if (trampleRes.ok) {
+      expect(trampleRes.state.units['blocker-1']).toBeUndefined();
+      expect(trampleRes.commandSequence).toBe((stampedeArena.commandSequence ?? 0) + 1);
+    }
+
+    // 4. Minor-civ scuffle world rule (non-lethal >= 1 HP clamp + minor-civ:scuffle event)
+    const scuffleArena = buildCombatArena();
+    const mcCityA = foundCity('mc-alpha', { q: 2, r: 2 }, scuffleArena.map, attackCounters);
+    const mcCityB = foundCity('mc-beta', { q: 5, r: 2 }, scuffleArena.map, attackCounters);
+    scuffleArena.cities[mcCityA.id] = mcCityA;
+    scuffleArena.cities[mcCityB.id] = mcCityB;
+    spawnUnit(scuffleArena, 'mc-unit-a', 'mc-alpha', 'swordsman', { q: 3, r: 2 }, { health: 100 });
+    spawnUnit(scuffleArena, 'mc-unit-b', 'mc-beta', 'warrior', { q: 4, r: 2 }, { health: 1 });
+    scuffleArena.minorCivs = {
+      'mc-alpha': {
+        id: 'mc-alpha', definitionId: 'sparta', cityId: mcCityA.id, units: ['mc-unit-a'],
+        diplomacy: createDiplomacyState(['player', 'ai-1'], 'mc-alpha', 0),
+        activeQuests: {}, chainStatusByCiv: {}, questCooldownUntilByCiv: {}, lastNotifiedStatusByCiv: {},
+        regionalGrievanceByCiv: {}, isDestroyed: false, garrisonCooldown: 0, lastEraUpgrade: 1, foundedTurn: 1,
+      },
+      'mc-beta': {
+        id: 'mc-beta', definitionId: 'syracuse', cityId: mcCityB.id, units: ['mc-unit-b'],
+        diplomacy: createDiplomacyState(['player', 'ai-1'], 'mc-beta', 0),
+        activeQuests: {}, chainStatusByCiv: {}, questCooldownUntilByCiv: {}, lastNotifiedStatusByCiv: {},
+        regionalGrievanceByCiv: {}, isDestroyed: false, garrisonCooldown: 0, lastEraUpgrade: 1, foundedTurn: 1,
+      },
+    };
+    const scuffleRes = dispatchCommand(freezePublishedState(scuffleArena), createAttackTargetCommand({
+      actor: { kind: 'world' },
+      expectedRevision: { turn: scuffleArena.turn, commandSequence: scuffleArena.commandSequence ?? 0 },
+      attackerId: 'mc-unit-a',
+      targetUnitId: 'mc-unit-b',
+      worldRule: 'minor-civ-scuffle',
+    }));
+    expect(scuffleRes.ok).toBe(true);
+    if (scuffleRes.ok) {
+      expect(scuffleRes.state.units['mc-unit-b']?.health).toBe(1);
+      expect(scuffleRes.events.some(e => e.type === 'minor-civ:scuffle')).toBe(true);
+      expect(scuffleRes.commandSequence).toBe((scuffleArena.commandSequence ?? 0) + 1);
+    }
+  });
+
+  it('connects accepted attacks to presentation only after commit, isolates observer failures, and exposes zero transient events on a discarded round', () => {
+    const arena = buildCombatArena({ atWar: true });
+    spawnUnit(arena, 'atk', 'player', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(arena, 'def', 'ai-1', 'warrior', { q: 4, r: 3 }, { health: 5 });
+    spawnUnit(arena, 'spare-ai', 'ai-1', 'warrior', { q: 8, r: 8 });
+    spawnUnit(arena, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+
+    const bus = new EventBus();
+    const session = createGameSession(freezePublishedState(arena));
+    const visualCalls: string[] = [];
+    const notifications: string[] = [];
+
+    // Throwing observer BEFORE healthy presentation observer must not prevent healthy observer or corrupt state
+    bus.on('combat:resolved', () => {
+      throw new Error('simulated broken observer');
+    });
+    bus.on('combat:resolved', event => {
+      handleCombatResolvedEvent(session.getState(), event, {
+        isPresentationSuppressed: () => false,
+        applyVisual: result => visualCalls.push(`${result.attackerId}->${result.defenderId}`),
+        appendNotification: (_civId, message) => notifications.push(message),
+      });
+    });
+
+    // Rejected attack fires ZERO visuals/notifications and records ZERO commands
+    const rejected = dispatchPlayerAttackCommand({ session, bus }, {
+      attackerId: 'atk',
+      targetUnitId: 'spare-ai', // out of range
+    });
+    expect(rejected.ok).toBe(false);
+    expect(visualCalls).toEqual([]);
+    expect(notifications).toEqual([]);
+    expect(getAcceptedCommandsForSession(session)).toHaveLength(0);
+
+    // Accepted attack commits state, records replayable command, and runs healthy observer despite throwing sibling
+    const accepted = dispatchPlayerAttackCommand({ session, bus }, {
+      attackerId: 'atk',
+      targetUnitId: 'def',
+    });
+    expect(accepted.ok).toBe(true);
+    expect(session.getState().units.def).toBeUndefined();
+    expect(getAcceptedCommandsForSession(session)).toHaveLength(1);
+    expect(visualCalls).toEqual(['atk->def']);
+    expect(notifications.length).toBeGreaterThan(0);
+
+    // Discarded round: an AI attack executes during `majors`, then `world` throws — live bus receives ZERO combat events
+    const roundArena = buildCombatArena({ atWar: true });
+    spawnUnit(roundArena, 'ai-atk', 'ai-1', 'swordsman', { q: 3, r: 3 }, { health: 100 });
+    spawnUnit(roundArena, 'pl-def', 'player', 'warrior', { q: 4, r: 3 }, { health: 5 });
+    spawnUnit(roundArena, 'spare-pl', 'player', 'warrior', { q: 9, r: 9 });
+    const roundBus = new EventBus();
+    const leakedEvents: string[] = [];
+    roundBus.on('combat:resolved', () => leakedEvents.push('combat:resolved'));
+    roundBus.on('combat:reward-earned', () => leakedEvents.push('combat:reward-earned'));
+
+    const discarded = runCompletedRound(roundArena, roundBus, {
+      improvements: s => s,
+      majors: (s, eb) => executeAIUnitAttack(s, 'ai-atk', 'pl-def', 'ai-1', eb).state,
+      world: () => {
+        throw new Error('simulated round failure');
+      },
+    });
+    expect(discarded.ok).toBe(false);
+    expect(discarded.state.units['pl-def']).toBeDefined();
+    expect(leakedEvents).toEqual([]);
   });
 });

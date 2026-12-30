@@ -11,7 +11,7 @@ import {
   resolveStableNetworkPlansForOwnerTurn,
 } from '@/domain/networks';
 import { resolveCivDefinition } from '@/domain/civs';
-import { engineMovementCommandPort } from '@/engine/commands';
+import { engineCombatCommandPort, engineMovementCommandPort } from '@/engine/commands';
 import { getStampedeLifecycleTransition, processStampedeTurn } from '@/systems/stampede-system';
 import {
   getRogueElephantHostLifecycleTransition,
@@ -36,7 +36,7 @@ function resolveSupplyAndReadiness(state: GameState, civId: string): GameState {
 function advanceWorldPressureTurns(state: GameState, civId: string, bus: EventBus): GameState {
   let newState = state;
   const stampedeBefore = newState.stampedes?.[civId];
-  newState = processStampedeTurn(newState, civId, engineMovementCommandPort);
+  newState = processStampedeTurn(newState, civId, engineMovementCommandPort, engineCombatCommandPort);
   const hostBefore = newState.rogueElephantHosts?.[civId];
   newState = processRogueElephantHostTurn(newState, civId, engineMovementCommandPort);
   const stampedeTransition = getStampedeLifecycleTransition(
