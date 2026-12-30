@@ -285,6 +285,23 @@ Measured on the same 4-core Linux x64 host (Node `v26.4.0`, `--experimental.fsMo
 | 180-turn pooled volume check (`3 × 60` turns, `0 / 180` events) | warm | 3 | 21.19 s / 21.40 s | 18.59 s | 2.60 s / 2.08 s (1.12 s) / 16.00 s |
 | **Focused direct routing suite (7 tests, all 6 event classes)** | **warm** | **3** | **5.05 s / 5.19 s** (`-76.2%`, `4.2×` faster) | **2.61 s** (`-86.0%`) | **2.44 s / 2.16 s (1.15 s) / 14 ms** (cold: 11.35 s / 8.82 s / 13 ms) |
 
+### Incremental sight coverage and last-seen refresh after moves (#2450)
+
+Merged via PR #2652 (`src/domain/visibility/sight.commands.ts`, `src/domain/visibility/last-seen.commands.ts`,
+`src/domain/visibility/concealment.queries.ts`, and `executeValidatedUnitMove`):
+
+- `updateVisibilityForUnitMove` + `carrySightCoverageSnapshot` reuse a `WeakMap<VisibilityMap, SightCoverageSnapshot>`
+  of per-tile sight coverage counts and per-source footprints so only the moved unit's old and new footprints are
+  recomputed, with full-recompute fallback whenever recon overlays or uncertain inputs are present.
+- `refreshLastSeenPresentationsForUnitMove` reuses a `WeakMap<VisibilityMap, LastSeenMoveBaseline>` to rebuild only
+  `from`, `to`, `newlyVisibleKeys`, and tiles holding concealment-sensitive foreign units (submarines, forest-guardians,
+  habitat beasts, disguised idle spies) within detection range, keeping `executeValidatedUnitMove` shared identically by
+  human players, AI, and standing orders.
+- Opt-in move-time counters live behind `withVisionMoveDiagnostics` (`sightSourcesVisited`, `sightTilesVisited`,
+  `lastSeenRecordsRebuilt`, hit/fallback counts), verified by differential move-by-move regressions in
+  `tests/domain/visibility/last-seen.test.ts` plus unchanged golden digests (`tests/perf/aiRound-1069-equivalence.test.ts`)
+  and `tests/app/simulation-determinism.test.ts`.
+
 ### CI test time (#1934, #2444)
 
 CI test time is measured from CI's own shard evidence, never a local run. Download at least three successful `main`
@@ -316,6 +333,26 @@ Baseline over three successful `main` runs (`52545021702`, `52546252425`, `52549
   `tests/domain/world/start-viability.queries.test.ts` (`21.2 s`, `setup-only-fixture-import`) and
   `tests/application/architecture-boundaries.test.ts` (`15.2 s`, `string-or-comment-only`) — leaving `219` strict files
   (`629.2 s`, `44.8%`). That `40.9 s` difference is classification-only and saves `0.0 s` of test execution.
+
+Post-arc `#2443` comparison over three successful `main` runs after `#2444`–`#2450` landed (`52745199111`, `52746939007`,
+`52755040918`, all 5 shards, `N=3`):
+- **Critical path (slowest shard median)**: `245.2 s` (`245.2 s` shard-c, `213.2 s` shard-a, `246.3 s` shard-c; `+6.3 s`
+  vs `238.9 s` baseline while absorbing a brand-new `179.4 s` 5-seed save/reload continuity gate in `tests/determinism`
+  under `#2459`).
+- **Per-shard medians (elapsed / merged file wall / worker-summed files / startup+overhead)**:
+  `shard-a` 202.2 s / 193.0 s / 352.9 s / 9.4 s; `shard-b` 187.5 s / 166.8 s / 335.3 s / 20.7 s;
+  `shard-c` 245.2 s / 218.4 s / 467.1 s / 26.8 s; `shard-d` 192.7 s / 175.0 s / 408.6 s / 17.7 s;
+  `shard-corpus` 42.4 s / 30.5 s / 30.5 s / 11.9 s.
+- **All tests (summed per-file medians across 1,075 files)**: `1,575.6 s` total (`1,396.2 s` excluding the new `179.4 s`
+  `tests/determinism` gate vs `1,404.3 s` baseline — `-8.1 s` across `1,074` pre-existing files). Notable changes:
+  `tests/app` `73.5 s → 67.1 s` (`-8.7%`), `tests/storage` `96.4 s → 70.0 s` (`-27.4%`), `tests/systems` `399.2 s → 377.7 s`
+  (with domain moves into `tests/domain` `57.2 s`).
+- **Historic classifier**: `234` files, `656.9 s` (`41.7%`, `-13.1 s` vs `670.0 s`); strict audit: `224` files,
+  `594.8 s` (`37.8%`, `-34.4 s` vs `629.2 s`).
+- **Work moved between suites**: `0` files removed from CI; every existing CI check (`world-pressure-notification-volume`,
+  `simulation-determinism`, `minor-civ-league-longrun`, `turn-flow-handoff-model`, `aiRound-1069-equivalence`,
+  `algorithmic-budgets`) remains in CI while `#2445` window replay and `#2446` `--affected`/`--warm` stay strictly
+  opt-in local diagnostics.
 
 ## The round that failed (#2310)
 
