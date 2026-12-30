@@ -1,7 +1,15 @@
 import type { GameState } from '@/core/types';
 import { isFiniteCoord, isNonNegativeInteger, isRecord } from '@/kernel/guards';
 import type { Result } from '@/kernel/result';
-import type { AttackTargetMode, AttackTargetRef, CommandActor, CommandRejectionReason, CommandRevision, GameCommand } from './types';
+import type {
+  AttackTargetMode,
+  AttackTargetRef,
+  CityProductionEdit,
+  CommandActor,
+  CommandRejectionReason,
+  CommandRevision,
+  GameCommand,
+} from './types';
 
 export type CommandValidationResult = Result<
   { readonly command: GameCommand },
@@ -42,6 +50,27 @@ function isValidAttackTarget(value: unknown): value is AttackTargetRef {
   if (value.kind === 'unit') return isNonEmptyString(value.unitId);
   if (value.kind === 'city') return isNonEmptyString(value.cityId);
   return false;
+}
+
+function isValidProductionEdit(value: unknown): value is CityProductionEdit {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'enqueue':
+      return isNonEmptyString(value.itemId);
+    case 'reorder':
+      return isNonNegativeInteger(value.fromIndex)
+        && isNonNegativeInteger(value.toIndex)
+        && isNonNegativeInteger(value.expectedQueueRevision);
+    case 'remove':
+    case 'invalidate':
+      return isNonNegativeInteger(value.index) && isNonNegativeInteger(value.expectedQueueRevision);
+    case 'set-idle':
+      return value.mode === 'gold' || value.mode === 'science' || value.mode === null;
+    case 'rush-buy':
+      return value.expectedOccurrence === undefined || isNonNegativeInteger(value.expectedOccurrence);
+    default:
+      return false;
+  }
 }
 
 function isStructurallyValidCommand(value: unknown): value is GameCommand {
@@ -95,6 +124,10 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
       return true;
     case 'city:found':
       return value.actor.kind !== 'world' && isNonEmptyString(value.settlerId);
+    case 'city:set-production':
+      return value.actor.kind !== 'world'
+        && isNonEmptyString(value.cityId)
+        && isValidProductionEdit(value.edit);
     default:
       return false;
   }
@@ -147,6 +180,51 @@ function validateUnitActorAuthority(
       }
       return { ok: true };
     }
+  }
+}
+
+function validateCityActorAuthority(
+  state: GameState,
+  actor: CommandActor,
+  cityId: string,
+  cityOwner: string,
+): Result<object, CommandRejectionReason, { readonly detail: string }> {
+  switch (actor.kind) {
+    case 'human': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated || !civ.isHuman) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active human civilization.` };
+      }
+      if (state.currentPlayer !== actor.civId) {
+        return { ok: false, reason: 'wrong-seat', detail: `Active seat is ${state.currentPlayer}, not ${actor.civId}.` };
+      }
+      if (cityOwner !== actor.civId) {
+        return { ok: false, reason: 'not-city-owner', detail: `City ${cityId} is owned by ${cityOwner}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'ai': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated || civ.isHuman) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active AI civilization.` };
+      }
+      if (cityOwner !== actor.civId) {
+        return { ok: false, reason: 'not-city-owner', detail: `City ${cityId} is owned by ${cityOwner}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'automation': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active civilization.` };
+      }
+      if (cityOwner !== actor.civId) {
+        return { ok: false, reason: 'not-city-owner', detail: `City ${cityId} is owned by ${cityOwner}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'world':
+      return { ok: false, reason: 'unauthorized-actor', detail: `World actor cannot modify city ${cityId}.` };
   }
 }
 
@@ -254,6 +332,15 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
         return { ok: false, reason: 'unknown-unit', detail: `Settler ${rawCommand.settlerId} does not exist.` };
       }
       const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.settlerId, settler.owner, false);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'city:set-production': {
+      const city = state.cities[rawCommand.cityId];
+      if (!city) {
+        return { ok: false, reason: 'unknown-city', detail: `City ${rawCommand.cityId} does not exist.` };
+      }
+      const auth = validateCityActorAuthority(state, rawCommand.actor, rawCommand.cityId, city.owner);
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };
     }

@@ -1,6 +1,17 @@
 import type { GameState } from '@/core/types';
-import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
-import { getCivilizationLiveness, isMinorCivAtWar, withUnit } from '@/domain/civs';
+import {
+  ENQUEUE_DENIAL_MESSAGES,
+  enqueueCityProduction,
+  formatCityFoundingBlockerMessage,
+  getCityFoundingBlockers,
+  getQueueableProductionForCity,
+  QUEUE_COMMAND_DENIAL_MESSAGES,
+  removeCityProductionCommand,
+  reorderCityProductionCommand,
+  setIdleProduction,
+} from '@/domain/cities';
+import { getCivilizationLiveness, isMinorCivAtWar, withCity, withUnit } from '@/domain/civs';
+import { getCityMaterialProjection } from '@/domain/production';
 import { withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { Result } from '@/kernel/result';
@@ -17,6 +28,7 @@ import { setMinorCivWarState } from '@/systems/minor-civ-actions';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { applyPlannedRelocation } from '@/systems/pirate-behavior';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import {
   abandonWorkerTask,
   applyPostStepVisibilityAndDiscovery,
@@ -57,6 +69,9 @@ import type {
   MoveUnitOutcome,
   PirateArmadaRelocateCommand,
   PirateArmadaRelocateOutcome,
+  ProductionCommandRejection,
+  SetCityProductionCommand,
+  SetCityProductionOutcome,
   TransportCommandRejection,
 } from './types';
 import { validateGameCommand } from './validators';
@@ -70,6 +85,7 @@ function rejectCommand(
     readonly transportRejection?: TransportCommandRejection;
     readonly attackRejection?: AttackCommandRejection;
     readonly foundCityRejection?: FoundCityCommandRejection;
+    readonly productionRejection?: ProductionCommandRejection;
   },
 ): Extract<CommandResult, { ok: false }> {
   return {
@@ -83,6 +99,7 @@ function rejectCommand(
     ...(extras?.transportRejection !== undefined ? { transportRejection: extras.transportRejection } : {}),
     ...(extras?.attackRejection !== undefined ? { attackRejection: extras.attackRejection } : {}),
     ...(extras?.foundCityRejection !== undefined ? { foundCityRejection: extras.foundCityRejection } : {}),
+    ...(extras?.productionRejection !== undefined ? { productionRejection: extras.productionRejection } : {}),
   };
 }
 
@@ -678,6 +695,249 @@ function reduceFoundCity(state: GameState, command: FoundCityCommand): CommandRe
   };
 }
 
+function isQueuedItemInvalidForCity(
+  state: GameState,
+  cityId: string,
+  index: number,
+): boolean {
+  const city = state.cities[cityId];
+  const itemId = city?.productionQueue[index];
+  if (!city || !itemId) return false;
+  if (index === 0 && !getCityMaterialProjection(state, cityId).funded) {
+    return true;
+  }
+  if (itemId.startsWith('legendary:')) return false;
+  const queueable = getQueueableProductionForCity(state, cityId);
+  if (!queueable) return true;
+  const offered = queueable.buildings.some(b => b.id === itemId)
+    || queueable.units.some(u => u.type === itemId);
+  return !offered;
+}
+
+function reduceSetCityProduction(
+  state: GameState,
+  command: SetCityProductionCommand,
+): CommandResult<SetCityProductionOutcome> {
+  const city = state.cities[command.cityId];
+  if (!city) {
+    return rejectCommand(state, 'unknown-city', { detail: `City ${command.cityId} does not exist.` });
+  }
+
+  const { edit } = command;
+  switch (edit.kind) {
+    case 'enqueue': {
+      const result = enqueueCityProduction(state, command.cityId, edit.itemId);
+      if (!result.ok) {
+        const message = ENQUEUE_DENIAL_MESSAGES[result.reason];
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: result.reason, message },
+        });
+      }
+      const nextSequence = (state.commandSequence ?? 0) + 1;
+      const nextState: GameState = { ...result.state, commandSequence: nextSequence };
+      const updatedCity = nextState.cities[command.cityId] ?? city;
+      return {
+        ok: true,
+        state: nextState,
+        commandSequence: nextSequence,
+        events: [],
+        outcome: {
+          kind: 'city:set-production',
+          editKind: 'enqueue',
+          cityId: command.cityId,
+          queue: [...updatedCity.productionQueue],
+          queueRevision: updatedCity.productionMaterials?.queueRevision ?? 0,
+          idleProduction: updatedCity.idleProduction ?? null,
+        },
+      };
+    }
+    case 'reorder': {
+      const result = reorderCityProductionCommand(
+        state,
+        command.cityId,
+        edit.fromIndex,
+        edit.toIndex,
+        edit.expectedQueueRevision,
+      );
+      if (!result.ok) {
+        const message = QUEUE_COMMAND_DENIAL_MESSAGES[result.reason];
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: result.reason, message },
+        });
+      }
+      const nextSequence = (state.commandSequence ?? 0) + 1;
+      const nextState: GameState = { ...result.state, commandSequence: nextSequence };
+      const updatedCity = nextState.cities[command.cityId] ?? city;
+      return {
+        ok: true,
+        state: nextState,
+        commandSequence: nextSequence,
+        events: [],
+        outcome: {
+          kind: 'city:set-production',
+          editKind: 'reorder',
+          cityId: command.cityId,
+          queue: [...updatedCity.productionQueue],
+          queueRevision: updatedCity.productionMaterials?.queueRevision ?? 0,
+          idleProduction: updatedCity.idleProduction ?? null,
+        },
+      };
+    }
+    case 'remove': {
+      const result = removeCityProductionCommand(
+        state,
+        command.cityId,
+        edit.index,
+        edit.expectedQueueRevision,
+      );
+      if (!result.ok) {
+        const message = QUEUE_COMMAND_DENIAL_MESSAGES[result.reason];
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: result.reason, message },
+        });
+      }
+      const nextSequence = (state.commandSequence ?? 0) + 1;
+      const nextState: GameState = { ...result.state, commandSequence: nextSequence };
+      const updatedCity = nextState.cities[command.cityId] ?? city;
+      return {
+        ok: true,
+        state: nextState,
+        commandSequence: nextSequence,
+        events: [],
+        outcome: {
+          kind: 'city:set-production',
+          editKind: 'remove',
+          cityId: command.cityId,
+          queue: [...updatedCity.productionQueue],
+          queueRevision: updatedCity.productionMaterials?.queueRevision ?? 0,
+          idleProduction: updatedCity.idleProduction ?? null,
+        },
+      };
+    }
+    case 'invalidate': {
+      const liveRevision = city.productionMaterials?.queueRevision ?? 0;
+      if (edit.expectedQueueRevision !== liveRevision) {
+        const message = QUEUE_COMMAND_DENIAL_MESSAGES['stale-revision'];
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: 'stale-revision', message },
+        });
+      }
+      if (edit.index < 0 || edit.index >= city.productionQueue.length) {
+        const message = QUEUE_COMMAND_DENIAL_MESSAGES['invalid-index'];
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: 'invalid-index', message },
+        });
+      }
+      if (!isQueuedItemInvalidForCity(state, command.cityId, edit.index)) {
+        const message = 'That queued item is still valid and funded.';
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: 'not-invalid', message },
+        });
+      }
+      const result = removeCityProductionCommand(
+        state,
+        command.cityId,
+        edit.index,
+        edit.expectedQueueRevision,
+      );
+      if (!result.ok) {
+        const message = QUEUE_COMMAND_DENIAL_MESSAGES[result.reason];
+        return rejectCommand(state, 'illegal-production', {
+          detail: message,
+          productionRejection: { kind: 'queue', reason: result.reason, message },
+        });
+      }
+      const nextSequence = (state.commandSequence ?? 0) + 1;
+      const nextState: GameState = { ...result.state, commandSequence: nextSequence };
+      const updatedCity = nextState.cities[command.cityId] ?? city;
+      return {
+        ok: true,
+        state: nextState,
+        commandSequence: nextSequence,
+        events: [],
+        outcome: {
+          kind: 'city:set-production',
+          editKind: 'invalidate',
+          cityId: command.cityId,
+          queue: [...updatedCity.productionQueue],
+          queueRevision: updatedCity.productionMaterials?.queueRevision ?? 0,
+          idleProduction: updatedCity.idleProduction ?? null,
+        },
+      };
+    }
+    case 'set-idle': {
+      const nextSequence = (state.commandSequence ?? 0) + 1;
+      const nextState: GameState = {
+        ...withCity(state, setIdleProduction(city, edit.mode)),
+        commandSequence: nextSequence,
+      };
+      const updatedCity = nextState.cities[command.cityId] ?? city;
+      return {
+        ok: true,
+        state: nextState,
+        commandSequence: nextSequence,
+        events: [],
+        outcome: {
+          kind: 'city:set-production',
+          editKind: 'set-idle',
+          cityId: command.cityId,
+          queue: [...updatedCity.productionQueue],
+          queueRevision: updatedCity.productionMaterials?.queueRevision ?? 0,
+          idleProduction: updatedCity.idleProduction ?? null,
+        },
+      };
+    }
+    case 'rush-buy': {
+      const eventBuffer = new GameEventBuffer();
+      const rushResult = rushBuyActiveProduction(
+        state,
+        city.owner,
+        command.cityId,
+        eventBuffer,
+        edit.expectedOccurrence !== undefined
+          ? { expectedOccurrence: edit.expectedOccurrence }
+          : undefined,
+      );
+      if (!rushResult.ok) {
+        eventBuffer.discard();
+        return rejectCommand(state, 'illegal-production', {
+          detail: rushResult.message,
+          productionRejection: { kind: 'rush-buy', reason: rushResult.reason, message: rushResult.message },
+        });
+      }
+      const nextSequence = (state.commandSequence ?? 0) + 1;
+      const nextState: GameState = {
+        ...rushResult.state,
+        commandSequence: nextSequence,
+      };
+      const updatedCity = nextState.cities[command.cityId] ?? city;
+      return {
+        ok: true,
+        state: nextState,
+        commandSequence: nextSequence,
+        events: eventBuffer.drain(),
+        outcome: {
+          kind: 'city:set-production',
+          editKind: 'rush-buy',
+          cityId: command.cityId,
+          itemId: rushResult.itemId,
+          label: rushResult.label,
+          cost: rushResult.cost,
+          status: rushResult.status,
+          queue: [...updatedCity.productionQueue],
+          queueRevision: updatedCity.productionMaterials?.queueRevision ?? 0,
+        },
+      };
+    }
+  }
+}
+
 const COMMAND_HANDLERS: {
   readonly [K in GameCommand['type']]: (
     state: GameState,
@@ -691,6 +951,7 @@ const COMMAND_HANDLERS: {
   'unit:pirate-armada-relocate': reducePirateArmadaRelocate,
   'unit:attack-target': reduceAttackTarget,
   'city:found': reduceFoundCity,
+  'city:set-production': reduceSetCityProduction,
 };
 
 /**
@@ -723,5 +984,7 @@ export function dispatchCommand(state: GameState, command: GameCommand): Command
       return COMMAND_HANDLERS['unit:attack-target'](state, validated.command);
     case 'city:found':
       return COMMAND_HANDLERS['city:found'](state, validated.command);
+    case 'city:set-production':
+      return COMMAND_HANDLERS['city:set-production'](state, validated.command);
   }
 }

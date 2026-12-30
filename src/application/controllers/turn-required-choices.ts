@@ -1,8 +1,6 @@
 /** The idle-city / research chooser and the religion-boon gate that block ending a turn. */
 import { chooseBoon } from '@/systems/religion-system';
 import {
-  ENQUEUE_DENIAL_MESSAGES,
-  enqueueCityProduction,
   enqueueResearch,
   getIdleCityIds,
   getRecommendedIdleCityChoice,
@@ -11,6 +9,7 @@ import {
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research';
 import { estimateTurnsToComplete, getProductionDisplayName } from '@/domain/production';
+import { dispatchPlayerCityProductionCommand } from './command-move-dispatch';
 import type { TurnFlowController, TurnFlowControllerDeps } from './turn-flow-shared';
 import { withMajorCiv } from '@/domain/civs';
 
@@ -228,13 +227,15 @@ export function createTurnRequiredChoices(deps: TurnFlowControllerDeps): TurnReq
             refreshRequiredChoicesAfterAction();
             return;
           }
-          const result = enqueueCityProduction(session.getState(), cityId, itemId);
+          const result = dispatchPlayerCityProductionCommand(
+            { session, bus: deps.bus },
+            { cityId, edit: { kind: 'enqueue', itemId } },
+          );
           if (!result.ok) {
-            deps.showNotification(`${city.name}: ${ENQUEUE_DENIAL_MESSAGES[result.reason]}`, 'warning');
+            deps.showNotification(`${city.name}: ${result.message}`, 'warning');
             refreshRequiredChoicesAfterAction();
             return;
           }
-          session.commit(result.state);
           deps.showNotification(`${city.name}: queued ${getProductionDisplayName(itemId)}`, 'info');
           refreshRequiredChoicesAfterAction();
         },
