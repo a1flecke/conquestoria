@@ -16,7 +16,7 @@ import {
   type IndependentThreatSpawnPolicy,
 } from './threat-pressure-system';
 import { calculateProjectedCityYields } from '@/domain/cities';
-import { resolveCivDefinition } from '@/domain/civs';
+import { resolveChallengeForCiv, resolveCivDefinition, withUnit } from '@/domain/civs';
 import { isVisible } from '@/domain/visibility';
 import { createRng } from '@/kernel/deterministic-rng';
 import { canPirateHullSail, PIRATE_HULL_TYPES, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
@@ -24,11 +24,14 @@ import { createUnit, removeUnits } from '@/domain/units';
 import { isPirateSuppressionInForce } from './pirate-lapse';
 import {
   PIRATE_FACTION_CAP_BY_MAP_SIZE,
+  PIRATE_FLEET_SIZE_BY_BEHAVIOR,
   PIRATE_MAX_FLOTILLA_FACTIONS,
   PIRATE_NOTORIETY,
   PIRATE_PRESSURE,
+  PIRATE_REBUILD,
   PIRATE_STAGE_DEFINITIONS,
   composePirateFleet,
+  getPirateStageDefinition,
 } from './pirate-definitions';
 
 export type PirateHabitat = 'coastal-enclave' | 'deep-sea-flotilla';
@@ -827,4 +830,152 @@ export function dismissPirateFaction(
     events: removed.endedRoutes.map(route => ({ type: 'trade:route-ended' as const, data: route })),
   };
 }
+
+function rebuildReferencePosition(state: GameState, faction: PirateFactionState): HexCoord | null {
+  if (faction.headquarters.kind === 'coastal-enclave') return faction.headquarters.position;
+  const flagship = state.units[faction.headquarters.flagshipUnitId];
+  if (flagship && Number.isFinite(flagship.health) && flagship.health > 0 && !flagship.transportId && !flagship.airBase) {
+    return flagship.position;
+  }
+  return faction.shipIds
+    .map(id => state.units[id])
+    .find((unit): unit is Unit => Boolean(unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase))?.position
+    ?? null;
+}
+
+function isExplorerOnlyGame(state: GameState): boolean {
+  const livingHumans = Object.values(state.civilizations).filter(civ => !civ.isEliminated && civ.isHuman);
+  if (livingHumans.length === 0) return state.opponentChallenge === 'explorer';
+  return livingHumans.every(civ => resolveChallengeForCiv(state, civ.id) === 'explorer');
+}
+
+function withRebuildGuards(
+  faction: PirateFactionState,
+  nextProgress: number,
+  activePauseUntil: number | undefined,
+): PirateFactionState['transitionGuards'] {
+  const { rebuildProgress: _p, rebuildPausedUntilRound: _r, ...restGuards } = faction.transitionGuards;
+  return {
+    ...restGuards,
+    ...(nextProgress > 0 ? { rebuildProgress: nextProgress } : {}),
+    ...(activePauseUntil !== undefined ? { rebuildPausedUntilRound: activePauseUntil } : {}),
+  };
+}
+
+export function rebuildPirateFleets(
+  state: GameState,
+  raidFactionIds: Set<string>,
+  bus: EventBus,
+): GameState {
+  if (!state.pirates || !Number.isFinite(state.turn)) return state;
+  const explorerOnly = isExplorerOnlyGame(state);
+  let nextState = state;
+  for (const factionId of Object.keys(state.pirates.factions).sort()) {
+    const faction = nextState.pirates?.factions[factionId];
+    if (!faction || faction.transitionGuards.lastStageReinforcementRound === nextState.turn) continue;
+    const activeUnits = faction.shipIds
+      .map(id => nextState.units[id])
+      .filter((unit): unit is Unit => Boolean(unit && Number.isFinite(unit.health) && unit.health > 0 && !unit.transportId && !unit.airBase));
+    const behaviorCap = PIRATE_FLEET_SIZE_BY_BEHAVIOR[faction.behavior].max;
+    const pausedUntil = faction.transitionGuards.rebuildPausedUntilRound;
+    const isPaused = pausedUntil !== undefined && Number.isFinite(pausedUntil) && pausedUntil >= nextState.turn;
+    const activePauseUntil = isPaused ? pausedUntil : undefined;
+    const pauseExpired = pausedUntil !== undefined && (!Number.isFinite(pausedUntil) || pausedUntil < nextState.turn);
+
+    // Full-strength fleets do not stockpile rebuild points (prevents instant whack-a-mole).
+    if (activeUnits.length >= behaviorCap) {
+      if (pauseExpired) {
+        const nextGuards = withRebuildGuards(faction, faction.transitionGuards.rebuildProgress ?? 0, undefined);
+        nextState = {
+          ...nextState,
+          pirates: { ...nextState.pirates!, factions: { ...nextState.pirates!.factions, [factionId]: { ...faction, transitionGuards: nextGuards } } },
+        };
+      }
+      continue;
+    }
+
+    let enclaveDamaged = false;
+    if (faction.headquarters.kind === 'coastal-enclave') {
+      const ratio = faction.headquarters.maxIntegrity > 0 ? faction.headquarters.integrity / faction.headquarters.maxIntegrity : 0;
+      if (ratio < PIRATE_REBUILD.criticalEnclaveThreshold) continue;
+      enclaveDamaged = ratio < PIRATE_REBUILD.damagedEnclaveThreshold;
+    }
+
+    const passiveGain = enclaveDamaged || isPaused ? 0 : (explorerOnly && nextState.turn % 2 !== 0 ? 0 : PIRATE_REBUILD.passiveGainPerRound);
+    const raidGain = raidFactionIds.has(factionId) ? PIRATE_REBUILD.raidBonus : 0;
+    const currentProgress = Number.isFinite(faction.transitionGuards.rebuildProgress) ? Math.max(0, faction.transitionGuards.rebuildProgress!) : 0;
+    let nextProgress = Math.min(PIRATE_REBUILD.threshold * 2, currentProgress + passiveGain + raidGain);
+    let createdUnit: Unit | null = null;
+
+    if (nextProgress >= PIRATE_REBUILD.threshold) {
+      const reference = rebuildReferencePosition(nextState, faction);
+      if (reference) {
+        const stageDefinition = getPirateStageDefinition(faction.maritimeStage);
+        const flotilla = faction.headquarters.kind === 'deep-sea-flotilla';
+        const anchorFits = !flotilla || canPirateHullSail(stageDefinition.anchorHull, 'ocean');
+        const candidateFleet = composePirateFleet(
+          faction.maritimeStage,
+          faction.behavior,
+          `${nextState.gameId ?? 'game'}:${nextState.turn}:${factionId}:rebuild`,
+          flotilla ? 'ocean' : 'any',
+        );
+        const preferredHull: PirateHullType | undefined = anchorFits && !activeUnits.some(unit => unit.type === stageDefinition.anchorHull)
+          ? stageDefinition.anchorHull
+          : candidateFleet.find(hull => hull !== stageDefinition.anchorHull) ?? candidateFleet[0];
+        if (preferredHull) {
+          const occupied = new Set(Object.values(nextState.units).filter(unit => !unit.transportId).map(unit => hexKey(unit.position)));
+          const pool = Object.values(nextState.map.tiles)
+            .filter(tile => (tile.terrain === 'coast' || tile.terrain === 'ocean') && !occupied.has(hexKey(tile.coord)) && mapDistance(nextState.map, reference, tile.coord) <= 3)
+            // straight-line: spawn placement within three hexes of the reference
+            .sort((a, b) => mapDistance(nextState.map, reference, a.coord) - mapDistance(nextState.map, reference, b.coord) || a.coord.q - b.coord.q || a.coord.r - b.coord.r);
+          const oceanSubstitute = canPirateHullSail(stageDefinition.anchorHull, 'ocean')
+            ? stageDefinition.anchorHull
+            : stageDefinition.rosterWeights.find(entry => canPirateHullSail(entry.hull, 'ocean'))?.hull;
+          let spawnHull: PirateHullType = preferredHull;
+          let tile = pool.find(candidate => canPirateHullSail(spawnHull, candidate.terrain));
+          if (!tile && oceanSubstitute && !canPirateHullSail(spawnHull, 'ocean')) {
+            tile = pool.find(candidate => canPirateHullSail(oceanSubstitute, candidate.terrain));
+            if (tile) spawnHull = oceanSubstitute;
+          }
+          if (tile) {
+            const idCounters = draftOf(nextState.idCounters);
+            createdUnit = createUnit(spawnHull, faction.id, tile.coord, idCounters);
+            nextProgress = Math.max(0, nextProgress - PIRATE_REBUILD.threshold);
+            nextState = {
+              ...withUnit(nextState, createdUnit),
+              idCounters,
+              pirates: {
+                ...nextState.pirates!,
+                factions: {
+                  ...nextState.pirates!.factions,
+                  [factionId]: {
+                    ...faction,
+                    shipIds: [...activeUnits.map(unit => unit.id), createdUnit.id],
+                    transitionGuards: withRebuildGuards(faction, nextProgress, activePauseUntil),
+                  },
+                },
+              },
+            };
+            bus.emit('unit:created', { unit: createdUnit });
+          }
+        }
+      }
+    }
+
+    if (!createdUnit && (nextProgress !== currentProgress || pauseExpired)) {
+      nextState = {
+        ...nextState,
+        pirates: {
+          ...nextState.pirates!,
+          factions: {
+            ...nextState.pirates!.factions,
+            [factionId]: { ...faction, transitionGuards: withRebuildGuards(faction, nextProgress, activePauseUntil) },
+          },
+        },
+      };
+    }
+  }
+  return nextState;
+}
+
 
