@@ -150,8 +150,11 @@ export const INTENTIONALLY_ZERO_VALUE_TECHS: Readonly<Record<string, string>> = 
   galleys: 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
   navigation: 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
   triremes: 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
-  caravels: 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
-  'amphibious-warfare': 'pirate roster / ecology naming; the unit unlocks are valued through unlocks',
+  'frigate-construction': 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
+  'ironclad-warships': 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
+  'dreadnought-construction': 'pirate roster / ecology naming; the unit unlock is valued through unlocks',
+  'carrier-warfare': 'pirate roster / ecology naming; the unit unlocks are valued through unlocks',
+  'ocean-robotics': 'pirate roster / ecology naming; the unit unlocks are valued through unlocks',
   'air-superiority': 'combat-role presentation; the unit unlocks are valued through unlocks',
   'torpedo-warfare': 'combat-modifier row is valued generically',
 };

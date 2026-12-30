@@ -117,6 +117,11 @@ export const INTENTIONAL_SFX_FAMILIES: Record<string, { note: string; units: rea
   'machine-gun-burst': { note: 'Rapid-fire machine-gun burst (infantry gunner and WWI/WWII-era fighters).', units: ['machine_gunner', 'biplane', 'wwii_fighter'] },
   'autocannon-burst': { note: 'Aircraft autocannon / helicopter chain gun.', units: ['jet_fighter', 'attack_helicopter'] },
   'black-powder-cannon': { note: 'Smoothbore cannon report, shared by land Cannon and the sailing Frigate.', units: ['cannon', 'frigate'] },
+  'pirate-corsair-family': { note: '#2333 F4: Corsair Brig reuses Corsair Xebec audio until dedicated assets are tracked.', units: ['pirate_corsair', 'pirate_brig'] },
+  'pirate-frigate-family': { note: '#2333 F4: Pirate Corvette and Corsair Galleon reuse Pirate Frigate audio until dedicated assets are tracked.', units: ['pirate_frigate', 'pirate_corvette', 'pirate_galleon'] },
+  'pirate-ironclad-family': { note: '#2333 F4: Armored Raider reuses Ironclad Raider audio until dedicated assets are tracked.', units: ['pirate_ironclad', 'pirate_armored_raider'] },
+  'pirate-fast-attack-family': { note: '#2333 F4: Syndicate Missile Boat reuses Fast Attack Craft audio until dedicated assets are tracked.', units: ['pirate_fast_attack_craft', 'pirate_missile_boat'] },
+  'pirate-mothership-family': { note: '#2333 F4: Drone Syndicate Carrier reuses Pirate Mothership audio until dedicated assets are tracked.', units: ['pirate_mothership', 'pirate_drone_carrier'] },
   'shell-impact': {
     note: 'Generic artillery / gun shell strike for gun-armed land and surface units.',
     units: ['cannon', 'artillery', 'rocket_artillery', 'grenadier', 'tank', 'main_battle_tank', 'anti_tank_gun', 'frigate', 'ironclad', 'pre_dreadnought', 'destroyer', 'carrier', 'supercarrier'],

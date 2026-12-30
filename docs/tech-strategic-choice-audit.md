@@ -193,10 +193,10 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `rafts` | 1 | maritime | KEEP | 0 | era-only | - | - |
 | `fishing` | 1 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `galleys` | 2 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
-| `navigation` | 2 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
-| `triremes` | 3 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
+| `navigation` | 2 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
+| `triremes` | 3 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `harbor-building` | 3 | maritime | KEEP | 2 | effect-valued | +1 production in coastal cities with a dock | - |
-| `caravels` | 4 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
+| `caravels` | 4 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `naval-warfare` | 4 | maritime | KEEP | 0 | era-only | - | - |
 | `copper-working` | 1 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with a bronze workshop | - |
 | `smelting` | 1 | metallurgy | KEEP | 0 | era-only | - | - |
@@ -238,7 +238,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `priesthood` | 3 | spirituality | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with a shrine | - |
 | `pilgrimages` | 4 | spirituality | KEEP | 3 | effect-valued | +1 gold per active trade route in cities with a temple | - |
 | `theology-tech` | 4 | spirituality | KEEP | 2 | effect-valued | +2 gold in cities with an archive | - |
-| `amphibious-warfare` | 5 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions, systems/pirate-ecology |
+| `amphibious-warfare` | 5 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `black-powder` | 5 | military | KEEP | 3 | unlock-valued | - | - |
 | `professional-army` | 5 | military | KEEP | 3 | era-only | - | systems/combat-system |
 | `guilds` | 5 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route | - |
@@ -288,7 +288,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `baroque-music` | 6 | arts | KEEP | 2 | unlock+effect-valued | +2 gold per concert hall | - |
 | `portrait-art` | 6 | arts | KEEP | 2 | effect-valued | +1 gold per art gallery in empire | - |
 | `trade-winds` | 6 | maritime | KEEP | 3 | era-only | - | domain/units/movement-bonus.queries |
-| `frigate-construction` | 6 | maritime | KEEP | 3 | unlock-valued | - | - |
+| `frigate-construction` | 6 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `precision-casting` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +5 (units:cannon; always; none) | systems/unrest-guidance |
 | `steel-plate-armor` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +3 (class:melee; defending; none) | - |
 | `fortification-engineering` | 6 | construction | KEEP | 3 | unlock-valued | - | domain/resources/fortification-tier.queries, systems/combat-system, systems/unrest-guidance |
@@ -318,7 +318,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `positivism` | 7 | philosophy | KEEP | 2 | effect-valued | +2 science in cities with both an archive and a university; Universities generate +1 additional science | - |
 | `romanticism` | 7 | arts | KEEP | 2 | effect-valued | Culture buildings generate +1 gold and +1 science | - |
 | `industrial-realism` | 7 | arts | KEEP | 2 | effect-valued | Culture buildings generate +1 production | - |
-| `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | - |
+| `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `steam-navigation` | 7 | maritime | KEEP | 3 | unlock+effect-valued | Naval trade routes yield +2 gold; Coastal cities gain +1 production from harbours | - |
 | `steel-production` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | - |
 | `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/units/movement-cost.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources |
@@ -349,7 +349,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `pragmatism` | 8 | philosophy | KEEP | 2 | effect-valued | +5 science, +4 production, +3 gold and +3 food in cities with 12 or more buildings | - |
 | `impressionism` | 8 | arts | KEEP | 2 | effect-valued | Culture buildings generate +1 gold and +1 science | - |
 | `grand-opera` | 8 | arts | KEEP | 2 | unlock+effect-valued | +3 gold per opera house | - |
-| `naval-armor` | 8 | maritime | KEEP | 3 | unlock+effect-valued | combatStrength +5 (class:naval; defending; none) | - |
+| `naval-armor` | 8 | maritime | KEEP | 3 | unlock+effect-valued | combatStrength +5 (class:naval; defending; none) | systems/pirate-definitions |
 | `torpedo-warfare` | 8 | maritime | KEEP | 3 | effect-valued | combatStrength +8 (units:ironclad/pre_dreadnought/submarine/missile_submarine/carrier; always; none) | systems/combat-system |
 | `bessemer-steel` | 8 | metallurgy | KEEP | 2 | unlock+effect-valued | +2 production in cities with a blast furnace | - |
 | `structural-engineering` | 8 | metallurgy | KEEP | 2 | unlock+effect-valued | +1 production per production building empire-wide | - |
@@ -380,7 +380,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `existentialism` | 9 | philosophy | KEEP | 2 | effect-valued | +1 gold per philosophers circle or university | - |
 | `cinema` | 9 | arts | KEEP | 3 | unlock-valued | - | - |
 | `jazz-age` | 9 | arts | KEEP | 2 | effect-valued | +2 gold in cities with an opera house | - |
-| `dreadnought-construction` | 9 | maritime | KEEP | 3 | unlock-valued | - | - |
+| `dreadnought-construction` | 9 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `submarine-warfare` | 9 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `convoy-system` | 9 | maritime | KEEP | 3 | unlock+effect-valued | +2 gold per route in cities with a harbor | - |
 | `aluminium-smelting` | 9 | metallurgy | KEEP | 2 | effect-valued | +1 production in cities with a steel mill | - |
@@ -413,7 +413,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `human-rights-framework` | 10 | philosophy | KEEP | 2 | effect-valued | +1 gold per 6 population in each city | - |
 | `abstract-expressionism` | 10 | arts | KEEP | 2 | effect-valued | +2 gold in cities with an art gallery | - |
 | `rock-and-roll` | 10 | arts | KEEP | 2 | effect-valued | +2 gold in cities with a concert hall | - |
-| `carrier-warfare` | 10 | maritime | KEEP | 3 | unlock-valued | - | - |
+| `carrier-warfare` | 10 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `amphibious-assault` | 10 | maritime | KEEP | 3 | effect-valued | combatStrength +3 (class:naval; attacking; vsCoastalCity) | - |
 | `titanium-processing` | 10 | metallurgy | KEEP | 2 | effect-valued | +2 production in cities with a factory | - |
 | `synthetic-polymers` | 10 | metallurgy | KEEP | 2 | unlock+effect-valued | +1 production in cities with a chemical plant | - |
