@@ -1,5 +1,6 @@
-import type { ActiveCrisis, GameState } from '@/core/types';
+import type { GameState } from '@/core/types';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
+import { getHuntBeastUnitIds } from './crisis-flavor-definitions';
 
 // Shared by combat-reward-system.ts (beast/pirate kills) and barbarian-system.ts (camp
 // destruction) to record which civ actually slew a Hunt crisis's foe — "any civilization
@@ -19,20 +20,6 @@ function isLivingMajorKiller(state: GameState, killerCivId: string): boolean {
   if (!isMajorCivOwner(killerCivId)) return false;
   const killer = state.civilizations[killerCivId];
   return Boolean(killer && !killer.isEliminated);
-}
-
-/**
- * All beast unit ids belonging to a beast-hunt crisis (supporting multi-unit packs such as
- * Dire Pack via `hunt-lair-${crisis.id}` while falling back to `crisis.huntEntityId` for
- * legacy saves and unit-only fixtures).
- */
-export function getHuntBeastUnitIds(
-  state: Readonly<GameState>,
-  crisis: Pick<ActiveCrisis, 'id' | 'huntEntityId'>,
-): readonly string[] {
-  const lair = state.beasts?.lairs[`hunt-lair-${crisis.id}`];
-  if (lair && lair.unitIds.length > 0) return lair.unitIds;
-  return crisis.huntEntityId ? [crisis.huntEntityId] : [];
 }
 
 export function recordHuntKillerIfApplicable(
