@@ -16,7 +16,7 @@ import {
   routeWorldRaceEntryMooted,
   routeLegacyStageReached,
 } from '@/application/notification-routes/world-routes';
-import { buildWorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
+import { buildWorldRaceConclusionMomentItem } from '@/domain/victory';
 
 export const registerWorldRacePresentation: PresentationRegistrar = (bus, ctx) => {
   const deliver: NotificationSink = (...args) => ctx.notifier.deliver(...args);

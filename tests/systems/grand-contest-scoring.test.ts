@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ActiveGrandContest, GrandContestEntrant } from '@/core/types';
 import {
   computeContestWealth, getContestShare, getGoldToReachShare, getMedalForShare, rankContestEntrants,
-} from '@/systems/grand-contest-scoring';
+} from '@/domain/victory/grand-contest-scoring.queries';
 
 function entrant(civId: string, wealth: number, donated: number, lastDonationTurn: number | null = null): GrandContestEntrant {
   return { civId, wealth, donated, joinedTurn: 1, lastDonationTurn };

@@ -21,7 +21,7 @@ import { createEspionageCivState, DEBRIEF_DENIAL_MESSAGES, DEBRIEF_TURNS, START_
 import type { PirateFocusTarget } from '@/systems/pirate-presentation';
 import type { NotificationMapTarget } from '@/core/notification-log';
 import type { CouncilTalkLevel, GameState, HexCoord } from '@/core/types';
-import { GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
+import { GRAND_CONTEST_REFUSAL_COPY } from '@/domain/victory/grand-contest-actions.queries';
 import { entrant, ERA_8_TECHS, setActiveContest, setGold, setTechs } from '../../helpers/grand-contest-fixture';
 import {
   createPanelActionsController,

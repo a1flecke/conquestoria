@@ -7,7 +7,7 @@ import { resolveCivilizationEra } from '@/domain/research';
 import { getVisibility } from '@/domain/visibility';
 import { parseHexKey } from '@/kernel/hex-utils';
 import { isCityHpRegenerating } from '@/systems/city-siege-system';
-import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
+import { getGrandContestTrophyMapEntries, type GrandContestTrophyMapEntry } from '@/domain/victory';
 import { getLoyaltyPressurePresentationForViewer } from '@/systems/loyalty-pressure-presentation';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getReligionBadgePresentationForViewer } from '@/systems/religion-badge-presentation';

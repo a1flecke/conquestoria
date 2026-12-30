@@ -2,11 +2,11 @@
 import { owned } from '../../helpers/owned-state';
 import { describe, it, expect, vi } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
-import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
+import { projectDominationProgressForViewer } from '@/domain/victory/domination.view';
 import {
   projectLegacyVictoryHubForViewer,
   projectLegacyVictoryOutcome,
-} from '@/systems/legacy-victory-presentation';
+} from '@/domain/victory/legacy-victory.view';
 import { createVictoryProgressPanel } from '@/adapters/ui/victory-progress-panel';
 import { showVictoryPanel } from '@/adapters/ui/victory-panel';
 import { routeLegacyStageReached } from '@/application/notification-routes/world-routes';

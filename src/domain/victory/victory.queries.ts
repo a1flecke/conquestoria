@@ -3,10 +3,10 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import { isDiplomaticRequestLive } from '@/domain/diplomacy';
 import { canPetitionIndependence } from '@/domain/diplomacy';
-import { evaluateDominationFacts, type DominationProgress } from './domination-rules';
-import { buildDominationActorFacts } from './domination-sovereignty';
-import { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race-definitions';
-import { checkLegacyVictory, updateLegacyMilestones } from './legacy-victory-system';
+import { evaluateDominationFacts, type DominationProgress } from './domination-rules.queries';
+import { buildDominationActorFacts } from './domination-sovereignty.queries';
+import { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race.catalog';
+import { checkLegacyVictory, updateLegacyMilestones } from './legacy-victory.queries';
 import { compareIds } from '@/kernel/compare';
 import { hasCompetitiveFoundingRecords } from '@/domain/civs';
 

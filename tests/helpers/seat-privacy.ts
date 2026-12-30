@@ -15,8 +15,8 @@ import { calculateCivResearchOutput } from '@/domain/economy/research-output.que
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { getCivilizationStatusForViewer } from '@/domain/civs/civilization-status.view';
-import { projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
-import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
+import { projectLegacyVictoryHubForViewer } from '@/domain/victory/legacy-victory.view';
+import { projectDominationProgressForViewer } from '@/domain/victory/domination.view';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { AdvisorSystem, SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { perturbHiddenStateForViewer } from './hidden-state';

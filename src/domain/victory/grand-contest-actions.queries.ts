@@ -3,9 +3,9 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestId } from '@/core/types/grand-contests';
-import { getGrandContestEligibility } from './grand-contest-eligibility';
+import { getGrandContestEligibility } from './grand-contest-eligibility.queries';
 import { isGrandContestsEnabled } from '@/domain/cities';
-import { getShownEconomicTreasuryTargetForViewer } from './legacy-victory-presentation';
+import { getShownEconomicTreasuryTargetForViewer } from './legacy-victory.view';
 import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 
 /**

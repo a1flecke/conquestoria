@@ -442,7 +442,7 @@ export const MODULE_RULES = [
   {
     id: 'staged-lifecycle-engine-is-domain-free',
     kind: 'forbidden-import',
-    from: `${S}/staged-lifecycle-engine`,
+    from: 'src/kernel/staged-lifecycle',
     to: [...EVENT_CHAIN_MODULES, ...CRISIS_MODULES],
     why: 'The shared staged lifecycle engine must remain domain-free so both crisis and event-chain lifecycles can share it without domain coupling (#990, #1981).',
   },
@@ -463,7 +463,7 @@ export const MODULE_RULES = [
   {
     id: 'event-chain-and-crisis-modules-acyclic',
     kind: 'acyclic-group',
-    members: [...EVENT_CHAIN_MODULES, `${S}/staged-lifecycle-engine`, ...CRISIS_MODULES],
+    members: [...EVENT_CHAIN_MODULES, 'src/kernel/staged-lifecycle', ...CRISIS_MODULES],
     why: 'The event-chain, staged-lifecycle-engine, and crisis modules must form an acyclic import graph (#990, #1981).',
   },
   {

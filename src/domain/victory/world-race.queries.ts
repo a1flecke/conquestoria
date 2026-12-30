@@ -14,7 +14,7 @@ import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/domain/production';
-import { getWorldRaceDefinition, getAllWorldRaceKinds } from '@/systems/world-race-definitions';
+import { getWorldRaceDefinition, getAllWorldRaceKinds } from './world-race.catalog';
 import { getProductionCostForCivItem } from '@/domain/cities';
 import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
 

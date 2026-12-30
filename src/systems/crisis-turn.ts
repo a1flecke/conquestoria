@@ -1,6 +1,6 @@
 import type { CommandOutcome } from '@/kernel/event-bus';
 import { tickCrisisByArchetype } from './crisis-progression';
-import { runStagedLifecycleTurnOutcome } from './staged-lifecycle-engine';
+import { runStagedLifecycleTurnOutcome } from '@/kernel/staged-lifecycle';
 
 type CrisisTurnState = Parameters<typeof tickCrisisByArchetype>[0];
 

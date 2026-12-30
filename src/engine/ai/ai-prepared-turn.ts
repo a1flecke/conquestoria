@@ -64,7 +64,7 @@ import {
 } from '@/domain/units';
 import { getAvailableActions } from '@/domain/diplomacy';
 import { hasArmsControlTreaty } from '@/domain/diplomacy';
-import { buildDominationKnowledge } from '@/systems/domination-knowledge';
+import { buildDominationKnowledge } from '@/domain/victory';
 import { estimatePerceivedCivStrength } from '@/domain/diplomacy';
 import { buildPlayerView } from '@/engine/views';
 import {

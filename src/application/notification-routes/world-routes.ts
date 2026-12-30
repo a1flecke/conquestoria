@@ -7,10 +7,10 @@ import { getLegendaryWonderNotification } from './legendary-wonder-notifications
 import { presentStrategicWarning } from './strategic-warning-presentation';
 import type { WorldAge } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
-import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
-import { getLegacyPathDefinition } from '@/systems/legacy-victory-definitions';
+import { getWorldRaceDefinition } from '@/domain/victory';
+import { getLegacyPathDefinition } from '@/domain/victory';
 import { GRAND_CONTEST_DEFINITIONS, GRAND_CONTEST_RULES } from '@/domain/cities';
-import { describeGrandContestResultForViewer, formatEditionLabel } from '@/systems/grand-contest-presentation';
+import { describeGrandContestResultForViewer, formatEditionLabel } from '@/domain/victory';
 import { deliverViewerWarning, type NotificationSink, type WonderLossToastCue } from './notification-sink';
 
 const WONDER_LOSS_CUE: WonderLossToastCue = 'wonder-lost';

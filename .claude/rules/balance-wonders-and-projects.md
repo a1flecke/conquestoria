@@ -8,7 +8,7 @@ paths:
   - "src/domain/production/production-cost.queries.ts"
   - "src/domain/cities/queueable-production.queries.ts"
   - "src/domain/cities/national-projects.queries.ts"
-  - "src/systems/world-race-definitions.ts"
+  - "src/domain/victory/world-race.catalog.ts"
   - "src/systems/event-chain-definitions.ts"
   - "src/systems/crisis-interaction-definitions.ts"
   - "src/systems/unrest-guidance.ts"

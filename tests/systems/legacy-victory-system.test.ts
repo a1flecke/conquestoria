@@ -15,9 +15,9 @@ import {
   getLegacyTradeGoldMultiplier,
   getLegacyWonderProductionMultiplier,
   updateLegacyMilestones,
-} from '@/systems/legacy-victory-system';
-import { computeLegacyThresholds } from '@/systems/legacy-victory-definitions';
-import { finalizeLegacyVictory } from '@/systems/victory-system';
+} from '@/domain/victory/legacy-victory.queries';
+import { computeLegacyThresholds } from '@/domain/victory/legacy-victory.catalog';
+import { finalizeLegacyVictory } from '@/domain/victory/victory.queries';
 import { commitTreatyAgreement } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

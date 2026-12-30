@@ -1,7 +1,7 @@
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { projectScienceVictoryOutcome } from '@/systems/science-victory-presentation';
+import { projectScienceVictoryOutcome } from '@/domain/victory/science-victory.view';
 import { makeMet } from '../helpers/viewer-knowledge-fixtures';
 import { makeLivenessGame } from './helpers/civilization-liveness-fixture';
 

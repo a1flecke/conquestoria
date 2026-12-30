@@ -1,5 +1,5 @@
-import type { DominationPanelModel } from '@/systems/domination-types';
-import type { LegacyPathCardModel, LegacyVictoryHubModel } from '@/systems/legacy-victory-presentation';
+import type { DominationPanelModel } from '@/domain/victory';
+import type { LegacyPathCardModel, LegacyVictoryHubModel } from '@/domain/victory';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import type { DominationPanelCallbacks, VictoryProgressSection } from '@/application/panel-views-port';
 

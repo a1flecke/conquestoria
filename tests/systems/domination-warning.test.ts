@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getDominationThreats } from '@/systems/domination-presentation';
-import type { DominationKnowledge } from '@/systems/domination-types';
+import { getDominationThreats } from '@/domain/victory/domination.view';
+import type { DominationKnowledge } from '@/domain/victory/domination.types';
 
 function knowledge(overrides: Partial<DominationKnowledge> = {}): DominationKnowledge {
   return {

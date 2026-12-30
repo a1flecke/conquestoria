@@ -4,7 +4,7 @@ import { processFactionTurn } from '@/systems/faction-system';
 import { processBreakawayTurn } from '@/systems/breakaway-system';
 import { processCrisisTurn } from '@/systems/crisis-system';
 import { processEventChainTurn } from '@/systems/event-chain-lifecycle';
-import { processWorldRacesTurn } from '@/systems/world-race-system';
+import { processWorldRacesTurn } from '@/domain/victory';
 import { processReligionTurn } from '@/systems/religion-system';
 import { processLoyaltyTurn } from '@/systems/religion-loyalty-system';
 import type { RoundPhase, RoundPhaseContext } from './types';

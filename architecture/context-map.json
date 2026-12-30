@@ -544,26 +544,27 @@
         "economy"
       ],
       "files": [
-        "src/systems/domination-intel.ts",
-        "src/systems/domination-knowledge.ts",
-        "src/systems/domination-presentation.ts",
-        "src/systems/domination-rules.ts",
-        "src/systems/domination-sovereignty.ts",
-        "src/systems/domination-types.ts",
-        "src/systems/grand-contest-actions.ts",
-        "src/systems/grand-contest-calendar.ts",
-        "src/systems/grand-contest-eligibility.ts",
-        "src/systems/grand-contest-presentation.ts",
-        "src/systems/grand-contest-scoring.ts",
-        "src/systems/grand-contest-system.ts",
-        "src/systems/legacy-victory-definitions.ts",
-        "src/systems/legacy-victory-presentation.ts",
-        "src/systems/legacy-victory-system.ts",
-        "src/systems/science-victory-presentation.ts",
-        "src/systems/victory-system.ts",
-        "src/systems/world-race-definitions.ts",
-        "src/systems/world-race-presentation.ts",
-        "src/systems/world-race-system.ts"
+        "src/domain/victory/domination-intel.commands.ts",
+        "src/domain/victory/domination-knowledge.queries.ts",
+        "src/domain/victory/domination-rules.queries.ts",
+        "src/domain/victory/domination-sovereignty.queries.ts",
+        "src/domain/victory/domination.types.ts",
+        "src/domain/victory/domination.view.ts",
+        "src/domain/victory/grand-contest-actions.queries.ts",
+        "src/domain/victory/grand-contest-calendar.queries.ts",
+        "src/domain/victory/grand-contest-eligibility.queries.ts",
+        "src/domain/victory/grand-contest-scoring.queries.ts",
+        "src/domain/victory/grand-contest.turn.ts",
+        "src/domain/victory/grand-contest.view.ts",
+        "src/domain/victory/index.ts",
+        "src/domain/victory/legacy-victory.catalog.ts",
+        "src/domain/victory/legacy-victory.queries.ts",
+        "src/domain/victory/legacy-victory.view.ts",
+        "src/domain/victory/science-victory.view.ts",
+        "src/domain/victory/victory.queries.ts",
+        "src/domain/victory/world-race.catalog.ts",
+        "src/domain/victory/world-race.queries.ts",
+        "src/domain/victory/world-race.view.ts"
       ]
     },
     {
@@ -782,7 +783,6 @@
         "src/systems/pirate-presentation.ts",
         "src/systems/pirate-system.ts",
         "src/systems/rogue-elephant-host-system.ts",
-        "src/systems/staged-lifecycle-engine.ts",
         "src/systems/stampede-route-system.ts",
         "src/systems/stampede-system.ts",
         "src/systems/threat-pressure-system.ts",
@@ -931,17 +931,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "victory",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/grand-contest-system.ts",
-          "to": "src/systems/staged-lifecycle-engine.ts",
-          "cut": "read-down"
-        }
-      ]
-    },
     {
       "from": "combat",
       "to": "generals",

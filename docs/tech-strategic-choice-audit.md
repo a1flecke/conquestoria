@@ -434,7 +434,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `molecular-biology` | 11 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a genetic research lab | - |
 | `arms-control-negotiations` | 11 | civics | KEEP | 2 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | - |
 | `civil-rights-legislation` | 11 | civics | KEEP | 2 | unlock+effect-valued | +2 food in developed cities (10 or more constructions) | - |
-| `space-exploration` | 11 | exploration | KEEP | 3 | unlock-valued | - | domain/cities/grand-contests.catalog, systems/world-race-definitions |
+| `space-exploration` | 11 | exploration | KEEP | 3 | unlock-valued | - | domain/cities/grand-contests.catalog, domain/victory/world-race.catalog |
 | `deep-sea-drilling` | 11 | exploration | KEEP | 3 | effect-valued | +1 gold and +1 production on worked ocean tiles | - |
 | `green-revolution-crops` | 11 | agriculture | KEEP | 2 | unlock+effect-valued | +1 food per 4 population in each city | - |
 | `aquaculture` | 11 | agriculture | KEEP | 3 | effect-valued | +1 food on worked coast and ocean tiles | - |

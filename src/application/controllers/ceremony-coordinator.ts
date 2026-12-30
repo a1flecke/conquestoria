@@ -53,10 +53,10 @@ import type { PanelHost } from '@/application/panel-host';
 import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
 import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
-import type { WorldRaceConclusionMomentItem } from '@/systems/world-race-presentation';
+import type { WorldRaceConclusionMomentItem } from '@/domain/victory';
 import type { CeremonyPanelViews, VictoryPanelOptions } from '@/application/panel-views-port';
 import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
-import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
+import type { GrandContestMedalMomentItem } from '@/domain/victory';
 import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/application/panel-dom-ids';
 import { createWonderDiscoveryRevealQueue, type WonderDiscoveryRevealQueueOptions } from './wonder-discovery-queue';
 import {

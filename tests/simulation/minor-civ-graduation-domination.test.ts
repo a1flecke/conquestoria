@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { getDominationProgress, checkDominationVictory } from '@/systems/victory-system';
+import { getDominationProgress, checkDominationVictory } from '@/domain/victory/victory.queries';
 import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
 import { ripeGraduationState } from '../helpers/graduation-fixture';
 

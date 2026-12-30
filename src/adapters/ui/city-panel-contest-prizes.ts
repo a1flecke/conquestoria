@@ -1,4 +1,4 @@
-import { describeActiveGrandContestPrizes } from '@/systems/grand-contest-presentation';
+import { describeActiveGrandContestPrizes } from '@/domain/victory';
 
 /**
  * #2045: fills the city panel's `[data-slot="contest-prizes"]` with the owner's Grand Contest prizes, or removes the

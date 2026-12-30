@@ -1,5 +1,5 @@
 import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
-import type { GrandContestMedalCaseEntry } from '@/systems/grand-contest-presentation';
+import type { GrandContestMedalCaseEntry } from '@/domain/victory';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { createGeneralPortrait } from '@/adapters/ui/general-portrait';
 import type { HallOfFamePanelCallbacks } from '@/application/panel-views-port';

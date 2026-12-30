@@ -6,7 +6,7 @@ import {
   buildWorldRaceConclusionMomentItem,
   RACE_INTEL_STALENESS_TURNS,
   type WorldRacePresentationForViewer,
-} from '@/systems/world-race-presentation';
+} from '@/domain/victory/world-race.view';
 import { expectViewerSafety, expectHotSeatDifferential, type ViewerSurface } from '../helpers/viewer-safety';
 import { owned } from '../helpers/owned-state';
 

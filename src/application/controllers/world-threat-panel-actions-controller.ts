@@ -20,8 +20,12 @@ import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispa
 import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { isAutonomyActivated } from '@/domain/networks';
 import { getNetworkPanelModel } from '@/application/view-models/network-panel-model';
-import { canDonateToContest, getOpenGrandContest, GRAND_CONTEST_REFUSAL_COPY } from '@/systems/grand-contest-actions';
-import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
+import {
+  buildGrandContestPanelView,
+  canDonateToContest,
+  getOpenGrandContest,
+  GRAND_CONTEST_REFUSAL_COPY,
+} from '@/domain/victory';
 import { GRAND_CONTEST_PANEL_ID } from '@/application/panel-dom-ids';
 import type { PanelActionsCommonDeps, PanelActionsCrossCalls } from './panel-actions-shared';
 

@@ -12,7 +12,7 @@ import {
   routeGrandContestOpened,
   routeGrandContestPrizeFaded,
 } from '@/application/notification-routes/world-routes';
-import { buildGrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
+import { buildGrandContestMedalMomentItem } from '@/domain/victory';
 
 export const registerGrandContestPresentation: PresentationRegistrar = (bus, ctx) => {
   const deliver: NotificationSink = (...args) => ctx.notifier.deliver(...args);

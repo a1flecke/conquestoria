@@ -1,4 +1,4 @@
-import type { DominationObserverIntel } from '@/systems/domination-types';
+import type { DominationObserverIntel } from '@/domain/victory/domination.types';
 
 /** An observer's intel with one contender's political report dated `observedTurn`; the input is left as it was. */
 export function withReportTurn(

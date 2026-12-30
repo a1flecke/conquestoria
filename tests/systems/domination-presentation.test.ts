@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
+import { projectDominationProgressForViewer } from '@/domain/victory/domination.view';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 import { ownedAll, ownedDiplomacy } from '../helpers/owned-state';
 

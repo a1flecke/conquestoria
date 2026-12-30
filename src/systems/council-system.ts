@@ -23,8 +23,8 @@ import { STRATEGIC_OPPORTUNITY_PRESENTATION, type StrategicOpportunity } from '@
 import { getLegendaryWonderDefinition } from '@/domain/production';
 import { getReachableLegendaryWonderProjects, initializeLegendaryWonderProjectsForAllCities } from '@/domain/wonders';
 import { getEventChainDramaCards } from '@/systems/event-chain-presentation';
-import { getAllWorldRaceKinds } from '@/systems/world-race-definitions';
-import { getWorldRacePresentationForViewer } from '@/systems/world-race-presentation';
+import { getAllWorldRaceKinds } from '@/domain/victory';
+import { getWorldRacePresentationForViewer } from '@/domain/victory';
 import { countLabel } from '@/kernel/text';
 
 

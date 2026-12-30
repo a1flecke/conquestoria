@@ -21,7 +21,7 @@ import {
   resolveOpponentKind,
 } from '@/domain/diplomacy';
 import { hasMetCivilization } from '@/domain/visibility';
-import { buildDominationKnowledge } from '@/systems/domination-knowledge';
+import { buildDominationKnowledge } from '@/domain/victory';
 import { validateSettlementOffer } from '@/systems/settlement-system';
 import { getEligibleStrategicLaunchPlatforms, hasManhattanProject, isStrategicStrikeRetaliation } from '@/domain/superweapons';
 import { resolveCivilizationEra } from '@/domain/research';

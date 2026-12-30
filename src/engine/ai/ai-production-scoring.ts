@@ -3,8 +3,8 @@ import { draftOf } from '@/kernel/immutability';
 import type { City } from '@/domain/cities';
 import type { GameState, TrainableUnitEntry } from './ai-perception';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
-import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/systems/world-race-definitions';
-import { hasCompletedWorldRaceComponent } from '@/systems/world-race-system';
+import { getAllWorldRaceKinds, getWorldRaceDefinition } from '@/domain/victory';
+import { hasCompletedWorldRaceComponent } from '@/domain/victory';
 import {
   calculateCityBuildingMaintenance, calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv,
 } from '@/domain/economy';

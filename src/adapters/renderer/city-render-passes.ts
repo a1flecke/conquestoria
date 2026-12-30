@@ -8,7 +8,7 @@ import type {
 } from '@/application/view-models/map-render-view.types';
 import type { LegendaryWonderMapEntry } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { GRAND_CONTEST_TROPHY_FAMILIES } from '@/application/view-models/grand-contest-trophy-art';
-import type { GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
+import type { GrandContestTrophyMapEntry } from '@/domain/victory';
 import type { LegendaryLandmarkFamily, LegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 import { drawLegendaryWonderLandmarkGlyph } from '@/adapters/renderer/wonders/legendary-wonder-renderer';
 import { selectPrimaryCityWonder } from '@/adapters/renderer/city-map-presentation';

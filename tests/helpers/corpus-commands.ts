@@ -5,10 +5,10 @@ import { expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
-import { canDonateToContest, donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
+import { canDonateToContest, donateToContest, getOpenGrandContest } from '@/domain/victory/grand-contest-actions.queries';
 import { GRAND_CONTEST_RULES } from '@/domain/cities/grand-contests.catalog';
-import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';
-import { processGrandContestsTurn } from '@/systems/grand-contest-system';
+import { buildGrandContestPanelView } from '@/domain/victory/grand-contest.view';
+import { processGrandContestsTurn } from '@/domain/victory/grand-contest.turn';
 import {
   getBreachPreview, getBreachTargetCityIds, getLastStandPreview, getRallyPreview, getSeizeTheMomentEligibleUnits,
   issueBreach, issueLastStand, issueRally, issueSeizeTheMoment,

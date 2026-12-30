@@ -1,7 +1,7 @@
 import type { GameState } from '@/core/types';
 import type { GrandContestAward, GrandContestId } from '@/core/types/grand-contests';
 import { GRAND_CONTEST_ROSTER, GRAND_CONTEST_RULES, type GrandContestDefinition } from '@/domain/cities';
-import { getGrandContestEligibility } from './grand-contest-eligibility';
+import { getGrandContestEligibility } from './grand-contest-eligibility.queries';
 
 /**
  * #1693 Grand Contest calendar: which contest opens next, and when a contest can at the earliest run again (the

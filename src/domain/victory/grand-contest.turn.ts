@@ -6,11 +6,11 @@ import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
 import { calculateCivEconomy } from '@/domain/economy';
 import {
   computeGrandContestHalfwayTurn, isGrandContestAwardInForce, selectNextContest,
-} from './grand-contest-calendar';
+} from './grand-contest-calendar.queries';
 import { getGrandContestPrizeStrength, GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
-import { getGrandContestEligibility } from './grand-contest-eligibility';
-import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
-import { runStagedLifecycleTurnOutcome, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
+import { getGrandContestEligibility } from './grand-contest-eligibility.queries';
+import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring.queries';
+import { runStagedLifecycleTurnOutcome, type StagedLifecycleAccessor } from '@/kernel/staged-lifecycle';
 
 /**
  * #1693 Grand Contests, once per completed round (the `grand-contests` round phase, after the economy has settled
@@ -70,7 +70,7 @@ function emptyGrandContestState(): GrandContestState {
   return { active: {}, history: {}, awards: [], nextOpenAfterTurn: 0 };
 }
 
-const ACTIVE_CONTESTS: StagedLifecycleAccessor<ActiveGrandContest> = {
+const ACTIVE_CONTESTS: StagedLifecycleAccessor<GameState, ActiveGrandContest> = {
   get: state => state.grandContests?.active,
   set: (state, active) => ({ ...state, grandContests: { ...state.grandContests!, active } }),
 };

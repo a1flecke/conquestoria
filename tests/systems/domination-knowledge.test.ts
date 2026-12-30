@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildDominationKnowledge } from '@/systems/domination-knowledge';
+import { buildDominationKnowledge } from '@/domain/victory/domination-knowledge.queries';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
 
 describe('Domination knowledge', () => {

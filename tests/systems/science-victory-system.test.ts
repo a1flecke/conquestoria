@@ -3,7 +3,7 @@ import type { WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { finalizeScienceVictory } from '@/systems/victory-system';
+import { finalizeScienceVictory } from '@/domain/victory/victory.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { foundCity } from '@/domain/cities/city-founding.commands';

@@ -1,4 +1,4 @@
-import type { GrandContestMedalMomentItem } from '@/systems/grand-contest-presentation';
+import type { GrandContestMedalMomentItem } from '@/domain/victory';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
 import type { GrandContestMedalCeremonyCallbacks } from '@/application/panel-views-port';

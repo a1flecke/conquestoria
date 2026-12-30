@@ -8,7 +8,7 @@ import {
 } from '@/domain/economy';
 import { getCityAppeaseCost } from '@/systems/faction-commands';
 import { getCivAvailableResources } from '@/domain/resources';
-import { getShownEconomicTreasuryTargetForViewer } from '@/systems/legacy-victory-presentation';
+import { getShownEconomicTreasuryTargetForViewer } from '@/domain/victory';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getAIStrategicRoles, hasAICombatRole } from '@/domain/units';

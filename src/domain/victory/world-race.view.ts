@@ -17,8 +17,8 @@
 import type { GameEvents, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
 import { hasMetCivilization } from '@/domain/visibility';
-import { getWorldRaceDefinition } from '@/systems/world-race-definitions';
-import { hasCompletedWorldRaceComponent, getWorldRaceLaunchStatus, isWorldRaceUnlocked } from '@/systems/world-race-system';
+import { getWorldRaceDefinition } from './world-race.catalog';
+import { hasCompletedWorldRaceComponent, getWorldRaceLaunchStatus, isWorldRaceUnlocked } from './world-race.queries';
 
 /** A gather_intel report is race-relevant for RACE_INTEL_STALENESS_TURNS turns after it was
  * gathered — after that it is presented exactly as "no intel", not as a labeled-old number.

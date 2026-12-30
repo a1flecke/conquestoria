@@ -8,7 +8,7 @@ import {
   finalizeDominationVictory,
   getDominationProgress,
   getDominationResolutionBlocker,
-} from '@/systems/victory-system';
+} from '@/domain/victory/victory.queries';
 import { makeBreakawayFixture } from './helpers/breakaway-fixture';
 import { makeVassalageFixture } from './helpers/vassalage-fixture';
 import { makeLivenessGame, withoutOwnedAssets } from './helpers/civilization-liveness-fixture';
