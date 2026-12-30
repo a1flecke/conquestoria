@@ -2,7 +2,7 @@ import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { joinEmbargo, cleanupEmbargoes } from '@/domain/diplomacy';
 import { processVassalageTurn } from '@/domain/diplomacy';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+import { reconcileMinorCivLeagues } from '@/domain/minor-civs';
 import { scrubStaleForeignRoutes, scrubEmbargoedRoutes, scrubUnpermittedRoutes } from '@/domain/economy';
 import { pruneExpiredRouteAllowances } from '@/domain/diplomacy';
 import { engineMovementCommandPort } from '@/engine/commands';

@@ -24,7 +24,7 @@ import * as policies from '@/systems/governance-policy-system';
 import * as governors from '@/systems/governor-system';
 import * as missions from '@/systems/espionage-remote-targets';
 import * as espionage from '@/systems/espionage-system';
-import * as trade from '@/systems/quest-aware-trade-system';
+import * as trade from '@/domain/minor-civs/quest-aware-trade.commands';
 import * as procurement from '@/domain/economy/resource-procurement.commands';
 import * as founding from '@/systems/city-founding-system';
 import * as workers from '@/domain/units/worker-actions.commands';

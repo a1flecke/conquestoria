@@ -9,11 +9,11 @@ import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/pe
 import {
   evaluateMinorCivGraduationEligibility,
   planMinorCivGraduations,
-} from '@/systems/minor-civ-graduation';
+} from '@/domain/minor-civs/minor-civ-graduation.queries';
 import {
   GRADUATION_CADENCE_TURNS,
   MINOR_CIV_GRADUATION_TUNING,
-} from '@/systems/minor-civ-graduation-rules';
+} from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
 import { resolveCivilizationEra, resolveWorldAge } from '@/domain/research/civilization-era.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 import {

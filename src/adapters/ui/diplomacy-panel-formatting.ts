@@ -4,7 +4,7 @@ import { describeWarGoalLabel } from '@/domain/diplomacy';
 import { getRivalryForViewer } from '@/domain/diplomacy';
 import type { SendAidFailureReason } from '@/systems/crisis-interaction-system';
 import { TECH_TREE } from '@/domain/research';
-import type { getMinorCivLeaguePresentationForPlayer } from '@/systems/minor-civ-league-presentation';
+import type { getMinorCivLeaguePresentationForPlayer } from '@/domain/minor-civs';
 import type { DiplomacyPanelCallbacks } from '@/application/panel-views-port';
 
 export type { DiplomacyPanelCallbacks };

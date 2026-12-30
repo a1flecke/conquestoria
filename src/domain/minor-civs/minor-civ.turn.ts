@@ -48,8 +48,8 @@ import {
   withNewOwner,
 } from '@/domain/units';
 import { applyResearchGain, collectUsedCityNames, foundCity } from '@/domain/cities';
-import { generateQuest } from './quest-system';
-import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy-system';
+import { generateQuest } from './quest.turn';
+import { createDefaultMinorCivEconomyState, processMinorCivEconomyTurn } from './minor-civ-economy.queries';
 import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import {
   type ChainTransition,
@@ -57,18 +57,18 @@ import {
   getMinorCivRelationshipStatus,
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
-} from './quest-chain-system';
+} from './quest-chain.queries';
 import {
   applyRegionalGrievanceForMinorCivConquest,
   processMinorCivCoalitionsTurn,
   processMinorCivRegionalGrievanceTurn,
-} from './minor-civ-coalition-system';
+} from './minor-civ-coalition.queries';
 import {
   processMinorCivLeagueTurn,
   registerMinorCivLeagueEligibility,
   reconcileMinorCivLeagues,
-} from './minor-civ-league-system';
-import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
+} from './minor-civ-league.queries';
+import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics.commands';
 import type { CombatCommandPort } from '@/domain/combat';
 import { canAttackByProfileOnMap } from '@/domain/combat';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';

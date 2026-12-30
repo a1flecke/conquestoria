@@ -19,7 +19,7 @@ import {
   getQuestChainForArchetype,
   getQuestStepVariant,
   type QuestChainDefinition,
-} from './quest-chain-definitions';
+} from './quest-chain.catalog';
 import { resolveCivilizationEra } from '@/domain/research';
 import { applyResearchGain } from '@/domain/cities';
 import {
@@ -27,7 +27,7 @@ import {
   applyQuestObjectiveAction,
   isQuestObjectiveComplete,
   isQuestTargetFeasible,
-} from './quest-objective-system';
+} from './quest-objective.queries';
 
 export type ChainTransition =
   | { type: 'issued'; majorCivId: string; minorCivId: string; quest: Quest }

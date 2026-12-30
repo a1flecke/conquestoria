@@ -6,7 +6,7 @@ import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture'
 import type { PersonalityTraits, MinorCivState, DiplomacyState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
 import { isMinorCivAtWar } from '@/domain/civs/minor-civ-hostility.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';

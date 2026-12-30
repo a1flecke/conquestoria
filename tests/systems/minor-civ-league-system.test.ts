@@ -7,16 +7,16 @@ import {
   getMinorCivLeaguePreference,
   processMinorCivLeagueTurn,
   reconcileMinorCivLeagues,
-} from '@/systems/minor-civ-league-system';
-import { conquestMinorCiv, peacefullyAbsorbMinorCiv, processMinorCivTurn as rawProcessMinorCivTurn } from '@/systems/minor-civ-system';
+} from '@/domain/minor-civs/minor-civ-league.queries';
+import { conquestMinorCiv, peacefullyAbsorbMinorCiv, processMinorCivTurn as rawProcessMinorCivTurn } from '@/domain/minor-civs/minor-civ.turn';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 const processMinorCivTurn = (
   state: Parameters<typeof rawProcessMinorCivTurn>[0],
   bus: Parameters<typeof rawProcessMinorCivTurn>[1],
 ) => rawProcessMinorCivTurn(state, bus, undefined, fallbackCombatCommandPort);
-import { chooseMinorCivQueueItem, evaluateMinorCivEconomyPosture } from '@/systems/minor-civ-economy-system';
-import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { chooseMinorCivQueueItem, evaluateMinorCivEconomyPosture } from '@/domain/minor-civs/minor-civ-economy.queries';
+import { MINOR_CIV_LEAGUE_RULES } from '@/domain/minor-civs/minor-civ-league.catalog';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
@@ -351,7 +351,7 @@ describe('minor-civ league lifecycle', () => {
     owned(state.minorCivs, fixtureValue(first).id).isDestroyed = true;
     expect(getMinorCivLeagueForMember(state, fixtureValue(first).id)).toBeNull();
 
-    const { createMinorCivLeagueState } = await import('@/systems/minor-civ-league-system');
+    const { createMinorCivLeagueState } = await import('@/domain/minor-civs/minor-civ-league.queries');
     const nanTurnState = { ...state, turn: Number.NaN };
     const created = createMinorCivLeagueState(nanTurnState);
     expect(Number.isFinite(created.nextCheckTurn)).toBe(true);

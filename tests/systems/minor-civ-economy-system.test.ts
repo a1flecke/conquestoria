@@ -20,7 +20,7 @@ import {
   normalizeMinorCivEconomyState,
   processMinorCivEconomyTurn,
   SAFE_MINOR_CIV_UNIT_TYPES,
-} from '@/systems/minor-civ-economy-system';
+} from '@/domain/minor-civs/minor-civ-economy.queries';
 import { getCivAvailableResources } from '@/domain/resources/resource-access.queries';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { hexKey } from '@/kernel/hex-utils';
@@ -967,7 +967,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   });
 
   it('sanitizes non-finite state.turn in createDefaultMinorCivEconomyState', async () => {
-    const { createDefaultMinorCivEconomyState } = await import('@/systems/minor-civ-economy-system');
+    const { createDefaultMinorCivEconomyState } = await import('@/domain/minor-civs/minor-civ-economy.queries');
     expect(createDefaultMinorCivEconomyState({ turn: Number.NaN }).lastProcessedTurn).toBe(0);
     expect(createDefaultMinorCivEconomyState({ turn: Number.POSITIVE_INFINITY }).lastProcessedTurn).toBe(0);
   });
@@ -983,7 +983,7 @@ describe('#954 — cap-respecting unit completion when posture/cap drops mid-pro
   });
 
   it('rejects non-finite city population in evaluateMinorCivEmergencyLevy', async () => {
-    const { createDefaultMinorCivEconomyState, evaluateMinorCivEmergencyLevy } = await import('@/systems/minor-civ-economy-system');
+    const { createDefaultMinorCivEconomyState, evaluateMinorCivEmergencyLevy } = await import('@/domain/minor-civs/minor-civ-economy.queries');
     const state = createNewGame(undefined, 'mc-levy-nan-pop', 'small');
     const minorCiv = ownedFirst(state.minorCivs);
     setPlayerCivEra(state, 3);

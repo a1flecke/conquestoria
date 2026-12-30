@@ -4,14 +4,14 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
 import {
   applyRegionalGrievanceForMinorCivConquest,
   getMinorCivMobilizationBudget,
   MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS,
   processMinorCivCoalitionsTurn,
   processMinorCivRegionalGrievanceTurn,
-} from '@/systems/minor-civ-coalition-system';
+} from '@/domain/minor-civs/minor-civ-coalition.queries';
 
 it.each([false, true])('conquest across opposite edges respects wrapsHorizontally=%s', wrapsHorizontally => {
   const state = createNewGame(undefined, 'coalition-peace', 'small');

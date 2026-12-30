@@ -2,7 +2,7 @@
 import { owned } from '../../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { GameEvents, GameState } from '@/core/types';
-import { getGraduateCivId, graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
+import { getGraduateCivId, graduateMinorCiv } from '@/domain/minor-civs/minor-civ-graduation-conversion.commands';
 import { routeMinorCivGraduated } from '@/application/notification-routes/world-routes';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
 import { ripeGraduationState } from '../../helpers/graduation-fixture';

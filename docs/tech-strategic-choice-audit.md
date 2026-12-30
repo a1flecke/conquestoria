@@ -130,7 +130,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `irrigation` | 2 | economy | KEEP | 3 | era-only | - | domain/cities/tile-yield.queries |
 | `currency` | 3 | economy | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, domain/diplomacy/diplomacy-actions.rules, domain/diplomacy/diplomacy-embargoes.commands |
 | `mining-tech` | 3 | economy | KEEP | 2 | effect-valued | Mines yield +1 production | - |
-| `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | adapters/ui/city-panel, domain/diplomacy/diplomacy-actions.rules, systems/crisis-interaction-definitions, systems/quest-objective-system |
+| `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | adapters/ui/city-panel, domain/diplomacy/diplomacy-actions.rules, domain/minor-civs/quest-objective.queries, systems/crisis-interaction-definitions |
 | `banking` | 4 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per trade route between coastal cities | domain/diplomacy/diplomacy-actions.rules, domain/diplomacy/diplomacy-embargoes.commands |
 | `fire` | 1 | science | KEEP | 0 | era-only | - | - |
 | `writing` | 1 | science | KEEP | 3 | unlock-valued | - | domain/diplomacy/diplomacy-leagues.commands |

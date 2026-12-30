@@ -7,11 +7,11 @@ import {
   formatMinorCivEventMessageForPlayer,
   getMinorCivEconomyPresentationForPlayer,
   getMinorCivPresentationForPlayer,
-} from '@/systems/minor-civ-presentation';
+} from '@/domain/minor-civs/minor-civ.view';
 import {
   collectMinorCivLeagueNotices,
   getMinorCivLeaguePresentationForPlayer,
-} from '@/systems/minor-civ-league-presentation';
+} from '@/domain/minor-civs/minor-civ-league.view';
 import { owned, ownedDiplomacy, ownedFirst } from '../helpers/owned-state';
 
 describe('minor-civ-presentation', () => {

@@ -13,7 +13,7 @@ import { openWarConferencePanel } from '@/adapters/ui/war-conference-panel';
 import { openWarGoalPanel } from '@/adapters/ui/war-goal-panel';
 import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';
 import { enqueueSettlementOffer } from '@/systems/settlement-system';
-import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
+import { getMinorCivPresentationForPlayer } from '@/domain/minor-civs/minor-civ.view';
 import { makeDiplomacyFixture } from './helpers/diplomacy-fixture';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import type { GameState } from '@/core/types';

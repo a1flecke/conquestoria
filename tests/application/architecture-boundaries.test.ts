@@ -857,7 +857,7 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
 
   it('single-side war/peace/treaty building blocks are imported only by their sanctioned callers (#995 / #1003, structural)', () => {
     const imported = externalDiplomacyNamedImports();
-    const sanctionedMinorCivWar = ['systems/minor-civ-actions.ts', 'systems/minor-civ-coalition-system.ts'];
+    const sanctionedMinorCivWar = ['domain/minor-civs/minor-civ-actions.commands.ts', 'domain/minor-civs/minor-civ-coalition.queries.ts'];
     for (const name of ['declareWar', 'makePeace']) {
       const importers = (imported.get(name) ?? []).sort();
       for (const importer of importers) expect(sanctionedMinorCivWar, `${name} imported by ${importer}`).toContain(importer);
@@ -1256,11 +1256,11 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/systems/espionage-turn.ts': 'arms-smuggled rebels through ARMS_SMUGGLING_SPAWN and isLegalSpawnTile',
     'src/systems/faction-system.ts': 'revolt rebels through filterLegalSpawnTiles',
     'src/systems/great-general-system.ts': 'a General through findCityUnitSpawnTile (capital centre, then a legal neighbour)',
-    'src/systems/minor-civ-economy-system.ts': 'city-state production through legalSpawnPositions (terrain + blocker set)',
-    'src/systems/minor-civ-system.ts': 'city-state garrisons, and ally free-unit gifts through findCityUnitSpawnTile',
+    'src/domain/minor-civs/minor-civ-economy.queries.ts': 'city-state production through legalSpawnPositions (terrain + blocker set)',
+    'src/domain/minor-civs/minor-civ.turn.ts': 'city-state garrisons, and ally free-unit gifts through findCityUnitSpawnTile',
     'src/systems/pirate-ecology.ts': 'pirate fleets and corsair-armada hunt flotillas on empty water around a chosen habitat or target landmass',
     'src/systems/pirate-system.ts': 'pirate reinforcements on water tiles next to their own headquarters',
-    'src/systems/quest-chain-system.ts': 'quest rewards through findLegalSpawnTile',
+    'src/domain/minor-civs/quest-chain.queries.ts': 'quest rewards through findLegalSpawnTile',
     'src/systems/rogue-elephant-host-system.ts': 'the Host on empty land in stable neighbour order next to a target city, minus the crisis-force blocker set',
     'src/systems/stampede-system.ts': 'herds on empty plains in stable neighbour order next to a target city, minus the crisis-force blocker set',
     'src/domain/units/unit-creation.commands.ts': 'defines createUnit and createUnitForCiv; their callers are listed here with their own reasons',
@@ -1290,8 +1290,8 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/domain/units/air-base-loss.commands.ts': 'a captured aircraft is based at the captured city, not a map occupant',
     'src/systems/breakaway-system.ts': 'secession and reabsorption both finish with settleStrandedUnits over every unit that changed hands or stayed in the territory',
     'src/systems/combat-reward-system.ts': 'a captured unit and its stack mates are settled by settleCapturedStack (nearest legal tile)',
-    'src/systems/minor-civ-graduation-conversion.ts': 'the graduated garrison is settled with settleStrandedUnits',
-    'src/systems/minor-civ-system.ts': 'camp evolution excludes raiders on tiles the city-state is blocked by; a conquered garrison is settled with settleStrandedUnits',
+    'src/domain/minor-civs/minor-civ-graduation-conversion.commands.ts': 'the graduated garrison is settled with settleStrandedUnits',
+    'src/domain/minor-civs/minor-civ.turn.ts': 'camp evolution excludes raiders on tiles the city-state is blocked by; a conquered garrison is settled with settleStrandedUnits',
     'src/domain/units/unit-handover.commands.ts': 'defines withNewOwner; its callers are listed here with their own reasons',
     'src/domain/units/index.ts': 're-exports withNewOwner; importers are listed here with their own reasons',
   };

@@ -1,4 +1,4 @@
-import type { MinorCivLeaguePresentation } from '@/systems/minor-civ-league-presentation';
+import type { MinorCivLeaguePresentation } from '@/domain/minor-civs';
 
 function readinessDetail(readinessLabel: string): string {
   if (readinessLabel === 'Concern reported') {

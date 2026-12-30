@@ -6,7 +6,7 @@ import { EventBus, publish } from '@/kernel/event-bus';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/domain/minor-civs/quest-chain.queries';
 import { registerMinorCivNotificationListeners } from '@/adapters/ui/minor-civ-notification-listeners';
 import { createNotificationDelivery } from '@/application/notification-delivery';
 

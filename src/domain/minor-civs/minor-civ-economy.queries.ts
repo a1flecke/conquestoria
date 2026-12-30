@@ -23,7 +23,7 @@ import {
   processCity,
 } from '@/domain/cities';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from '@/systems/minor-civ-coalition-system';
+import { getMinorCivMobilizationBudget, MINOR_CIV_COALITION_TUNING } from './minor-civ-coalition.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { resolveNeutralPressureEra, TECH_TREE } from '@/domain/research';
@@ -31,8 +31,8 @@ import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS, type UnitClass } from '@/domain/r
 import { createUnit, getBlockingMapEntityKeysForOwner } from '@/domain/units';
 import {
   getMinorCivLeagueScoreBonus,
-} from '@/systems/minor-civ-league-definitions';
-import { getMinorCivLeaguePreference } from '@/systems/minor-civ-league-system';
+} from './minor-civ-league.catalog';
+import { getMinorCivLeaguePreference } from './minor-civ-league.queries';
 import { isRecord } from '@/kernel/guards';
 
 export const MINOR_CIV_ECONOMY_TUNING = {

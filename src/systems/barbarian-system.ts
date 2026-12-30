@@ -10,7 +10,7 @@ import { canAttackByProfileOnMap, getUnitAttackProfile } from '@/domain/combat';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { selectDefenderForAttack } from '@/domain/combat';
 import { getCityGarrisonUnit } from '@/domain/combat';
-import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
+import { applyQuestGameplayAction, type ChainTransition } from '@/domain/minor-civs';
 import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getBlockingMapEntityKeysForOwner } from '@/domain/units';
 import { barbarianPlanTurnedOn, canTurnIndependentThreatOn } from './threat-pressure-system';

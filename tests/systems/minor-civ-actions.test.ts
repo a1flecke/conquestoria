@@ -10,7 +10,7 @@ import {
   performMinorCivGift,
   performMinorCivReparations,
   setMinorCivWarState,
-} from '@/systems/minor-civ-actions';
+} from '@/domain/minor-civs/minor-civ-actions.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function actionState(seed: string) {

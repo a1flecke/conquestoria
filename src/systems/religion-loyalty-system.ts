@@ -10,8 +10,7 @@ import {
 } from '@/systems/religion-definitions';
 import { resolveOpponentChallenge } from '@/domain/civs';
 import { modifyRelationship } from '@/domain/diplomacy';
-import { peacefullyAbsorbMinorCiv } from '@/systems/minor-civ-system';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents, peacefullyAbsorbMinorCiv } from '@/domain/minor-civs';
 
 export interface ForeignFaithPressure {
   religion: Religion;

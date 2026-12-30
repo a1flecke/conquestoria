@@ -85,7 +85,7 @@ import * as wonder from '@/domain/wonders/natural-wonder-effects.turn';
 import * as barbarians from '@/systems/barbarian-system';
 import * as rebelBehavior from '@/systems/rebel-behavior';
 import * as citySiege from '@/domain/combat/city-siege.queries';
-import * as minorCiv from '@/systems/minor-civ-system';
+import * as minorCiv from '@/domain/minor-civs/minor-civ.turn';
 import * as beasts from '@/systems/beast-system';
 import * as threatPressure from '@/systems/threat-pressure-system';
 import * as espionage from '@/systems/espionage-system';

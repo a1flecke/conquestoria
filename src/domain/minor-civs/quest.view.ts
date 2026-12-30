@@ -1,10 +1,10 @@
 import type { GameState, Quest, QuestReward } from '@/core/types';
 import { hasDiscoveredCity, hasDiscoveredMinorCiv } from '@/domain/visibility';
-import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
+import { getMinorCivPresentationForPlayer } from './minor-civ.view';
 import { formatCityReference } from '@/domain/civs';
-import { getQuestChain, getQuestStepVariant } from './quest-chain-definitions';
+import { getQuestChain, getQuestStepVariant } from './quest-chain.catalog';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { describeQuestObjectiveForPlayer } from './quest-objective-system';
+import { describeQuestObjectiveForPlayer } from './quest-objective.queries';
 import { resolveCivilizationEra } from '@/domain/research';
 
 export interface MinorCivQuestPresentation {

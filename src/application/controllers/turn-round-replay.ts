@@ -3,8 +3,7 @@ import { publish } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 /** Completed-round run and AI-move capture and replay. */
 import type { GameState } from '@/core/types';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+import { emitMinorCivLeagueNotices, reconcileMinorCivLeagues } from '@/domain/minor-civs';
 import type { CompletedRoundPhases, CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import {

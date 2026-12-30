@@ -2,12 +2,12 @@ import type { Draft } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
 import type { MinorCivArchetype, Quest, QuestReward, QuestTarget, QuestType, GameState } from '@/core/types';
 import type { IdCounters } from '@/kernel/ids';
-import { createQuestTarget } from './quest-objective-system';
-import type { QuestObjectiveOption } from './quest-chain-definitions';
+import { createQuestTarget } from './quest-objective.queries';
+import type { QuestObjectiveOption } from './quest-chain.catalog';
 import {
   getQuestDescriptionForPlayer as getQuestDescriptionForPlayerFromPresentation,
   getQuestIssuedMessageForPlayer as getQuestIssuedMessageForPlayerFromPresentation,
-} from './quest-presentation';
+} from './quest.view';
 
 const QUEST_WEIGHTS: Record<MinorCivArchetype, Record<QuestType, number>> = {
   militaristic: { destroy_camp: 0.6, defeat_units: 0.4, gift_gold: 0.0, trade_route: 0.0, sponsor_festival: 0.0 },

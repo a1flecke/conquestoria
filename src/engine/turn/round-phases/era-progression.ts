@@ -1,7 +1,7 @@
 import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { BUILDINGS } from '@/domain/production';
-import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/systems/minor-civ-system';
+import { checkEraAdvancement, processMinorCivEraUpgrade } from '@/domain/minor-civs';
 import { grantFreeTech, resolveCivilizationEra } from '@/domain/research';
 import { expireNationalProjects } from '@/systems/national-project-lapse';
 import { resolveCivDefinition, withCity, withMajorCiv } from '@/domain/civs';

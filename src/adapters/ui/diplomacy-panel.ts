@@ -19,16 +19,16 @@ import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import {
   getMinorCivEconomyPresentationForPlayer,
   getMinorCivPresentationForPlayer,
-} from '@/systems/minor-civ-presentation';
-import { getMinorCivLeaguePresentationForPlayer } from '@/systems/minor-civ-league-presentation';
+} from '@/domain/minor-civs';
+import { getMinorCivLeaguePresentationForPlayer } from '@/domain/minor-civs';
 import {
   formatQuestReward,
   getMinorCivChainPresentationForPlayer,
   getMinorCivQuestPresentationForPlayer,
-} from '@/systems/quest-presentation';
-import { getMinorCivRelationshipStatus } from '@/systems/quest-chain-system';
-import { hasAccessibleLuxury } from '@/systems/quest-objective-system';
-import { minorCivReparationsCost } from '@/systems/minor-civ-actions';
+} from '@/domain/minor-civs';
+import { getMinorCivRelationshipStatus } from '@/domain/minor-civs';
+import { hasAccessibleLuxury } from '@/domain/minor-civs';
+import { minorCivReparationsCost } from '@/domain/minor-civs';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import { canSendAid } from '@/systems/crisis-interaction-system';
 import { hasKnownStrategicCapability } from '@/domain/superweapons';

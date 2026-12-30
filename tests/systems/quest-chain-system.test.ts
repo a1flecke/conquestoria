@@ -17,7 +17,7 @@ import {
   getMinorCivRelationshipStatus,
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
-} from '@/systems/quest-chain-system';
+} from '@/domain/minor-civs/quest-chain.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function chainState(seed: string, definitionId = 'alexandria') {
@@ -512,7 +512,7 @@ describe('quest transitions copy only the records they write (#1934)', () => {
   });
 
   it('ignores eliminated major civs and destroyed minor civs in quest actions, reconciliation, and alliance queries', async () => {
-    const { isMinorCivAllianceActive } = await import('@/systems/quest-chain-system');
+    const { isMinorCivAllianceActive } = await import('@/domain/minor-civs/quest-chain.queries');
     const { state, minorCivId, minorCiv } = chainState('quest-elim-and-destroyed');
     fixtureValue(minorCiv).activeQuests.player = normalGiftQuest(state.turn, 5);
     fixtureValue(minorCiv).chainStatusByCiv.player = {

@@ -10,7 +10,7 @@ import {
   MINOR_CIV_LEAGUE_NAME_KEYS,
   MINOR_CIV_LEAGUE_RULES,
   MINOR_CIV_LEAGUE_TIMING,
-} from '@/systems/minor-civ-league-definitions';
+} from '@/domain/minor-civs';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isPlainRecord } from '@/kernel/guards';

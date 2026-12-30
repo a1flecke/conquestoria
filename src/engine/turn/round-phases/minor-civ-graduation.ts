@@ -1,8 +1,10 @@
 import { publish } from '@/kernel/event-bus';
-import { isCityStateGraduationEnabled } from '@/systems/city-state-graduation-flag';
-import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
-import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
+import {
+  graduateMinorCiv,
+  isCityStateGraduationEnabled,
+  minorCivQuestTransitionEvents,
+  planMinorCivGraduations,
+} from '@/domain/minor-civs';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

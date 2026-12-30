@@ -22,7 +22,7 @@ import {
   ERA_QUEST_TUNING,
   type QuestEra,
   type QuestObjectiveOption,
-} from './quest-chain-definitions';
+} from './quest-chain.catalog';
 import { clamp } from '@/kernel/compare';
 
 export interface QuestGenerationContext {

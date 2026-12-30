@@ -14,7 +14,7 @@ paths:
   - "tests/domain/cities/city.turn.test.ts"
   - "tests/engine/ai/ai-treasury.test.ts"
   - "tests/systems/diplomacy-era-parity.test.ts"
-  - "src/systems/minor-civ-economy-system.ts"
+  - "src/domain/minor-civs/minor-civ-economy.queries.ts"
 ---
 
 # Balance: Production Overflow and Production Cost

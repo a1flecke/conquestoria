@@ -12,7 +12,7 @@ import {
   MINOR_CIV_LEAGUE_NAME_KEYS,
   MINOR_CIV_LEAGUE_RULES,
   MINOR_CIV_LEAGUE_TIMING,
-} from './minor-civ-league-definitions';
+} from './minor-civ-league.catalog';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';

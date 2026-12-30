@@ -8,7 +8,7 @@ paths:
   - "src/systems/barbarian-system.ts"
   - "src/systems/barbarian-tactics.ts"
   - "src/domain/combat/npc-world-actions.commands.ts"
-  - "src/systems/minor-civ-tactics.ts"
+  - "src/domain/minor-civs/minor-civ-tactics.commands.ts"
   - "src/systems/rebel-behavior.ts"
   - "src/systems/stampede-route-system.ts"
   - "tests/engine/ai/puzzles/npc-actors.puzzles.test.ts"

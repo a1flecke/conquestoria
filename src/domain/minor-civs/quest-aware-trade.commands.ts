@@ -1,6 +1,6 @@
 import type { Result } from '@/kernel/result';
 import type { GameState, TradeRoute, TradeRouteModeId } from '@/core/types';
-import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
+import { applyQuestGameplayAction, type ChainTransition } from './quest-chain.queries';
 import {
   establishTradeRoute,
   type TradeRouteDenialReason,

@@ -1,12 +1,12 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
 import type { EventBus } from '@/kernel/event-bus';
-import { MINOR_CIV_LEAGUE_CHARTERS } from './minor-civ-league-definitions';
-import { getMinorCivLeagueForMember, getMinorCivLeaguePreference } from './minor-civ-league-system';
-import { evaluateMinorCivEconomyPosture } from './minor-civ-economy-system';
+import { MINOR_CIV_LEAGUE_CHARTERS } from './minor-civ-league.catalog';
+import { getMinorCivLeagueForMember, getMinorCivLeaguePreference } from './minor-civ-league.queries';
+import { evaluateMinorCivEconomyPosture } from './minor-civ-economy.queries';
 import { isMinorCivAtWar } from '@/domain/civs';
-import { getMinorCivPresentationForPlayer } from './minor-civ-presentation';
-import { isMinorCivAllianceActive } from './quest-chain-system';
+import { getMinorCivPresentationForPlayer } from './minor-civ.view';
+import { isMinorCivAllianceActive } from './quest-chain.queries';
 
 export interface MinorCivLeaguePresentation {
   name: string;

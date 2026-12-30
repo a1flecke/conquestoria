@@ -1,8 +1,8 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from './fixture-value';
-import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
-import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
-import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
+import { getMinorCivPopulationCeiling } from '@/domain/minor-civs/minor-civ-economy.queries';
+import { planMinorCivGraduations } from '@/domain/minor-civs/minor-civ-graduation.queries';
+import { MINOR_CIV_GRADUATION_TUNING } from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
 import { advancePlayerCivToEra, fixturePeacefulIsolated } from '../systems/helpers/minor-civ-scenario-fixtures';
 import { owned, ownedDiplomacy } from './owned-state';
 

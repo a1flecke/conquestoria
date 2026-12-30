@@ -3,18 +3,18 @@ import { workingStateOf } from '@/core/working-state';
 import { autonomyForCivilizations } from '@/core/autonomy-state';
 import { replaceCity, retireMinorCiv, updateMajorCiv } from '@/domain/civs';
 import { requireIndex } from '@/kernel/record-entry';
-import type { ChainTransition } from '@/systems/quest-chain-system';
+import type { ChainTransition } from './quest-chain.queries';
 import type { Civilization, GameState, HexTile } from '@/core/types';
 import { createDiplomacyState } from '@/domain/diplomacy';
 import { hasDiscoveredMinorCiv, withCivilizationContact } from '@/domain/visibility';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { getMinorCivCompletedTechBand } from '@/systems/minor-civ-economy-system';
-import { evaluateMinorCivGraduationEligibility, countGraduatedCivilizations } from '@/systems/minor-civ-graduation';
+import { getMinorCivCompletedTechBand } from './minor-civ-economy.queries';
+import { evaluateMinorCivGraduationEligibility, countGraduatedCivilizations } from './minor-civ-graduation.queries';
 import {
   GRADUATION_MAX_PER_GAME,
   type MinorCivGraduationIneligibleReason,
-} from '@/systems/minor-civ-graduation-rules';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+} from './minor-civ-graduation-rules.catalog';
+import { reconcileMinorCivLeagues } from './minor-civ-league.queries';
 import { createTechState } from '@/domain/research';
 import { settleStrandedUnits, withNewOwner } from '@/domain/units';
 import { hasOwnKey, invariant } from '@/kernel/invariant';

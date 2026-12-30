@@ -13,7 +13,7 @@ import {
   conquestMinorCiv,
   peacefullyAbsorbMinorCiv,
   processMinorCivTurn,
-} from '@/systems/minor-civ-system';
+} from '@/domain/minor-civs/minor-civ.turn';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
 import { spawnGeneralForCiv } from '@/systems/great-general-system';

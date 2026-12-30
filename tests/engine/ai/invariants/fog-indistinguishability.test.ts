@@ -15,7 +15,7 @@ import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { processBeasts } from '@/systems/beast-system';
 import { createNpcWorldSenses } from '@/domain/combat/npc-world-senses.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
+import { planPurposefulMinorCivTurn } from '@/domain/minor-civs/minor-civ-tactics.commands';
 import { choosePirateIntent } from '@/systems/pirate-behavior';
 import {
   addBoar, boardSpec, buildBoard, buildSeaBoard, emptyLand, PROPERTY_SEED, seaSpec,

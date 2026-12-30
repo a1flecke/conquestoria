@@ -15,7 +15,7 @@ import {
   estimateCaravanReadyTurns,
   hasAccessibleLuxury,
   QUEST_OBJECTIVE_HANDLERS,
-} from '@/systems/quest-objective-system';
+} from '@/domain/minor-civs/quest-objective.queries';
 import { owned } from '../helpers/owned-state';
 
 function objectiveState(seed: string) {

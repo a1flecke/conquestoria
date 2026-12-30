@@ -3,8 +3,8 @@ import type { GameState, MinorCivState } from '@/core/types';
 import { getCivilizationLiveness, resolveOpponentChallenge } from '@/domain/civs';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { evaluateMinorCivEconomyPosture, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
-import { getMinorCivLeagueForMember } from '@/systems/minor-civ-league-system';
+import { evaluateMinorCivEconomyPosture, getMinorCivPopulationCeiling } from './minor-civ-economy.queries';
+import { getMinorCivLeagueForMember } from './minor-civ-league.queries';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from '@/domain/research';
 import { getDominationProgress } from '@/domain/victory';
@@ -17,7 +17,7 @@ import {
   type MinorCivGraduationEligibility,
   type MinorCivGraduationIneligibleReason,
   type MinorCivGraduationSignals,
-} from '@/systems/minor-civ-graduation-rules';
+} from './minor-civ-graduation-rules.catalog';
 import { compareIds, clampFinite } from '@/kernel/compare';
 
 /**

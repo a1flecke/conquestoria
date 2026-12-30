@@ -5,7 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { resolveCombat } from '@/domain/combat/combat.queries';
-import { conquestMinorCiv } from '@/systems/minor-civ-system';
+import { conquestMinorCiv } from '@/domain/minor-civs/minor-civ.turn';
 import type { Unit } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

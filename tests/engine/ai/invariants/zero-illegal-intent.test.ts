@@ -15,7 +15,7 @@ import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { getBlockingMapEntityKeysForOwner } from '@/domain/units/movement-legality.queries';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
-import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
+import { planPurposefulMinorCivTurn } from '@/domain/minor-civs/minor-civ-tactics.commands';
 import { resolveUnitVsUnitAttack } from '@/domain/combat/attack-targeting.queries';
 import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { executeValidatedUnitMove } from '@/domain/units/movement.commands';

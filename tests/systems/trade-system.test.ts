@@ -28,7 +28,7 @@ import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameState } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { advanceRouteRunners } from '@/domain/economy/trade-route-runner.turn';
-import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
+import { establishQuestAwareRoute } from '@/domain/minor-civs/quest-aware-trade.commands';
 import { hasAITradeRole } from '@/domain/units/strategic-roles.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';

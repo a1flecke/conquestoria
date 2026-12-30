@@ -1,8 +1,8 @@
 ---
 paths:
   - "src/domain/diplomacy/*.ts"
-  - "src/systems/minor-civ-actions.ts"
-  - "src/systems/minor-civ-coalition-system.ts"
+  - "src/domain/minor-civs/minor-civ-actions.commands.ts"
+  - "src/domain/minor-civs/minor-civ-coalition.queries.ts"
   - "src/kernel/owner-kind.ts"
   - "src/engine/persistence/migrations/steps/bilateral-war.ts"
   - "tests/systems/bilateral-war-invariant.test.ts"

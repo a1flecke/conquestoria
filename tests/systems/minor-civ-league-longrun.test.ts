@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
+import { MINOR_CIV_LEAGUE_RULES } from '@/domain/minor-civs/minor-civ-league.catalog';
 import { assertNoRunaway, runMinorCivLongRun } from './helpers/minor-civ-scenario-fixtures';
 import { addAuditCompact, makeMinorCivLeagueAuditFixture } from './helpers/minor-civ-league-audit-fixture';
 import { simTimeout } from '../helpers/sim-timeout';

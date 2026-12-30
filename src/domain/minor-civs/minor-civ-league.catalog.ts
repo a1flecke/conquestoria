@@ -1,6 +1,6 @@
 import type { MinorCivLeagueCharter, UnitType } from '@/core/types';
 import type { Building } from '@/domain/production';
-import type { MinorCivLeaguePreference } from './minor-civ-league-system';
+import type { MinorCivLeaguePreference } from './minor-civ-league.queries';
 
 export const MINOR_CIV_LEAGUE_RULES = {
   minWorldTurn: 20,

@@ -6,7 +6,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { processMinorCivTurn as rawProcessMinorCivTurn } from '@/systems/minor-civ-system';
+import { processMinorCivTurn as rawProcessMinorCivTurn } from '@/domain/minor-civs/minor-civ.turn';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 const processMinorCivTurn = (
   state: Parameters<typeof rawProcessMinorCivTurn>[0],

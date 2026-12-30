@@ -76,7 +76,7 @@ import { advanceJourney, applyAutoExploreOrder, createUnit, resolveUnitMoveInten
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/domain/combat/npc-world-actions.commands';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
-import { processMinorCivTurn } from '@/systems/minor-civ-system';
+import { processMinorCivTurn } from '@/domain/minor-civs/minor-civ.turn';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { assertBilateralWar, assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { workingStateOf } from '@/core/working-state';

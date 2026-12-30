@@ -13,10 +13,10 @@ import { modifyRelationship } from '@/domain/diplomacy';
 import { applyVassalageWarConsequences } from '@/domain/diplomacy';
 import { getActiveVassalIds } from '@/domain/diplomacy';
 import { declareWar, makePeace } from '@/domain/diplomacy';
-import { hasAccessibleLuxury } from './quest-objective-system';
-import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
+import { hasAccessibleLuxury } from './quest-objective.queries';
+import { applyQuestGameplayAction, type ChainTransition } from './quest-chain.queries';
 import { resolveCivilizationEra } from '@/domain/research';
-import { reconcileMinorCivLeagues } from './minor-civ-league-system';
+import { reconcileMinorCivLeagues } from './minor-civ-league.queries';
 
 const REPARATIONS_BASE_COST = 40;
 const REPARATIONS_ERA_COST = 10;

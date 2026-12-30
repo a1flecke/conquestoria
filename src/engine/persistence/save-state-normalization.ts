@@ -25,9 +25,9 @@ import {
 } from '@/domain/cities';
 import { BUILDINGS, TRAINABLE_UNITS } from '@/domain/production';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { getQuestChain, getQuestChainForArchetype } from '@/systems/quest-chain-definitions';
-import { normalizeMinorCivCoalitionState } from '@/systems/minor-civ-coalition-system';
-import { normalizeMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
+import { getQuestChain, getQuestChainForArchetype } from '@/domain/minor-civs';
+import { normalizeMinorCivCoalitionState } from '@/domain/minor-civs';
+import { normalizeMinorCivEconomyState } from '@/domain/minor-civs';
 import { normalizeMinorCivLeagueState } from '@/engine/persistence/minor-civ-league-normalization';
 import { ID_COUNTER_SPECS, scanIdCounters, type IdCounterKey } from '@/kernel/id-counters';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';

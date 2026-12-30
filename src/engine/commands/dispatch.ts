@@ -10,11 +10,13 @@ import { resolveUnitCityBombardment } from '@/domain/combat';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { declareMajorWar } from '@/domain/diplomacy';
 import { resolveOpponentKind } from '@/domain/diplomacy';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { applyDiplomaticReaction } from '@/systems/minor-civ-system';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
+import {
+  applyDiplomaticReaction,
+  emitMinorCivLeagueNotices,
+  minorCivQuestTransitionEvents,
+  setMinorCivWarState,
+} from '@/domain/minor-civs';
 import { applyPlannedRelocation } from '@/systems/pirate-behavior';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import {
   abandonWorkerTask,
   applyPostStepVisibilityAndDiscovery,

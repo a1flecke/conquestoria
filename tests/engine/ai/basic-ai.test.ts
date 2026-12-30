@@ -3,7 +3,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { vi } from 'vitest';
-import * as tradeExecutor from '@/systems/quest-aware-trade-system';
+import * as tradeExecutor from '@/domain/minor-civs/quest-aware-trade.commands';
 import { getGovernanceCapacity, getGovernanceLoad } from '@/systems/governance-capacity';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { executeAction } from '@/engine/ai/ai-major-turn';
@@ -32,7 +32,7 @@ import { setFederalismStance, FEDERALISM_LOCK_TURNS } from '@/systems/faction-fe
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
 import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy-war.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';

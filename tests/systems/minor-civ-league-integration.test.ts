@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
-import { getMinorCivLeaguePreference, processMinorCivLeagueTurn } from '@/systems/minor-civ-league-system';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
+import { MINOR_CIV_LEAGUE_RULES } from '@/domain/minor-civs/minor-civ-league.catalog';
+import { getMinorCivLeaguePreference, processMinorCivLeagueTurn } from '@/domain/minor-civs/minor-civ-league.queries';
 import { addAuditCompact, makeMinorCivLeagueAuditFixture } from './helpers/minor-civ-league-audit-fixture';
 
 describe('#496 final arc — canonical compact integration', () => {

@@ -185,7 +185,7 @@ export const MODULE_RULES = [
     id: 'renderer-reads-resources-from-the-catalog',
     kind: 'forbidden-import',
     from: 'src/adapters/renderer/**',
-    to: [...TRADE_MODULES, `${S}/quest-aware-trade-system`],
+    to: [...TRADE_MODULES, 'src/domain/minor-civs/quest-aware-trade.commands'],
     why: 'The map renderer needs resource icons and reveal techs, which are catalog data; it must not depend on any trade logic module to get them (the pre-#1249 system barrel did exactly that).',
   },
   {
@@ -413,15 +413,19 @@ export const MODULE_RULES = [
   {
     id: 'minor-civ-graduation-has-one-live-caller',
     kind: 'only-imported-by',
-    target: [`${S}/minor-civ-graduation`, `${S}/minor-civ-graduation-rules`],
-    importers: [`${S}/minor-civ-graduation-conversion`, 'src/engine/turn/round-phases/minor-civ-graduation'],
+    target: ['src/domain/minor-civs/minor-civ-graduation.queries', 'src/domain/minor-civs/minor-civ-graduation-rules.catalog'],
+    importers: [
+      'src/domain/minor-civs/index',
+      'src/domain/minor-civs/minor-civ-graduation.queries',
+      'src/domain/minor-civs/minor-civ-graduation-conversion.commands',
+    ],
     why: 'City-state graduation (#497) is decided in one place: the minor-civ-graduation round phase (PR 3). The planner and its numbers are read by the conversion and that phase only, so no second caller can graduate a city-state on another cadence or outside the flag.',
   },
   {
     id: 'minor-civ-graduation-conversion-has-one-live-caller',
     kind: 'only-imported-by',
-    target: [`${S}/minor-civ-graduation-conversion`],
-    importers: ['src/engine/turn/round-phases/minor-civ-graduation'],
+    target: ['src/domain/minor-civs/minor-civ-graduation-conversion.commands'],
+    importers: ['src/domain/minor-civs/index'],
     why: 'The atomic city-state conversion (#497) is called by the minor-civ-graduation round phase only, which owns the flag, the cadence and the one-per-round limit. Any other caller would convert a city-state outside them.',
   },
   {
