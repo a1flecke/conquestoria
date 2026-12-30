@@ -27,6 +27,9 @@ import { captureTerrain, measureTerrainMotion, reviewTerrainFixture } from './he
  * deliverable, compared before/after the phase-2 scheduler work.
  */
 
+const hardwareChrome = process.env.CONQUESTORIA_TERRAIN_GPU === '1';
+if (hardwareChrome) test.use({ channel: 'chrome', headless: false });
+
 test('#1439 idle campaign cost under the default reduced-motion configuration', async ({ page }, testInfo) => {
   // The crowded-map mount is the same slow fixture issue-365 uses.
   test.slow();
@@ -62,9 +65,36 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
   const repetitions = Number(process.env.CONQUESTORIA_TERRAIN_SAMPLES ?? 5);
   const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  const trace = process.env.CONQUESTORIA_TERRAIN_TRACE === '1';
+  if (trace && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save Chromium traces');
+  if (trace && directory) mkdirSync(directory, { recursive: true });
   const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
   const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing'] as const)
     .filter(fixture => !requested || fixture === requested);
+  const isolateShelf = process.env.CONQUESTORIA_TERRAIN_ISOLATE_SHELF === '1';
+  if (isolateShelf && (control !== candidate || requested !== 'new-world-shore' || !trace)) {
+    throw new Error('Shelf isolation requires the same candidate URL on both arms, the coastal fixture and tracing');
+  }
+
+  const gpuSession = await browser.newBrowserCDPSession();
+  let graphics;
+  try {
+    const { gpu } = await gpuSession.send('SystemInfo.getInfo');
+    graphics = {
+      renderer: gpu.auxAttributes?.glRenderer,
+      canvas2d: gpu.featureStatus?.['2d_canvas'],
+      compositing: gpu.featureStatus?.gpu_compositing,
+      rasterization: gpu.featureStatus?.rasterization,
+    };
+    console.log(`[terrain-graphics] ${JSON.stringify(graphics)}`);
+    if (hardwareChrome) {
+      expect(graphics.canvas2d).toBe('enabled');
+      expect(graphics.compositing).toBe('enabled');
+      expect(graphics.renderer).toMatch(/ANGLE.*(Metal|Apple)/i);
+    }
+  } finally {
+    await gpuSession.detach();
+  }
   const results: Array<Awaited<ReturnType<typeof measureTerrainMotion>> & {
     build: string; cache: string; sample: number;
   }> = [];
@@ -82,7 +112,11 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
         try {
           for (const cache of ['cold', 'warm'] as const) {
             const page = await context.newPage();
-            const result = { build, cache, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture) };
+            const tracePath = trace && directory ? join(directory, `${build}-${fixture}-${cache}-${i + 1}-trace.json`) : undefined;
+            const shelfFill = isolateShelf ? (build === 'control' ? 'skip' : 'draw') : undefined;
+            const result = {
+              build, cache, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture, { tracePath, shelfFill }),
+            };
             results.push(result);
             console.log(`[terrain-motion] ${JSON.stringify(result)}`);
             await testInfo.attach(`${build}-${fixture}-${cache}-${i + 1}`, { body: JSON.stringify(result), contentType: 'application/json' });
@@ -106,7 +140,8 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   if (directory) {
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, 'terrain-motion.json'), JSON.stringify({
-      host: { arch: arch(), release: release(), browser: browser.version() },
+      host: { arch: arch(), release: release(), browser: browser.version(), graphics },
+      isolateShelf,
       viewport: { width: 1280, height: 800, dpr: 2 },
       results,
     }, null, 2));
@@ -117,15 +152,38 @@ test('#2378 captures the live terrain on desktop and phone', async ({ browser, b
   const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
   test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
   test.setTimeout(180_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['before', control], ['after', candidate]] as const : [['', candidate]] as const;
+  const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
+  const atlas = process.env.CONQUESTORIA_TERRAIN_CAPTURE_ATLAS ?? 'all';
+  expect(['all', 'overview', 'fallback', 'cold']).toContain(atlas);
   for (const [device, width, height, dpr] of [['desktop', 1280, 800, 1], ['phone', 390, 844, 3]] as const) {
     for (const fixture of ['wrapped', 'regional', 'crossing', 'new-world-shore'] as const) {
-      const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: device === 'phone',
-        reducedMotion: 'reduce', serviceWorkers: 'block' });
-      try {
-        await reviewTerrainFixture(page, process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!, fixture,
-          { directory: directory!, name: `${device}-${fixture}` });
-      } finally {
-        await page.close();
+      if (requested && requested !== fixture) continue;
+      for (const [build, url] of builds) {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: device === 'phone',
+          reducedMotion: 'reduce', serviceWorkers: 'block' });
+        let releaseAtlas = () => {};
+        const coldAtlas = new Promise<void>(resolve => { releaseAtlas = resolve; });
+        try {
+          if (atlas === 'cold') {
+            // Hold the raster loads through capture so the first-paint geometry is visible.
+            await page.route(/\/terrain-atlas\/.*\.webp$/, async route => {
+              await coldAtlas;
+              await route.abort();
+            });
+          } else if (atlas === 'overview') {
+            await page.route(/\/terrain-atlas\/.*-(128|256)\.webp$/, route => route.abort());
+          } else if (atlas === 'fallback') {
+            await page.route(/\/terrain-atlas\/.*\.webp$/, route => route.abort());
+          }
+          const name = `${device}-${fixture}${atlas === 'all' ? '' : `-${atlas}`}`;
+          await reviewTerrainFixture(page, url, fixture, { directory: join(directory!, build), name });
+        } finally {
+          releaseAtlas();
+          await page.close();
+        }
       }
     }
   }

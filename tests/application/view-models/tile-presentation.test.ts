@@ -101,6 +101,27 @@ it('uses remembered terrain across a wrap edge and ignores the same edge while u
   expect(terrainTransitionEdges(terrainMap, visibility, coast, 'unknown-fog')).toEqual([]);
 });
 
+it('places the shelf on all six sides of a charted shallow, including a marshy shore', () => {
+  const center = { ...liveTile, coord: { q: 1, r: 1 }, terrain: 'coast' as const };
+  const neighbors = [
+    { q: 2, r: 1 }, { q: 2, r: 0 }, { q: 1, r: 0 },
+    { q: 0, r: 1 }, { q: 0, r: 2 }, { q: 1, r: 2 },
+  ];
+  const keys = neighbors.map(({ q, r }) => `${q},${r}`);
+  const tiles = { ...Object.fromEntries(keys.map((key, i) => [
+    key, { ...liveTile, coord: neighbors[i]!, terrain: i === 4 ? 'swamp' as const : 'forest' as const },
+  ])), '1,1': center };
+  const terrainMap: GameMap = { ...map, tiles };
+  const visibility: VisibilityMap = { tiles: {
+    ...Object.fromEntries(keys.map(key => [key, 'visible' as const])), '1,1': 'visible',
+  } };
+
+  expect(terrainTransitionEdges(terrainMap, visibility, center, 'live')).toEqual([
+    { corner: 0, kind: 'shore' }, { corner: 5, kind: 'shore' }, { corner: 4, kind: 'shore' },
+    { corner: 3, kind: 'shore' }, { corner: 2, kind: 'marsh' }, { corner: 1, kind: 'shore' },
+  ]);
+});
+
 it.each([
   ['tundra', 'snow', 'snowline'],
   ['coast', 'swamp', 'marsh'],

@@ -17,7 +17,9 @@ import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-sy
 import { getOutpostMarkerImage } from './improvements/resource-outpost-marker';
 import { getRailSegmentImage } from './improvements/rail-segment-loader';
 import { getTerrainTileImage } from './terrain/terrain-tile-loader';
-import { getTerrainAtlasTile, usesLegacyTerrainArtwork, type TerrainAtlasTier } from './terrain/terrain-atlas';
+import { getTerrainAtlasTile, terrainAtlasVariant, usesLegacyTerrainArtwork, type TerrainAtlasTier } from './terrain/terrain-atlas';
+import { drawCoastalShelf } from './terrain/coastal-shelf';
+import type { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawImprovementTreatment } from './improvements/improvement-treatment';
 import type { FortMarkerTier } from './improvements/fort-marker';
 import { drawFreightPassage } from './freight-passage-renderer';
@@ -115,8 +117,9 @@ function drawTileAtScreen(
   currentTurn?: number,
   terrainTier?: TerrainAtlasTier,
   terrainMap?: GameMap,
+  shore?: readonly TerrainTransitionEdge[],
 ): void {
-  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap);
+  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap, shore);
   if (showTerrainLabel) {
     const label = getTerrainLabel(tile.terrain);
     const darkTerrain = DARK_TERRAIN_LABEL_BACKGROUNDS.has(tile.terrain);
@@ -277,6 +280,7 @@ export function drawHexMap(
   ambientRegions?: readonly PaintBounds[],
   visibleTiles?: readonly VisibleMapTile[],
   terrainTier?: TerrainAtlasTier,
+  coastalEdges?: CoastalEdgeCache,
 ): void {
   const size = camera.hexSize;
   const zoom = camera.zoom;
@@ -288,6 +292,7 @@ export function drawHexMap(
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   // Ambient-only paints pass the regions the canvas was clipped to; a full paint passes none.
   const cullToAmbientRegions = ambientRegions !== undefined && ambientRegions.length > 0;
+  coastalEdges?.setView(map, viewerVisibility);
 
   const candidates = visibleTiles
     ? visibleTilesInTerrainDrawOrder(map.tiles, visibleTiles)
@@ -314,6 +319,11 @@ export function drawHexMap(
       if (cullToAmbientRegions && !tileIntersectsAmbientRegions(screen, scaledSize, ambientRegions)) continue;
       const presentation = resolveTilePresentationForViewer(map, viewerVisibility, renderCoord);
       const passage = getChartedFreightPassage(tile, currentPlayer, viewerVisibility);
+      const shore = presentation.tile.terrain === 'coast'
+        && (presentation.kind === 'live' || presentation.kind === 'last-seen')
+        ? coastalEdges?.get(map, viewerVisibility, key, presentation.tile, presentation.kind)
+          ?? terrainTransitionEdges(map, viewerVisibility, presentation.tile, presentation.kind)
+        : undefined;
       drawTileAtScreen(
         ctx,
         screen,
@@ -333,6 +343,7 @@ export function drawHexMap(
         currentTurn,
         terrainTier,
         map,
+        shore,
       );
       if (passage) {
         const edge = (coord: HexCoord) => {
@@ -614,8 +625,7 @@ function drawRiverSegment(
 }
 
 
-const TERRAIN_EDGE_STYLES: Record<TerrainTransitionKind, { color: string; feather?: boolean }> = {
-  shore: { color: 'rgba(178, 197, 153, 0.28)' },
+const TERRAIN_EDGE_STYLES: Record<Exclude<TerrainTransitionKind, 'shore'>, { color: string; feather?: boolean }> = {
   canopy: { color: 'rgba(40, 74, 46, 0.24)' },
   foothills: { color: 'rgba(98, 98, 103, 0.28)' },
   snowline: { color: 'rgba(224, 237, 234, 0.72)', feather: true },
@@ -631,6 +641,7 @@ function drawTerrainTransitions(
   size: number,
 ): void {
   for (const { corner, kind } of edges) {
+    if (kind === 'shore') continue;
     const a = requireIndex(HEX_CORNERS_POINTY, corner);
     const b = requireIndex(HEX_CORNERS_POINTY, (corner + 1) % 6);
     const style = TERRAIN_EDGE_STYLES[kind];
@@ -676,6 +687,7 @@ function drawHex(
   currentTurn?: number,
   terrainTier?: TerrainAtlasTier,
   terrainMap?: GameMap,
+  shore?: readonly TerrainTransitionEdge[],
 ): void {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -702,7 +714,7 @@ function drawHex(
     const { atlas, rect } = raster;
     const halfWidth = Math.sqrt(3) / 2 * size;
     ctx.drawImage(atlas, rect.x, rect.y, rect.width, rect.height, cx - halfWidth, cy - size, halfWidth * 2, size * 2);
-    if (terrainMap && rect.height >= 128) {
+    if (terrainMap && rect.height >= 128 && tile.terrain !== 'coast') {
       const edges = terrainTransitionEdges(terrainMap, viewerVisibility, tile, presentationKind);
       drawTerrainTransitions(ctx, edges, cx, cy, size);
     }
@@ -714,6 +726,11 @@ function drawHex(
       ctx.drawImage(terrainImg, cx - size, cy - size * 0.866, size * 2, size * 1.732);
       ctx.restore();
     }
+  }
+
+  // Shoreline geometry is charted terrain detail, independent of texture readiness and DPR.
+  if (shore?.length) {
+    drawCoastalShelf(ctx, shore, cx, cy, size, terrainAtlasVariant(tile.coord.q, tile.coord.r));
   }
 
   // Catastrophe crisis: devastated tile tint. `tile` is already fog-resolved by
