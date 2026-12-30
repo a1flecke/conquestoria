@@ -141,12 +141,28 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
     'pirate_corsair',
     { kind: 'melee', range: 1, targets: ['unit'] },
   ),
+  pirate_brig: createPirateUnitDefinition(
+    'pirate_brig',
+    { kind: 'melee', range: 1, targets: ['unit'] },
+  ),
   pirate_frigate: createPirateUnitDefinition(
     'pirate_frigate',
     { kind: 'ranged', range: 2, targets: ['unit'] },
   ),
+  pirate_corvette: createPirateUnitDefinition(
+    'pirate_corvette',
+    { kind: 'ranged', range: 2, targets: ['unit'] },
+  ),
+  pirate_galleon: createPirateUnitDefinition(
+    'pirate_galleon',
+    { kind: 'ranged', range: 2, targets: ['unit'] },
+  ),
   pirate_ironclad: createPirateUnitDefinition(
     'pirate_ironclad',
+    { kind: 'ranged', range: 2, targets: ['unit'] },
+  ),
+  pirate_armored_raider: createPirateUnitDefinition(
+    'pirate_armored_raider',
     { kind: 'ranged', range: 2, targets: ['unit'] },
   ),
   pirate_fast_attack_craft: createPirateUnitDefinition(
@@ -155,6 +171,14 @@ const UNIT_DEFINITION_BASES: Record<UnitType, UnitDefinitionBase> = {
   ),
   pirate_mothership: createPirateUnitDefinition(
     'pirate_mothership',
+    { kind: 'ranged', range: 2, targets: ['unit'] },
+  ),
+  pirate_missile_boat: createPirateUnitDefinition(
+    'pirate_missile_boat',
+    { kind: 'ranged', range: 2, targets: ['unit'] },
+  ),
+  pirate_drone_carrier: createPirateUnitDefinition(
+    'pirate_drone_carrier',
     { kind: 'ranged', range: 2, targets: ['unit'] },
   ),
   spy_scout: {

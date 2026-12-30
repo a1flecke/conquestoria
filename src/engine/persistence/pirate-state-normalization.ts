@@ -2,6 +2,7 @@ import type { GameState } from './save-migrations';
 import { scanIdCounters } from '@/kernel/id-counters';
 import {
   createEmptyPirateState,
+  isPirateMaritimeStage,
   PIRATE_RELOCATION_DIRECTIONS,
   PIRATE_STATE_VERSION,
   type PirateFactionIntel,
@@ -144,8 +145,9 @@ function normalizePirateIntel(value: unknown, state: GameState, factions: Pirate
         || rawIntel.knownBehavior === 'besieging'
         ? rawIntel.knownBehavior
         : undefined;
-      const knownMaritimeStage = [1, 2, 3, 4, 5].includes(Number(rawIntel.knownMaritimeStage))
-        ? Number(rawIntel.knownMaritimeStage) as PirateFactionIntel['knownMaritimeStage']
+      const parsedKnownStage = Number(rawIntel.knownMaritimeStage);
+      const knownMaritimeStage = isPirateMaritimeStage(parsedKnownStage)
+        ? parsedKnownStage
         : undefined;
       normalizedByFaction[factionId] = {
         factionId: factionId as PirateFactionIntel['factionId'],
@@ -245,7 +247,7 @@ export function normalizePirateState(state: GameState): Draft<PirateState> {
       if (!headquarters || typeof rawFaction.name !== 'string') continue;
       if (rawFaction.behavior !== 'patrolling' && rawFaction.behavior !== 'raiding'
         && rawFaction.behavior !== 'blockading' && rawFaction.behavior !== 'besieging') continue;
-      if (![1, 2, 3, 4, 5].includes(Number(rawFaction.maritimeStage))) continue;
+      if (!isPirateMaritimeStage(Number(rawFaction.maritimeStage))) continue;
       const transitionGuards = isRecord(rawFaction.transitionGuards) ? rawFaction.transitionGuards : {};
       const reminderRounds: Record<string, number> = {};
       if (isRecord(transitionGuards.lastDemandReminderRoundByCiv)) {

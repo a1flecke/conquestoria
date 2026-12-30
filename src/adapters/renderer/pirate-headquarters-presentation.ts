@@ -43,7 +43,8 @@ export function getPirateHeadquartersSpriteId(
   entity: Pick<PirateHeadquartersMapEntity, 'subtype' | 'stage'>,
 ): PirateHeadquartersSpriteId {
   const kind = entity.subtype === 'coastal-enclave' ? 'enclave' : 'flotilla';
-  const stage = kind === 'flotilla' ? Math.max(2, entity.stage) : entity.stage;
+  const clamped = Math.min(5, entity.stage);
+  const stage = kind === 'flotilla' ? Math.max(2, clamped) : clamped;
   return `pirate_${kind}_stage_${stage}` as PirateHeadquartersSpriteId;
 }
 

@@ -17,6 +17,7 @@ import { getPngUnitManifest } from './sprites/png/png-sprite-catalog';
 import { applyPngPlayback } from './sprites/png/png-sprite-playback';
 import type { PngUnitSprite } from './sprites/png/png-sprite-types';
 import type { Camera } from '@/application/view-models/camera';
+import type { PirateMaritimeStage } from '@/core/pirate-state';
 import type { HexCoord } from '@/kernel/hex';
 import { applyUnitAnchorOffset, getUnitLayoutMetrics } from './unit-map-presentation';
 import type { UnitRoleMarker } from './unit-visual-resolver';
@@ -70,7 +71,7 @@ export interface SpriteEntity {
   civId?: string;
   mode?: 'patrol' | 'raid' | 'blockade' | 'relocating';
   tier?: 1 | 2 | 3;
-  stage?: 1 | 2 | 3 | 4 | 5;
+  stage?: PirateMaritimeStage;
 }
 
 interface PoolEntry {

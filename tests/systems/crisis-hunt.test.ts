@@ -305,13 +305,13 @@ describe('hunt crisis — spawn orchestration (MR3)', () => {
     const era3Faction = fixtureValue(era3Next.pirates?.factions[fixtureValue(era3Next.activeCrises![era3Id]).huntEntityId!]);
     expect(era3Faction.maritimeStage).toBe(3);
 
-    const { state: era4State, crisisId: era4Id } = makeHuntFixture({
-      flavorId: 'corsair-armada', era: 4, includePirateFleet: true,
+    const { state: era6State, crisisId: era6Id } = makeHuntFixture({
+      flavorId: 'corsair-armada', era: 6, includePirateFleet: true,
     });
-    owned(era4State.civilizations, 'killer').techState.completed = TECH_TREE.map(t => t.id);
-    const era4Next = processCrisisTurn(era4State).state;
-    const era4Faction = fixtureValue(era4Next.pirates?.factions[fixtureValue(era4Next.activeCrises![era4Id]).huntEntityId!]);
-    expect(era4Faction.maritimeStage).toBe(4);
+    owned(era6State.civilizations, 'killer').techState.completed = TECH_TREE.map(t => t.id);
+    const era6Next = processCrisisTurn(era6State).state;
+    const era6Faction = fixtureValue(era6Next.pirates?.factions[fixtureValue(era6Next.activeCrises![era6Id]).huntEntityId!]);
+    expect(era6Faction.maritimeStage).toBe(4);
   });
 
   it('corsair-armada: wires all armada ships to AI hostility, AI dispatch, UI labels, and killer credit', () => {

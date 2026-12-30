@@ -35,7 +35,7 @@ import {
   PIRATE_SIEGE_MIN_STAGE,
 } from './pirate-definitions';
 import { canPirateHullSail, PIRATE_HULL_DEFINITIONS, type PirateHullType, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getPirateMaritimeStage, processPirateEcology } from './pirate-ecology';
+import { getLocalPirateMaritimeStage, processPirateEcology } from './pirate-ecology';
 import {
   canStartIndependentThreat,
   reserveIndependentThreatForHumans,
@@ -509,13 +509,15 @@ function reinforcementReferencePosition(state: GameState, faction: PirateFaction
 
 function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
   if (!state.pirates) return state;
-  const targetStage = getPirateMaritimeStage(state);
   let nextState = state;
   for (const factionId of Object.keys(state.pirates.factions).sort()) {
     const faction = nextState.pirates?.factions[factionId];
-    if (!faction || faction.maritimeStage >= targetStage) continue;
+    if (!faction) continue;
     const reference = reinforcementReferencePosition(nextState, faction);
     if (!reference) continue;
+    const targetCivId = faction.contract?.targetId ?? faction.intent?.targetCivId;
+    const targetStage = getLocalPirateMaritimeStage(nextState, reference, targetCivId);
+    if (faction.maritimeStage >= targetStage) continue;
 
     const activeUnits = faction.shipIds
       .map(id => nextState.units[id])
@@ -536,7 +538,10 @@ function advanceStageAndReinforce(state: GameState, bus: EventBus): GameState {
       PIRATE_FLEET_SIZE_BY_BEHAVIOR[faction.behavior].max,
     );
     const retiredIds = new Set(activeUnits
-      .filter(unit => targetStage === 5 && (unit.type === 'pirate_galley' || unit.type === 'pirate_corsair'))
+      .filter(unit => {
+        const hull = entryOf(PIRATE_HULL_DEFINITIONS, unit.type);
+        return Boolean(hull && targetStage >= 5 && hull.introducedAtStage <= targetStage - 3);
+      })
       .map(unit => unit.id));
     let retained = activeUnits.filter(unit => !retiredIds.has(unit.id));
     const hasAnchor = retained.some(unit => unit.type === stageDefinition.anchorHull);

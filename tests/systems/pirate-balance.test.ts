@@ -4,6 +4,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { fixtureValue } from '../helpers/fixture-value';
 import {
   ALL_ERAS,
+  PIRATE_ESCORT_TARGET_BAND,
   PIRATE_FLAGSHIP_TARGET_BAND,
   formatPirateBaselineMarkdown,
   measurePirateBaselineAcrossEras,
@@ -13,7 +14,7 @@ import {
 
 const BASELINE_TRIALS = 200;
 
-describe('pirate fleet balance (#2333 F1 baseline)', () => {
+describe('pirate fleet balance (#2333 F4 13-era stages)', () => {
   it('maps eras 1–13 to real catalog warships and pirate maritime stages', () => {
     expect(resolveEraContemporaryWarship(1)).toBeNull();
     expect(resolveEraPirateStage(1)).toBeNull();
@@ -42,58 +43,40 @@ describe('pirate fleet balance (#2333 F1 baseline)', () => {
     expect(stagesByEra).toEqual({
       2: 2,
       3: 3,
-      4: 4,
-      5: 5,
-      6: 5,
+      4: 3,
+      5: 3,
+      6: 4,
       7: 5,
-      8: 5,
-      9: 5,
-      10: 5,
-      11: 5,
-      12: 5,
-      13: 5,
+      8: 6,
+      9: 7,
+      10: 8,
+      11: 8,
+      12: 8,
+      13: 9,
     });
   });
 
-  it('measures 1v1 and small-group matchups across eras 2–13 and pins P1/P2 gaps before F4', () => {
+  it('keeps flagship 1v1 (35–60%), flagship 2v1 (>=85%), and escort 1v1 (55–75%) in band across eras 2–13', () => {
     const rows = measurePirateBaselineAcrossEras(BASELINE_TRIALS);
     if (process.env.PRINT_THREAT_BASELINE === '1') {
-      console.info(`\n### Pirate 13-era baseline (post-#2335, N=${BASELINE_TRIALS})\n${formatPirateBaselineMarkdown(rows)}\n`);
+      console.info(`\n### Pirate 13-era balance (post-F4, N=${BASELINE_TRIALS})\n${formatPirateBaselineMarkdown(rows)}\n`);
     }
     expect(rows.map(row => row.era)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
 
     for (const row of rows) {
-      expect(row.solo.winRate, `era ${row.era} solo winRate`).toBeGreaterThanOrEqual(0);
-      expect(row.solo.winRate, `era ${row.era} solo winRate`).toBeLessThanOrEqual(1);
-      expect(row.pair.winRate, `era ${row.era} pair >= solo`).toBeGreaterThanOrEqual(row.solo.winRate);
-      expect(row.trio.winRate, `era ${row.era} trio >= pair`).toBeGreaterThanOrEqual(row.pair.winRate);
-      expect(row.solo.avgExchanges, `era ${row.era} exchanges`).toBeGreaterThan(0);
-    }
-
-    const byEra = new Map(rows.map(row => [row.era, row]));
-
-    // P2: eras 4–5 spike above the Trireme (25) — solo wins collapse below the 25% target floor,
-    // and in era 5 even a pair of Triremes falls below the 75% pair target against the Mothership (46).
-    const era4 = fixtureValue(byEra.get(4));
-    const era5 = fixtureValue(byEra.get(5));
-    expect(era4.solo.winRate).toBeLessThan(PIRATE_FLAGSHIP_TARGET_BAND.soloWinRateMin);
-    expect(era5.solo.winRate).toBeLessThan(PIRATE_FLAGSHIP_TARGET_BAND.soloWinRateMin);
-    expect(era5.pair.winRate).toBeLessThan(PIRATE_FLAGSHIP_TARGET_BAND.pairWinRateMin);
-    expect(era5.trio.winRate).toBeGreaterThanOrEqual(PIRATE_FLAGSHIP_TARGET_BAND.pairWinRateMin);
-
-    // P1: pirate growth stops at stage 5 (strength 46), so eras 9–13 Battleships/Missile Cruisers
-    // exceed the 60% solo target ceiling by a wide margin.
-    for (const lateEra of [9, 10, 11, 12, 13] as const) {
-      const row = fixtureValue(byEra.get(lateEra));
-      expect(row.solo.winRate, `era ${lateEra} (${row.playerShip} vs ${row.pirateAnchor})`).toBeGreaterThan(
-        PIRATE_FLAGSHIP_TARGET_BAND.soloWinRateMax,
-      );
-      expect(row.solo.winRate, `era ${lateEra} late-game triviality`).toBeGreaterThanOrEqual(0.95);
+      const label = `era ${row.era} (${row.playerShip}[${row.playerStrength}] vs ${row.pirateAnchor}[${row.pirateStrength}] / ${row.primaryEscort}[${row.escortStrength}])`;
+      expect(row.solo.winRate, `${label} flagship 1v1 min`).toBeGreaterThanOrEqual(PIRATE_FLAGSHIP_TARGET_BAND.soloWinRateMin);
+      expect(row.solo.winRate, `${label} flagship 1v1 max`).toBeLessThanOrEqual(PIRATE_FLAGSHIP_TARGET_BAND.soloWinRateMax);
+      expect(row.pair.winRate, `${label} flagship 2v1 min`).toBeGreaterThanOrEqual(PIRATE_FLAGSHIP_TARGET_BAND.pairWinRateMin);
+      expect(row.trio.winRate, `${label} flagship 3v1 >= 2v1`).toBeGreaterThanOrEqual(row.pair.winRate);
+      expect(row.escortSolo.winRate, `${label} escort 1v1 min`).toBeGreaterThanOrEqual(PIRATE_ESCORT_TARGET_BAND.soloWinRateMin);
+      expect(row.escortSolo.winRate, `${label} escort 1v1 max`).toBeLessThanOrEqual(PIRATE_ESCORT_TARGET_BAND.soloWinRateMax);
+      expect(row.solo.avgExchanges, `${label} exchanges`).toBeGreaterThan(0);
     }
   });
 
-  it('keeps late fleets historically mixed while the anchor remains their strongest ship', () => {
-    for (const stageNumber of [4, 5] as const) {
+  it('keeps mid and late fleets historically mixed while the anchor remains their strongest ship', () => {
+    for (const stageNumber of [4, 5, 6, 7, 8, 9] as const) {
       const stage = PIRATE_STAGE_DEFINITIONS[stageNumber - 1];
       const fleets = Array.from({ length: 40 }, (_, seed) =>
         composePirateFleet(stageNumber, 'blockading', `late-${stageNumber}-${seed}`),

@@ -27,6 +27,7 @@ import {
   PIRATE_MAX_FLOTILLA_FACTIONS,
   PIRATE_NOTORIETY,
   PIRATE_PRESSURE,
+  PIRATE_STAGE_DEFINITIONS,
   composePirateFleet,
 } from './pirate-definitions';
 
@@ -128,14 +129,18 @@ function sortCandidates(candidates: PirateHabitatCandidate[]): PirateHabitatCand
   );
 }
 
-function getPirateMaritimeStageForTechs(completed: ReadonlySet<string> | readonly string[]): PirateMaritimeStage {
+const PIRATE_LOCAL_THREAT_RADIUS = 16;
+
+function getPirateMaritimeStageForTechs(
+  completed: ReadonlySet<string> | readonly string[],
+): PirateMaritimeStage {
   const has = Array.isArray(completed)
     ? (techId: string) => completed.includes(techId)
     : (techId: string) => (completed as ReadonlySet<string>).has(techId);
-  if (has('amphibious-warfare')) return 5;
-  if (has('caravels')) return 4;
-  if (has('triremes')) return 3;
-  if (has('navigation')) return 2;
+  for (let index = PIRATE_STAGE_DEFINITIONS.length - 1; index >= 0; index--) {
+    const def = requireIndex(PIRATE_STAGE_DEFINITIONS, index);
+    if (has(def.triggerTechId)) return def.stage;
+  }
   return 1;
 }
 
@@ -146,6 +151,72 @@ export function getPirateMaritimeStage(state: GameState): PirateMaritimeStage {
       .flatMap(civ => civ.techState.completed),
   );
   return getPirateMaritimeStageForTechs(completed);
+}
+
+function lowerMedianStage(stages: readonly PirateMaritimeStage[]): PirateMaritimeStage {
+  if (stages.length === 0) return 1;
+  const sorted = [...stages].sort((left, right) => left - right);
+  return requireIndex(sorted, Math.floor((sorted.length - 1) / 2));
+}
+
+/**
+ * Resolves a pirate faction's maritime stage from the civilization(s) it actually threatens,
+ * rather than the global tech leader (#2333 F4). A known intended target always wins; otherwise
+ * living major civs with cities within local threat reach (preferring coastal cities, falling back
+ * to the nearest living civs) use the lower median so even-sized groups never round upward.
+ */
+export function getLocalPirateMaritimeStage(
+  state: GameState,
+  position: HexCoord,
+  intendedTargetId?: string | null,
+): PirateMaritimeStage {
+  if (intendedTargetId) {
+    const target = state.civilizations[intendedTargetId];
+    if (target && !target.isEliminated) {
+      return getPirateMaritimeStageForTechs(target.techState.completed);
+    }
+  }
+
+  const livingCities = Object.values(state.cities).filter(city => {
+    const civ = state.civilizations[city.owner];
+    return Boolean(civ && !civ.isEliminated);
+  });
+  if (livingCities.length > 0) {
+    const coastalCities = livingCities.filter(city => isCoastalPosition(state, city.position));
+    const pool = coastalCities.length > 0 ? coastalCities : livingCities;
+    const withinReach = new Set(
+      pool
+        // straight-line: local sea-threat radius for pirate stage scaling
+        .filter(city => mapDistance(state.map, position, city.position) <= PIRATE_LOCAL_THREAT_RADIUS)
+        .map(city => city.owner),
+    );
+    if (withinReach.size > 0) {
+      const stages = [...withinReach]
+        .map(civId => getPirateMaritimeStageForTechs(state.civilizations[civId]?.techState.completed ?? []));
+      return lowerMedianStage(stages);
+    }
+    let minDistance = Number.POSITIVE_INFINITY;
+    for (const city of pool) {
+      // straight-line: nearest threatened civ fallback when outside local radius
+      const dist = mapDistance(state.map, position, city.position);
+      if (dist < minDistance) minDistance = dist;
+    }
+    const nearestOwners = new Set(
+      pool
+        // straight-line: nearest threatened civ fallback when outside local radius
+        .filter(city => mapDistance(state.map, position, city.position) === minDistance)
+        .map(city => city.owner),
+    );
+    const stages = [...nearestOwners]
+      .map(civId => getPirateMaritimeStageForTechs(state.civilizations[civId]?.techState.completed ?? []));
+    return lowerMedianStage(stages);
+  }
+
+  const livingCivs = Object.values(state.civilizations).filter(civ => !civ.isEliminated);
+  const maritimeCivs = livingCivs.filter(civ => civ.techState.completed.includes('galleys'));
+  const fallbackPool = maritimeCivs.length > 0 ? maritimeCivs : livingCivs;
+  const livingStages = fallbackPool.map(civ => getPirateMaritimeStageForTechs(civ.techState.completed));
+  return lowerMedianStage(livingStages);
 }
 
 export function calculatePiratePressureGain(state: GameState, stage: PirateMaritimeStage): number {
@@ -305,17 +376,22 @@ function chooseWeightedCandidate(candidates: PirateHabitatCandidate[], rng: () =
 export function choosePirateSpawn(state: GameState, seed: string): PirateSpawnPlan | null {
   const factions = Object.values(state.pirates?.factions ?? {});
   if (factions.length >= PIRATE_FACTION_CAP_BY_MAP_SIZE[state.settings.mapSize]) return null;
-  const stage = getPirateMaritimeStage(state);
-  const fleet = composePirateFleet(stage, 'patrolling', `${seed}:fleet`);
-  // A deep-sea flotilla is crewed only by ocean-going hulls: none exist before the frigate era, so
-  // the galley and corsair eras raise coastal havens only. (A coast-only flotilla used to be raised
-  // on open ocean, where it could neither sail nor relocate.)
-  const flotillaFleet = composePirateFleet(stage, 'patrolling', `${seed}:fleet`, 'ocean');
   const enclaves = getCoastalEnclaveCandidates(state)
-    .filter(candidate => getSpawnWaterPositions(state, candidate, fleet).length === fleet.length);
+    .filter(candidate => {
+      const stage = getLocalPirateMaritimeStage(state, candidate.position);
+      const fleet = composePirateFleet(stage, 'patrolling', `${seed}:fleet`);
+      return getSpawnWaterPositions(state, candidate, fleet).length === fleet.length;
+    });
   const flotillaCount = factions.filter(faction => faction.headquarters.kind === 'deep-sea-flotilla').length;
-  const flotillas = stage >= 2 && flotillaFleet.length > 0 && flotillaCount < PIRATE_MAX_FLOTILLA_FACTIONS
-    ? getFlotillaCandidates(state).filter(candidate => getSpawnWaterPositions(state, candidate, flotillaFleet).length === flotillaFleet.length)
+  const flotillas = flotillaCount < PIRATE_MAX_FLOTILLA_FACTIONS
+    ? getFlotillaCandidates(state).filter(candidate => {
+      const stage = getLocalPirateMaritimeStage(state, candidate.position);
+      if (stage < 2) return false;
+      // A deep-sea flotilla is crewed only by ocean-going hulls: none exist before the frigate era, so
+      // the galley and corsair eras raise coastal havens only.
+      const flotillaFleet = composePirateFleet(stage, 'patrolling', `${seed}:fleet`, 'ocean');
+      return flotillaFleet.length > 0 && getSpawnWaterPositions(state, candidate, flotillaFleet).length === flotillaFleet.length;
+    })
     : [];
   if (enclaves.length === 0 && flotillas.length === 0) return null;
 
@@ -325,7 +401,10 @@ export function choosePirateSpawn(state: GameState, seed: string): PirateSpawnPl
   const chooseEnclave = rng() * (enclaveWeight + flotillaWeight) < enclaveWeight;
   const pool = chooseEnclave ? enclaves : flotillas;
   const candidate = chooseWeightedCandidate(pool, rng);
-  const chosenFleet = candidate.kind === 'deep-sea-flotilla' ? flotillaFleet : fleet;
+  const stage = getLocalPirateMaritimeStage(state, candidate.position);
+  const chosenFleet = candidate.kind === 'deep-sea-flotilla'
+    ? composePirateFleet(stage, 'patrolling', `${seed}:fleet`, 'ocean')
+    : composePirateFleet(stage, 'patrolling', `${seed}:fleet`);
   return {
     habitat: candidate.kind,
     position: candidate.position,
@@ -376,7 +455,7 @@ function isSpawnPlanStillLegal(state: GameState, plan: PirateSpawnPlan): boolean
   const factions = Object.values(state.pirates?.factions ?? {});
   if (factions.length >= PIRATE_FACTION_CAP_BY_MAP_SIZE[state.settings.mapSize]) return false;
   if (
-    plan.stage !== getPirateMaritimeStage(state)
+    plan.stage !== getLocalPirateMaritimeStage(state, plan.position)
     || plan.fleet.length === 0
     || plan.unitPositions.length !== plan.fleet.length
     || plan.fleet.some(type => !PIRATE_HULL_TYPES.includes(type))

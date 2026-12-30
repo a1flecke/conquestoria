@@ -42,19 +42,25 @@ describe('pirate definitions', () => {
       besieging: { min: 3, max: 4 },
     });
     expect(PIRATE_TRIBUTE_BASE).toEqual({ patrolling: 15, raiding: 30, blockading: 50, besieging: 60 });
-    expect(PIRATE_STAGE_SURCHARGE).toEqual([0, 0, 5, 10, 15, 20]);
-    expect(PIRATE_PLUNDER_CAP).toEqual([0, 5, 8, 12, 16, 20]);
+    expect(PIRATE_STAGE_SURCHARGE).toEqual([0, 0, 5, 10, 15, 20, 25, 30, 35, 40]);
+    expect(PIRATE_PLUNDER_CAP).toEqual([0, 5, 8, 12, 16, 20, 24, 28, 32, 36]);
     expect(PIRATE_BOUNTY_BASE).toEqual({ patrolling: 10, raiding: 25, blockading: 45, besieging: 55 });
   });
 
-  it('defines five stages and six dedicated hulls without unlocking them for cities', () => {
+  it('defines nine stages and twelve dedicated hulls without unlocking them for cities', () => {
     expect(PIRATE_HULL_TYPES).toEqual([
       'pirate_galley',
       'pirate_corsair',
+      'pirate_brig',
       'pirate_frigate',
+      'pirate_corvette',
+      'pirate_galleon',
       'pirate_ironclad',
+      'pirate_armored_raider',
       'pirate_fast_attack_craft',
       'pirate_mothership',
+      'pirate_missile_boat',
+      'pirate_drone_carrier',
     ]);
     expect(PIRATE_STAGE_DEFINITIONS.map(stage => ({
       stage: stage.stage,
@@ -64,9 +70,13 @@ describe('pirate definitions', () => {
     }))).toEqual([
       { stage: 1, triggerTechId: 'galleys', anchorHull: 'pirate_galley', allowedHulls: ['pirate_galley'] },
       { stage: 2, triggerTechId: 'navigation', anchorHull: 'pirate_corsair', allowedHulls: ['pirate_corsair', 'pirate_galley'] },
-      { stage: 3, triggerTechId: 'triremes', anchorHull: 'pirate_frigate', allowedHulls: ['pirate_frigate', 'pirate_corsair', 'pirate_galley'] },
-      { stage: 4, triggerTechId: 'caravels', anchorHull: 'pirate_ironclad', allowedHulls: ['pirate_ironclad', 'pirate_frigate', 'pirate_corsair'] },
-      { stage: 5, triggerTechId: 'amphibious-warfare', anchorHull: 'pirate_mothership', allowedHulls: ['pirate_mothership', 'pirate_fast_attack_craft', 'pirate_ironclad', 'pirate_frigate'] },
+      { stage: 3, triggerTechId: 'triremes', anchorHull: 'pirate_frigate', allowedHulls: ['pirate_frigate', 'pirate_brig', 'pirate_corsair'] },
+      { stage: 4, triggerTechId: 'frigate-construction', anchorHull: 'pirate_galleon', allowedHulls: ['pirate_galleon', 'pirate_corvette', 'pirate_frigate'] },
+      { stage: 5, triggerTechId: 'ironclad-warships', anchorHull: 'pirate_ironclad', allowedHulls: ['pirate_ironclad', 'pirate_galleon', 'pirate_corvette'] },
+      { stage: 6, triggerTechId: 'naval-armor', anchorHull: 'pirate_armored_raider', allowedHulls: ['pirate_armored_raider', 'pirate_ironclad', 'pirate_galleon'] },
+      { stage: 7, triggerTechId: 'dreadnought-construction', anchorHull: 'pirate_mothership', allowedHulls: ['pirate_mothership', 'pirate_fast_attack_craft', 'pirate_armored_raider'] },
+      { stage: 8, triggerTechId: 'carrier-warfare', anchorHull: 'pirate_missile_boat', allowedHulls: ['pirate_missile_boat', 'pirate_mothership', 'pirate_fast_attack_craft'] },
+      { stage: 9, triggerTechId: 'ocean-robotics', anchorHull: 'pirate_drone_carrier', allowedHulls: ['pirate_drone_carrier', 'pirate_mothership', 'pirate_missile_boat'] },
     ]);
 
     const trainable = new Set(TRAINABLE_UNITS.map(unit => unit.type));
@@ -83,7 +93,7 @@ describe('pirate definitions', () => {
       expect(definition.strength, stage.anchorHull).toBe(stage.stats.strength);
       expect(definition.movementPoints, stage.anchorHull).toBe(stage.stats.movementPoints);
       expect(definition.visionRange, stage.anchorHull).toBe(stage.stats.visionRange);
-      expect(stage.spriteId).toBe(stage.anchorHull);
+      expect(stage.spriteId).toBe(PIRATE_HULL_DEFINITIONS[stage.anchorHull].spriteId);
       expect(stage.mapIcon.length).toBeGreaterThan(0);
       expect(stage.sfxFamily.length).toBeGreaterThan(0);
     }
@@ -126,14 +136,13 @@ describe('pirate definitions', () => {
     }
   });
 
-  it('retires early hulls in Stage 5 while retaining aging frigates and ironclads', () => {
+  it('retires early hulls in late stages while retaining contemporary escorts', () => {
     const sampled = new Set(
-      Array.from({ length: 100 }, (_, seed) => composePirateFleet(5, 'blockading', `stage-5-${seed}`)).flat(),
+      Array.from({ length: 100 }, (_, seed) => composePirateFleet(7, 'blockading', `stage-7-${seed}`)).flat(),
     );
     expect(sampled.has('pirate_galley')).toBe(false);
     expect(sampled.has('pirate_corsair')).toBe(false);
-    expect(sampled.has('pirate_frigate')).toBe(true);
-    expect(sampled.has('pirate_ironclad')).toBe(true);
+    expect(sampled.has('pirate_armored_raider')).toBe(true);
     expect(sampled.has('pirate_fast_attack_craft')).toBe(true);
     expect(sampled.has('pirate_mothership')).toBe(true);
   });
@@ -153,14 +162,17 @@ describe('pirate hulls follow the same water rules as every ship', () => {
     for (const stage of [1, 2] as const) {
       expect(composePirateFleet(stage, 'blockading', 'ocean-seed', 'ocean')).toEqual([]);
     }
-    for (const stage of [3, 4, 5] as const) {
+    for (const stage of [3, 4, 5, 6, 7, 8, 9] as const) {
       for (let index = 0; index < 20; index++) {
         const fleet = composePirateFleet(stage, 'blockading', `ocean-${index}`, 'ocean');
         expect(fleet.length).toBeGreaterThan(0);
         expect(fleet.every(hull => canPirateHullSail(hull, 'ocean')), `stage ${stage}: ${fleet.join(',')}`).toBe(true);
       }
     }
-    expect(new Set(composePirateFleet(3, 'blockading', 'frigates', 'ocean'))).toEqual(new Set(['pirate_frigate']));
+    const stage3Ocean = new Set(composePirateFleet(3, 'blockading', 'frigates', 'ocean'));
+    expect(stage3Ocean.has('pirate_frigate')).toBe(true);
+    expect(stage3Ocean.has('pirate_corsair')).toBe(false);
+    expect([...stage3Ocean].every(hull => hull === 'pirate_frigate' || hull === 'pirate_brig')).toBe(true);
   });
 
   it('leaves an all-ocean roster (the final stage) drawing exactly as before', () => {

@@ -20,9 +20,14 @@ export type EraNumber = (typeof ALL_ERAS)[number];
  * F4 (pirates) and F7 (beasts) tighten the baseline assertions against these bands once agreed.
  */
 export const PIRATE_FLAGSHIP_TARGET_BAND = {
-  soloWinRateMin: 0.25,
+  soloWinRateMin: 0.35,
   soloWinRateMax: 0.60,
-  pairWinRateMin: 0.75,
+  pairWinRateMin: 0.85,
+} as const;
+
+export const PIRATE_ESCORT_TARGET_BAND = {
+  soloWinRateMin: 0.55,
+  soloWinRateMax: 0.75,
 } as const;
 
 export const BEAST_TARGET_BANDS = {
@@ -199,9 +204,12 @@ export interface PirateEraBaselineRow {
   readonly playerStrength: number;
   readonly pirateAnchor: PirateHullType;
   readonly pirateStrength: number;
+  readonly primaryEscort: PirateHullType;
+  readonly escortStrength: number;
   readonly solo: MatchupMeasurement;
   readonly pair: MatchupMeasurement;
   readonly trio: MatchupMeasurement;
+  readonly escortSolo: MatchupMeasurement;
 }
 
 export function measurePirateBaselineAcrossEras(trials = 200): PirateEraBaselineRow[] {
@@ -210,7 +218,12 @@ export function measurePirateBaselineAcrossEras(trials = 200): PirateEraBaseline
     const stage = resolveEraPirateStage(era);
     const playerShip = resolveEraContemporaryWarship(era);
     if (!stage || !playerShip) continue;
-    const pirateAnchor = getPirateStageDefinition(stage).anchorHull;
+    const def = getPirateStageDefinition(stage);
+    const pirateAnchor = def.anchorHull;
+    const escortEntry = [...def.rosterWeights]
+      .filter(entry => entry.hull !== pirateAnchor)
+      .sort((left, right) => right.weight - left.weight)[0];
+    const primaryEscort = escortEntry?.hull ?? pirateAnchor;
     rows.push({
       era,
       stage,
@@ -218,9 +231,12 @@ export function measurePirateBaselineAcrossEras(trials = 200): PirateEraBaseline
       playerStrength: UNIT_DEFINITIONS[playerShip].strength,
       pirateAnchor,
       pirateStrength: UNIT_DEFINITIONS[pirateAnchor].strength,
+      primaryEscort,
+      escortStrength: UNIT_DEFINITIONS[primaryEscort].strength,
       solo: simulateThreatMatchup(playerShip, 1, pirateAnchor, era, trials, 'ocean'),
       pair: simulateThreatMatchup(playerShip, 2, pirateAnchor, era, trials, 'ocean'),
       trio: simulateThreatMatchup(playerShip, 3, pirateAnchor, era, trials, 'ocean'),
+      escortSolo: simulateThreatMatchup(playerShip, 1, primaryEscort, era, trials, 'ocean'),
     });
   }
   return rows;
