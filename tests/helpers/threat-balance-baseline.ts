@@ -153,7 +153,7 @@ export interface MatchupMeasurement {
  * Simulates `trials` fights to the death where `squadSize` fresh player units attack `defenderType`
  * sequentially (no healing between attackers) through the real `resolveCombat` on a bare tile.
  */
-export function simulateThreatMatchup(
+function simulateThreatMatchup(
   attackerType: UnitType,
   squadSize: number,
   defenderType: UnitType,
