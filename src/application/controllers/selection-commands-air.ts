@@ -10,7 +10,7 @@ import {
   getParadropLaunchState, getParadropTargets, PARADROP_FAILURE_MESSAGES,
   getAirAssaultTargets, getAirAssaultLaunchState, AIR_ASSAULT_FAILURE_MESSAGES,
 } from '@/systems/airborne-system';
-import { getKnownHostileAirDefenseThreat } from '@/systems/air-defense-system';
+import { getKnownHostileAirDefenseThreat } from '@/domain/combat';
 import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 

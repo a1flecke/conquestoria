@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { resolveCombinedArms } from '@/systems/combined-arms-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { resolveCombinedArms } from '@/domain/combat/combined-arms.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 
 const counters = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

@@ -74,7 +74,7 @@ import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { canonicalHash } from '@/kernel/canonical-serialization';
 import { advanceJourney, applyAutoExploreOrder, createUnit, resolveUnitMoveIntent } from '@/domain/units';
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
-import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
+import { resolveWorldActorAttack, walkNpcRoute } from '@/domain/combat/npc-world-actions.commands';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { processMinorCivTurn } from '@/systems/minor-civ-system';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';

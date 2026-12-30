@@ -4,7 +4,7 @@ import { fnv1a32 } from '@/kernel/deterministic-hash';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { CrisisForce, GameState, HerdRoute, HexCoord, Unit } from '@/core/types';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
-import { walkingStepsTo } from './npc-tactics-shared';
+import { walkingStepsTo } from '@/domain/combat';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getVisibility } from '@/domain/visibility';
 import { isHostileOwnerTo } from '@/domain/civs';

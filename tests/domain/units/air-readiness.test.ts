@@ -15,8 +15,8 @@ import {
   getLegalAirMissionTargets, rebaseAircraft, resolveAirBaseLoss, resolveAirStrike, resolvePatrolMission,
   resolveReconMission, baseNewAirUnit,
 } from '@/systems/air-operations-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { calculateCombatStrengths } from '@/systems/combat-system';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
+import { calculateCombatStrengths } from '@/domain/combat/combat.queries';
 import { NAVAL_DEPLETED_AT, NAVAL_EXTENDED_AT } from '@/domain/units/naval-endurance.queries';
 import { completeCivs } from '../../helpers/complete-civs';
 

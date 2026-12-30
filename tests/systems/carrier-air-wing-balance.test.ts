@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
-import { calculateCombatStrengths } from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { calculateCombatStrengths } from '@/domain/combat/combat.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { getAirBaseRoster, getAirBaseCapacity } from '@/systems/air-operations-system';
 import { isSubmarineConcealedFrom } from '@/domain/visibility/concealment.queries';
 import type { GameState, Unit } from '@/core/types';

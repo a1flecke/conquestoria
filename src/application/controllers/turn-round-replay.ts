@@ -16,7 +16,7 @@ import { processImprovementTurns } from '@/domain/units';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
-import { supplyWarningNotices } from '@/systems/supply-warning-system';
+import { supplyWarningNotices } from '@/domain/logistics';
 import type { TurnFlowController, TurnFlowControllerDeps, AIMoveRecord } from './turn-flow-shared';
 
 export interface TurnRoundReplay {

@@ -4,7 +4,7 @@ import {
   resolveCombatStrengths,
   type CombatContext,
   type CombatStrengthBreakdown,
-} from './combat-system';
+} from './combat.queries';
 
 /**
  * Battle forecast (#1135): what a unit-vs-unit fight is likely to do, from the SAME math the fight

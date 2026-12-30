@@ -14,11 +14,11 @@ import {
 } from '@/domain/units/naval-endurance.queries';
 import { getNavalOperationalState, getNavalPorts, getNavalSupportSource } from '@/domain/units/naval-operations.queries';
 import { resolveNavalOperationsForCiv } from '@/domain/units/naval-operations.turn';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
-import { calculateCombatStrengths } from '@/systems/combat-system';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
+import { calculateCombatStrengths } from '@/domain/combat/combat.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { resolveLandSupplyForCiv } from '@/systems/supply-system';
+import { resolveLandSupplyForCiv } from '@/domain/logistics/supply.turn';
 import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 
 /** Land is q <= 5 (rome-owned), ocean is q >= 6. Rome's port city sits on the shore at (5,5). */

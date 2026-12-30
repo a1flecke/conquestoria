@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { getGrandContestCivBonus } from '@/domain/cities';
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
-import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-basing-system';
+import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/domain/combat';
 import { requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { isSpyUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';

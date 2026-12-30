@@ -9,7 +9,7 @@ import { exposureAt } from '@/engine/ai/ai-tactics-ranking';
 import { createThreatMap } from '@/engine/ai/ai-threat-map';
 import { cityWorth } from '@/engine/ai/ai-value-model';
 import { hexKey } from '@/kernel/hex-utils';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
+import { resolveUnitVsUnitAttack } from '@/domain/combat/attack-targeting.queries';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { at, piece, scene, type Piece, type SceneOptions } from './puzzles/puzzle-harness';
 

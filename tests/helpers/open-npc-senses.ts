@@ -1,7 +1,7 @@
 /** #2311: senses for a test that exercises beast planning on a bare map: nothing hidden, no zones of control. */
 import type { GameMap } from '@/core/types';
-import { forecastExpectedCombatResult } from '@/systems/battle-forecast';
-import type { NpcWorldSenses } from '@/systems/npc-tactics-shared';
+import { forecastExpectedCombatResult } from '@/domain/combat/battle-forecast.queries';
+import type { NpcWorldSenses } from '@/domain/combat/npc-tactics-shared.queries';
 
 export function openNpcSenses(map: GameMap): NpcWorldSenses {
   return {

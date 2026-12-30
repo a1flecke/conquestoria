@@ -10,7 +10,7 @@ import {
   GOLD_PER_PILLAGE_BUILD_TURN,
   isPillageWarSatisfied,
   PILLAGE_BLOCKER_MESSAGES,
-} from '@/systems/pillage-system';
+} from '@/domain/logistics/pillage.commands';
 import type { GameState, HexTile } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 

@@ -13,7 +13,7 @@ import {
   STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE,
   STRIKE_BLAST_RADIUS,
 } from '@/systems/strategic-strike-system';
-import { SACK_GOLD_LOSS_FRACTION } from '@/systems/city-siege-system';
+import { SACK_GOLD_LOSS_FRACTION } from '@/domain/combat';
 import {
   getStrategicLaunchPreviewPresentation,
   type StrategicLaunchPreviewPresentation,

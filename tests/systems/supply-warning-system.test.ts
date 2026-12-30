@@ -2,7 +2,7 @@ import { publish } from '@/kernel/event-bus';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { deriveSupplyWarningTransitions, supplyWarningNotices } from '@/systems/supply-warning-system';
+import { deriveSupplyWarningTransitions, supplyWarningNotices } from '@/domain/logistics/supply-warning.view';
 import type { GameState } from '@/core/types';
 import { owned } from '../helpers/owned-state';
 

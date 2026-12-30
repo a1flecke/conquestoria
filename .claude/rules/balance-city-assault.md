@@ -1,8 +1,8 @@
 ---
 paths:
   - "src/systems/city-interaction.ts"
-  - "src/systems/city-siege-system.ts"
-  - "src/systems/city-bombardment-system.ts"
+  - "src/domain/combat/city-siege.queries.ts"
+  - "src/domain/combat/city-bombardment.commands.ts"
   - "src/systems/city-capture-system.ts"
   - "src/domain/diplomacy/war-history.commands.ts"
   - "src/engine/ai/ai-tactics.ts"

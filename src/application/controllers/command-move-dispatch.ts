@@ -20,7 +20,7 @@ import {
   type TechQueueEdit,
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
-import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
+import type { CityBombardmentFailure, CityBombardmentResult } from '@/domain/combat';
 import type { ExecuteUnitMoveResult, TransportActionResult } from '@/domain/units';
 import type { RushBuyResult } from '@/systems/rush-buy-system';
 import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';

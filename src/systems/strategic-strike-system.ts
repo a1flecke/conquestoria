@@ -13,7 +13,7 @@ import {
   resolveCitySiegeDamage,
   SACK_GOLD_LOSS_FRACTION,
   type CitySiegeResult,
-} from '@/systems/city-siege-system';
+} from '@/domain/combat';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { getVisibility, projectUnitForPlayer } from '@/domain/visibility';
 import { requireMajorCiv, resolveChallengeForCiv, resolvePressureSeverityForCiv, withMajorCiv, withUnit } from '@/domain/civs';

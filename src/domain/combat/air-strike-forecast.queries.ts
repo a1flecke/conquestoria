@@ -5,8 +5,8 @@ import {
   sampleExchangeGrid,
   type BattleOutcomeBand,
   type DamageRange,
-} from './battle-forecast';
-import { resolveCombatStrengths, type CombatContext } from './combat-system';
+} from './battle-forecast.queries';
+import { resolveCombatStrengths, type CombatContext } from './combat.queries';
 
 /**
  * Air-strike forecast (#1213): the two-stage exchange of a strike, from the same math the strike uses.

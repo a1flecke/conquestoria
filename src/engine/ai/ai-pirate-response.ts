@@ -14,7 +14,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineAttackTarget, dispatchEngineCrisisChoice, dispatchEngineMove } from '@/engine/commands';
 import { findPathToCity, getMovementRangeDetails } from '@/domain/units';
 import { getVisibility } from '@/domain/visibility';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
+import { resolveUnitVsUnitAttack } from '@/domain/combat';
 import { getEnclaveAssaultPreview, assaultPirateEnclave } from '@/systems/pirate-actions';
 import { getPirateWatersPresentation, type PirateFactionPresentation } from '@/systems/pirate-presentation';
 import { derivePirateBlockades } from '@/systems/pirate-behavior';

@@ -4,10 +4,10 @@
  */
 import type { GameState } from '@/core/types';
 import { resolveCombatEra } from '@/domain/research';
-import { forecastExpectedCombatResult } from './battle-forecast';
-import { buildCombatContextForDefender } from './combat-context';
+import { forecastExpectedCombatResult } from './battle-forecast.queries';
+import { buildCombatContextForDefender } from './combat-context.queries';
 import { isUnitConcealedFrom } from '@/domain/visibility';
-import type { NpcWorldSenses } from './npc-tactics-shared';
+import type { NpcWorldSenses } from './npc-tactics-shared.queries';
 import { getZoneOfControlKeys } from '@/domain/units';
 
 export function createNpcWorldSenses(state: GameState, ownerId: string): NpcWorldSenses {

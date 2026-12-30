@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { type CombatModifierContext, getClassCounterMultiplier, getCombatModifier } from '@/systems/combat-modifiers';
+import { type CombatModifierContext, getClassCounterMultiplier, getCombatModifier } from '@/domain/combat/combat-modifiers.queries';
 import { getHealingBonus, type HealingModifierContext, isWithinRangeOfTelemedicineHub } from '@/domain/units/healing-bonus.queries';
 import { healUnitForTurn } from '@/domain/units/healing.turn';
 import { getVisionBonus } from '@/domain/units/unit-vision.queries';
@@ -7,11 +7,11 @@ import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
 import { UNIT_MODIFIERS } from '@/domain/roster/unit-modifiers.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { getTerrainDefenseBonus } from '@/systems/combat-defense-strength';
+import { calculateCombatStrengths, deterministicCombatSeed, resolveCombat } from '@/domain/combat/combat.queries';
+import { getTerrainDefenseBonus } from '@/domain/combat/combat-defense-strength.queries';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { createNewGame } from '@/engine/setup/game-state';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import type { GameMap, GameState, Unit, UnitType } from '@/core/types';
 

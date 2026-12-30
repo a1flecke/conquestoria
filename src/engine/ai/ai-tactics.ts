@@ -26,11 +26,11 @@ import {
   HEAL_RESTING,
   isLandUnitCompatibleWithShip,
 } from '@/domain/units';
-import { getRangedAttackersThreateningUnit, getAttackTargets, getUnitAttackProfile } from '@/systems/attack-targeting';
-import { forecastCombat } from '@/systems/battle-forecast';
-import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { getRangedAttackersThreateningUnit, getAttackTargets, getUnitAttackProfile } from '@/domain/combat';
+import { forecastCombat } from '@/domain/combat';
+import { buildObservedCombatContext, getAmphibiousAssaultMultiplier } from '@/domain/combat';
 import { canUnitOccupyCity } from '@/systems/city-capture-system';
-import { calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/systems/city-siege-system';
+import { calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange } from '@/domain/combat';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { canFoundCityAt, isCityCoastal } from '@/domain/cities';
 import { getMajorCivBlockadeCityIds, MAJOR_CIV_BLOCKADE_RADIUS, isCombatWarship } from '@/domain/economy';
@@ -38,14 +38,14 @@ import { isFoundingSiteExposed } from './ai-founding-safety';
 import { mapDistance, mapNeighbors, hexKey } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getKnownTileResourceForWorkerAction, resolveOutpostFounding } from '@/domain/resources';
 import { createRng } from '@/kernel/deterministic-rng';
-import { getEmbarkedAssaultTarget, getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
+import { getEmbarkedAssaultTarget, getEmbarkedAssaultTargets } from '@/domain/combat';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { findFortificationCandidate } from '@/systems/fortification-system';
+import { findFortificationCandidate } from '@/domain/logistics';
 import { canAmphibiousForceAct } from './ai-amphibious-routing';
 import { isAIHostileOwner, isAIHostileUnit } from './ai-hostility';
 import { hasExploredVisibility, isUnderStrikeAircraft, seenHostileUnits } from './ai-seen-hostiles';
 import { estimateCombatEraForViewer } from '@/domain/research';
-import { canUnitBombardCity, isCityBombardmentCapable, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitBombardCity, isCityBombardmentCapable, previewUnitCityBombardment } from '@/domain/combat';
 import {
   carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownMoves, getKnownOperationalRange, getKnownPathMap,
   getKnownPerceivedState, getKnownPerceivedUnits, getOperationalRoute, getPickupShore, isKnownStructureBlocked, knownBlockedHexKeys,

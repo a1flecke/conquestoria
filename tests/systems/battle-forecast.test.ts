@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap, Unit } from '@/core/types';
-import { forecastCombat, classifyBattleOutcome, forecastExpectedCombatResult, sampleCombat } from '@/systems/battle-forecast';
+import { forecastCombat, classifyBattleOutcome, forecastExpectedCombatResult, sampleCombat } from '@/domain/combat/battle-forecast.queries';
 import {
   calculateCombatStrengths, computeExchangeDamage, deterministicCombatSeed, resolveCombat, resolveCombatStrengths,
-} from '@/systems/combat-system';
+} from '@/domain/combat/combat.queries';
 
 const map: GameMap = { width: 12, height: 12, wrapsHorizontally: false, rivers: [], tiles: {} } as unknown as GameMap;
 
@@ -152,9 +152,9 @@ describe('battle forecast outcome bands', () => {
 });
 
 // ───────────────────────── #1213 — two-stage air-strike chain ─────────────────────────
-import { forecastAirStrike } from '@/systems/air-strike-forecast';
+import { forecastAirStrike } from '@/domain/combat/air-strike-forecast.queries';
 import { resolveAirStrike } from '@/systems/air-operations-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import type { GameState } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';

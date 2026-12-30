@@ -21,26 +21,26 @@ import type { AirBaseRef, AirMission, City, CombatResult, GameEvents, GameState,
 import { mapHexesInRange, hexKey } from '@/kernel/hex-utils';
 import { buildCombatSpyIdentifications, getVisibility, projectUnitForPlayer } from '@/domain/visibility';
 import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
-import { deterministicCombatSeed, resolveCombat } from './combat-system';
-import { buildCombatContextForDefender, buildObservedCombatContext } from './combat-context';
+import { deterministicCombatSeed, resolveCombat } from '@/domain/combat';
+import { buildCombatContextForDefender, buildObservedCombatContext } from '@/domain/combat';
 import { isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
 import { applyCombatOutcomeToState } from './combat-reward-system';
 import { appendLegendaryWonderMilitaryFacts, claimTacticalFirstOwnerTurnInterception } from '@/domain/wonders';
-import { getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from './city-siege-system';
+import { getCityGarrisonUnit, getBombardmentGarrisonMitigation, MINOR_CIV_SIEGE_OWNER, getRemainingBombardmentCap, recordBombardment, resolveCitySiegeDamage, resolveCitySiegeOwner, type CitySiegeResult } from '@/domain/combat';
 import { applyCitySiegeOutcome } from './city-siege-outcome';
-import { baseNewAirUnit, canCompleteAirUnitProduction, type AirBaseCheck, type AirOperationResult } from './air-basing-system';
+import { baseNewAirUnit, canCompleteAirUnitProduction, type AirBaseCheck, type AirOperationResult } from '@/domain/combat';
 import { estimateCombatEraForViewer, resolveCombatEra } from '@/domain/research';
 import { recordCampPressureFromAirStrike } from './barbarian-pressure';
-import { isWithinTacticalSamCoverage } from './air-defense-system';
+import { isWithinTacticalSamCoverage } from '@/domain/combat';
 export { getAirBaseCapacity, getAirBaseKind, getAirBaseRoster, getLegalRebaseDestinations, resolveAirBaseLoss };
-import type { AirOperationFailureReason, AirStrikeFailureReason } from './air-mission-failure';
+import type { AirOperationFailureReason, AirStrikeFailureReason } from '@/domain/combat';
 
-export { AIR_MISSION_FAILURE_MESSAGES } from './air-mission-failure';
+export { AIR_MISSION_FAILURE_MESSAGES } from '@/domain/combat';
 export type {
   AirMissionFailureReason,
   AirOperationFailureReason,
   AirStrikeFailureReason,
-} from './air-mission-failure';
+} from '@/domain/combat';
 
 export { baseNewAirUnit, canCompleteAirUnitProduction, type AirBaseCheck, type AirOperationResult };
 

@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus, published, announced } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
-import { resolveCitySiegeDamage } from '@/systems/city-siege-system';
+import { resolveCitySiegeDamage } from '@/domain/combat/city-siege.queries';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import {
   processCrisisTurn,

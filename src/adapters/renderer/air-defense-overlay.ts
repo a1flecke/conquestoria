@@ -1,4 +1,4 @@
-import type { ResolvedAirDefenseProvider } from '@/systems/air-defense-system';
+import type { ResolvedAirDefenseProvider } from '@/domain/combat';
 import type { RenderMapMeta } from '@/application/view-models/map-render-view.types';
 import type { Camera } from '@/application/view-models/camera';
 import { hexToPixel } from '@/kernel/hex-utils';

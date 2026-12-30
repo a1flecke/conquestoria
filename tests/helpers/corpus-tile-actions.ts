@@ -5,7 +5,7 @@ import type { GameState } from '@/core/types';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { hexKey } from '@/kernel/hex-utils';
 import { RESOURCE_OUTPOST_BUILD_TURNS } from '@/domain/resources/tile-improvements.catalog';
-import { applyPillageToState, getPillagePreview } from '@/systems/pillage-system';
+import { applyPillageToState, getPillagePreview } from '@/domain/logistics/pillage.commands';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { getCityTerritoryKeys, getOutpostSiteDenial, resolveOutpostFounding } from '@/domain/resources/resource-access.queries';
 import { performEstablishOutpost } from '@/domain/units/outpost.commands';

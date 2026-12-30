@@ -7,7 +7,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { runCampaignRound } from '@/application/controllers/turn-round-replay';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { executeUnitMove } from '@/domain/units/movement.commands';
-import { applyPillageToState } from '@/systems/pillage-system';
+import { applyPillageToState } from '@/domain/logistics/pillage.commands';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { sanitizeResearchQueue, startResearch } from '@/domain/research/research.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';

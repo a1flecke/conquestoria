@@ -3,7 +3,7 @@ import {
   getShoreSupplyCapability,
   getUnitLandSupplyCost,
   unitParticipatesInLandSupply,
-} from '@/systems/supply-participation';
+} from '@/domain/logistics/supply-participation.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';
 import { BEAST_OWNER } from '@/kernel/owner-kind';

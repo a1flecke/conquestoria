@@ -936,20 +936,20 @@ describe('#870 — sovereignty, passage and logistical support stay three separa
   const SUPPORT_LEAKS = /open_borders|hasAllianceTreaty|hasTreatyBetween|territorial-access|classifyTerritorialRelation|classifyLandSupplyTerritory|vassalage/;
 
   it('land supply derives its territory class from the one relation vocabulary, and only there', () => {
-    const territory = readSrc('systems/supply-territory.ts');
+    const territory = readSrc('domain/logistics/supply-territory.queries.ts');
     expect(territory).toMatch(/import \{ classifyTerritorialRelation \} from '@\/domain\/units';/);
     // No second treaty read: the class is a mapping of `TerritorialRelation`, nothing else.
     expect(territory).not.toMatch(/open_borders|hasAllianceTreaty|hasTreatyBetween|diplomacy-/);
-    for (const rel of ['systems/supply-system.ts', 'systems/supply-progression.ts', 'systems/supply-sources.ts']) {
+    for (const rel of ['domain/logistics/supply.turn.ts', 'domain/logistics/supply-progression.queries.ts', 'domain/logistics/supply-sources.queries.ts']) {
       expect(readSrc(rel), `${rel} must not read treaties itself`).not.toMatch(/open_borders|hasAllianceTreaty|hasTreatyBetween|diplomacy-/);
     }
   });
 
   it('support rights other than attrition remain own-territory only: Open Borders promotes none of them', () => {
     // Supply SOURCES are the civ's own cities/forts; air basing requires the same owner.
-    expect(readSrc('systems/supply-sources.ts')).not.toMatch(SUPPORT_LEAKS);
+    expect(readSrc('domain/logistics/supply-sources.queries.ts')).not.toMatch(SUPPORT_LEAKS);
     expect(readSrc('systems/air-operations-system.ts')).not.toMatch(SUPPORT_LEAKS);
-    expect(readSrc('systems/supply-naval.ts')).not.toMatch(SUPPORT_LEAKS);
+    expect(readSrc('domain/logistics/supply-naval.queries.ts')).not.toMatch(SUPPORT_LEAKS);
     // Healing derives "friendly" only from the civ's own tile owner.
     const healingBonus = readSrc('domain/units/healing.turn.ts');
     const start = healingBonus.indexOf('export function healUnitForTurn');
@@ -1830,7 +1830,7 @@ describe('#1223 — an air mission failure is a closed typed reason with one cop
 
   it('the air result types carry no free-string reason', () => {
     expect(hasFreeStringReason(read('src/systems/air-operations-system.ts'))).toBe(false);
-    expect(hasFreeStringReason(read('src/systems/air-mission-failure.ts'))).toBe(false);
+    expect(hasFreeStringReason(read('src/domain/combat/air-mission-failure.catalog.ts'))).toBe(false);
   });
 
   it('the executor and the #1213 forecast preflight share one strike eligibility source', () => {
@@ -2195,7 +2195,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
 
     it('restricts direct resolveCombat and applyCombatOutcomeToState calls to canonical combat execution and air missions (#2462)', () => {
       const allowedResolveCombat = new Set([
-        'src/systems/combat-system.ts',
+        'src/domain/combat/combat.queries.ts',
         'src/systems/unit-attack-execution.ts',
         'src/systems/air-operations-system.ts',
         'src/systems/airborne-system.ts',
@@ -2250,7 +2250,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
 
     it('restricts direct resolveUnitCityBombardment calls to the command reducer, its defining system, and hypothetical AI lookahead (#2464)', () => {
       const allowedBombardmentCallers = new Set([
-        'src/systems/city-bombardment-system.ts',
+        'src/domain/combat/city-bombardment.commands.ts',
         'src/engine/commands/dispatch.ts',
         'src/engine/ai/ai-tactics-prediction.ts',
       ]);

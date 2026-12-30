@@ -9,12 +9,12 @@ import {
   getLastStandPreview, issueLastStand, resolveLastStandDefenseBonus,
   getBreachPreview, getBreachTargetCityIds, issueBreach,
 } from '@/systems/great-general-abilities';
-import { canUnitAttackTarget, getAttackTargets } from '@/systems/attack-targeting';
+import { canUnitAttackTarget, getAttackTargets } from '@/domain/combat/attack-targeting.queries';
 import { canSpendUnitAction, isUnitAwaitingOrders } from '@/domain/units/order-state.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { healUnit } from '@/domain/units/healing.commands';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
-import { applyPillageToState } from '@/systems/pillage-system';
+import { applyPillageToState } from '@/domain/logistics/pillage.commands';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { applyWorkerAction } from '@/domain/units/worker-actions.commands';
 import { canLoadUnitOntoTransport, canUnloadUnitFromTransport } from '@/domain/units/transport.queries';
@@ -27,9 +27,9 @@ import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
-import { CITY_BREACH_ASSAULT_MULTIPLIER, createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
-import { calculateCityAssaultStrengths, expireCityBreaches } from '@/systems/city-siege-system';
-import { previewUnitCityBombardment, resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { CITY_BREACH_ASSAULT_MULTIPLIER, createCityBreach, isCityBreachedBy } from '@/domain/combat/city-breach.queries';
+import { calculateCityAssaultStrengths, expireCityBreaches } from '@/domain/combat/city-siege.queries';
+import { previewUnitCityBombardment, resolveUnitCityBombardment } from '@/domain/combat/city-bombardment.commands';
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { chooseGeneralCommandAction, evaluateBreachOpportunity } from '@/engine/ai/ai-general-command';
 
@@ -1412,7 +1412,7 @@ describe('the AI uses Breach (#939)', () => {
     owned(rallyState.civilizations, 'player').units = ['gen-1', 'u-inf'];
     expect(getRallyPreview(rallyState, 'gen-1').targets).toEqual([]);
 
-    const { createCityBreach, isCityBreachExpired } = await import('@/systems/city-breach');
+    const { createCityBreach, isCityBreachExpired } = await import('@/domain/combat/city-breach.queries');
     const breach = createCityBreach('player', 'siegemaster', Number.NaN, Number.POSITIVE_INFINITY);
     expect(Number.isFinite(breach.expiresTurn)).toBe(true);
     expect(isCityBreachExpired({ expiresTurn: Number.NaN }, 10)).toBe(true);

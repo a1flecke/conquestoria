@@ -16,7 +16,7 @@ import {
 } from '@/domain/units';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { commitHerdRouteForTurn } from '@/systems/stampede-route-system';
-import type { CombatCommandPort } from '@/systems/combat-command-port';
+import type { CombatCommandPort } from '@/domain/combat';
 import { getCivilizationLiveness, isHostileOwnerTo, requireMajorCiv, resolvePressureSeverityForCiv } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getCivAvailableResources } from '@/domain/resources';

@@ -270,7 +270,7 @@ export const MODULE_RULES = [
   {
     id: 'occupancy-and-targeting-do-not-import-the-air-system',
     kind: 'forbidden-import',
-    from: ['src/domain/units/occupancy.queries', `${S}/attack-targeting`],
+    from: ['src/domain/units/occupancy.queries', 'src/domain/combat/attack-targeting.queries'],
     to: `${S}/air-operations-system`,
     why: 'Unit occupancy is read by movement, capture, threat pressure and crisis code; reaching up into air-operations (which imports combat and city-siege) closed a 28-module runtime cycle (#1248). Ask based-aircraft.queries instead.',
   },
@@ -299,14 +299,14 @@ export const MODULE_RULES = [
   {
     id: 'attack-targeting-does-not-import-the-combat-resolver',
     kind: 'forbidden-import',
-    from: `${S}/attack-targeting`,
-    to: `${S}/combat-system`,
+    from: 'src/domain/combat/attack-targeting.queries',
+    to: 'src/domain/combat/combat.queries',
     why: 'Targeting needs only "who defends this tile" (combat-defense-strength), not the resolver with its modifier facts, exchanges and rewards; importing the resolver tied targeting, transport and movement into the combat import cycle (#1248).',
   },
   {
     id: 'defense-strength-is-a-closed-leaf',
     kind: 'allowed-imports',
-    from: `${S}/combat-defense-strength`,
+    from: 'src/domain/combat/combat-defense-strength.queries',
     allowed: ['src/core/types', 'src/kernel/hex-utils', 'src/domain/roster/index', 'src/domain/wonders/index'],
     why: 'Defender strength and defender selection are read by targeting, the renderer, input and the barbarian turn; the leaf may know units, tiles and wonders but never the resolver, rewards or any executor.',
   },
@@ -321,7 +321,7 @@ export const MODULE_RULES = [
   {
     id: 'world-actor-queries-is-a-closed-leaf',
     kind: 'allowed-imports',
-    from: `${S}/world-actor-queries`,
+    from: 'src/domain/combat/world-actor.queries',
     allowed: ['src/core/types', 'src/kernel/hex-utils'],
     why: 'Read-only facts about the Rogue Elephant host (its command bonus) are asked by combat; the leaf stays a function of GameState so combat does not import the world-actor turns.',
   },
@@ -335,14 +335,14 @@ export const MODULE_RULES = [
   {
     id: 'combat-resolver-below-rewards-and-world-actors',
     kind: 'forbidden-import',
-    from: `${S}/combat-system`,
+    from: 'src/domain/combat/combat.queries',
     to: [`${S}/combat-reward-system`, `${S}/rogue-elephant-host-system`, `${S}/stampede-system`],
     why: 'The resolver computes a fight; rewards, world-actor turns and every executor sit above it. Importing them closed a 14-module combat/crisis import cycle (#1248) — read veterancy-tiers and world-actor-queries instead.',
   },
   {
     id: 'city-siege-below-rewards',
     kind: 'forbidden-import',
-    from: `${S}/city-siege-system`,
+    from: 'src/domain/combat/city-siege.queries',
     to: `${S}/combat-reward-system`,
     why: 'City siege only needs a unit\'s veterancy modifier (veterancy-tiers); the rewards executor applies siege outcomes, so siege importing it is a cycle waiting to close (#1248).',
   },

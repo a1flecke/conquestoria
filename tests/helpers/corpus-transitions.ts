@@ -5,10 +5,10 @@ import { resolveOpponentChallenge } from '@/domain/civs/opponent-challenge.queri
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import type { GameState } from '@/core/types';
 import { baseNewAirUnit, getAirBaseKind } from '@/systems/air-operations-system';
-import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { resolveUnitVsUnitAttack } from '@/domain/combat/attack-targeting.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
+import { deterministicCombatSeed, resolveCombat } from '@/domain/combat/combat.queries';
 import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';

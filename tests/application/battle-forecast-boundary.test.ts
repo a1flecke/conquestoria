@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { findViewerBoundaryViolations } from '../helpers/viewer-safety-boundaries';
 
 describe('#1135 — player surfaces reach the battle forecast only through its viewer projection', () => {
-  const rawImport = "import { forecastCombat } from '@/systems/battle-forecast';\n";
+  const rawImport = "import { forecastCombat } from '@/domain/combat/battle-forecast.queries';\n";
 
   it('rejects a UI, input or controller module importing the omniscient forecast', () => {
     for (const file of ['src/adapters/ui/some-panel.ts', 'src/adapters/input/tap.ts', 'src/application/controllers/map-interaction-controller.ts']) {
@@ -19,7 +19,7 @@ describe('#1135 — player surfaces reach the battle forecast only through its v
 });
 
 describe('#1213 — the air-strike forecast follows the same boundary and is never an executor', () => {
-  const rawImport = "import { forecastAirStrike } from '@/systems/air-strike-forecast';\n";
+  const rawImport = "import { forecastAirStrike } from '@/domain/combat/air-strike-forecast.queries';\n";
 
   it('rejects UI, input or controller modules importing the omniscient air-strike forecast', () => {
     for (const file of ['src/adapters/ui/some-panel.ts', 'src/adapters/input/tap.ts', 'src/application/controllers/map-interaction-controller.ts']) {
@@ -32,7 +32,7 @@ describe('#1213 — the air-strike forecast follows the same boundary and is nev
   });
 
   it('neither the forecast nor its projection can execute or write a strike', () => {
-    for (const file of ['src/systems/air-strike-forecast.ts', 'src/application/view-models/air-strike-forecast-projection.ts']) {
+    for (const file of ['src/domain/combat/air-strike-forecast.queries.ts', 'src/application/view-models/air-strike-forecast-projection.ts']) {
       const source = readFileSync(join(process.cwd(), file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
       expect(source, file).not.toMatch(/\bresolveAirStrike\s*\(|\bapplyCombatOutcomeToState\b|\bsession\.|\.commit\(|Math\.random|\bcreateRng\b|\bwithAirStrain\b/);
     }

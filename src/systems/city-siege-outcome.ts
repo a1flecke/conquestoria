@@ -5,7 +5,7 @@ import { withUnit } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { findLegalSpawnTile, spawnNeighbours, syncTransportCargoPositions } from '@/domain/units';
 import { removeDestroyedCity } from './city-removal-records';
-import { applyCitySiegeDamage, type CitySiegeResult } from './city-siege-system';
+import { applyCitySiegeDamage, type CitySiegeResult } from '@/domain/combat';
 
 type SiegeOutcomeState = Parameters<typeof removeDestroyedCity>[0];
 

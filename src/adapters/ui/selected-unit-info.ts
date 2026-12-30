@@ -61,12 +61,12 @@ import { calculateCivUnitMaintenance } from '@/domain/economy';
 import { isAutonomyActivated } from '@/domain/networks';
 import { getPropagandistOffersForViewer, PROPAGANDIST_ACTION_DENIAL_MESSAGES } from '@/systems/propagandist-system';
 import { getAirBaseCapacity, getAirBaseRoster, resolveInterceptStance } from '@/systems/air-operations-system';
-import { getPillagePreview } from '@/systems/pillage-system';
+import { getPillagePreview } from '@/domain/logistics';
 import { getUnitRolePresentation } from '@/adapters/ui/unit-role-presentation';
 import { isCrisisForceOwner } from '@/kernel/owner-kind';
 import { CRISIS_FORCE_PRESENTATION } from '@/systems/crisis-force-system';
 import { getHerdRoutePresentationForViewer } from '@/systems/stampede-route-system';
-import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
+import { getRogueElephantCommandFact } from '@/domain/combat';
 
 import {
   type AirBaseRef,

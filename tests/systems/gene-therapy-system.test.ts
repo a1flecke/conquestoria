@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { applyGeneTherapyRecharge } from '@/systems/gene-therapy-system';
+import { applyGeneTherapyRecharge } from '@/domain/logistics/gene-therapy.queries';
 import { isGeneTherapyEligibleUnitType } from '@/domain/roster';
 import { applyResearchCompletionConsequences, chargeUnitsOnGeneTherapyResearch } from '@/domain/cities/tech-completion.commands';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
@@ -298,7 +298,7 @@ describe('applyGeneTherapyRecharge', () => {
   });
 
   it('does not save strength-0 civilians with stale geneTherapyReady and skips dead units on charge/recharge', async () => {
-    const { surviveLethalHitWithGeneTherapy } = await import('@/systems/gene-therapy-system');
+    const { surviveLethalHitWithGeneTherapy } = await import('@/domain/logistics/gene-therapy.queries');
     const armedSettler = makeUnit({ id: 'settler1', type: 'settler', owner: 'p1', geneTherapyReady: true });
     expect(surviveLethalHitWithGeneTherapy(armedSettler)).toBeNull();
 

@@ -14,7 +14,7 @@ import {
   getUnloadDestinations,
 } from '@/domain/units/transport.queries';
 import { detachCargoForEmbarkedAssault, loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { getEmbarkedAssaultTarget } from '@/domain/combat/attack-targeting.queries';
 import { assertAirBaseIntegrity, assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { commitTreatyAgreement, breakTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { canClaimTile } from '@/domain/cities/territory-claims.queries';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { classifyLandSupplyTerritory } from '@/systems/supply-territory';
+import { classifyLandSupplyTerritory } from '@/domain/logistics/supply-territory.queries';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { signTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 

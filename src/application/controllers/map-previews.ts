@@ -11,12 +11,12 @@ import { UNIT_DEFINITIONS, UNIT_DESCRIPTIONS } from '@/domain/roster';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
-import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { getAmphibiousAssaultMultiplier } from '@/domain/combat';
 import { estimateCombatOutcome } from '@/application/view-models/combat-forecast-estimate';
 import type { BattleForecastCardInput, EnemyUnitInfoView } from '@/application/panel-views-port';
 import { getBeastDefinitionByUnitType } from '@/domain/roster';
-import { canUnitAttackTarget } from '@/systems/attack-targeting';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
+import { canUnitAttackTarget } from '@/domain/combat';
+import { getEmbarkedAssaultTarget } from '@/domain/combat';
 
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';

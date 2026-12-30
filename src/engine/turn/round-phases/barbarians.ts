@@ -3,9 +3,8 @@ import { draftOf } from '@/kernel/immutability';
 import type { GameState } from '@/core/types';
 import { createUnit, removeUnits, resetUnitTurn } from '@/domain/units';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
-import { getUnitCombatStrength } from '@/systems/combat-defense-strength';
+import { getUnitCombatStrength, resolveWorldActorAttack, walkNpcRoute } from '@/domain/combat';
 import { dispatchEngineUnitAction, engineCombatCommandPort, engineMovementCommandPort } from '@/engine/commands';
-import { resolveWorldActorAttack, walkNpcRoute } from '@/systems/npc-world-actions';
 import { resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
@@ -15,7 +14,7 @@ import {
   getCityCounterFireDamage,
   getCityGarrisonUnit,
   resolveCitySiegeDamage,
-} from '@/systems/city-siege-system';
+} from '@/domain/combat';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import type { RoundPhase, RoundPhaseContext } from './types';
 

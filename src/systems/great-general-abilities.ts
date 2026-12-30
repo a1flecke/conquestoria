@@ -5,15 +5,15 @@ import { BASELINE_GENERAL_MECHANICS, resolveGeneralMechanics } from '@/systems/g
 import { getEffectiveCommandStats } from '@/systems/great-general-system';
 import { appendGeneralCareerEvent } from '@/systems/great-general-career';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
-import { hasCityGarrison } from '@/systems/city-siege-system';
+import { hasCityGarrison } from '@/domain/combat';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
-import { getUnitAttackProfile, getAttackTargets } from '@/systems/attack-targeting';
-import { canUnitBombardCity } from '@/systems/city-bombardment-system';
+import { getUnitAttackProfile, getAttackTargets } from '@/domain/combat';
+import { canUnitBombardCity } from '@/domain/combat';
 import { getMovementRangeDetails } from '@/domain/units';
 import { getVisibility } from '@/domain/visibility';
 import { isHostileOwnerTo, withCity, withUnit } from '@/domain/civs';
-import { createCityBreach, isCityBreachedBy } from '@/systems/city-breach';
-import { getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
+import { createCityBreach, isCityBreachedBy } from '@/domain/combat';
+import { getEmbarkedAssaultTargets } from '@/domain/combat';
 
 export interface HeroicCommandEligibility {
   eligible: boolean;
@@ -363,7 +363,7 @@ export function issueLastStand(state: GameState, generalUnitId: string, targetHe
 
 /** Mirrors resolveLandSupplyCombatPenalty's { multiplier, label? } shape
  * (supply-combat.ts) so combat-context.ts wires both identically. */
-export { resolveLastStandDefenseBonus } from './combat-modifiers';
+export { resolveLastStandDefenseBonus } from '@/domain/combat';
 
 /** #544 MR4 contract §20: "one shared formation-wide Hold! survival save."
  * Consumed exactly once per formation -- called by applyCombatOutcomeToState

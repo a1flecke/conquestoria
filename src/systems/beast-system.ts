@@ -20,7 +20,7 @@ export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): nu
   return getClaimedTrophyGoldAtEra(state, civId, era);
 }
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
+import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from '@/domain/combat';
 import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS, VETERANCY_TIERS } from '@/domain/roster';

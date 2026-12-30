@@ -3,7 +3,7 @@ import type { GameState, HexCoord } from '@/core/types';
 import type { WorkingState } from '@/core/working-state';
 import { createOperationalRouting } from '@/engine/ai/ai-operational-routing';
 import { createThreatMap } from '@/engine/ai/ai-threat-map';
-import * as forecasts from '@/systems/battle-forecast';
+import * as forecasts from '@/domain/combat/battle-forecast.queries';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { at, embarked, piece, scene, type Piece } from './puzzles/puzzle-harness';
 

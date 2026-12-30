@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { resolveCombat } from '@/systems/combat-system';
+import { resolveCombat } from '@/domain/combat/combat.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster/unit-classes.catalog';

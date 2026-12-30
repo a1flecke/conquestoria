@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { removeUnits } from '@/domain/units';
-import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { surviveLethalHitWithGeneTherapy } from '@/domain/logistics';
 import { withUnit } from '@/domain/civs';
 
 export type CoastalBatterySource = 'player' | 'ai' | 'barbarian' | 'pirate';

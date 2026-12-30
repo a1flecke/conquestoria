@@ -5,8 +5,8 @@
  */
 import type { GameState, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { sampleCombat } from '@/systems/battle-forecast';
-import { buildObservedCombatContext } from '@/systems/combat-context';
+import { sampleCombat } from '@/domain/combat';
+import { buildObservedCombatContext } from '@/domain/combat';
 import { estimateCombatEraForViewer } from '@/domain/research';
 
 /** The chance of each number of health points left. Entry 0 is the chance that the unit is dead. */

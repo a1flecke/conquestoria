@@ -9,7 +9,7 @@ import type { WorkingState } from '@/core/working-state';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { processPurposefulBarbarians } from '@/systems/barbarian-system';
 import { isTerrainPassableForBeast } from '@/systems/beast-system';
-import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
+import { routeNpcUnitFullTurn } from '@/domain/combat/npc-tactics-shared.queries';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { EventBus } from '@/kernel/event-bus';

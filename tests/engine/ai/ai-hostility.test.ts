@@ -8,7 +8,7 @@ import {
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, Unit, UnitType } from '@/core/types';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import { getUnitAttackProfile } from '@/domain/combat/attack-targeting.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';

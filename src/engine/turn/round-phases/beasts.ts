@@ -13,7 +13,7 @@ import {
   processBeasts,
   tryRespawnWildBeastLair,
 } from '@/systems/beast-system';
-import { createNpcWorldSenses } from '@/systems/npc-world-senses';
+import { createNpcWorldSenses } from '@/domain/combat';
 import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveNeutralPressureEra } from '@/domain/research';

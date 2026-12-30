@@ -5,7 +5,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { generateSummary, clearEventsForPlayer } from '@/engine/turn/hotseat-events';
 import { registerCombatPresentation } from '@/application/presentation/register-combat-presentation';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
-import { resolveCombat } from '@/systems/combat-system';
+import { resolveCombat } from '@/domain/combat/combat.queries';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';

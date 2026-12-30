@@ -1,7 +1,7 @@
 import type { GameState, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getObservedUnitForViewer } from '@/domain/visibility';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+import { selectDefenderForAttack } from '@/domain/combat';
 
 /**
  * Mirrors `main.ts`'s `visibleUnitEntriesAtKey`/`visibleHostileUnitEntriesAtKey`/

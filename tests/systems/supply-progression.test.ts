@@ -4,9 +4,9 @@ import {
   advanceOverextensionStage,
   getTurnsUntilNextSupplyStage,
   resolveSupplyRecoveryForUnit,
-} from '@/systems/supply-progression';
+} from '@/domain/logistics/supply-progression.queries';
 import type { UnitLandSupplyStatus } from '@/core/types';
-import type { LandSupplyTerritoryClass } from '@/systems/supply-territory';
+import type { LandSupplyTerritoryClass } from '@/domain/logistics/supply-territory.queries';
 
 describe('advanceOverextensionStage', () => {
   const start: UnitLandSupplyStatus = { state: 'full', hostileUnsupportedTurns: 0, suppliedTurnsSinceRecovery: 0 };

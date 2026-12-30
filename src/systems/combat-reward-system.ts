@@ -32,7 +32,7 @@ import {
 import { applyVassalageWarConsequences } from '@/domain/diplomacy';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
 import { recordMilitaryAttack } from '@/domain/diplomacy';
-import { resolveBoundedSplash } from '@/systems/combat-system';
+import { resolveBoundedSplash } from '@/domain/combat';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { entryOf } from '@/kernel/record-entry';
 import { recordCampPressureFromCombatOutcome } from '@/systems/barbarian-pressure';
@@ -40,13 +40,13 @@ import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { resolveRogueElephantHostHandlerDeaths } from '@/systems/rogue-elephant-host-system';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system';
-import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
+import { baseVeterancyExperience, generalProgressExperience } from '@/domain/combat';
 import { appendLegendaryWonderMilitaryFacts } from '@/domain/wonders';
 import {
   civilizationLivenessTransitionEvents,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
-import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { surviveLethalHitWithGeneTherapy } from '@/domain/logistics';
 import { lehmerRng } from '@/kernel/deterministic-rng';
 
 /** Age-of-Sail through ironclad — boarding-action flavor. Everything else

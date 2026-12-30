@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, WorkerActionType } from '@/core/types';
 import type { HexHighlight } from '@/application/view-models/hex-highlight';
-import { getAttackTargets, type AttackTarget } from '@/systems/attack-targeting';
+import { getAttackTargets, type AttackTarget } from '@/domain/combat';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getAvailableWorkerActions, getFortificationPlacement, getFortificationTier, getKnownTileResourceForWorkerAction } from '@/domain/resources';
@@ -11,10 +11,10 @@ import {
   type LandUnitWaterRecovery,
   NO_LAND_UNIT_WATER_RECOVERY,
 } from '@/domain/units';
-import { getEmbarkedAssaultTargets } from '@/systems/attack-targeting';
+import { getEmbarkedAssaultTargets } from '@/domain/combat';
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { getShoreSupplyCapability } from '@/systems/supply-participation';
-import { LAND_SUPPLY_RADII } from '@/systems/supply-sources';
+import { getShoreSupplyCapability } from '@/domain/logistics';
+import { LAND_SUPPLY_RADII } from '@/domain/logistics';
 import { mapHexesInRange } from '@/kernel/hex-utils';
 import { isCityCenterTile } from '@/domain/cities';
 

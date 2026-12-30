@@ -1,13 +1,13 @@
 ---
 paths:
-  - "src/systems/npc-tactics-shared.ts"
-  - "src/systems/npc-world-senses.ts"
+  - "src/domain/combat/npc-tactics-shared.queries.ts"
+  - "src/domain/combat/npc-world-senses.queries.ts"
   - "src/systems/beast-system.ts"
   - "src/systems/pirate-behavior.ts"
   - "src/systems/pirate-system.ts"
   - "src/systems/barbarian-system.ts"
   - "src/systems/barbarian-tactics.ts"
-  - "src/systems/npc-world-actions.ts"
+  - "src/domain/combat/npc-world-actions.commands.ts"
   - "src/systems/minor-civ-tactics.ts"
   - "src/systems/rebel-behavior.ts"
   - "src/systems/stampede-route-system.ts"

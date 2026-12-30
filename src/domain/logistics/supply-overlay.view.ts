@@ -4,9 +4,9 @@ import { getVisibility } from '@/domain/visibility';
 import {
   getCivSupplySourceCandidates,
   getLandSupplySourceCoverage,
-} from '@/systems/supply-sources';
-import { getShoreSupplyCapability } from '@/systems/supply-participation';
-import { getNavalShoreSupplyAssignments } from '@/systems/supply-naval';
+} from './supply-sources.queries';
+import { getShoreSupplyCapability } from './supply-participation.queries';
+import { getNavalShoreSupplyAssignments } from './supply-naval.queries';
 
 export interface SupplyOverlayTile {
   coord: HexCoord;

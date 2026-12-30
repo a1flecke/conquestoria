@@ -7,7 +7,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { TRAINABLE_UNITS } from '@/domain/production';
 import { handleFriendlyUnitStackTap } from '@/application/map-intents/unit-stack-selection';
 import { canInspectCityForViewer } from '@/domain/visibility';
-import { getPlayerPillageOffer, PILLAGE_BLOCKER_MESSAGES } from '@/systems/pillage-system';
+import { getPlayerPillageOffer, PILLAGE_BLOCKER_MESSAGES } from '@/domain/logistics';
 import type { PropagandistActionDenial } from '@/systems/propagandist-system';
 import { formatImprovementYieldLabel, getImprovementDisplayName, type OutpostFoundingDenial } from '@/domain/resources';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';

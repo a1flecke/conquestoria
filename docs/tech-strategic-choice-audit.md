@@ -120,7 +120,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `archery` | 1 | military | KEEP | 3 | unlock-valued | - | - |
 | `bronze-working` | 2 | military | KEEP | 3 | unlock-valued | - | - |
 | `horseback-riding` | 2 | military | KEEP | 3 | unlock-valued | - | - |
-| `fortification` | 3 | military | KEEP | 3 | unlock-valued | - | systems/combat-context |
+| `fortification` | 3 | military | KEEP | 3 | unlock-valued | - | domain/combat/combat-context.queries |
 | `iron-forging` | 3 | military | KEEP | 3 | unlock-valued | - | - |
 | `siege-warfare` | 4 | military | KEEP | 3 | unlock-valued | - | - |
 | `tactics` | 4 | military | KEEP | 3 | unlock+effect-valued | combatStrength x1.1 (all units; always; fullHP) | systems/unrest-guidance |
@@ -157,7 +157,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `bridge-building` | 3 | exploration | KEEP | 3 | era-only | - | domain/units/movement-cost.queries |
 | `harbor-tech` | 3 | exploration | KEEP | 3 | unlock-valued | - | - |
 | `exploration-tech` | 4 | exploration | KEEP | 3 | effect-valued | vision +1 (all units; always; none) | - |
-| `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | domain/units/movement-cost.queries, domain/units/road-network.queries, systems/faction-relief, systems/supply-sources, systems/unrest-guidance |
+| `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | domain/logistics/supply-sources.queries, domain/units/movement-cost.queries, domain/units/road-network.queries, systems/faction-relief, systems/unrest-guidance |
 | `foraging` | 1 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `domestication` | 1 | agriculture | KEEP | 0 | era-only | - | - |
 | `crop-rotation` | 2 | agriculture | KEEP | 2 | effect-valued | Watermills yield +1 food | domain/cities/maturity.queries |
@@ -212,7 +212,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `foundations` | 2 | construction | KEEP | 2 | effect-valued | +1 production in cities with a workshop | domain/cities/maturity.queries |
 | `aqueducts` | 3 | construction | KEEP | 2 | effect-valued | +1 food and +1 production in cities with an aqueduct | domain/cities/maturity.queries |
 | `arches` | 3 | construction | KEEP | 2 | effect-valued | +1 production in cities with walls | domain/cities/maturity.queries |
-| `fortresses` | 4 | construction | KEEP | 3 | era-only | - | adapters/ui/selected-unit-info, domain/resources/tile-improvements.catalog, systems/fortification-system |
+| `fortresses` | 4 | construction | KEEP | 3 | era-only | - | adapters/ui/selected-unit-info, domain/logistics/fortification.queries, domain/resources/tile-improvements.catalog |
 | `city-planning` | 4 | construction | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with 5 or more buildings | domain/cities/maturity.queries |
 | `drums` | 1 | communication | KEEP | 0 | era-only | - | - |
 | `smoke-signals` | 1 | communication | KEEP | 0 | era-only | - | - |
@@ -240,7 +240,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `theology-tech` | 4 | spirituality | KEEP | 2 | effect-valued | +2 gold in cities with an archive | - |
 | `amphibious-warfare` | 5 | maritime | KEEP | 3 | unlock-valued | - | - |
 | `black-powder` | 5 | military | KEEP | 3 | unlock-valued | - | - |
-| `professional-army` | 5 | military | KEEP | 3 | era-only | - | systems/combat-system |
+| `professional-army` | 5 | military | KEEP | 3 | era-only | - | domain/combat/combat.queries |
 | `guilds` | 5 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per active trade route | - |
 | `colonial-trade` | 5 | economy | KEEP | 3 | unlock+effect-valued | Trade routes to foreign civs yield +2 gold | - |
 | `scientific-method` | 5 | science | KEEP | 2 | unlock+effect-valued | +1 science per library empire-wide | domain/economy/trade-route-modes.queries |
@@ -291,7 +291,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `frigate-construction` | 6 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `precision-casting` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +5 (units:cannon; always; none) | systems/unrest-guidance |
 | `steel-plate-armor` | 6 | metallurgy | KEEP | 3 | effect-valued | combatStrength +3 (class:melee; defending; none) | - |
-| `fortification-engineering` | 6 | construction | KEEP | 3 | unlock-valued | - | domain/resources/fortification-tier.queries, systems/combat-system, systems/unrest-guidance |
+| `fortification-engineering` | 6 | construction | KEEP | 3 | unlock-valued | - | domain/combat/combat.queries, domain/resources/fortification-tier.queries, systems/unrest-guidance |
 | `aqueduct-expansion` | 6 | construction | KEEP | 2 | effect-valued | +2 food in all cities with aqueduct | - |
 | `newspaper-press` | 6 | communication | KEEP | 2 | effect-valued | +2 science in cities with 4 or more buildings | - |
 | `courier-network` | 6 | communication | KEEP | 3 | era-only | - | domain/cities/tech-yields.queries |
@@ -321,7 +321,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `steam-navigation` | 7 | maritime | KEEP | 3 | unlock+effect-valued | Naval trade routes yield +2 gold; Coastal cities gain +1 production from harbours | - |
 | `steel-production` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | - |
-| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/units/movement-cost.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity, systems/supply-sources |
+| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/logistics/supply-sources.queries, domain/units/movement-cost.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity |
 | `urban-planning` | 7 | construction | KEEP | 2 | effect-valued | +2 production in cities with 3 or more buildings | - |
 | `iron-bridges` | 7 | construction | KEEP | 2 | effect-valued | +1 gold per river city | - |
 | `popular-press` | 7 | communication | KEEP | 3 | unlock-valued | - | - |
@@ -350,7 +350,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `impressionism` | 8 | arts | KEEP | 2 | effect-valued | Culture buildings generate +1 gold and +1 science | - |
 | `grand-opera` | 8 | arts | KEEP | 2 | unlock+effect-valued | +3 gold per opera house | - |
 | `naval-armor` | 8 | maritime | KEEP | 3 | unlock+effect-valued | combatStrength +5 (class:naval; defending; none) | systems/pirate-definitions |
-| `torpedo-warfare` | 8 | maritime | KEEP | 3 | effect-valued | combatStrength +8 (units:ironclad/pre_dreadnought/submarine/missile_submarine/carrier; always; none) | systems/combat-system |
+| `torpedo-warfare` | 8 | maritime | KEEP | 3 | effect-valued | combatStrength +8 (units:ironclad/pre_dreadnought/submarine/missile_submarine/carrier; always; none) | domain/combat/combat.queries |
 | `bessemer-steel` | 8 | metallurgy | KEEP | 2 | unlock+effect-valued | +2 production in cities with a blast furnace | - |
 | `structural-engineering` | 8 | metallurgy | KEEP | 2 | unlock+effect-valued | +1 production per production building empire-wide | - |
 | `reinforced-concrete` | 8 | construction | KEEP | 2 | unlock+effect-valued | +2 production in cities with 4 or more buildings | - |

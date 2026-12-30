@@ -9,13 +9,13 @@ import type { BarbarianCamp, City, HexCoord, Unit } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { getAirStrikeDenial, predictAirStrikeCityDamage } from '@/systems/air-operations-system';
-import { canAttackUnitDomain, getUnitAttackProfile } from '@/systems/attack-targeting';
-import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canAttackUnitDomain, getUnitAttackProfile } from '@/domain/combat';
+import { canUnitBombardCity, previewUnitCityBombardment } from '@/domain/combat';
 import { canStepIntoCity, canUnitOccupyCity } from '@/systems/city-capture-system';
 import {
   calculateCityAssaultStrengths, canCounterFireDestroy, getCityOwnerBonus, getFailedAssaultHpLossRange, recordBombardment,
-} from '@/systems/city-siege-system';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+} from '@/domain/combat';
+import { selectDefenderForAttack } from '@/domain/combat';
 import { requireIndex } from '@/kernel/record-entry';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { BattleContext, Delay } from './ai-assault';

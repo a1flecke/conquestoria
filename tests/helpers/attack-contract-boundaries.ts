@@ -31,7 +31,7 @@ export const EXPECTED_EXEMPTIONS: Readonly<Record<string, Partial<Record<ExemptC
 };
 
 /** The resolver's own file defines it and is not a caller. */
-const DEFINITION_FILE = 'src/systems/combat-system.ts';
+const DEFINITION_FILE = 'src/domain/combat/combat.queries.ts';
 
 const MARKER = /\/\/\s*attack-contract-exempt:\s*([a-z-]+):\s*(\S.*)$/;
 const CALL = /\bresolveCombat\(/;

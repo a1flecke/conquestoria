@@ -2,7 +2,7 @@ import type { Refused, Result } from '@/kernel/result';
 import type { GameMap, GameState, HexCoord, Unit, UnitAttackProfile, UnitType } from '@/core/types';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { canonicalMapCoord, hexKey, mapHexesInRange, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+import { selectDefenderForAttack } from './combat-defense-strength.queries';
 import { canUnitAttackBeast, UNIT_DEFINITIONS } from '@/domain/roster';
 import { isPirateOwner } from '@/kernel/owner-kind';
 import { canSpendUnitAction, isBasedAirUnit, isCoastalLandDestination, isNavalTransportUnit } from '@/domain/units';

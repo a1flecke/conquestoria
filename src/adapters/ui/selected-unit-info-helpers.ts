@@ -1,10 +1,10 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { Result } from '@/kernel/result';
 import type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit } from '@/core/types';
-import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
-import { getPrimarySupplySource } from '@/systems/supply-sources';
-import { getTurnsUntilNextSupplyStage } from '@/systems/supply-progression';
-import { classifyLandSupplyTerritory } from '@/systems/supply-territory';
+import { unitParticipatesInLandSupply } from '@/domain/logistics';
+import { getPrimarySupplySource } from '@/domain/logistics';
+import { getTurnsUntilNextSupplyStage } from '@/domain/logistics';
+import { classifyLandSupplyTerritory } from '@/domain/logistics';
 import {
   getWorkerActionBlockerReason,
   type ImprovementWorkerActionType,

@@ -2,7 +2,7 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@/core/types';
-import { resolveCoastalBatteryCounterfire } from '@/systems/coastal-defense-system';
+import { resolveCoastalBatteryCounterfire } from '@/domain/combat/coastal-defense.queries';
 
 function makeState(): WorkingState {
   return {

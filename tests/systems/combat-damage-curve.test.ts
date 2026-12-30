@@ -7,11 +7,11 @@ import {
   deterministicCombatSeed,
   resolveCombat,
   type ExchangeDamageInput,
-} from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+} from '@/domain/combat/combat.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { COMBAT_MAX_HIT } from '@/systems/combat-damage';
+import { COMBAT_MAX_HIT } from '@/domain/combat/combat-damage.queries';
 
 const SEEDS = 500;
 const ATTACKER_AT = { q: 0, r: 0 };
@@ -160,7 +160,7 @@ describe('#2342 damage curve shape', () => {
   });
 
   it('sanitizes non-finite strengths, rolls, eraScale, and cap in computeRatioDamage and limitHit', async () => {
-    const { computeRatioDamage, limitHit } = await import('@/systems/combat-damage');
+    const { computeRatioDamage, limitHit } = await import('@/domain/combat/combat-damage.queries');
     const res = computeRatioDamage({
       atkStrength: Number.NaN,
       defStrength: Number.POSITIVE_INFINITY,

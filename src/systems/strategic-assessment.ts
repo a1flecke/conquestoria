@@ -42,7 +42,7 @@ import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { getEconomyStatusForCiv } from '@/domain/economy';
 import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
 import { getRivalriesForViewer } from '@/domain/diplomacy';
-import { unitParticipatesInLandSupply } from '@/systems/supply-participation';
+import { unitParticipatesInLandSupply } from '@/domain/logistics';
 import { getAllWorldRaceKinds } from '@/domain/victory';
 import { getWorldRacePresentationForViewer } from '@/domain/victory';
 import { buildStrategicOpportunities, type StrategicOpportunity } from '@/systems/strategic-opportunity-presentation';

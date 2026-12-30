@@ -14,7 +14,7 @@ import { RoundPresentationGate } from '@/application/presentation/round-presenta
 import * as saveManager from '@/adapters/storage/save-manager';
 import * as aiRoundScheduler from '@/engine/ai/ai-round-scheduler';
 import * as strategicWarningSystem from '@/systems/strategic-warning-system';
-import * as supplyWarningSystem from '@/systems/supply-warning-system';
+import * as supplyWarningSystem from '@/domain/logistics/supply-warning.view';
 import * as cityCaptureSystem from '@/systems/city-capture-system';
 import * as hotseatOutcome from '@/engine/turn/hotseat-outcome';
 import type { PendingCityCaptureChoice } from '@/application/city-assault-flow';
@@ -43,8 +43,8 @@ vi.mock('@/systems/strategic-warning-system', async () => {
   return { ...actual, applyStrategicWarningTransitions: vi.fn(actual.applyStrategicWarningTransitions) };
 });
 
-vi.mock('@/systems/supply-warning-system', async () => {
-  const actual = await vi.importActual<typeof supplyWarningSystem>('@/systems/supply-warning-system');
+vi.mock('@/domain/logistics/supply-warning.view', async () => {
+  const actual = await vi.importActual<typeof supplyWarningSystem>('@/domain/logistics/supply-warning.view');
   return { ...actual, supplyWarningNotices: vi.fn(actual.supplyWarningNotices) };
 });
 

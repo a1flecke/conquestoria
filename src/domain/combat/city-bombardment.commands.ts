@@ -2,10 +2,10 @@ import type { Result } from '@/kernel/result';
 import type { GameState, Unit } from '@/core/types';
 import { canSpendUnitAction, getPromotionCityDamageMultiplier, isBasedAirUnit, removeUnits } from '@/domain/units';
 import { getOwnedCityCount, isHostileOwnerTo, resolveChallengeForCiv, withCity, withUnit } from '@/domain/civs';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import { getUnitAttackProfile } from './attack-targeting.queries';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
 import { isPirateOwner } from '@/kernel/owner-kind';
-import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
+import { resolveCoastalBatteryCounterfire, type CoastalBatteryCounterfireEvent } from './coastal-defense.queries';
 import {
   applyCitySiegeDamage,
   getBombardmentGarrisonMitigation,
@@ -16,13 +16,13 @@ import {
   recordBombardment,
   resolveCitySiegeDamage,
   resolveCitySiegeOwner,
-} from '@/systems/city-siege-system';
+} from './city-siege.queries';
 import { mapDistance } from '@/kernel/hex-utils';
 import { estimateCombatEraForViewer, resolveCivilizationEra } from '@/domain/research';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { getCitySiegeRoleMultiplier, UNIT_DEFINITIONS } from '@/domain/roster';
-import { isCityBreachedBy } from '@/systems/city-breach';
-import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
+import { isCityBreachedBy } from './city-breach.queries';
+import { surviveLethalHitWithGeneTherapy } from '@/domain/logistics';
 
 export type CityBombardmentSource = 'player' | 'ai';
 

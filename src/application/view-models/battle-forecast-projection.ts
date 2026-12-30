@@ -1,9 +1,9 @@
 import type { GameState, Unit } from '@/core/types';
 import type { CombatModifierFact } from '@/core/types/combat';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { buildObservedCombatContext, type CombatContextOptions } from '@/systems/combat-context';
+import { buildObservedCombatContext, type CombatContextOptions } from '@/domain/combat';
 import { estimateCombatEraForViewer } from '@/domain/research';
-import { forecastCombat, type BattleOutcomeBand, type CombatForecast, type DamageRange } from '@/systems/battle-forecast';
+import { forecastCombat, type BattleOutcomeBand, type CombatForecast, type DamageRange } from '@/domain/combat';
 
 /**
  * The viewer-safe battle forecast (#1135). The omniscient forecast (`systems/battle-forecast.ts`,

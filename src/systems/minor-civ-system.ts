@@ -69,8 +69,8 @@ import {
   reconcileMinorCivLeagues,
 } from './minor-civ-league-system';
 import { executePurposefulMinorCivOrders, planPurposefulMinorCivTurn } from './minor-civ-tactics';
-import type { CombatCommandPort } from './combat-command-port';
-import { canAttackByProfileOnMap } from './attack-targeting';
+import type { CombatCommandPort } from '@/domain/combat';
+import { canAttackByProfileOnMap } from '@/domain/combat';
 import { createStartQualityIndex, getPolarRowBand, isGeographicMapScript } from '@/domain/world';
 
 const PLACEMENT_COUNTS: Record<string, [number, number]> = {

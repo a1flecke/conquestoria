@@ -3,7 +3,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { sortUnitsForStackPicker } from '@/domain/units';
 import { getVisibility, getVisibleUnitsForPlayer, isUnitConcealedFrom } from '@/domain/visibility';
 import { classifyOwner, isAlwaysHostilePair, isCrisisForceOwner, isPirateOwner } from '@/kernel/owner-kind';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+import { selectDefenderForAttack } from '@/domain/combat';
 import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
 import { getGeneralPresentation } from '@/systems/great-general-presentation';
 import { civTypeToFaction } from './civilization-visual-family';

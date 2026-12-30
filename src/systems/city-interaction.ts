@@ -1,16 +1,16 @@
 import type { City, GameState, Unit } from '@/core/types';
-import { canUnitAttackTarget } from '@/systems/attack-targeting';
+import { canUnitAttackTarget } from '@/domain/combat';
 import { canStepIntoCity, canUnitOccupyCity } from '@/systems/city-capture-system';
 import { canSpendUnitAction, isBasedAirUnit } from '@/domain/units';
-import { canUnitBombardCity, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/systems/city-siege-system';
+import { canUnitBombardCity, previewUnitCityBombardment } from '@/domain/combat';
+import { CITY_BOMBARDMENT_CAP_SPENT_MESSAGE } from '@/domain/combat';
 import {
   calculateCityAssaultStrengths,
   getCityIntrinsicStrength,
   getCityOwnerBonus,
   getFailedAssaultHpLossRange,
   MINOR_CIV_SIEGE_OWNER,
-} from '@/systems/city-siege-system';
+} from '@/domain/combat';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { isHostileOwnerTo, requireMajorCiv } from '@/domain/civs';
 import { describeCitySiegeRole, UNIT_DEFINITIONS } from '@/domain/roster';

@@ -1,0 +1,12 @@
+export { findFortificationCandidate, resolveFortificationDefense } from './fortification.queries';
+export { applyGeneTherapyRecharge, surviveLethalHitWithGeneTherapy } from './gene-therapy.queries';
+export { getNetworkCombatCoordination } from './network-combat-coordination.queries';
+export { PILLAGE_BLOCKER_MESSAGES, applyPillageToState, canPillageTile, getPillagePreview, getPlayerPillageOffer } from './pillage.commands';
+export { OVEREXTENDED_COMBAT_MULTIPLIER, resolveLandSupplyCombatPenalty } from './supply-combat.queries';
+export { getSupplyOverlayPresentationForViewer, type SupplyOverlayPresentation } from './supply-overlay.view';
+export { getShoreSupplyCapability, unitParticipatesInLandSupply } from './supply-participation.queries';
+export { getTurnsUntilNextSupplyStage } from './supply-progression.queries';
+export { LAND_SUPPLY_RADII, getPrimarySupplySource } from './supply-sources.queries';
+export { classifyLandSupplyTerritory } from './supply-territory.queries';
+export { shouldPresentSupplyWarning, supplyWarningNotices, type SupplyWarning } from './supply-warning.view';
+export { resolveLandSupplyForCiv } from './supply.turn';

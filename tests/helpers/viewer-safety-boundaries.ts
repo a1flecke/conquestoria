@@ -66,7 +66,7 @@ export const VIEWER_BOUNDARY_RULES: readonly RuleSpec[] = [
   {
     rule: 'raw-battle-forecast',
     scope: PLAYER_FACING,
-    pattern: /@\/systems\/(battle-forecast|air-strike-forecast)['"]/,
+    pattern: /\b(forecastCombat|forecastAirStrike)\b|@\/domain\/combat\/(battle-forecast|air-strike-forecast)\.queries['"]/,
     allow: {
       'src/application/view-models/battle-forecast-projection.ts': 'the viewer projection itself: the only place the omniscient forecast is read',
       'src/application/view-models/air-strike-forecast-projection.ts': 'the viewer projection of the air-strike forecast (#1213): redacts every context before the chain is evaluated',

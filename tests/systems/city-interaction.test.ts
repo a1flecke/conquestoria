@@ -8,8 +8,8 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { resolveCityInteraction } from '@/systems/city-interaction';
 import { beginMajorCityAssault } from '@/systems/city-capture-system';
-import { canUnitAttackTarget } from '@/systems/attack-targeting';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { canUnitAttackTarget } from '@/domain/combat/attack-targeting.queries';
+import { resolveUnitCityBombardment } from '@/domain/combat/city-bombardment.commands';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 const mkC = () => ({ nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 });

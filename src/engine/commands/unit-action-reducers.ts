@@ -17,8 +17,7 @@ import {
   restUnit,
   updateAndRefreshVisibility,
 } from '@/domain/units';
-import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
-import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { getAmphibiousAssaultMultiplier, getEmbarkedAssaultTarget } from '@/domain/combat';
 import { canInspectCityForViewer } from '@/domain/visibility';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
@@ -47,7 +46,7 @@ import {
 import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
 import { applyDiplomaticReaction, conquestMinorCiv } from '@/systems/minor-civ-system';
-import { applyPillageToState } from '@/systems/pillage-system';
+import { applyPillageToState } from '@/domain/logistics';
 import { assaultPirateEnclave } from '@/systems/pirate-actions';
 import { usePropagandistAction } from '@/systems/propagandist-system';
 import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';

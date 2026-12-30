@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, Unit } from '@/core/types';
-import { resolveLandSupplyCombatPenalty } from '@/systems/supply-combat';
+import { resolveLandSupplyCombatPenalty } from '@/domain/logistics/supply-combat.queries';
 import { applyRestOrder } from '@/domain/units/rest.commands';
 import { getRestActionAvailability, getRestAvailability } from '@/domain/units/rest.queries';
 

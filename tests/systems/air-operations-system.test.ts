@@ -27,11 +27,11 @@ import {
   predictAirStrikeCityDamage,
 } from '@/systems/air-operations-system';
 import { expireNationalProjects, removeNationalProjectsHostedBy } from '@/systems/national-project-lapse';
-import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
-import { isBombardmentSuppressingRegen } from '@/systems/city-siege-system';
+import { resolveUnitCityBombardment } from '@/domain/combat/city-bombardment.commands';
+import { isBombardmentSuppressingRegen } from '@/domain/combat/city-siege.queries';
 import { syncCarrierBasedAircraft } from '@/domain/units/based-aircraft.commands';
-import { calculateCombatStrengths } from '@/systems/combat-system';
-import { buildCombatContextForDefender } from '@/systems/combat-context';
+import { calculateCombatStrengths } from '@/domain/combat/combat.queries';
+import { buildCombatContextForDefender } from '@/domain/combat/combat-context.queries';
 import { EventBus } from '@/kernel/event-bus';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';

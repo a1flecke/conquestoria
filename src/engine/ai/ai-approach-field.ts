@@ -12,7 +12,7 @@ import type { Unit } from '@/domain/units';
 import { BinaryHeap } from '@/kernel/binary-heap';
 import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import type { KnownMap } from '@/domain/visibility';
-import { getUnitAttackProfile } from '@/systems/attack-targeting';
+import { getUnitAttackProfile } from '@/domain/combat';
 import { getMovementStepCostFor, isEnterableMovementTile, isTileDeniedBy, movementStepCostParamsForType } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 

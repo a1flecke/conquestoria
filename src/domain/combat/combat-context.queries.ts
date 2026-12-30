@@ -1,6 +1,6 @@
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import type { CombatContext } from './combat-system';
-import { getCombatModifier, resolveLastStandDefenseBonus } from './combat-modifiers';
+import type { CombatContext } from './combat.queries';
+import { getCombatModifier, resolveLastStandDefenseBonus } from './combat-modifiers.queries';
 import { resolveCivDefinition } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { getActiveNationalProjectsForCiv, isCityCoastal } from '@/domain/cities';
@@ -12,11 +12,11 @@ import {
   getNavalOperationsCombatPenalty,
 } from '@/domain/units';
 import { getObservedUnitForViewer } from '@/domain/visibility';
-import { getNetworkCombatCoordination } from './network-combat-coordination';
-import { resolveAirDefenseCoverage } from './air-defense-system';
-import { resolveCombinedArms } from './combined-arms-system';
-import { resolveFortificationDefense } from './fortification-system';
-import { resolveLandSupplyCombatPenalty } from './supply-combat';
+import { getNetworkCombatCoordination } from '@/domain/logistics';
+import { resolveAirDefenseCoverage } from './air-defense.queries';
+import { resolveCombinedArms } from './combined-arms.queries';
+import { resolveFortificationDefense } from '@/domain/logistics';
+import { resolveLandSupplyCombatPenalty } from '@/domain/logistics';
 import { getTacticalAdjacentCitadelDefense } from '@/domain/wonders';
 
 export interface CombatContextOptions {

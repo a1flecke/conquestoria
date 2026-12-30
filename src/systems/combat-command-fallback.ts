@@ -1,5 +1,5 @@
 import { applyCitySiegeOutcome } from './city-siege-outcome';
-import type { CombatCommandPort } from './combat-command-port';
+import type { CombatCommandPort } from '@/domain/combat';
 import {
   executeBeastUnitAttack,
   executeMinorCivScuffleAttack,

@@ -9,18 +9,18 @@ import type {
   CombatSplashHit,
 } from '@/core/types';
 import type { CombatExchangeKind, CombatModifierFact } from '@/core/types/combat';
-import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
+import { getRogueElephantCommandFact } from './world-actor.queries';
 import { getLegacyAccordDefenseMultiplier } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
 import { COMBAT_EXCHANGE_RULES, getVeterancyCombatModifier, isMilitaryUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getWonderCombatBonus } from '@/domain/wonders';
-import { getTerrainDefenseBonus, getUnitCombatStrength } from './combat-defense-strength';
+import { getTerrainDefenseBonus, getUnitCombatStrength } from './combat-defense-strength.queries';
 import { getRiverDefensePenalty, isRiverBetween } from '@/domain/world';
 import type { ModifierPart } from '@/domain/units';
 import { isHostileOwnerTo } from '@/domain/civs';
 import { lehmerRng } from '@/kernel/deterministic-rng';
-import { computeRatioDamage, limitHit } from './combat-damage';
+import { computeRatioDamage, limitHit } from './combat-damage.queries';
 
 /** Returns deterministic secondary damage facts without mutating combat state. */
 export function resolveBoundedSplash(

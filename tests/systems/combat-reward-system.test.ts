@@ -21,7 +21,7 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import type { BeastLair, City, CombatResult, GameState, GeneralCareerEvent, GeneralHistoryEntry, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+import { selectDefenderForAttack } from '@/domain/combat/combat-defense-strength.queries';
 import { assertAirBaseIntegrity, assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy, ownedPirates } from '../helpers/owned-state';
 import { completeCivs } from '../helpers/complete-civs';

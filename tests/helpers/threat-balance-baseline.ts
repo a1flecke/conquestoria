@@ -9,7 +9,7 @@ import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { BEAST_DEFINITIONS, computeBeastCombatStrength, type BeastDefinition } from '@/domain/roster/beast-definitions.catalog';
-import { resolveCombat } from '@/systems/combat-system';
+import { resolveCombat } from '@/domain/combat/combat.queries';
 import { getPirateStageDefinition, PIRATE_STAGE_DEFINITIONS } from '@/systems/pirate-definitions';
 
 export const ALL_ERAS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] as const;

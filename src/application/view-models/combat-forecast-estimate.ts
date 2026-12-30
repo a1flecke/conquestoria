@@ -8,15 +8,15 @@ import {
   canUnitAttackTarget,
   getEmbarkedAssaultTarget,
   getUnitAttackProfile,
-} from '@/systems/attack-targeting';
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
+} from '@/domain/combat';
+import { selectDefenderForAttack } from '@/domain/combat';
 import {
   canUnitBombardCity,
   previewUnitCityBombardment,
   type CityBombardmentPreview,
-} from '@/systems/city-bombardment-system';
+} from '@/domain/combat';
 import { resolveCityInteraction, type CityInteraction } from '@/systems/city-interaction';
-import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
+import { getAmphibiousAssaultMultiplier } from '@/domain/combat';
 import {
   buildBattleForecastView,
   type BattleForecastRequest,

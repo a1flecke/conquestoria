@@ -38,13 +38,13 @@ import {
   CITY_BOMBARDMENT_REGEN_SUPPRESSION_TURNS,
   CITY_HP_DEFENSE_FLOOR,
   CITY_RETURN_DAMAGE_MAX,
-} from '@/systems/city-siege-system';
+} from '@/domain/combat/city-siege.queries';
 import {
   COMBAT_BASE_DAMAGE_MIN,
   COMBAT_BASE_DAMAGE_SPREAD,
   COMBAT_MAX_HIT,
   COMBAT_MAX_STRENGTH_RATIO,
-} from '@/systems/combat-damage';
+} from '@/domain/combat/combat-damage.queries';
 import { COMBAT_FATIGUE_HEAL_MULTIPLIER } from '@/domain/units/healing.queries';
 import {
   PROMOTION_CITY_DAMAGE_MULTIPLIER,
@@ -53,10 +53,10 @@ import {
   PROMOTION_STRENGTH_BONUS,
   PROMOTION_STRENGTH_BONUS_CAP,
 } from '@/domain/units/promotions.catalog';
-import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/systems/combat-experience';
-import { CITY_BOMBARDMENT_COEFFICIENT } from '@/systems/city-bombardment-system';
+import { VETERANCY_XP_EVEN_FIGHT, VETERANCY_XP_MAX, VETERANCY_XP_MIN } from '@/domain/combat/combat-experience.queries';
+import { CITY_BOMBARDMENT_COEFFICIENT } from '@/domain/combat/city-bombardment.commands';
 import { STRATEGIC_STRIKE_GARRISON_MITIGATION, STRATEGIC_STRIKE_GARRISON_UNIT_DAMAGE } from '@/systems/strategic-strike-system';
-import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/systems/city-breach';
+import { CITY_BREACH_ASSAULT_MULTIPLIER } from '@/domain/combat/city-breach.queries';
 import { FORFEITED_PRODUCTION_GOLD_RATE, FORFEITED_PRODUCTION_GOLD_TECH } from '@/domain/cities/production-completion.queries';
 
 type Cell = string | number;

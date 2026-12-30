@@ -12,7 +12,7 @@ import {
   getPrimarySupplySource,
   getRoadSupplyExtension,
   isFortStabilized,
-} from '@/systems/supply-sources';
+} from '@/domain/logistics/supply-sources.queries';
 
 function makeStateWithSource(opts: {
   sourceCoord: HexCoord;
