@@ -7,12 +7,11 @@ import type {
 } from '@/core/types';
 import { TECH_TREE } from '@/domain/research';
 import {
-  activateNextQueuedResearch,
   civHasCoastalCity,
-  enqueueResearch,
   simulateResearchQueueTiming,
   wouldDiscardResearchOverflow,
 } from '@/domain/cities';
+import { dispatchEngineSelectTech } from '@/engine/commands';
 import { BUILDINGS, buildTechUnlockIndex, getTrainableUnit, type TechUnlockIndex } from '@/domain/production';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
@@ -29,7 +28,7 @@ import { directTowardVictory, techServesVictoryPath, type VictoryPath } from './
 import { weightTechChoice } from './ai-personality';
 import { NATIONAL_INTENT_POSTURE, type NationalIntentPosture } from './ai-national-intent-posture';
 import { clamp } from '@/kernel/compare';
-import { requireMajorCiv, withMajorCiv } from '@/domain/civs';
+import { requireMajorCiv } from '@/domain/civs';
 
 export interface AIResearchPlanningContext {
   techState: TechState;
@@ -637,10 +636,16 @@ function queueNextResearchIfScienceWouldBeDiscarded(
   const decision = planAIResearch(context)
     ?? planAIResearch({ ...context, assumeCompletedTechIds: [civ.techState.currentResearch] });
   if (!decision) return result;
-  const techState = enqueueResearch(civ.techState, decision.frontierTechId);
-  if (techState === civ.techState) return result;
+  const actor = civ.isHuman
+    ? ({ kind: 'automation', civId } as const)
+    : ({ kind: 'ai', civId } as const);
+  const queued = dispatchEngineSelectTech(result.state, {
+    actor,
+    edit: { kind: 'enqueue', techId: decision.frontierTechId },
+  });
+  if (!queued.ok) return result;
   return {
-    state: withMajorCiv(result.state, civId, current => ({ ...current, techState })),
+    state: queued.state,
     startedTechId: result.startedTechId,
   };
 }
@@ -670,34 +675,48 @@ function selectAIResearch(
     return { state, startedTechId: null };
   }
 
-  const activated = activateNextQueuedResearch(civ.techState);
-  if (activated.currentResearch) {
-    return {
-      state: withMajorCiv(state, civId, current => ({ ...current, techState: activated })),
-      startedTechId: activated.currentResearch,
-    };
+  const actor = civ.isHuman
+    ? ({ kind: 'automation', civId } as const)
+    : ({ kind: 'ai', civId } as const);
+
+  let workingState = state;
+  const activated = dispatchEngineSelectTech(workingState, {
+    actor,
+    edit: { kind: 'activate-next' },
+  });
+  if (activated.ok) {
+    workingState = activated.state;
+    if (activated.currentResearch) {
+      return {
+        state: workingState,
+        startedTechId: activated.currentResearch,
+      };
+    }
   }
 
-  const sciencePerTurn = Math.max(1, calculateCivResearchOutput(state, civId).finalScience);
+  const activeTechState = workingState.civilizations[civId]?.techState ?? civ.techState;
+  const sciencePerTurn = Math.max(1, calculateCivResearchOutput(workingState, civId).finalScience);
   const decision = planAIResearch(buildResearchPlanningContext(
-    state, civId, activated, prepared, personality, sciencePerTurn,
+    workingState, civId, activeTechState, prepared, personality, sciencePerTurn,
   ));
   if (!decision) {
-    if (activated === civ.techState) return { state, startedTechId: null };
-    return {
-      state: withMajorCiv(state, civId, current => ({ ...current, techState: activated })),
-      startedTechId: null,
-    };
+    return { state: workingState, startedTechId: null };
   }
-  const techState = enqueueResearch(activated, decision.frontierTechId);
-  const majorCivs = state.opponentAI?.majorCivs;
+  const selected = dispatchEngineSelectTech(workingState, {
+    actor,
+    edit: { kind: 'enqueue', techId: decision.frontierTechId },
+  });
+  if (!selected.ok) {
+    return { state: workingState, startedTechId: null };
+  }
+  const majorCivs = selected.state.opponentAI?.majorCivs;
   const portfolio = majorCivs?.[civId] ?? prepared.portfolio;
   return {
     state: {
-      ...withMajorCiv(state, civId, current => ({ ...current, techState })),
-      opponentAI: state.opponentAI && majorCivs
+      ...selected.state,
+      opponentAI: selected.state.opponentAI && majorCivs
         ? {
-            ...state.opponentAI,
+            ...selected.state.opponentAI,
             majorCivs: {
               ...majorCivs,
               [civId]: {
@@ -706,8 +725,8 @@ function selectAIResearch(
               },
             },
           }
-        : state.opponentAI,
+        : selected.state.opponentAI,
     },
-    startedTechId: techState.currentResearch,
+    startedTechId: selected.currentResearch,
   };
 }

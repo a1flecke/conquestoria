@@ -35,7 +35,10 @@ import { AIR_MISSION_FAILURE_MESSAGES } from '@/systems/air-operations-system';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import {
   dispatchPlayerBombardCityCommand,
+  dispatchPlayerCityProductionCommand,
+  dispatchPlayerFoundCityCommand,
   dispatchPlayerMoveCommand,
+  dispatchPlayerSelectTechCommand,
   getAcceptedCommandsForSession,
 } from '@/application/controllers/command-move-dispatch';
 import { dispatchCommand } from '@/engine/commands';
@@ -46,6 +49,7 @@ import { assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { installKeyboardMapCursor } from '@/adapters/input/keyboard-map-cursor';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { panelViews } from '@/adapters/ui/panel-views';
+import { spriteArt } from '../../helpers/sprite-art';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQuestId: 1 };
@@ -1532,6 +1536,160 @@ describe('MapInteractionController', () => {
         expect(getAcceptedCommandsForSession(session)).toHaveLength(1);
       } finally {
         infoPanel.remove();
+      }
+    });
+
+    it('#2465 (M2.5): real city founding -> selectable city -> empty city panel queue add/reorder/remove/reopen/lost-eligibility -> real tech panel selection', () => {
+      const state = makeFixture();
+      const map = owned(state, 'map');
+      map.wrapsHorizontally = false;
+      for (const tile of Object.values(map.tiles)) {
+        tile.terrain = 'grassland';
+        tile.elevation = 'lowland';
+        tile.hasRiver = false;
+      }
+      state.cities = {};
+      for (const civId of Object.keys(state.civilizations)) {
+        owned(state.civilizations, civId).cities = [];
+      }
+      const aiCivId = Object.keys(state.civilizations).find(id => id !== 'player')!;
+      placeCity(state, 'ai-cap', aiCivId, { q: 11, r: 11 });
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['writing'];
+      owned(owned(state.civilizations, 'player'), 'techState').currentResearch = null;
+      owned(owned(state.civilizations, 'player'), 'techState').researchQueue = [];
+      const settlerPos = { q: 4, r: 4 };
+      placePlayerUnit(state, 'settler-m25', { type: 'settler', position: settlerPos });
+      makeVisible(state, settlerPos);
+
+      const uiLayer = document.createElement('div');
+      document.body.innerHTML = '';
+      document.body.appendChild(uiLayer);
+
+      try {
+        const bus = new EventBus();
+        const session = createGameSession(freezePublishedState(state));
+        const selection = createSelectionStore();
+        const selectionController = makeRealSelectionController(session, selection);
+        const openCityPanelSpy = vi.fn();
+        const harness = baseDeps(state, {
+          session,
+          selection,
+          selectionController,
+          bus,
+          openCityPanelForCity: openCityPanelSpy,
+        });
+        const controller = createMapInteractionController(harness.deps);
+
+        // 1. Found city through command -> settler consumed, city immediately selectable on tap
+        const founded = dispatchPlayerFoundCityCommand({ session, bus }, { settlerId: 'settler-m25' });
+        expect(founded.ok).toBe(true);
+        if (!founded.ok) return;
+        expect(session.getState().units['settler-m25']).toBeUndefined();
+        controller.handleHexTap(settlerPos);
+        expect(openCityPanelSpy).toHaveBeenCalledWith(expect.objectContaining({ id: founded.cityId }));
+
+        // 2. Empty real city panel -> queue 1st item (warrior) -> queue 2nd item (library) -> reorder -> remove -> reopen
+        const openRealCityPanel = () => {
+          uiLayer.innerHTML = '';
+          const live = session.getState();
+          const city = fixtureValue(live.cities[founded.cityId]);
+          return panelViews.city.cityPanel(uiLayer, city, live, {
+            art: spriteArt,
+            onBuild: (cityId, itemId) => {
+              dispatchPlayerCityProductionCommand({ session, bus }, { cityId, edit: { kind: 'enqueue', itemId } });
+              return session.getState();
+            },
+            onMoveQueueItem: (cityId, fromIndex, toIndex) => {
+              const rev = session.getState().cities[cityId]?.productionMaterials?.queueRevision ?? 0;
+              dispatchPlayerCityProductionCommand({ session, bus }, {
+                cityId,
+                edit: { kind: 'reorder', fromIndex, toIndex, expectedQueueRevision: rev },
+              });
+              return session.getState();
+            },
+            onRemoveQueueItem: (cityId, index) => {
+              const rev = session.getState().cities[cityId]?.productionMaterials?.queueRevision ?? 0;
+              dispatchPlayerCityProductionCommand({ session, bus }, {
+                cityId,
+                edit: { kind: 'remove', index, expectedQueueRevision: rev },
+              });
+              return session.getState();
+            },
+            onOpenWonderPanel: () => {},
+            onClose: () => {},
+          });
+        };
+
+        openRealCityPanel();
+        expect(session.getState().cities[founded.cityId]?.productionQueue).toEqual([]);
+
+        const warriorBtn = uiLayer.querySelector<HTMLElement>('.build-item[data-item-id="warrior"]');
+        expect(warriorBtn).not.toBeNull();
+        warriorBtn!.click();
+        expect(session.getState().cities[founded.cityId]?.productionQueue).toEqual(['warrior']);
+
+        const libraryBtn = uiLayer.querySelector<HTMLElement>('.build-item[data-item-id="library"]');
+        expect(libraryBtn).not.toBeNull();
+        libraryBtn!.click();
+        expect(session.getState().cities[founded.cityId]?.productionQueue).toEqual(['warrior', 'library']);
+
+        // Reorder follow-up slot 1 (library) up to active slot 0 via real queue UI button
+        const moveUpBtn = uiLayer.querySelector<HTMLButtonElement>('[data-queue-action="up"][data-queue-index="1"]');
+        expect(moveUpBtn).not.toBeNull();
+        moveUpBtn!.click();
+        expect(session.getState().cities[founded.cityId]?.productionQueue).toEqual(['library', 'warrior']);
+
+        // Remove follow-up slot 1 (warrior) via real queue UI button
+        const removeBtn = uiLayer.querySelector<HTMLButtonElement>('[data-queue-action="remove"][data-queue-index="1"]');
+        expect(removeBtn).not.toBeNull();
+        removeBtn!.click();
+        expect(session.getState().cities[founded.cityId]?.productionQueue).toEqual(['library']);
+
+        // Repeat & reopen: active item (Library) and ETA text stay truthful; duplicate enqueue is rejected
+        openRealCityPanel();
+        expect(uiLayer.textContent).toContain('Library');
+        const duplicateAttempt = dispatchPlayerCityProductionCommand({ session, bus }, {
+          cityId: founded.cityId,
+          edit: { kind: 'enqueue', itemId: 'library' },
+        });
+        expect(duplicateAttempt.ok).toBe(false);
+        if (!duplicateAttempt.ok) expect(duplicateAttempt.reason).toBe('duplicate');
+
+        // 3. Real tech panel selection updates visible current research immediately
+        uiLayer.innerHTML = '';
+        panelViews.knowledge.tech(uiLayer, session.getState(), {
+          onQueueResearch: techId => {
+            dispatchPlayerSelectTechCommand({ session, bus }, { edit: { kind: 'enqueue', techId } });
+            return session.getState();
+          },
+          onMoveQueuedResearch: (fromIndex, toIndex) => {
+            dispatchPlayerSelectTechCommand({ session, bus }, { edit: { kind: 'move', fromIndex, toIndex } });
+            return session.getState();
+          },
+          onRemoveQueuedResearch: index => {
+            dispatchPlayerSelectTechCommand({ session, bus }, { edit: { kind: 'remove', index } });
+            return session.getState();
+          },
+          onClose: () => {},
+        });
+        const availableCard = uiLayer.querySelector<HTMLElement>('.tech-item[data-state="available"]');
+        expect(availableCard).not.toBeNull();
+        const chosenTechId = availableCard!.dataset.techId!;
+        availableCard!.click();
+        expect(session.getState().civilizations.player?.techState.currentResearch).toBe(chosenTechId);
+        expect(uiLayer.textContent).toContain('Researching:');
+
+        // All accepted actions recorded in order
+        expect(getAcceptedCommandsForSession(session).map(r => r.command.type)).toEqual([
+          'city:found',
+          'city:set-production',
+          'city:set-production',
+          'city:set-production',
+          'city:set-production',
+          'tech:select',
+        ]);
+      } finally {
+        uiLayer.remove();
       }
     });
   });

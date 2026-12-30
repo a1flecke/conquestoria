@@ -151,22 +151,18 @@ export function hasQueuedAISpy(cities: readonly Pick<City, 'productionQueue'>[])
   return cities.some(city => city.productionQueue.some(itemId => isSpyUnitType(itemId as UnitType)));
 }
 
+function actorForProd(state: GameState, civId: string) {
+  return state.civilizations[civId]?.isHuman ? ({ kind: 'automation', civId } as const) : ({ kind: 'ai', civId } as const);
+}
+
 export function releaseAISpyQueueHeads(state: GameState, civId: string): GameState {
-  const actor = state.civilizations[civId]?.isHuman
-    ? ({ kind: 'automation', civId } as const)
-    : ({ kind: 'ai', civId } as const);
+  const actor = actorForProd(state, civId);
   let nextState = state;
   for (const city of getOwnedCities(state, civId)) {
     const head = city.productionQueue[0];
     if (!head || !isSpyUnitType(head)) continue;
     nextState = dispatchEngineCityProduction(nextState, {
-      actor,
-      cityId: city.id,
-      edit: {
-        kind: 'remove',
-        index: 0,
-        expectedQueueRevision: city.productionMaterials?.queueRevision ?? 0,
-      },
+      actor, cityId: city.id, edit: { kind: 'remove', index: 0, expectedQueueRevision: city.productionMaterials?.queueRevision ?? 0 },
     }).state;
   }
   return nextState;
@@ -814,9 +810,7 @@ function fillEmptyAIQueues(
   const converted: Record<string, AIIdleProductionMode> = {};
   const enqueueRefused: string[] = [];
 
-  const actor = state.civilizations[civId]?.isHuman
-    ? ({ kind: 'automation', civId } as const)
-    : ({ kind: 'ai', civId } as const);
+  const actor = actorForProd(state, civId);
 
   for (const city of idleCities) {
     const current = nextState.cities[city.id];
@@ -831,11 +825,7 @@ function fillEmptyAIQueues(
       idleMode ??= chooseAIIdleProductionMode(nextState, civId);
       converted[city.id] = idleMode;
       if (current.idleProduction !== idleMode) {
-        const convertedResult = dispatchEngineCityProduction(nextState, {
-          actor,
-          cityId: city.id,
-          edit: { kind: 'set-idle', mode: idleMode },
-        });
+        const convertedResult = dispatchEngineCityProduction(nextState, { actor, cityId: city.id, edit: { kind: 'set-idle', mode: idleMode } });
         if (convertedResult.ok) {
           carryReserveContext(nextState, convertedResult.state, baselineMemo);
           nextState = convertedResult.state;
@@ -844,11 +834,7 @@ function fillEmptyAIQueues(
       continue;
     }
     // #1220, #2465: the same validated command path the player's panel uses.
-    const queued = dispatchEngineCityProduction(nextState, {
-      actor,
-      cityId: city.id,
-      edit: { kind: 'enqueue', itemId: selected.itemId },
-    });
+    const queued = dispatchEngineCityProduction(nextState, { actor, cityId: city.id, edit: { kind: 'enqueue', itemId: selected.itemId } });
     if (!queued.ok) {
       enqueueRefused.push(city.id);
       continue;
@@ -924,21 +910,13 @@ function promoteUrgentDefenders(
     let waiting = city.productionQueue.indexOf(defender.itemId);
     let queued = nextState;
     if (waiting < 0) {
-      const appended = dispatchEngineCityProduction(nextState, {
-        actor,
-        cityId,
-        edit: { kind: 'enqueue', itemId: defender.itemId },
-      });
+      const appended = dispatchEngineCityProduction(nextState, { actor, cityId, edit: { kind: 'enqueue', itemId: defender.itemId } });
       if (!appended.ok) continue;
       queued = appended.state;
       waiting = requireIndex(queued.cities, cityId).productionQueue.length - 1;
     }
     const revision = requireIndex(queued.cities, cityId).productionMaterials?.queueRevision ?? 0;
-    const moved = dispatchEngineCityProduction(queued, {
-      actor,
-      cityId,
-      edit: { kind: 'reorder', fromIndex: waiting, toIndex: 0, expectedQueueRevision: revision },
-    });
+    const moved = dispatchEngineCityProduction(queued, { actor, cityId, edit: { kind: 'reorder', fromIndex: waiting, toIndex: 0, expectedQueueRevision: revision } });
     if (!moved.ok) continue;
     nextState = moved.state;
     enqueued.push(toProductionAttribution(cityId, defender, 'urgent-defense'));
@@ -994,37 +972,20 @@ export function applyAIProductionWithReport(
       const progressLost = current.productionProgress;
       const aiActor = { kind: 'ai', civId } as const;
       const removed = dispatchEngineCityProduction(nextState, {
-        actor: aiActor,
-        cityId,
-        edit: {
-          kind: 'invalidate',
-          index: 0,
-          expectedQueueRevision: current.productionMaterials?.queueRevision ?? 0,
-        },
+        actor: aiActor, cityId, edit: { kind: 'invalidate', index: 0, expectedQueueRevision: current.productionMaterials?.queueRevision ?? 0 },
       });
       if (!removed.ok) continue;
       nextState = removed.state;
 
       let replacementId: string | null = null;
       if (replacement) {
-        const appended = dispatchEngineCityProduction(nextState, {
-          actor: aiActor,
-          cityId,
-          edit: { kind: 'enqueue', itemId: replacement.itemId },
-        });
+        const appended = dispatchEngineCityProduction(nextState, { actor: aiActor, cityId, edit: { kind: 'enqueue', itemId: replacement.itemId } });
         if (appended.ok) {
           nextState = appended.state;
           const refreshed = requireIndex(nextState.cities, cityId);
           if (refreshed.productionQueue[0] !== replacement.itemId && refreshed.productionQueue.length > 1) {
             const moved = dispatchEngineCityProduction(nextState, {
-              actor: aiActor,
-              cityId,
-              edit: {
-                kind: 'reorder',
-                fromIndex: refreshed.productionQueue.length - 1,
-                toIndex: 0,
-                expectedQueueRevision: refreshed.productionMaterials?.queueRevision ?? 0,
-              },
+              actor: aiActor, cityId, edit: { kind: 'reorder', fromIndex: refreshed.productionQueue.length - 1, toIndex: 0, expectedQueueRevision: refreshed.productionMaterials?.queueRevision ?? 0 },
             });
             if (moved.ok) nextState = moved.state;
           }
@@ -1040,11 +1001,7 @@ export function applyAIProductionWithReport(
         const mode = chooseAIIdleProductionMode(nextState, civId);
         converted[cityId] = mode;
         if (requireIndex(nextState.cities, cityId).idleProduction !== mode) {
-          const idleRes = dispatchEngineCityProduction(nextState, {
-            actor: aiActor,
-            cityId,
-            edit: { kind: 'set-idle', mode },
-          });
+          const idleRes = dispatchEngineCityProduction(nextState, { actor: aiActor, cityId, edit: { kind: 'set-idle', mode } });
           if (idleRes.ok) nextState = idleRes.state;
         }
       }

@@ -126,6 +126,19 @@ export interface SetCityProductionCommand {
   readonly edit: CityProductionEdit;
 }
 
+export type TechQueueEdit =
+  | Readonly<{ kind: 'enqueue'; techId: string }>
+  | Readonly<{ kind: 'move'; fromIndex: number; toIndex: number }>
+  | Readonly<{ kind: 'remove'; index: number }>
+  | Readonly<{ kind: 'activate-next' }>;
+
+export interface SelectTechCommand {
+  readonly type: 'tech:select';
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly edit: TechQueueEdit;
+}
+
 export type GameCommand =
   | MoveUnitCommand
   | EmbarkUnitCommand
@@ -134,7 +147,8 @@ export type GameCommand =
   | PirateArmadaRelocateCommand
   | AttackTargetCommand
   | FoundCityCommand
-  | SetCityProductionCommand;
+  | SetCityProductionCommand
+  | SelectTechCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -254,6 +268,14 @@ export type SetCityProductionOutcome =
       queueRevision: number;
     }>;
 
+export interface SelectTechOutcome {
+  readonly kind: 'tech:select';
+  readonly editKind: TechQueueEdit['kind'];
+  readonly civId: string;
+  readonly currentResearch: string | null;
+  readonly researchQueue: readonly string[];
+}
+
 export type CommandOutcome =
   | MoveUnitOutcome
   | EmbarkUnitOutcome
@@ -262,7 +284,8 @@ export type CommandOutcome =
   | PirateArmadaRelocateOutcome
   | AttackTargetOutcome
   | FoundCityOutcome
-  | SetCityProductionOutcome;
+  | SetCityProductionOutcome
+  | SelectTechOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -281,7 +304,8 @@ export type CommandRejectionReason =
   | 'illegal-armada-relocation'
   | 'illegal-attack'
   | 'illegal-found-city'
-  | 'illegal-production';
+  | 'illegal-production'
+  | 'illegal-tech-selection';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
@@ -324,6 +348,21 @@ export type ProductionCommandRejection =
       message: string;
     }>;
 
+export type TechCommandFailureReason =
+  | 'unknown-tech'
+  | 'already-completed'
+  | 'already-queued'
+  | 'prerequisite-not-met'
+  | 'queue-full'
+  | 'invalid-index'
+  | 'cannot-move'
+  | 'no-queued-tech';
+
+export interface TechCommandRejection {
+  readonly reason: TechCommandFailureReason;
+  readonly message: string;
+}
+
 export interface CommandAccepted<TOutcome = CommandOutcome> {
   readonly state: GameState;
   readonly commandSequence: number;
@@ -341,6 +380,7 @@ export interface CommandRejectedPayload {
   readonly attackRejection?: AttackCommandRejection;
   readonly foundCityRejection?: FoundCityCommandRejection;
   readonly productionRejection?: ProductionCommandRejection;
+  readonly techRejection?: TechCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<
@@ -571,5 +611,31 @@ export function createSetCityProductionCommand(params: {
     expectedRevision: cloneRevision(params.expectedRevision),
     cityId: params.cityId,
     edit: cloneProductionEdit(params.edit),
+  };
+}
+
+function cloneTechEdit(edit: TechQueueEdit): TechQueueEdit {
+  switch (edit.kind) {
+    case 'enqueue':
+      return { kind: 'enqueue', techId: edit.techId };
+    case 'move':
+      return { kind: 'move', fromIndex: edit.fromIndex, toIndex: edit.toIndex };
+    case 'remove':
+      return { kind: 'remove', index: edit.index };
+    case 'activate-next':
+      return { kind: 'activate-next' };
+  }
+}
+
+export function createSelectTechCommand(params: {
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly edit: TechQueueEdit;
+}): SelectTechCommand {
+  return {
+    type: 'tech:select',
+    actor: cloneActor(params.actor),
+    expectedRevision: cloneRevision(params.expectedRevision),
+    edit: cloneTechEdit(params.edit),
   };
 }

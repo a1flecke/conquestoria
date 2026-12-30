@@ -6,10 +6,12 @@
  */
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { enqueueResearch } from '@/domain/cities';
-import { dispatchEngineCityProduction, dispatchEngineMove } from '@/engine/commands';
+import {
+  dispatchEngineCityProduction,
+  dispatchEngineMove,
+  dispatchEngineSelectTech,
+} from '@/engine/commands';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/application/intent-journal';
-import { withMajorCiv } from '@/domain/civs';
 
 type ReplayGameState = Parameters<typeof processTurn>[0];
 
@@ -65,12 +67,16 @@ export function applyRecordedIntent(
       if (!civ) {
         return { state, applied: false, reason: `unknown-civ:${intent.civId}` };
       }
-      const nextTechState = enqueueResearch(civ.techState, intent.techId);
-      const nextState: ReplayGameState = withMajorCiv(state, intent.civId, current => ({
-        ...current,
-        techState: nextTechState,
-      }));
-      return { state: nextState, applied: true };
+      const actorKind = civ.isHuman ? 'human' : 'ai';
+      const result = dispatchEngineSelectTech(state, {
+        actor: { kind: actorKind, civId: intent.civId },
+        edit: { kind: 'enqueue', techId: intent.techId },
+        bus,
+      });
+      if (!result.ok) {
+        return { state, applied: false, reason: result.reason };
+      }
+      return { state: result.state, applied: true };
     }
     case 'end-turn': {
       const nextState = processTurn(state, bus);

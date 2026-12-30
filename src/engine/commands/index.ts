@@ -10,11 +10,13 @@ export {
   dispatchEngineMove,
   dispatchEnginePirateArmadaRelocate,
   dispatchEngineRushBuy,
+  dispatchEngineSelectTech,
   engineCombatCommandPort,
   engineMovementCommandPort,
   resolveAttackModeForAttacker,
   type EngineCityProductionResult,
   type EngineFoundCityResult,
+  type EngineSelectTechResult,
 } from './helpers';
 export {
   createAttackTargetCommand,
@@ -24,9 +26,11 @@ export {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createSelectTechCommand,
   createSetCityProductionCommand,
   type AcceptedCommandRecord,
   type CityProductionEdit,
   type CommandRevision,
   type GameCommand,
+  type TechQueueEdit,
 } from './types';

@@ -9,6 +9,7 @@ import type {
   CommandRejectionReason,
   CommandRevision,
   GameCommand,
+  TechQueueEdit,
 } from './types';
 
 export type CommandValidationResult = Result<
@@ -73,6 +74,22 @@ function isValidProductionEdit(value: unknown): value is CityProductionEdit {
   }
 }
 
+function isValidTechEdit(value: unknown): value is TechQueueEdit {
+  if (!isRecord(value) || typeof value.kind !== 'string') return false;
+  switch (value.kind) {
+    case 'enqueue':
+      return isNonEmptyString(value.techId);
+    case 'move':
+      return isNonNegativeInteger(value.fromIndex) && isNonNegativeInteger(value.toIndex);
+    case 'remove':
+      return isNonNegativeInteger(value.index);
+    case 'activate-next':
+      return true;
+    default:
+      return false;
+  }
+}
+
 function isStructurallyValidCommand(value: unknown): value is GameCommand {
   if (!isRecord(value) || typeof value.type !== 'string') return false;
   if (!isValidActor(value.actor)) return false;
@@ -128,6 +145,8 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
       return value.actor.kind !== 'world'
         && isNonEmptyString(value.cityId)
         && isValidProductionEdit(value.edit);
+    case 'tech:select':
+      return value.actor.kind !== 'world' && isValidTechEdit(value.edit);
     default:
       return false;
   }
@@ -225,6 +244,40 @@ function validateCityActorAuthority(
     }
     case 'world':
       return { ok: false, reason: 'unauthorized-actor', detail: `World actor cannot modify city ${cityId}.` };
+  }
+}
+
+function validateCivActorAuthority(
+  state: GameState,
+  actor: CommandActor,
+): Result<object, CommandRejectionReason, { readonly detail: string }> {
+  switch (actor.kind) {
+    case 'human': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated || !civ.isHuman) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active human civilization.` };
+      }
+      if (state.currentPlayer !== actor.civId) {
+        return { ok: false, reason: 'wrong-seat', detail: `Active seat is ${state.currentPlayer}, not ${actor.civId}.` };
+      }
+      return { ok: true };
+    }
+    case 'ai': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated || civ.isHuman) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active AI civilization.` };
+      }
+      return { ok: true };
+    }
+    case 'automation': {
+      const civ = state.civilizations[actor.civId];
+      if (!civ || civ.isEliminated) {
+        return { ok: false, reason: 'unauthorized-actor', detail: `Actor ${actor.civId} is not an active civilization.` };
+      }
+      return { ok: true };
+    }
+    case 'world':
+      return { ok: false, reason: 'unauthorized-actor', detail: 'World actor cannot select technology.' };
   }
 }
 
@@ -341,6 +394,11 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
         return { ok: false, reason: 'unknown-city', detail: `City ${rawCommand.cityId} does not exist.` };
       }
       const auth = validateCityActorAuthority(state, rawCommand.actor, rawCommand.cityId, city.owner);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'tech:select': {
+      const auth = validateCivActorAuthority(state, rawCommand.actor);
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };
     }

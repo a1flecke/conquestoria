@@ -19,6 +19,7 @@ import {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createSelectTechCommand,
   createSetCityProductionCommand,
   type AttackTargetMode,
   type CityProductionEdit,
@@ -26,6 +27,8 @@ import {
   type CommandResult,
   type FoundCityFailureReason,
   type ProductionCommandFailureReason,
+  type TechCommandFailureReason,
+  type TechQueueEdit,
 } from './types';
 
 type EngineGameState = Parameters<typeof dispatchCommand>[0];
@@ -545,6 +548,58 @@ export function dispatchEngineRushBuy(
     label: result.outcome.label,
     cost: result.outcome.cost,
     status: result.outcome.status,
+  };
+}
+
+export type EngineSelectTechResult = Result<
+  {
+    readonly state: EngineGameState;
+    readonly currentResearch: string | null;
+    readonly researchQueue: readonly string[];
+  },
+  TechCommandFailureReason | 'unauthorized',
+  { readonly state: EngineGameState; readonly message: string }
+>;
+
+export function dispatchEngineSelectTech(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly edit: TechQueueEdit;
+    readonly bus?: EventBus;
+  },
+): EngineSelectTechResult {
+  const command = createSelectTechCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    edit: params.edit,
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.techRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.techRejection.reason,
+        message: result.techRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'tech:select') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for tech:select`);
+  }
+  flushEvents(params.bus, result.events);
+  return {
+    ok: true,
+    state: result.state,
+    currentResearch: result.outcome.currentResearch,
+    researchQueue: result.outcome.researchQueue,
   };
 }
 

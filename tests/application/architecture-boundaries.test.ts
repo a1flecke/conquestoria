@@ -1650,7 +1650,7 @@ describe('#1220 — a production queue grows through exactly one validated enque
     const callers = files.filter(file => /\benqueueCityProduction\(/.test(strip(file.source))
       && file.path !== 'src/domain/cities/production-queue.commands.ts');
     expect(callers.map(file => file.path).sort()).toEqual([
-      'src/engine/commands/dispatch.ts',
+      'src/engine/commands/city-tech-reducers.ts',
       'src/engine/setup/scenario-steps/freight-replay.ts',
     ]);
     for (const caller of callers) {
@@ -2280,7 +2280,7 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
     it('restricts direct foundCityInState calls to the command reducer and its defining system (#2465)', () => {
       const allowedFounders = new Set([
         'src/systems/city-founding-system.ts',
-        'src/engine/commands/dispatch.ts',
+        'src/engine/commands/city-tech-reducers.ts',
       ]);
       const violators: string[] = [];
       for (const file of collectTsFiles(srcRootDir)) {
@@ -2308,11 +2308,11 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
     it('restricts direct production queue and rush-buy mutations to the command reducer and defining modules (#2465)', () => {
       const allowedQueueEditors = new Set([
         'src/domain/cities/production-queue.commands.ts',
-        'src/engine/commands/dispatch.ts',
+        'src/engine/commands/city-tech-reducers.ts',
       ]);
       const allowedRushBuy = new Set([
         'src/systems/rush-buy-system.ts',
-        'src/engine/commands/dispatch.ts',
+        'src/engine/commands/city-tech-reducers.ts',
         'src/engine/setup/scenario-steps/freight-capital.ts',
         'src/engine/setup/scenario-steps/freight-replay.ts',
       ]);
@@ -2337,6 +2337,30 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
         .toContain('dispatchEngineCityProduction(');
       expect(readFileSync(resolve(srcRootDir, 'engine/ai/ai-treasury.ts'), 'utf8'))
         .toContain('dispatchEngineRushBuy(');
+    });
+
+    it('restricts direct research queue mutations to the command reducer and defining module (#2465)', () => {
+      const allowedResearchMutators = new Set([
+        'src/domain/cities/research-queue.commands.ts',
+        'src/engine/commands/city-tech-reducers.ts',
+      ]);
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (allowedResearchMutators.has(rel)) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (/\b(?:enqueueResearch|moveQueuedResearch|removeQueuedResearch|activateNextQueuedResearch)\s*\(/.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+
+      expect(readFileSync(resolve(srcRootDir, 'application/controllers/knowledge-panel-actions-controller.ts'), 'utf8'))
+        .toContain('dispatchPlayerSelectTechCommand(');
+      expect(readFileSync(resolve(srcRootDir, 'application/controllers/turn-required-choices.ts'), 'utf8'))
+        .toContain('dispatchPlayerSelectTechCommand(');
+      expect(readFileSync(resolve(srcRootDir, 'engine/ai/ai-research.ts'), 'utf8'))
+        .toContain('dispatchEngineSelectTech(');
     });
   });
 });

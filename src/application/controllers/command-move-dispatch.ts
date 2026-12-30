@@ -7,6 +7,7 @@ import {
   createEmbarkUnitCommand,
   createFoundCityCommand,
   createMoveUnitCommand,
+  createSelectTechCommand,
   createSetCityProductionCommand,
   dispatchCommand,
   resolveAttackModeForAttacker,
@@ -15,6 +16,8 @@ import {
   type CommandRevision,
   type EngineCityProductionResult,
   type EngineFoundCityResult,
+  type EngineSelectTechResult,
+  type TechQueueEdit,
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
@@ -79,6 +82,11 @@ export interface PlayerRushBuyDispatchInput {
   readonly cityId: string;
   /** #2405/#2465: carry the originally quoted occurrence so a delayed click never buys a replacement item. */
   readonly expectedOccurrence: number;
+  readonly expectedRevision?: CommandRevision;
+}
+
+export interface PlayerSelectTechDispatchInput {
+  readonly edit: TechQueueEdit;
   readonly expectedRevision?: CommandRevision;
 }
 
@@ -599,5 +607,50 @@ export function dispatchPlayerRushBuyCommand(
     label: result.outcome.label,
     cost: result.outcome.cost,
     status: result.outcome.status,
+  };
+}
+
+export function dispatchPlayerSelectTechCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerSelectTechDispatchInput,
+): EngineSelectTechResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createSelectTechCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    edit: input.edit,
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.techRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.techRejection.reason,
+        message: result.techRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'tech:select') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for tech:select`);
+  }
+
+  commitAcceptedCommand(deps, result, command);
+  return {
+    ok: true,
+    state: result.state,
+    currentResearch: result.outcome.currentResearch,
+    researchQueue: result.outcome.researchQueue,
   };
 }
