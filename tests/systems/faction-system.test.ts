@@ -6,6 +6,7 @@ import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/f
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus, published } from '@/kernel/event-bus';
+import { createBreakawayFromCity } from '@/systems/breakaway-system';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import {
   CONCESSION_IMMUNITY_TURNS,
@@ -600,7 +601,7 @@ describe('faction-system', () => {
       atWarCount: 2,
     });
 
-    const result = processFactionTurn(state).state;
+    const result = processFactionTurn(state, createBreakawayFromCity).state;
 
     expect(fixtureValue(result.cities['city-1']).owner).not.toBe('player');
   });

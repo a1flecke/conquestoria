@@ -963,33 +963,5 @@
     }
   ],
   "leaving": [],
-  "backlog": [
-    {
-      "from": "governance",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/faction-system.ts",
-          "to": "src/systems/breakaway-system.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/religion-loyalty-system.ts",
-          "to": "src/systems/city-capture-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "espionage",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/espionage-turn.ts",
-          "to": "src/systems/city-capture-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    }
-  ]
+  "backlog": []
 }

@@ -1,7 +1,8 @@
 import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { processFactionTurn } from '@/systems/faction-system';
-import { processBreakawayTurn } from '@/systems/breakaway-system';
+import { createBreakawayFromCity, processBreakawayTurn } from '@/systems/breakaway-system';
+import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { processCrisisTurn } from '@/systems/crisis-system';
 import { processEventChainTurn } from '@/systems/event-chain-lifecycle';
 import { processWorldRacesTurn } from '@/domain/victory';
@@ -17,13 +18,13 @@ function runInstability(state: GameState, context: RoundPhaseContext): GameState
   let newState = state;
   const { bus } = context;
   // Resolve unrest and revolts before city yields so instability impacts the current turn.
-  newState = published(bus, processFactionTurn(newState));
+  newState = published(bus, processFactionTurn(newState, createBreakawayFromCity));
   newState = published(bus, processBreakawayTurn(newState));
   newState = published(bus, processCrisisTurn(newState));
   newState = published(bus, processEventChainTurn(newState));
   newState = published(bus, processWorldRacesTurn(newState));
   newState = published(bus, processReligionTurn(newState));
-  newState = published(bus, processLoyaltyTurn(newState));
+  newState = published(bus, processLoyaltyTurn(newState, transferCapturedCityOwnership));
   return newState;
 }
 

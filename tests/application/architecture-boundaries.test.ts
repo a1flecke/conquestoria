@@ -651,13 +651,12 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('#1201: the espionage turn owns its consequence appliers; classifier consumers stay on the leaf', () => {
-    // flip_loyalty/intercept_courier now apply the canonical city/trade transitions
-    // inside processEspionageTurn (no caller glue). That is only safe because the
-    // spy-classifier consumers import the leaf — importing the barrel there is what
-    // previously pulled the turn into the city-capture/unit-movement component.
+  it('#1201: the espionage turn owns its consequence appliers via injected city transfer; classifier consumers stay on the leaf', () => {
+    // flip_loyalty/intercept_courier apply transitions inside processEspionageTurn
+    // (city ownership transfer is injected from the round phase so espionage stays
+    // below conquest). Classifier consumers stay on the roster leaf.
     const turn = importsOf('espionage-turn.ts');
-    expect(turn).toContain('city-capture-system');
+    expect(turn).not.toContain('city-capture-system');
     expect(turn).toContain('@/domain/economy');
     for (const consumer of ['detection-system.ts']) {
       expect(importsOf(consumer), `${consumer} must import the leaf`).toContain('@/domain/roster');

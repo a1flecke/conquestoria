@@ -9,7 +9,6 @@ import {
   AMBIENT_FAITH_DRIFT_PER_TURN, AMBIENT_FAITH_DRIFT_CAP,
 } from '@/systems/religion-definitions';
 import { resolveOpponentChallenge } from '@/domain/civs';
-import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { peacefullyAbsorbMinorCiv } from '@/systems/minor-civ-system';
 import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
@@ -107,6 +106,7 @@ export function executeLoyaltyDefection(
   state: GameState,
   cityId: string,
   pressuringCivId: string,
+  transferCityOwnership?: (state: GameState, cityId: string, newOwnerId: string, turn: number) => GameState,
 ): CommandOutcome<GameState> {
   const city = state.cities[cityId];
   const pressuringOwner = state.civilizations[pressuringCivId];
@@ -130,7 +130,8 @@ export function executeLoyaltyDefection(
       events.push({ type: 'minor-civ:destroyed', data: { minorCivId: fromCivId, conquerorId: pressuringCivId } });
     }
   } else {
-    next = transferCapturedCityOwnership(next, cityId, pressuringCivId, next.turn);
+    if (!transferCityOwnership) return { state, events: [] };
+    next = transferCityOwnership(next, cityId, pressuringCivId, next.turn);
     const pressuringCiv = next.civilizations[pressuringCivId];
     const fromCiv = next.civilizations[fromCivId];
     next = {
@@ -208,7 +209,10 @@ function loyaltyWarningEvent(
   return { type: 'religion:loyalty-warning', data: { cityId, pressuringCivId, stage, turnsRemaining } };
 }
 
-export function processLoyaltyTurn(state: GameState): CommandOutcome<GameState> {
+export function processLoyaltyTurn(
+  state: GameState,
+  transferCityOwnership?: (state: GameState, cityId: string, newOwnerId: string, turn: number) => GameState,
+): CommandOutcome<GameState> {
   let next = applyAmbientFaithDrift(state);
   const threshold = getLoyaltyThreshold(next);
   const events: PendingEvent[] = [];
@@ -249,7 +253,7 @@ export function processLoyaltyTurn(state: GameState): CommandOutcome<GameState> 
     }
 
     if (newPoints >= threshold) {
-      const defected = executeLoyaltyDefection(next, city.id, pressure.pressuringCivId);
+      const defected = executeLoyaltyDefection(next, city.id, pressure.pressuringCivId, transferCityOwnership);
       next = defected.state;
       events.push(...defected.events);
     }

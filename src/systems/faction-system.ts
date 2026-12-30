@@ -9,7 +9,6 @@ import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { createUnit, filterLegalSpawnTiles, REBEL_SPAWN_OFFSETS, spawnNeighbours } from '@/domain/units';
 import { mapDistance } from '@/kernel/hex-utils';
-import { createBreakawayFromCity } from './breakaway-system';
 import { getCivTotalHappiness } from './civ-happiness';
 import { resolveCivilizationEra } from '@/domain/research';
 import { computeUnrestPressure, getContagionSpread } from './faction-pressure';
@@ -64,7 +63,10 @@ function clearEraOneUnrestForCity(state: GameState, cityId: string): GameState {
   return withCity(state, { ...city, unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0 });
 }
 
-export function processFactionTurn(state: GameState): CommandOutcome<GameState> {
+export function processFactionTurn(
+  state: GameState,
+  onBreakaway?: (state: GameState, cityId: string) => CommandOutcome<GameState>,
+): CommandOutcome<GameState> {
   const unrestContext = createUnrestEvaluationContext();
   let nextState = state;
   const events: PendingEvent[] = [];
@@ -154,8 +156,8 @@ export function processFactionTurn(state: GameState): CommandOutcome<GameState> 
       } else {
         updated = { ...updated, unrestTurns: (Number.isFinite(updated.unrestTurns) ? updated.unrestTurns : 0) + 1 };
         nextState = withCity(nextState, updated);
-        if (updated.unrestTurns >= BREAKAWAY_REVOLT_TURNS) {
-          const breakawayOutcome = createBreakawayFromCity(nextState, cityId);
+        if (updated.unrestTurns >= BREAKAWAY_REVOLT_TURNS && onBreakaway) {
+          const breakawayOutcome = onBreakaway(nextState, cityId);
           nextState = breakawayOutcome.state;
           events.push(...breakawayOutcome.events);
         }
