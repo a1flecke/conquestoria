@@ -1,6 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
-import { getVisibility, type VisibilityMap } from '@/domain/visibility';
+import { getVisibility, type ViewerCombatPresentation, type VisibilityMap } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
@@ -26,9 +26,7 @@ import { spriteCache } from './sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
-import { buildUnitMapPresentations, getDamage, getFaction } from './unit-map-presentation';
-import { hasPngDeathClip } from './sprites/png/png-sprite-catalog';
-import { isPirateOwner } from '@/kernel/owner-kind';
+import { buildUnitMapPresentations, getDamage } from './unit-map-presentation';
 import {
   CIVTYPE_TO_FACTION,
   civTypeToFaction,
@@ -72,8 +70,11 @@ export { CIVTYPE_TO_FACTION, civTypeToFaction };
 import {
   drawZoneOfControlChevrons,
   buildUnitEntities,
+  buildUnitDeathEntities,
   buildMovingUnitEntities,
   positionMovingPirateHeadquarters,
+  recordCombatDeathSnapshots,
+  type UnitDeathSnapshot,
 } from './render-loop-entities';
 import {
   type HexHighlight,
@@ -221,7 +222,7 @@ export class RenderLoop implements MapRenderer {
     this.invalidate();
   }
   private pirateSpriteState = new PirateSpriteStateController();
-  private unitDeathSnapshots = new Map<string, { unit: Unit; expiresAtMs: number }>();
+  private unitDeathSnapshots = new Map<string, UnitDeathSnapshot>();
   private pirateLandmarkDeathSnapshots = new Map<string, {
     entity: ReturnType<typeof buildPirateHeadquartersMapPresentation>['entities'][number];
     expiresAtMs: number;
@@ -253,19 +254,24 @@ export class RenderLoop implements MapRenderer {
     this.invalidate();
   }
 
-  applyCombatVisual(result: CombatResult, nowMs = performance.now()): void {
-    this.pirateSpriteState.apply({ type: 'combat', ...result }, nowMs);
+  applyCombatVisual(
+    result: CombatResult,
+    presentationOrNowMs?: ViewerCombatPresentation | number,
+    nowMsArg?: number,
+  ): void {
+    const presentation = typeof presentationOrNowMs === 'object' ? presentationOrNowMs : undefined;
+    const nowMs = typeof presentationOrNowMs === 'number' ? presentationOrNowMs : (nowMsArg ?? performance.now());
+    if (presentation && !presentation.attackerVisible && !presentation.defenderVisible) return;
+    const filteredResult: CombatResult = presentation
+      ? {
+          ...result,
+          attackerId: presentation.attackerVisible ? result.attackerId : '',
+          defenderId: presentation.defenderVisible ? result.defenderId : '',
+        }
+      : result;
+    this.pirateSpriteState.apply({ type: 'combat', ...filteredResult }, nowMs);
     this.invalidate();
-    if (!this.state) return;
-    for (const [unitId, survived] of [
-      [result.attackerId, result.attackerSurvived],
-      [result.defenderId, result.defenderSurvived],
-    ] as const) {
-      const unit = this.state.units[unitId];
-      if (!survived && unit && (isPirateOwner(unit.owner) || hasPngDeathClip(unit.type))) {
-        this.unitDeathSnapshots.set(unitId, { unit: { ...unit }, expiresAtMs: nowMs + DEATH_STATE_MS });
-      }
-    }
+    recordCombatDeathSnapshots(this.unitDeathSnapshots, this.state, result, presentation, nowMs);
   }
 
   applyPirateHeadquartersAssaultVisual(
@@ -995,28 +1001,7 @@ export class RenderLoop implements MapRenderer {
         this.pirateSpriteState,
         nowMs,
       );
-      for (const [unitId, snapshot] of this.unitDeathSnapshots) {
-        if (snapshot.expiresAtMs <= nowMs) continue;
-        if (getVisibility(viewerVisibility, snapshot.unit.position) !== 'visible') continue;
-        unitEntities.push({
-          id: unitId,
-          memberIds: [unitId],
-          kind: 'unit',
-          subtype: snapshot.unit.type,
-          coord: snapshot.unit.position,
-          state: 'death',
-          stateEpoch: snapshot.expiresAtMs - DEATH_STATE_MS, // when the death began
-          faction: getFaction(this.state, snapshot.unit.owner),
-          damage: 3,
-          stackCount: 1,
-          selected: false,
-          health: 0,
-          fortified: false,
-          roleMarker: 'chevron',
-          anchorOffsetFactor: { x: 0, y: 0 },
-          civId: snapshot.unit.owner,
-        });
-      }
+      unitEntities.push(...buildUnitDeathEntities(this.state, this.unitDeathSnapshots, viewerId, nowMs));
       const movingUnitEntities = buildMovingUnitEntities(
         this.state,
         this.unitMovementAnimations,

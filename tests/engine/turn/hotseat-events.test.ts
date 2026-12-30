@@ -6,9 +6,12 @@ import {
   getEventsForPlayer,
   clearEventsForPlayer,
   generateSummary,
+  projectVisibleEventsSinceLastTurn,
   acknowledgeTurnHandoffSummary,
 } from '@/engine/turn/hotseat-events';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
+import { serializeSaveFile, parseSaveFile } from '@/adapters/storage/save-file-transfer';
+import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
 import type { GameEvent } from '@/core/types';
 import { ownedOpponentAI } from '../../helpers/owned-state';
@@ -115,5 +118,55 @@ describe('hotseat-events', () => {
       .toBe(summary.turn);
     expect(reloadedSummary.events).toEqual([]);
     expect(replay.playStrategicWarningAudio).toBe(false);
+  });
+
+  it('derives visibleEventsSinceLastTurn with viewer authorization, rejects legacy-untrusted events, uses own era, and survives reload (#2470)', () => {
+    const state = createHotSeatGame({
+      playerCount: 2,
+      mapSize: 'small',
+      players: [
+        { name: 'Alice', slotId: 'player-1', civType: 'egypt', isHuman: true },
+        { name: 'Bob', slotId: 'player-2', civType: 'rome', isHuman: true },
+      ],
+    }, 'm33-visible-since-last-turn');
+    // Global state.era is ahead of player-1's own tech era
+    state.era = 4;
+    state.pendingEvents = {
+      'player-1': [
+        { type: 'combat:resolved', message: 'Observed skirmish', turn: 2, visibleToViewerIds: ['player-1'], trust: 'observed' },
+        { type: 'combat:resolved', message: 'Hidden battle in fog', turn: 2, visibleToViewerIds: ['player-2'], trust: 'observed' },
+        { type: 'legacy:redacted', message: 'Untrusted legacy secret', turn: 1, trust: 'legacy-untrusted' },
+      ],
+      'player-2': [
+        { type: 'combat:resolved', message: 'Bob observed skirmish', turn: 2, visibleToViewerIds: ['player-2'], trust: 'observed' },
+      ],
+    };
+
+    const p1Summary = generateSummary(state, 'player-1');
+    expect(p1Summary.era).toBe(1);
+    expect(p1Summary.visibleEventsSinceLastTurn).toHaveLength(1);
+    expect(p1Summary.visibleEventsSinceLastTurn[0]!.message).toBe('Observed skirmish');
+    expect(p1Summary.events).toEqual(p1Summary.visibleEventsSinceLastTurn);
+
+    // Observer / unknown / eliminated viewers get empty visibleEventsSinceLastTurn
+    expect(projectVisibleEventsSinceLastTurn(state, 'observer')).toEqual([]);
+    const eliminated = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        'player-1': { ...state.civilizations['player-1']!, isEliminated: true },
+      },
+    };
+    expect(projectVisibleEventsSinceLastTurn(eliminated, 'player-1')).toEqual([]);
+
+    // Save/reload persistence preserves event-time authorization and continues rejecting untrusted legacy history
+    const serialized = serializeSaveFile(state);
+    const parsed = parseSaveFile(serialized);
+    expect(parsed.status).toBe('success');
+    if (parsed.status !== 'success') return;
+    const reloaded = normalizeLoadedState(parsed.state);
+    const p1Reloaded = generateSummary(reloaded, 'player-1');
+    expect(p1Reloaded.visibleEventsSinceLastTurn.map(e => e.message)).toEqual(['Observed skirmish']);
+    expect(generateSummary(reloaded, 'player-2').visibleEventsSinceLastTurn.map(e => e.message)).toEqual(['Bob observed skirmish']);
   });
 });

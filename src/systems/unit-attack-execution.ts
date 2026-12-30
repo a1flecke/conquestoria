@@ -1,5 +1,6 @@
 import type { CaptureKind } from '@/core/types/combat';
 import { isHostileOwnerTo, requireMajorCiv } from '@/domain/civs';
+import { recordWarBattleCasualty } from '@/domain/diplomacy';
 import { resolveCivilizationEra, resolveCombatEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import {
@@ -77,7 +78,28 @@ function finalizeCombatApplication(
 ): UnitAttackExecutionSuccess {
   const presentation = buildCombatPresentation(beforeState, result, attacker, defender);
   const applied = applyCombatOutcomeToState(beforeState, result, seed, bus);
-  const spyIdentifications = buildCombatSpyIdentifications(beforeState, applied.state, attacker, defender);
+  let nextState = applied.state;
+  if (applied.defenderDefeated && !applied.defenderCaptured) {
+    nextState = recordWarBattleCasualty(
+      nextState,
+      defender.owner,
+      attacker.owner,
+      defender.type,
+      beforeState.turn,
+      presentation.visibleToViewerIds,
+    );
+  }
+  if (applied.attackerDefeated && !applied.attackerCaptured) {
+    nextState = recordWarBattleCasualty(
+      nextState,
+      attacker.owner,
+      defender.owner,
+      attacker.type,
+      beforeState.turn,
+      presentation.visibleToViewerIds,
+    );
+  }
+  const spyIdentifications = buildCombatSpyIdentifications(beforeState, nextState, attacker, defender);
   if (bus) {
     publish(bus, minorCivQuestTransitionEvents(applied.questTransitions));
     if (emitCombatResolved) {
@@ -94,7 +116,7 @@ function finalizeCombatApplication(
     }
   }
   return {
-    state: applied.state,
+    state: nextState,
     combatResult: result,
     presentation,
     attackerDefeated: applied.attackerDefeated,

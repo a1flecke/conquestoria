@@ -35,7 +35,14 @@ export {
   withVisionMoveDiagnostics,
 } from './sight.commands';
 export { getCivCityVisionBonus } from './sight.queries';
-export { buildCombatPresentation, buildCombatSpyIdentifications, buildMovePresentationByViewer } from './viewer-events.view';
+export {
+  buildCombatPresentation,
+  buildCombatSpyIdentifications,
+  buildMovePresentationByViewer,
+  getCombatPresentationForViewer,
+  getEventVisibleViewerIds,
+  type ViewerCombatPresentation,
+} from './viewer-events.view';
 export {
   canInspectCityForViewer,
   getObservedUnitForViewer,

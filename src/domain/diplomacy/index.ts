@@ -16,4 +16,4 @@ export { buildDiplomaticStrengthEstimates, buildViewerMilitaryIntel, estimatePer
 export { getRivalriesForViewer, getRivalryForViewer, getRivalryProfile } from './rivalry.queries';
 export { evaluateSettlementConsent } from './settlement-consent.queries';
 export { WAR_GOAL_KINDS, applyWarGoalOverreachIfNeeded, canDeclareWarGoal, declareWarGoal, describeWarGoalLabel, getWarGoalStatus, recordWarGoalCityCapture } from './war-goal.commands';
-export { WAR_STALEMATE_ROUNDS, findActiveWarBetween, getWarPresentationForViewer, isWarStalemated, recordCityCaptured, recordParticipantEliminated, withSettlementSigned } from './war-history.commands';
+export { WAR_STALEMATE_ROUNDS, findActiveWarBetween, getWarPresentationForViewer, isWarStalemated, recordCityCaptured, recordParticipantEliminated, recordWarBattleCasualty, withSettlementSigned } from './war-history.commands';

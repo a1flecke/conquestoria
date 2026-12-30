@@ -481,7 +481,7 @@ export interface MapRenderer {
   hasMovingUnit(unitId: string): boolean;
   /** A timed map effect; returns its id. The application plays only the combat flash. */
   playEffect(type: 'combat-flash', duration: number, data: { coord: HexCoord }, onComplete?: () => void): string;
-  applyCombatVisual(result: CombatResult): void;
+  applyCombatVisual(result: CombatResult, presentation?: import('@/domain/visibility').ViewerCombatPresentation): void;
   applyDeliveryVisual(unitId: string): void;
   applyPirateHeadquartersAssaultVisual(
     factionId: string, unitId: string, options: { destroyed: boolean; attackerSurvived: boolean },

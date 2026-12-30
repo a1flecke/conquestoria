@@ -8,6 +8,8 @@ import {
   buildCombatPresentation,
   buildCombatSpyIdentifications,
   buildMovePresentationByViewer,
+  getCombatPresentationForViewer,
+  getEventVisibleViewerIds,
 } from '@/domain/visibility/viewer-events.view';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
@@ -168,5 +170,94 @@ describe('hot-seat submarine visibility isolation (#542)', () => {
 
     expect(presentation.visibleToViewerIds).toContain('p1');
     expect(presentation.visibleToViewerIds).toContain('p2');
+  });
+});
+
+describe('event-time observation filtering (#2470 / M3.3)', () => {
+  it('distinguishes visible origin, endpoint, and segments and projects disguised spies', () => {
+    const state = createHotSeatGame(HOT_SEAT_CONFIG, 'm33-move-origin-endpoint');
+    const spy = placeUnit(state, 'p2', 'spy_scout', { q: 0, r: 0 });
+    const record = createSpyFromUnit(createEspionageCivState(), spy.id, spy.owner, spy.type, 'm33-spy');
+    state.espionage = { p2: setDisguise(record.state, spy.id, 'archer') };
+
+    const path = [{ q: 0, r: 0 }, { q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }];
+    owned(owned(state.civilizations, 'p1'), 'visibility').tiles = {
+      '0,0': 'fog',
+      '1,0': 'visible',
+      '2,0': 'visible',
+      '3,0': 'fog',
+    };
+
+    const presentation = buildMovePresentationByViewer(state, spy, path);
+    expect(presentation.p1).toBeDefined();
+    expect(presentation.p1!.originVisible).toBe(false);
+    expect(presentation.p1!.endpointVisible).toBe(false);
+    expect(presentation.p1!.visibleSegments).toEqual([[{ q: 1, r: 0 }, { q: 2, r: 0 }]]);
+    // Disguised spy is projected as apparent archer, never raw spy_scout
+    expect(presentation.p1!.unit.type).toBe('archer');
+    expect(presentation.p2!.originVisible).toBe(true);
+    expect(presentation.p2!.endpointVisible).toBe(true);
+    expect(presentation.p2!.unit.type).toBe('spy_scout');
+  });
+
+  it('captures immutable per-participant combat snapshots and suppresses unseen participants', () => {
+    const state = createHotSeatGame(HOT_SEAT_CONFIG, 'm33-combat-snapshots');
+    state.civilizations['ai-1'] = {
+      ...structuredClone(fixtureValue(state.civilizations.p1)),
+      id: 'ai-1',
+      isHuman: false,
+      units: [],
+      cities: [],
+    };
+    const attacker = placeUnit(state, 'ai-1', 'catapult', { q: 1, r: 0 });
+    const defender = placeUnit(state, 'p2', 'rifleman', { q: 3, r: 0 });
+
+    // p1 can see the defender tile only, not the fogged attacker tile.
+    owned(owned(state.civilizations, 'p1'), 'visibility').tiles = {
+      '1,0': 'fog',
+      '3,0': 'visible',
+    };
+    // p2 sees its own defender, not the fogged attacker tile.
+    owned(owned(state.civilizations, 'p2'), 'visibility').tiles = {
+      '1,0': 'fog',
+      '3,0': 'visible',
+    };
+
+    const presentation = buildCombatPresentation(
+      state,
+      {
+        attackerId: attacker.id, defenderId: defender.id, attackerDamage: 0, defenderDamage: 100,
+        attackerSurvived: true, defenderSurvived: false, attackerStrength: 30, defenderStrength: 10,
+        attackerPosition: attacker.position, defenderPosition: defender.position,
+      },
+      attacker,
+      defender,
+    );
+
+    // Mutate fog AFTER event time: snapshots must remain immutable!
+    owned(owned(state.civilizations, 'p1'), 'visibility').tiles = { '1,0': 'visible', '3,0': 'fog' };
+
+    const p1View = getCombatPresentationForViewer(presentation, 'p1');
+    expect(p1View).not.toBeNull();
+    expect(p1View!.attackerVisible).toBe(false);
+    expect(p1View!.attacker).toEqual({ visible: false, unit: null, type: null, ownerId: null, position: null });
+    expect(p1View!.defenderVisible).toBe(true);
+    expect(p1View!.defender.type).toBe('rifleman');
+    expect(p1View!.defender.ownerId).toBe('p2');
+    expect(p1View!.defender.position).toEqual({ q: 3, r: 0 });
+
+    // Observer / unknown viewer gets null
+    expect(getCombatPresentationForViewer(presentation, 'observer')).toBeNull();
+    expect(getCombatPresentationForViewer(presentation, '')).toBeNull();
+  });
+
+  it('getEventVisibleViewerIds excludes eliminated and non-human viewers', () => {
+    const state = createHotSeatGame(HOT_SEAT_CONFIG, 'm33-event-viewers');
+    const target = placeUnit(state, 'p2', 'warrior', { q: 2, r: 0 });
+    owned(owned(state.civilizations, 'p1'), 'visibility').tiles = { '2,0': 'visible' };
+    expect(getEventVisibleViewerIds(state, target, target.position)).toEqual(['p1', 'p2']);
+
+    owned(state.civilizations, 'p1').isEliminated = true;
+    expect(getEventVisibleViewerIds(state, target, target.position)).toEqual(['p2']);
   });
 });

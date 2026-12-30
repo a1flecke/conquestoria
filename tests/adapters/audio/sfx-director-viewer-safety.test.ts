@@ -259,4 +259,54 @@ describe('sfx director is viewer-safe (differential)', () => {
       });
     });
   });
+
+  describe('event-time presentationByViewer & visibleToViewerIds (#2470 / M3.3)', () => {
+    it('suppresses unseen attacker combat audio when presentationByViewer marks attacker invisible even if attacker hex later becomes visible', () => {
+      const p1Presentation = {
+        viewerId: 'p1',
+        attackerVisible: false,
+        defenderVisible: true,
+        attacker: { visible: false, unit: null, type: null, ownerId: null, position: null },
+        defender: { visible: true, unit: { id: 'd1', type: 'archer', owner: 'p2', position: FOG_B }, type: 'archer', ownerId: 'p2', position: FOG_B },
+      };
+      expectViewerSafety(surface, {
+        world: {
+          visibility: { ...baseVisibility(), p1: { [key(FOG_A)]: 'visible', [key(FOG_B)]: 'visible' } },
+          units,
+          events: [combat({
+            visibleToViewerIds: ['p1', 'p2'],
+            presentationByViewer: { p1: p1Presentation },
+          })],
+        },
+        viewerId: 'p1',
+        hidden: [
+          edit('the unseen attacker is a catapult instead of warrior', w => { w.units.a1 = 'catapult'; }),
+          edit('the unseen attacker is a rifleman instead of warrior', w => { w.units.a1 = 'rifleman'; }),
+        ],
+        earned: [
+          edit('the visible defender changes type in presentationByViewer', w => {
+            const p = (fixtureValue(w.events[0]).payload.presentationByViewer as { p1: { defender: { type: string } } }).p1;
+            p.defender.type = 'catapult';
+          }),
+        ],
+      });
+    });
+
+    it('honors event-time visibleToViewerIds on unit:destroyed over current map visibility', () => {
+      expectViewerSafety(surface, {
+        world: {
+          visibility: { ...baseVisibility(), p1: { [key(FOG_B)]: 'visible' } },
+          units,
+          events: [{ name: 'unit:destroyed', payload: { unitId: 'd1', position: FOG_B, visibleToViewerIds: ['p2'] } }],
+        },
+        viewerId: 'p1',
+        hidden: [
+          edit('the unseen destroyed unit is a catapult', w => { w.units.d1 = 'catapult'; }),
+        ],
+        earned: [
+          edit('p1 observed the destruction at event time', patch(0, { visibleToViewerIds: ['p1', 'p2'] })),
+        ],
+      });
+    });
+  });
 });

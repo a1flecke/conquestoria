@@ -16,6 +16,7 @@ import {
 import { createRng } from '@/kernel/deterministic-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { requireIndex } from '@/kernel/record-entry';
+import { getEventVisibleViewerIds } from '@/domain/visibility';
 import type { Refused, Result } from '@/kernel/result';
 import { getRoadBlockerReason, getRoadBuildTurns } from './roads.queries';
 import { removeUnits } from './unit-removal.commands';
@@ -188,8 +189,9 @@ export function applyWorkerAction(
     ];
     const roadWorkerConsumed = chargesAfterRoad === 0;
     if (roadWorkerConsumed) {
+      const visibleToViewerIds = getEventVisibleViewerIds(state, updatedRoadUnit, unit.position);
       nextRoadState = removeUnit(nextRoadState, updatedRoadUnit);
-      roadEvents.push({ type: 'unit:destroyed', payload: { unitId, position: { ...unit.position } } });
+      roadEvents.push({ type: 'unit:destroyed', payload: { unitId, position: { ...unit.position }, visibleToViewerIds } });
     }
 
     return {
@@ -293,10 +295,11 @@ export function applyWorkerAction(
 
   const workerConsumed = chargesAfter === 0;
   if (workerConsumed || workerLost) {
+    const visibleToViewerIds = getEventVisibleViewerIds(state, updatedUnit, unit.position);
     nextState = removeUnit(nextState, updatedUnit);
     events.push({
       type: 'unit:destroyed',
-      payload: { unitId, position: { ...unit.position } },
+      payload: { unitId, position: { ...unit.position }, visibleToViewerIds },
     });
   }
 

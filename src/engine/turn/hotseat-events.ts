@@ -1,7 +1,8 @@
 import type { WorkingState } from '../../core/working-state';
 import type { GameState, GameEvent } from '../../core/types';
 import type { CouncilInterrupt } from '@/core/types/council';
-import { createEmptyOpponentAIState, getOwnedCityCount, getOwnedUnitCount } from '@/domain/civs';
+import { createEmptyOpponentAIState, getCivilizationLiveness, getOwnedCityCount, getOwnedUnitCount } from '@/domain/civs';
+import { resolveCivilizationEra } from '@/domain/research';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { draftOf } from '@/kernel/immutability';
 
@@ -60,6 +61,28 @@ export function clearStaleSoloPendingEvents(state: WorkingState): void {
   }
 }
 
+/**
+ * Projects the immutable, viewer-authorized `visibleEventsSinceLastTurn` list (#2470 / M3.3).
+ * Rejects unknown/eliminated viewers, untrusted legacy history (`trust === 'legacy-untrusted'`),
+ * and any event whose immutable event-time `visibleToViewerIds` excludes `viewerId`.
+ */
+export function projectVisibleEventsSinceLastTurn(
+  state: GameState,
+  viewerId: string,
+): readonly GameEvent[] {
+  if (!viewerId || !getCivilizationLiveness(state, viewerId).living) return [];
+  const queued = state.pendingEvents?.[viewerId] ?? [];
+  const authorized: GameEvent[] = [];
+  for (const event of queued) {
+    if (event.trust === 'legacy-untrusted') continue;
+    if (event.visibleToViewerIds !== undefined && !event.visibleToViewerIds.includes(viewerId)) {
+      continue;
+    }
+    authorized.push(structuredClone(event));
+  }
+  return authorized;
+}
+
 export interface TurnSummary {
   turn: number;
   era: number;
@@ -71,6 +94,7 @@ export interface TurnSummary {
   atWarWith: string[];
   allies: string[];
   events: readonly GameEvent[];
+  readonly visibleEventsSinceLastTurn: readonly GameEvent[];
 }
 
 export function generateSummary(
@@ -78,7 +102,7 @@ export function generateSummary(
   civId: string,
 ): TurnSummary {
   const civ = state.civilizations[civId];
-  const pending = state.pendingEvents ?? {};
+  const visibleEventsSinceLastTurn = projectVisibleEventsSinceLastTurn(state, civId);
 
   const allies = civ?.diplomacy.treaties
     .filter(t => t.type === 'alliance')
@@ -86,7 +110,7 @@ export function generateSummary(
 
   return {
     turn: state.turn,
-    era: state.era,
+    era: civ ? resolveCivilizationEra(civ.techState.completed) : 1,
     gold: civ?.gold ?? 0,
     cities: civ ? getOwnedCityCount(state, civId) : 0,
     units: civ ? getOwnedUnitCount(state, civId) : 0,
@@ -95,7 +119,8 @@ export function generateSummary(
     // Handoff card lists these as enemy empires — major-civ wars only (#1041).
     atWarWith: majorCivWarOpponentIds(civ?.diplomacy.atWarWith),
     allies,
-    events: pending[civId] ?? [],
+    events: visibleEventsSinceLastTurn,
+    visibleEventsSinceLastTurn,
   };
 }
 

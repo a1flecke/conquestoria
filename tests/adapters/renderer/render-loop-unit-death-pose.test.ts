@@ -122,4 +122,60 @@ describe('render-loop — a fallen unit keeps its death pose when its sprite has
     kill(loop, rifleman, 10_000);
     expect(entitiesAt(loop, 10_100).some(entity => entity.id === rifleman.id)).toBe(false);
   });
+
+  it('derives unitDeathSnapshots from event-time ViewerCombatPresentation across fog loss, fog gain, and seat switch (#2470)', () => {
+    const rifleman = unit('rifle-3', 'rifleman', 'rival', { q: 1, r: 0 });
+    const state = worldWith(rifleman);
+    const loop = new RenderLoop(createMountedCanvas());
+    loop.setGameState(state);
+    loop.camera.isHexVisible = () => true;
+
+    // 1) Observed battle via ViewerCombatPresentation: remains visible for 'player' even after losing sight and unit removal
+    loop.applyCombatVisual(
+      {
+        attackerId: 'player-unit-1', defenderId: rifleman.id, attackerDamage: 0, defenderDamage: 100,
+        attackerSurvived: true, defenderSurvived: false, attackerStrength: 10, defenderStrength: 4,
+        attackerPosition: { q: 0, r: 0 }, defenderPosition: rifleman.position,
+      } as CombatResult,
+      {
+        viewerId: 'player',
+        attackerVisible: true,
+        defenderVisible: true,
+        attacker: { visible: true, unit: unit('player-unit-1', 'warrior', 'player', { q: 0, r: 0 }), type: 'warrior', ownerId: 'player', position: { q: 0, r: 0 } },
+        defender: { visible: true, unit: rifleman, type: 'rifleman', ownerId: 'rival', position: rifleman.position },
+      },
+      10_000,
+    );
+    delete (loop as unknown as { state: { units: Record<string, unknown> } }).state.units[rifleman.id];
+    // Player loses sight of hex 1,0 after the battle
+    (loop as unknown as { state: { civilizations: { player: { visibility: { tiles: Record<string, string> } } } } }).state.civilizations.player.visibility.tiles['1,0'] = 'fog';
+
+    expect(entitiesAt(loop, 10_100).some(entity => entity.id === rifleman.id && entity.state === 'death')).toBe(true);
+
+    // 2) Switching active seat to 'rival' suppresses 'player's death snapshot even if 'rival' has live sight of 1,0
+    (loop as unknown as { state: { currentPlayer: string; civilizations: { rival: { visibility: { tiles: Record<string, string> } } } } }).state.currentPlayer = 'rival';
+    (loop as unknown as { state: { civilizations: { rival: { visibility: { tiles: Record<string, string> } } } } }).state.civilizations.rival.visibility.tiles['1,0'] = 'visible';
+    expect(entitiesAt(loop, 10_100).some(entity => entity.id === rifleman.id)).toBe(false);
+
+    // 3) Unobserved battle (defenderVisible: false) never creates a death snapshot even if viewer later gains sight
+    const hiddenRifleman = unit('rifle-4', 'rifleman', 'rival', { q: 4, r: 0 });
+    loop.applyCombatVisual(
+      {
+        attackerId: 'player-unit-1', defenderId: hiddenRifleman.id, attackerDamage: 0, defenderDamage: 100,
+        attackerSurvived: true, defenderSurvived: false, attackerStrength: 10, defenderStrength: 4,
+        attackerPosition: { q: 0, r: 0 }, defenderPosition: hiddenRifleman.position,
+      } as CombatResult,
+      {
+        viewerId: 'player',
+        attackerVisible: true,
+        defenderVisible: false,
+        attacker: { visible: true, unit: unit('player-unit-1', 'warrior', 'player', { q: 0, r: 0 }), type: 'warrior', ownerId: 'player', position: { q: 0, r: 0 } },
+        defender: { visible: false, unit: null, type: null, ownerId: null, position: null },
+      },
+      10_000,
+    );
+    (loop as unknown as { state: { currentPlayer: string; civilizations: { player: { visibility: { tiles: Record<string, string> } } } } }).state.currentPlayer = 'player';
+    (loop as unknown as { state: { civilizations: { player: { visibility: { tiles: Record<string, string> } } } } }).state.civilizations.player.visibility.tiles['4,0'] = 'visible';
+    expect(entitiesAt(loop, 10_100).some(entity => entity.id === hiddenRifleman.id)).toBe(false);
+  });
 });

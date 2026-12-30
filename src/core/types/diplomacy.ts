@@ -181,6 +181,7 @@ export type WarHistoryEvent =
   | { readonly type: 'participant-left'; readonly turn: number; readonly civId: string; readonly reason: WarLeaveReason }
   | { readonly type: 'participant-eliminated'; readonly turn: number; readonly civId: string }
   | { readonly type: 'city-captured'; readonly turn: number; readonly cityId: string; readonly cityName: string; readonly fromCivId: string; readonly toCivId: string; readonly wasCapital: boolean }
+  | { readonly type: 'battle-casualty'; readonly turn: number; readonly victimCivId: string; readonly killerCivId: string; readonly unitType: string; readonly observedByViewerIds?: readonly string[] }
   | { readonly type: 'goal-declared'; readonly turn: number; readonly civId: string; readonly opponentCivId: string; readonly kind: WarGoalKind }
   | { readonly type: 'settlement-signed'; readonly turn: number; readonly termCount: number }
   | { readonly type: 'concluded'; readonly turn: number; readonly outcome: WarOutcome };

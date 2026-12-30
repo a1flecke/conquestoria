@@ -328,6 +328,37 @@ export function recordCityCaptured(
   return withRecord(state, next);
 }
 
+/**
+ * Records a unit casualty between two warring major combatants with immutable event-time observers (#2470).
+ * Non-participants only see this entry if they observed the battle at event time.
+ */
+export function recordWarBattleCasualty(
+  state: GameState,
+  victimCivId: string,
+  killerCivId: string,
+  unitType: string,
+  turn: number,
+  observedByViewerIds?: readonly string[],
+): GameState {
+  const record = findActiveWarBetween(state, victimCivId, killerCivId);
+  if (!record) return state;
+  const normalizedObservers = observedByViewerIds
+    ? [...new Set(observedByViewerIds)].sort()
+    : undefined;
+  const next: WarRecord = {
+    ...record,
+    events: pushEvent(record, {
+      type: 'battle-casualty',
+      turn,
+      victimCivId,
+      killerCivId,
+      unitType,
+      ...(normalizedObservers !== undefined ? { observedByViewerIds: normalizedObservers } : {}),
+    }),
+  };
+  return withRecord(state, next);
+}
+
 export function recordGoalDeclared(
   state: GameState,
   civId: string,
@@ -439,6 +470,10 @@ function describeWarHistoryEvent(state: GameState, viewerId: string, event: WarH
         ? `${civ(event.toCivId)} captured ${civ(event.fromCivId)}'s capital, ${city}.`
         : `${civ(event.toCivId)} captured ${city} from ${civ(event.fromCivId)}.`;
     }
+    case 'battle-casualty': {
+      const unitLabel = event.unitType.replace(/_/g, ' ');
+      return `${civ(event.victimCivId)} lost a ${unitLabel} to ${civ(event.killerCivId)}.`;
+    }
     case 'goal-declared': {
       const goalText = event.kind === 'force_vassalage' ? 'force vassalage'
         : event.kind === 'conquer_city' ? 'conquer a city' : 'liberate a city';
@@ -449,6 +484,12 @@ function describeWarHistoryEvent(state: GameState, viewerId: string, event: WarH
     case 'concluded':
       return `The war concluded (${event.outcome.replace(/-/g, ' ')}).`;
   }
+}
+
+function isWarEventAuthorizedForViewer(event: WarHistoryEvent, viewerId: string): boolean {
+  if (event.type !== 'battle-casualty') return true;
+  if (event.victimCivId === viewerId || event.killerCivId === viewerId) return true;
+  return event.observedByViewerIds?.includes(viewerId) === true;
 }
 
 /**
@@ -485,11 +526,13 @@ export function getWarPresentationForViewer(state: GameState, viewerId: string, 
       leftTurn: p.leftTurn,
       leaveReason: p.leaveReason,
     })),
-    events: record.events.map(event => ({
-      type: event.type,
-      turn: event.turn,
-      text: describeWarHistoryEvent(state, viewerId, event),
-    })),
+    events: record.events
+      .filter(event => isWarEventAuthorizedForViewer(event, viewerId))
+      .map(event => ({
+        type: event.type,
+        turn: event.turn,
+        text: describeWarHistoryEvent(state, viewerId, event),
+      })),
   };
 }
 

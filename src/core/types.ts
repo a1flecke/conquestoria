@@ -1116,6 +1116,10 @@ export interface GameEvent {
   readonly message: string;
   readonly turn: number;
   readonly target?: { readonly kind: 'map'; readonly coord: HexCoord; readonly label: string };
+  /** #2470 (M3.3): event-time authorized viewers when captured at the command boundary. */
+  readonly visibleToViewerIds?: readonly string[];
+  /** #2470 (M3.3): provenance trust; `'legacy-untrusted'` is redacted and never promoted to observed intel. */
+  readonly trust?: 'observed' | 'participant' | 'public' | 'legacy-untrusted';
 }
 
 // --- Trade & Resources ---
@@ -1476,10 +1480,12 @@ export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEv
     presentationByViewer: Record<string, {
       unit: Unit;
       visibleSegments: HexCoord[][];
+      originVisible?: boolean;
+      endpointVisible?: boolean;
     }>;
   };
   'unit:created': { unit: Unit };
-  'unit:destroyed': { unitId: string; position: HexCoord };
+  'unit:destroyed': { unitId: string; position: HexCoord; visibleToViewerIds?: readonly string[] };
   'victory:resolved': {
     winnerId: string;
     winners?: string[];
@@ -1512,6 +1518,12 @@ export interface GameEvents extends DiplomacyEvents, CivilizationEvents, WorldEv
     defenderType: UnitType;
     attackerOwnerId: string;
     defenderOwnerId: string;
+    /** #2470 (M3.3): immutable per-viewer event-time projected combat snapshot. */
+    presentationByViewer?: Readonly<Record<string, {
+      readonly viewerId: string; readonly attackerVisible: boolean; readonly defenderVisible: boolean;
+      readonly attacker: { readonly visible: boolean; readonly unit: Unit | null; readonly type: UnitType | null; readonly ownerId: string | null; readonly position: HexCoord | null };
+      readonly defender: { readonly visible: boolean; readonly unit: Unit | null; readonly type: UnitType | null; readonly ownerId: string | null; readonly position: HexCoord | null };
+    }>>;
     /** Confirmed by `applyCombatOutcomeToState`: this participant was captured,
      * not destroyed. Present only when a capture actually happened, so a
      * presentation layer can never mistake a capture for a death (#657). */
