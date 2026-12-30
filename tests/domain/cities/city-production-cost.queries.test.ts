@@ -293,7 +293,7 @@ describe('#984 — the canonical path stays canonical', () => {
       && !file.endsWith('/production/production-cost.queries.ts')
       && !file.endsWith('/production/index.ts')
       && !file.endsWith('/cities/city-production-cost.queries.ts')
-      && !file.endsWith('/minor-civ-economy-system.ts'));
+      && !file.endsWith('/minor-civs/minor-civ-economy.queries.ts'));
     expect(offenders.map(file => file.slice(SRC.length + 1))).toEqual([]);
   });
 

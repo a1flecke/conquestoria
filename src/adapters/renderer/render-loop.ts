@@ -27,7 +27,7 @@ import { drawCities, getVisibleCityBadgeSlots, getVisibleHexViewportCopies } fro
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 import { AnimationSystem, type EffectAnimationData, type EffectAnimationType } from './animation-system';
 import { drawBreachedCityMarkers, drawLastStandHoldMarkers, FINAL_COMMAND_GOLD, type GeneralAbilityEffectType } from './general-ability-effects';
-import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import type { GeneralAbilityMoment } from '@/domain/generals';
 import { onCanvasAssetReady } from './canvas-asset-ready';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from './paint-clock';
 import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';

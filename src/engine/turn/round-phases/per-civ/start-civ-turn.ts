@@ -1,7 +1,7 @@
 import type { GameState, Civilization } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
 import { appendLegendaryWonderNetworkPlanResolutions } from '@/domain/wonders';
-import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
+import { getPassiveStabilizationTargets } from '@/domain/generals';
 import { resolveLandSupplyForCiv } from '@/domain/logistics';
 import { resolveAirReadinessForCiv, resolveNavalOperationsForCiv } from '@/domain/units';
 import {

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { getGeneralPresentation } from '@/domain/generals/great-general.view';
 import { showGeneralRetirementCeremony } from '@/adapters/ui/general-retirement-ceremony';
 import { MODAL_ATTR, MODAL_CANCEL_ATTR, MODAL_INITIAL_FOCUS_ATTR } from '@/adapters/ui/modal-contract';
 

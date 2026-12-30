@@ -7,10 +7,10 @@
 // (`getGovernancePolicyEligibility`, `getGovernorAssignmentEligibility`), so it can never advertise an
 // action the executor would refuse. It does not pick a policy or a city: that choice stays with the player.
 import type { GameState } from '@/core/types';
-import { getGovernanceFreeCapacity } from '@/systems/governance-capacity';
-import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
-import { getGovernancePolicyEligibility } from '@/systems/governance-policy-system';
-import { getGovernorAssignmentEligibility } from '@/systems/governor-system';
+import { getGovernanceFreeCapacity } from '@/domain/governance';
+import { GOVERNANCE_POLICY_DEFINITIONS } from '@/domain/governance';
+import { getGovernancePolicyEligibility } from '@/domain/governance';
+import { getGovernorAssignmentEligibility } from '@/domain/governance';
 import { resolveCivilizationEra } from '@/domain/research';
 
 /** Relative rank input (1-100): a deliberate choice, but never urgent. */

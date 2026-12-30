@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, HexCoord, Unit } from '@/core/types';
 import { usePropagandistAction } from '@/systems/propagandist-system';
-import { issueSeizeTheMoment } from '@/systems/great-general-abilities';
+import { issueSeizeTheMoment } from '@/domain/generals/great-general-abilities.queries';
 import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
 import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';

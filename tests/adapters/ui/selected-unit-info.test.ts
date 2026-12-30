@@ -13,7 +13,7 @@ import { resetUnitTurn } from '@/domain/units/unit-reset.turn';
 import { resolveTradeOrigin } from '@/domain/economy/trade-route-contract.queries';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { registerCrisisForce } from '@/systems/crisis-force-system';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
 import { owned } from '../../helpers/owned-state';
 import { completeCivs } from '../../helpers/complete-civs';
 

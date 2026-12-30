@@ -1,7 +1,7 @@
-import type { GameState } from '../core/types';
-import type { GovernancePolicyId } from './governance-types';
-import { getGovernancePolicyDefinition } from './governance-policy-definitions';
-import { getGovernanceFreeCapacity } from './governance-capacity';
+import type { GameState } from '@/core/types';
+import type { GovernancePolicyId } from './governance.types';
+import { getGovernancePolicyDefinition } from './governance-policy.catalog';
+import { getGovernanceFreeCapacity } from './governance-capacity.queries';
 import { withMajorCiv } from '@/domain/civs';
 
 // One lock, both directions — same anti-thrash rationale as

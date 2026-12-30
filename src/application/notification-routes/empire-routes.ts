@@ -2,8 +2,8 @@
 // #1250: a civ's own internal affairs — unrest and breakaway transitions, treasury strain and a dropped
 // production item. Every router here sinks only to the owning civ.
 import type { GameEvents, GameState, ProductionDropReason } from '@/core/types';
-import { CONCESSION_IMMUNITY_TURNS, getCityAppeaseCost } from '@/systems/faction-commands';
-import { REVOLT_UNREST_TURNS, BREAKAWAY_REVOLT_TURNS } from '@/systems/faction-unrest-model';
+import { CONCESSION_IMMUNITY_TURNS, getCityAppeaseCost } from '@/domain/governance';
+import { REVOLT_UNREST_TURNS, BREAKAWAY_REVOLT_TURNS } from '@/domain/governance';
 import { hexKey } from '@/kernel/hex-utils';
 import { describeDroppedProductionItem } from '@/domain/production';
 import type { NotificationSink } from './notification-sink';

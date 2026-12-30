@@ -18,7 +18,7 @@ import { assignCityFocus, setCityWorkedTile } from '@/domain/cities/city-work.co
 import { hexKey } from '@/kernel/hex-utils';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { CITY_LEVY_GOLD_BONUS, setCityLevy } from '@/systems/city-levy-system';
+import { CITY_LEVY_GOLD_BONUS, setCityLevy } from '@/domain/governance/city-levy.queries';
 import { grantTestResourceAccess } from '../../helpers/resource-access-fixtures';
 import { collectText, makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { City, HexCoord, ResourceType, Unit } from '@/core/types';

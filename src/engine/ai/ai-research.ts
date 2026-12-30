@@ -15,9 +15,9 @@ import { dispatchEngineSelectTech } from '@/engine/commands';
 import { BUILDINGS, buildTechUnlockIndex, getTrainableUnit, type TechUnlockIndex } from '@/domain/production';
 import { calculateCivResearchOutput } from '@/domain/economy';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
-import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
-import { UNREST_TRIGGER_PRESSURE, createUnrestEvaluationContext } from '@/systems/faction-unrest-model';
+import { getUnrestPressureBreakdown } from '@/domain/governance';
+import { UNREST_RELIEF_SOURCES } from '@/domain/governance';
+import { UNREST_TRIGGER_PRESSURE, createUnrestEvaluationContext } from '@/domain/governance';
 
 import type { AIStrategicRole } from '@/core/types/ai';
 import { techBlockedRoles } from './ai-blocked-needs';

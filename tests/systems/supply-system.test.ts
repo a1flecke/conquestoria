@@ -4,7 +4,7 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
+import { getPassiveStabilizationTargets } from '@/domain/generals/great-general.queries';
 import { resolveLandSupplyForCiv } from '@/domain/logistics/supply.turn';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 

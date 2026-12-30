@@ -6,12 +6,12 @@ import {
   GAME_ORIGINAL_LORE_IDS,
   getGeneralProfile,
   type GeneralProfile,
-} from '@/systems/great-general-profiles';
+} from '@/domain/generals/great-general-profiles.catalog';
 import {
   GENERAL_DEFINITIONS,
   STANDARD_GENERAL_COMMAND_PROFILE,
   resolveGeneralDefinition,
-} from '@/systems/great-general-definitions';
+} from '@/domain/generals/great-general.catalog';
 import type { GeneratedGeneralIdentity } from '@/core/types';
 
 /**
@@ -313,8 +313,8 @@ describe('#886 — profile content stays out of AI and persistence paths', () =>
 
   it('getGeneralProfile has at least one real consumer in src/ (not dead code)', () => {
     const consumers = tsFilesUnder('src')
-      .filter(f => !f.endsWith('great-general-profiles.ts'))
-      .filter(f => readFileSync(f, 'utf8').includes(`from '@/systems/${IMPORT_SPECIFIER}'`));
+      .filter(f => !f.endsWith('great-general-profiles.catalog.ts') && !f.endsWith('domain/generals/index.ts'))
+      .filter(f => /\bgetGeneralProfile\b/.test(readFileSync(f, 'utf8')));
     expect(consumers.length).toBeGreaterThan(0);
   });
 });

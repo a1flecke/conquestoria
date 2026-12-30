@@ -17,15 +17,18 @@ import {
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import { applyHoardChoice } from '@/systems/beast-system';
 import { recordAssessmentDigest } from '@/systems/assessment-history';
-import { setCityLevy } from '@/systems/city-levy-system';
+import {
+  assignGovernor,
+  moveGovernor,
+  removeGovernor,
+  setCityLevy,
+  setFederalismStance,
+  setGovernancePolicy,
+} from '@/domain/governance';
 import { chooseEventChainOption } from '@/systems/event-chain-choices';
-import { setFederalismStance } from '@/systems/faction-federalism';
-import { setGovernancePolicy } from '@/systems/governance-policy-system';
-import { assignGovernor, moveGovernor, removeGovernor } from '@/systems/governor-system';
 import { donateToContest } from '@/domain/victory';
-import { spawnGeneralForCiv } from '@/systems/great-general-system';
-import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
+import { spawnGeneralForCiv } from '@/domain/generals';
+import { establishQuestAwareRoute, minorCivQuestTransitionEvents } from '@/domain/minor-civs';
 import {
   applyRouteControl,
   getMarketProcurementPolicy,

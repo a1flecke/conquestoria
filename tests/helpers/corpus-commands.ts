@@ -12,10 +12,10 @@ import { processGrandContestsTurn } from '@/domain/victory/grand-contest.turn';
 import {
   getBreachPreview, getBreachTargetCityIds, getLastStandPreview, getRallyPreview, getSeizeTheMomentEligibleUnits,
   issueBreach, issueLastStand, issueRally, issueSeizeTheMoment,
-} from '@/systems/great-general-abilities';
+} from '@/domain/generals/great-general-abilities.queries';
 import { isCityBreachedBy } from '@/domain/combat/city-breach.queries';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getEffectiveCommandStats } from '@/systems/great-general-system';
+import { resolveGeneralDefinition } from '@/domain/generals/great-general.catalog';
+import { getEffectiveCommandStats } from '@/domain/generals/great-general.queries';
 import { hexKey, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { createUnit } from '@/domain/units/unit-creation.commands';

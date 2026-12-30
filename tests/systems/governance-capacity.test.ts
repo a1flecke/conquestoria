@@ -1,6 +1,6 @@
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
-import { getGovernanceCapacity, getGovernanceLoad, getGovernancePosture, GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
+import { getGovernanceCapacity, getGovernanceLoad, getGovernancePosture, GOVERNOR_LOAD_COST } from '@/domain/governance/governance-capacity.queries';
 import { makeGovernanceTestState } from './helpers/governance-fixture';
 
 describe('#987 governance capacity/load', () => {

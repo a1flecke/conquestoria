@@ -24,8 +24,8 @@ import {
   removeUnits,
   syncTransportCargoPositions,
 } from '@/domain/units';
-import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS } from '@/systems/great-general-system';
-import { appendGeneralCareerEvent } from '@/systems/great-general-career';
+import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS } from '@/domain/generals';
+import { appendGeneralCareerEvent } from '@/domain/generals';
 import { beginCityMaterialOccurrence, BUILDINGS, releaseCityMaterialCommitment } from '@/domain/production';
 import {
   buildTerritoryTileFlippedEvents,

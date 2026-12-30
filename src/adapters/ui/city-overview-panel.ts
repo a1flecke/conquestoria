@@ -1,8 +1,8 @@
 import type { GameState, City } from '@/core/types';
 import { getOwnedCities } from '@/domain/civs';
-import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
-import { computeUnrestPressure } from '@/systems/faction-pressure';
-import { getCivTotalHappiness } from '@/systems/civ-happiness';
+import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/domain/governance';
+import { computeUnrestPressure } from '@/domain/governance';
+import { getCivTotalHappiness } from '@/domain/governance';
 import { calculateProjectedCityYields } from '@/domain/cities';
 import { getTopUnrestLever } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';

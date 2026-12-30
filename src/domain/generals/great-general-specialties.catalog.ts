@@ -12,7 +12,7 @@
  * entry + some assignments; zero consumer edits (see
  * .claude/rules/balance-great-general-specialties.md "Great General Specialty Bounds").
  */
-import type { GeneralDefinition } from '@/systems/great-general-definitions';
+import type { GeneralDefinition } from './great-general.catalog';
 
 export type GeneralSpecialtyId =
   | 'generalist' | 'defensive' | 'initiative' | 'logistician' | 'mobile' | 'endurance' | 'siegemaster';

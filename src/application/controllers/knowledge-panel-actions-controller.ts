@@ -12,7 +12,7 @@
 import { getTechById } from '@/domain/research';
 import type { CouncilCardAction } from '@/core/types/council';
 import { getBestiaryEntriesForPlayer } from '@/systems/beast-presentation';
-import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';
+import { getHallOfFameForViewer } from '@/domain/generals';
 import { buildGrandContestMedalCase } from '@/domain/victory';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { markNotificationRead, resolvePirateNotificationReview } from '@/application/notifications/pirate-notification-listeners';

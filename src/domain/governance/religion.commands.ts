@@ -9,7 +9,7 @@ import {
   TRADE_ROUTE_ACCRUAL, FERVOR_MULTIPLIER, OCCUPATION_ACCRUAL,
   CITY_CONVERSION_COOLDOWN_TURNS, PREACH_POINTS, PREACH_OCCUPIED_DOUBLE,
   MISSIONARY_ACTION_COOLDOWN_TURNS,
-} from './religion-definitions';
+} from './religion.catalog';
 import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from '@/domain/visibility';

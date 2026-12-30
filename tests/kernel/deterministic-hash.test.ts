@@ -222,7 +222,7 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/systems/barbarian-system.ts', ['rolling31UnsignedByCodePoint']],
   ['src/systems/combat-reward-system.ts', ['lehmerFoldByCodePoint']],
   ['src/domain/combat/combat.queries.ts', ['fnv1a32']],
-  ['src/systems/great-general-fallback-content.ts', ['fnv1a32']],
+  ['src/domain/generals/great-general-fallback.catalog.ts', ['fnv1a32']],
   ['src/kernel/deterministic-rng.ts', ['rolling31Signed']],
   ['src/systems/pirate-actions.ts', ['fnv1a32CodePointLeadRaw']],
   ['src/systems/pirate-definitions.ts', ['fnv1a32Raw']],

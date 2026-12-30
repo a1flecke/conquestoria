@@ -1,9 +1,9 @@
 // The city panel's status banners (unrest, levy, crises, faith and the like): what each says and the buttons it
 // offers. The panel wires those buttons by their data attributes.
 import { appendElement, appendStyledButton, appendText, appendSlot } from '@/adapters/ui/dom-text';
-import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
-import { getContagionSpread, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { REVOLT_REBEL_RADIUS } from '@/systems/faction-unrest-model';
+import { getCityAppeaseCost, getConcessionCost, CONCESSION_IMMUNITY_TURNS } from '@/domain/governance';
+import { getContagionSpread, getUnrestPressureBreakdown } from '@/domain/governance';
+import { REVOLT_REBEL_RADIUS } from '@/domain/governance';
 import { isCityProductionLocked } from '@/domain/cities';
 import { getVisibility } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
@@ -11,9 +11,9 @@ import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';
 import { getCrisisFlavor, getCrisisDisplayName } from '@/domain/cities';
 import { getOutbreakSeverityMultiplier, getCatastropheRecoveryMultiplier, FAMINE_CONTAINMENT_SURPLUS_TURNS } from '@/systems/crisis-system';
-import { getStrongestPressure } from '@/systems/religion-system';
-import { CONVERSION_THRESHOLD } from '@/systems/religion-definitions';
-import { getLoyaltyThreshold, getLoyaltyTickAmount, isLoyaltyTrackEligible } from '@/systems/religion-loyalty-system';
+import { getStrongestPressure } from '@/domain/governance';
+import { CONVERSION_THRESHOLD } from '@/domain/governance';
+import { getLoyaltyThreshold, getLoyaltyTickAmount, isLoyaltyTrackEligible } from '@/domain/governance';
 import { resolvePressureSeverityForCiv } from '@/domain/civs';
 import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import {
@@ -23,7 +23,7 @@ import {
   getCityLevyUnrestAmount,
   getSetCityLevyDenial,
   isCityHeldByRecentConquest,
-} from '@/systems/city-levy-system';
+} from '@/domain/governance';
 import { type City, type CityPanelCallbacks, type GameState, civHappinessForBreakdown } from './city-panel-helpers';
 
 const GOLD = '#d4aa2c';

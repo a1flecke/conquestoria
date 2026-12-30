@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
 import {
   AUTHORED_CRESTS,
   getGeneralEraTier,
   getGeneralIdentityForUnit,
   getGeneralPresentation,
-} from '@/systems/great-general-presentation';
-import { CULTURE_FAMILIES, generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
+} from '@/domain/generals/great-general.view';
+import { CULTURE_FAMILIES, generateFallbackGeneralCandidates } from '@/domain/generals/great-general-fallback.catalog';
 import { CREST_FIELDS, GENERAL_GLYPHS } from '@/adapters/ui/general-portrait-glyphs';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GeneralDefinition, Unit } from '@/core/types';

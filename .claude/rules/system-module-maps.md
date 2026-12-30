@@ -2,7 +2,7 @@
 paths:
   - "src/domain/diplomacy/*.ts"
   - "src/domain/civs/diplomacy.queries.ts"
-  - "src/systems/faction-*.ts"
+  - "src/domain/governance/faction-*.ts"
   - "src/domain/economy/*.ts"
   - "src/domain/resources/resource-definitions.catalog.ts"
   - "tests/systems/diplomacy-*"

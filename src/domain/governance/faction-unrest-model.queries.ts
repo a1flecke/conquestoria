@@ -2,7 +2,7 @@
 // #1246: the import-light leaf of the faction/unrest family. Types, thresholds and the tiny pure
 // city/unit predicates every other faction-* module (and religion-loyalty) reads. It imports
 // nothing from the faction family, so nothing below it can form a cycle through it.
-import type { GameState, City } from '../core/types';
+import type { GameState, City } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 
 // --- Thresholds ---

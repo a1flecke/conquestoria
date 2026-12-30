@@ -3,10 +3,10 @@ import { owned } from '../helpers/owned-state';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, Unit } from '@/core/types';
-import { issueLastStand, issueRally, issueSeizeTheMoment } from '@/systems/great-general-abilities';
-import { describeGeneralAbilityMoment, MAX_DRAWN_AFFECTED_HEXES } from '@/systems/great-general-ability-presentation';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
+import { issueLastStand, issueRally, issueSeizeTheMoment } from '@/domain/generals/great-general-abilities.queries';
+import { describeGeneralAbilityMoment, MAX_DRAWN_AFFECTED_HEXES } from '@/domain/generals/great-general-ability.view';
+import { resolveGeneralDefinition } from '@/domain/generals/great-general.catalog';
+import { getGeneralPresentation } from '@/domain/generals/great-general.view';
 
 // #889: what a Great General command looked like, derived from the before/after difference.
 

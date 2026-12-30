@@ -2,7 +2,7 @@
 // #1246: Federal Autonomy policy (#927 rung 6) — constants, the toggle lock and the one command that
 // flips the stance. The relief *amount* it buys lives in faction-relief.ts, which imports this module
 // (never the reverse), so the policy never depends on the pressure model.
-import type { GameState } from '../core/types';
+import type { GameState } from '@/core/types';
 import { withMajorCiv } from '@/domain/civs';
 
 // #927 Rung 6 (final) — Federal Autonomy. The only rung that is a real

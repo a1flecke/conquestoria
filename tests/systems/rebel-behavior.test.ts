@@ -4,8 +4,8 @@ import { routeFactionTransition, routeRebelPillage } from '@/application/notific
 import { processTurn } from '@/engine/turn/turn-manager';
 import { EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
-import { REVOLT_REBEL_RADIUS } from '@/systems/faction-unrest-model';
-import { processRebelTurn as rawProcessRebelTurn } from '@/systems/rebel-behavior';
+import { REVOLT_REBEL_RADIUS } from '@/domain/governance/faction-unrest-model.queries';
+import { processRebelTurn as rawProcessRebelTurn } from '@/domain/governance/rebel-behavior.commands';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 const processRebelTurn = (
   state: Parameters<typeof rawProcessRebelTurn>[0],

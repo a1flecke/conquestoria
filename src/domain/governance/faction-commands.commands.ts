@@ -1,7 +1,7 @@
 // src/systems/faction-commands.ts
 // #1246: the player/AI instant actions on unrest — Appease and Concede, with their costs. Self-contained:
 // no pressure model, no relief ladder, no turn orchestration.
-import type { GameState, City } from '../core/types';
+import type { GameState, City } from '@/core/types';
 import { resolveCivilizationEra, TECH_TREE } from '@/domain/research';
 import { withCity, withMajorCiv } from '@/domain/civs';
 

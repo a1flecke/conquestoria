@@ -1,5 +1,5 @@
-import type { GameState } from '../core/types';
-import { getGovernanceFreeCapacity, GOVERNOR_LOAD_COST } from './governance-capacity';
+import type { GameState } from '@/core/types';
+import { getGovernanceFreeCapacity, GOVERNOR_LOAD_COST } from './governance-capacity.queries';
 import { withMajorCiv } from '@/domain/civs';
 
 /**

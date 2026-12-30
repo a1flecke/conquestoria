@@ -3,7 +3,7 @@ import { cityFollowsOwnFaith } from '@/domain/cities';
 import { hasDiscoveredMinorCiv } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { areTaggedLandmassesConnected } from '@/domain/world';
-import { canPreachTarget, getPreachReadiness, isPreachTargetEligible } from '@/systems/religion-system';
+import { canPreachTarget, getPreachReadiness, isPreachTargetEligible } from '@/domain/governance';
 import { takeFeasible } from './ai-feasible-shortlist';
 import { createOperationalRouting, getOperationalRoute } from './ai-operational-routing';
 

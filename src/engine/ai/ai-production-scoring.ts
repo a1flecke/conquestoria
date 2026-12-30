@@ -9,9 +9,9 @@ import {
   calculateCityBuildingMaintenance, calculateCivUnitMaintenance, calculateMaintenance, getEconomyStatusForCiv,
 } from '@/domain/economy';
 import { getCivHappinessFromResources } from '@/domain/resources';
-import { computeUnrestPressure } from '@/systems/faction-pressure';
-import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
-import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
+import { computeUnrestPressure } from '@/domain/governance';
+import { UNREST_RELIEF_SOURCES } from '@/domain/governance';
+import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/domain/governance';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit } from '@/domain/units';
 import { getAirBaseRoster } from '@/systems/air-operations-system';

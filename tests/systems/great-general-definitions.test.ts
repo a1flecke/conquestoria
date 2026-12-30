@@ -3,7 +3,7 @@ import {
   GENERAL_DEFINITIONS,
   STANDARD_GENERAL_COMMAND_PROFILE,
   resolveGeneralDefinition,
-} from '@/systems/great-general-definitions';
+} from '@/domain/generals/great-general.catalog';
 import type { GeneratedGeneralIdentity } from '@/core/types';
 import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';

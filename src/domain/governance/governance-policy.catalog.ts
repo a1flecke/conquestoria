@@ -1,4 +1,4 @@
-import type { GovernanceFaction, GovernancePolicyId } from './governance-types';
+import type { GovernanceFaction, GovernancePolicyId } from './governance.types';
 
 /**
  * #987 — the governance policy catalog. Exactly 3 entries, deliberately: the

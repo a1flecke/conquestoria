@@ -1,8 +1,8 @@
 ---
 paths:
-  - "src/systems/faction-*.ts"
-  - "src/systems/governance-*.ts"
-  - "src/systems/governor-*.ts"
+  - "src/domain/governance/faction-*.ts"
+  - "src/domain/governance/governance-*.ts"
+  - "src/domain/governance/governor.queries.ts"
   - "src/systems/unrest-*.ts"
   - "src/domain/production/buildings.catalog.ts"
   - "src/engine/ai/ai-production*.ts"

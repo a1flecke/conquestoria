@@ -5,9 +5,9 @@ import type { CityFaith, GameEvents } from '@/core/types';
 import {
   getForeignFaithPressure, isLoyaltyTrackEligible, getLoyaltyThreshold, getLoyaltyTickAmount,
   executeLoyaltyDefection, setLoyaltyPoints, clearLoyaltyProgress, processLoyaltyTurn,
-} from '@/systems/religion-loyalty-system';
-import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { getLoyaltyPressurePresentationForViewer } from '@/systems/loyalty-pressure-presentation';
+} from '@/domain/governance/religion-loyalty.queries';
+import { getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
+import { getLoyaltyPressurePresentationForViewer } from '@/domain/governance/loyalty-pressure.view';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { makeLoyaltyFixture } from './helpers/religion-loyalty-fixture';
 

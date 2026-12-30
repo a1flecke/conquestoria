@@ -11,11 +11,11 @@ import {
   describeGeneralCareerHighlights,
   summarizeGeneralCareer,
   type GeneralCareerSummary,
-} from '@/systems/great-general-career';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralPresentation, type GeneralPresentation } from '@/systems/great-general-presentation';
-import { getGeneralProfile } from '@/systems/great-general-profiles';
-import { getGeneralSpecialtyPresentation } from '@/systems/great-general-specialties';
+} from './great-general-career.queries';
+import { resolveGeneralDefinition } from './great-general.catalog';
+import { getGeneralPresentation, type GeneralPresentation } from './great-general.view';
+import { getGeneralProfile } from './great-general-profiles.catalog';
+import { getGeneralSpecialtyPresentation } from './great-general-specialties.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 
 export interface HallOfFameMoment {

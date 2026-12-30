@@ -1,9 +1,9 @@
 import { lehmerFoldByCodePoint } from '@/kernel/deterministic-hash';
 import type { GameState } from '@/core/types';
-import { checkAndQueueGeneralCandidateChoice, spawnGeneralForCiv } from '@/systems/great-general-system';
+import { checkAndQueueGeneralCandidateChoice, spawnGeneralForCiv } from '@/domain/generals';
 import { chooseBestGeneralCandidate } from '@/engine/ai/ai-general-command';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import type { GeneralDefinition } from '@/systems/great-general-definitions';
+import { resolveGeneralDefinition } from '@/domain/generals';
+import type { GeneralDefinition } from '@/domain/generals';
 import type { CivTurn } from './types';
 
 // #544 MR3: same char-folding convention combat-reward-system.ts's seededRoll and

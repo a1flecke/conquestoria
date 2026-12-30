@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
-import { concedeToMovement, getCityAppeaseCost, getConcessionCost } from '@/systems/faction-commands';
+import { concedeToMovement, getCityAppeaseCost, getConcessionCost } from '@/domain/governance/faction-commands.commands';
 import { makeWonderPanelFixture } from './helpers/wonder-panel-fixture';
 import type { City, GameState } from '@/core/types';
 

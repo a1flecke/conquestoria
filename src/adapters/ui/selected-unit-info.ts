@@ -22,13 +22,13 @@ import {
   UNIT_DESCRIPTIONS,
 } from '@/domain/roster';
 import { getStrategicArsenal, isSuperweaponsEnabled, resolveSuperweaponContentDescription } from '@/domain/superweapons';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralProfile } from '@/systems/great-general-profiles';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
-import { getGeneralSpecialtyPresentation, resolveGeneralMechanics } from '@/systems/great-general-specialties';
-import { getGeneralCareerForViewer, describeGeneralCareerHighlights } from '@/systems/great-general-career';
-import { getHeroicCommandEligibility, SEIZE_GRANT_MOVEMENT_POINTS } from '@/systems/great-general-abilities';
-import { getEffectiveCommandStats } from '@/systems/great-general-system';
+import { resolveGeneralDefinition } from '@/domain/generals';
+import { getGeneralProfile } from '@/domain/generals';
+import { getGeneralPresentation } from '@/domain/generals';
+import { getGeneralSpecialtyPresentation, resolveGeneralMechanics } from '@/domain/generals';
+import { getGeneralCareerForViewer, describeGeneralCareerHighlights } from '@/domain/generals';
+import { getHeroicCommandEligibility, SEIZE_GRANT_MOVEMENT_POINTS } from '@/domain/generals';
+import { getEffectiveCommandStats } from '@/domain/generals';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { renderUnitPromotionSection } from '@/adapters/ui/unit-promotion-section';
 import { createGeneralPortrait } from '@/adapters/ui/general-portrait';

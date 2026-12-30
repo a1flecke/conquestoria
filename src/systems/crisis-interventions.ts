@@ -3,7 +3,7 @@
 // specific policy; not part of the reusable staged-lifecycle machinery (crisis-lifecycle.ts).
 import type { ActiveCrisis, GameState } from '@/core/types';
 import type { PendingEvent } from '@/kernel/event-bus';
-import { getCityAppeaseCost } from './faction-commands';
+import { getCityAppeaseCost } from '@/domain/governance';
 import { withMajorCiv } from '@/domain/civs';
 
 export function applyQuarantine(

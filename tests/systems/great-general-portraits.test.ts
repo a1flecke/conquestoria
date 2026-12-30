@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { GENERAL_PORTRAIT_ART } from '@/systems/great-general-portraits';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
-import { generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { GENERAL_PORTRAIT_ART } from '@/domain/generals/great-general-portraits.catalog';
+import { getGeneralPresentation } from '@/domain/generals/great-general.view';
+import { generateFallbackGeneralCandidates } from '@/domain/generals/great-general-fallback.catalog';
 
 const ROOT = resolve(__dirname, '../..');
 const ids = Object.keys(GENERAL_PORTRAIT_ART).sort();

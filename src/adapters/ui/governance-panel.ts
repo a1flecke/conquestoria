@@ -1,6 +1,6 @@
 import { createGameButton } from '@/adapters/ui/ui-kit';
-import type { GovernancePresentation } from '@/systems/governance-presentation';
-import type { GovernancePolicyId } from '@/systems/governance-types';
+import type { GovernancePresentation } from '@/domain/governance';
+import type { GovernancePolicyId } from '@/domain/governance';
 
 const FACTION_LABEL: Record<string, string> = {
   military: 'Military', merchants: 'Merchants', clergy: 'Clergy', commons: 'Commons',

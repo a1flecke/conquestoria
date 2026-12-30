@@ -10,7 +10,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { publish, published, type EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { canUnitAttackTarget } from '@/domain/combat';
-import { REVOLT_REBEL_RADIUS } from './faction-unrest-model';
+import { REVOLT_REBEL_RADIUS } from './faction-unrest-model.queries';
 import { chooseFocusTarget, isWorthStriking, type NpcWorldSenses, routeNpcUnitFullTurn } from '@/domain/combat';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/domain/combat';
 import type { CombatCommandPort } from '@/domain/combat';

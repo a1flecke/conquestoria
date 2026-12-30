@@ -4,14 +4,14 @@
 // faction-commands (callers import those directly); this module composes them once per round and owns
 // the unrest state machine. It is imported only by the round-phase that runs it.
 import { draftOf } from '@/kernel/immutability';
-import type { GameState, City, UnitType } from '../core/types';
+import type { GameState, City, UnitType } from '@/core/types';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { createUnit, filterLegalSpawnTiles, REBEL_SPAWN_OFFSETS, spawnNeighbours } from '@/domain/units';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getCivTotalHappiness } from './civ-happiness';
+import { getCivTotalHappiness } from './civ-happiness.queries';
 import { resolveCivilizationEra } from '@/domain/research';
-import { computeUnrestPressure, getContagionSpread } from './faction-pressure';
+import { computeUnrestPressure, getContagionSpread } from './faction-pressure.queries';
 import {
   BREAKAWAY_REVOLT_TURNS,
   CONQUEST_UNREST_DURATION,
@@ -20,7 +20,7 @@ import {
   UNREST_TRIGGER_PRESSURE,
   canGarrisonCity,
   createUnrestEvaluationContext,
-} from './faction-unrest-model';
+} from './faction-unrest-model.queries';
 import { withCity } from '@/domain/civs';
 
 // --- Rebel spawning ---

@@ -1,7 +1,7 @@
 import type { City, GameMap, HexCoord, HexTile, ResourceYield } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
-import { UNREST_RELIEF_SOURCES } from '@/systems/faction-relief';
+import { UNREST_RELIEF_SOURCES } from '@/domain/governance/faction-relief.queries';
 import { calculateCityYields } from '@/domain/cities/city-yields.queries';
 import { applyEmpireTechPercents, getEmpireFlatTechYields, getEmpireTechPercents } from '@/domain/cities/tech-yields.queries';
 import {

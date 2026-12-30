@@ -26,7 +26,7 @@ import { calculateMaintenance } from '@/domain/economy/economy.queries';
 import { projectedBuildingMaintenanceImpact } from '@/engine/ai/ai-production-scoring';
 import { createMicroBoard } from '../../helpers/micro-board';
 import { workingStateOf } from '@/core/working-state';
-import { computeUnrestPressure } from '@/systems/faction-pressure';
+import { computeUnrestPressure } from '@/domain/governance/faction-pressure.queries';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';
 import { hexKey } from '@/kernel/hex-utils';

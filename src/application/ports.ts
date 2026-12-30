@@ -22,7 +22,7 @@ import type { FactionPalette } from '@/application/view-models/faction-palette';
 import type { Camera } from '@/application/view-models/camera';
 import type { HexHighlight } from '@/application/view-models/hex-highlight';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
-import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import type { GeneralAbilityMoment } from '@/domain/generals';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import type { CurtainView } from '@/engine/views';
 import type { RenderCombatPresentation, RenderMovingUnit, RenderSceneView } from '@/application/view-models/map-render-view.types';

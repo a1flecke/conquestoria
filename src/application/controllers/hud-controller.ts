@@ -36,7 +36,7 @@ import {
   FEDERALISM_TECH_ID,
   canToggleFederalism,
   getFederalismLockedUntilTurn,
-} from '@/systems/faction-federalism';
+} from '@/domain/governance';
 import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { getCivilizationStatusForViewer, requireMajorCiv } from '@/domain/civs';
 import { hasRequiredTurnChoices } from './turn-required-choices';

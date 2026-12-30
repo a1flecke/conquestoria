@@ -2,7 +2,7 @@ import type { NotificationCityAction, NotificationLogState } from './notificatio
 import type { CommerceMarketState, CommercePermissionsState, FreightProject, FreightVoyageReceipt, LuxuryServiceState, ReserveLedger, ResourceManifest, ResourceProcurementTerms, TradeRouteInterruptionReason, TradeRouteModeId } from './types/commerce';
 import type { PirateState } from './pirate-state';
 import type { DominationIntelState } from '@/domain/victory/domination.types';
-import type { GovernancePolicyId } from '@/systems/governance-types';
+import type { GovernancePolicyId } from '@/domain/governance/governance.types';
 
 // Compatibility re-exports: the definitions live in bounded-context leaves (#1361). New production code imports
 // these from the leaf; docs/core-types-barrel-ratchet.json keeps the barrel shrink-only.

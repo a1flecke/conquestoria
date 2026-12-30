@@ -9,7 +9,7 @@ paths:
   - "src/systems/barbarian-tactics.ts"
   - "src/domain/combat/npc-world-actions.commands.ts"
   - "src/domain/minor-civs/minor-civ-tactics.commands.ts"
-  - "src/systems/rebel-behavior.ts"
+  - "src/domain/governance/rebel-behavior.commands.ts"
   - "src/systems/stampede-route-system.ts"
   - "tests/engine/ai/puzzles/npc-actors.puzzles.test.ts"
   - "tests/simulation/arena/micro/npc-health.test.ts"

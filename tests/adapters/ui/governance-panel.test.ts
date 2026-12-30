@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createGovernancePanel } from '@/adapters/ui/governance-panel';
-import type { GovernancePresentation } from '@/systems/governance-presentation';
+import type { GovernancePresentation } from '@/domain/governance/governance.view';
 
 function makePresentation(overrides: Partial<GovernancePresentation> = {}): GovernancePresentation {
   return {

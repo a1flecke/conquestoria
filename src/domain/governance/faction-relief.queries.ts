@@ -3,7 +3,7 @@
 // the pressure breakdown, the AI production valuation and the AI research pull all read generically.
 // Depends on the model leaf and the federalism constants only; it never imports the pressure model, the
 // commands or the turn orchestration.
-import type { GameState, City } from '../core/types';
+import type { GameState, City } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity, getOwnedCityCount } from '@/domain/civs';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from '@/domain/units';
@@ -15,8 +15,8 @@ import {
   type UnrestEvaluationContext,
   type UnrestPressureRow,
   type UnrestReliefSource,
-} from './faction-unrest-model';
-import { FEDERALISM_TECH_ID } from './faction-federalism';
+} from './faction-unrest-model.queries';
+import { FEDERALISM_TECH_ID } from './faction-federalism.queries';
 import { clamp } from '@/kernel/compare';
 
 // Civ IV Courthouse: halves the distance-to-capital row and shaves a flat slice off

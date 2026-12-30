@@ -4,7 +4,7 @@ import { withMajorCiv } from '@/domain/civs';
 import type { EventBus } from '@/kernel/event-bus';
 import { settleTributeForCiv } from '@/domain/diplomacy';
 import { processVassalageTribute } from '@/domain/diplomacy';
-import { getFederalismRemittanceLoss } from '@/systems/faction-federalism';
+import { getFederalismRemittanceLoss } from '@/domain/governance';
 import type { CivTurn, CivIncome } from './types';
 
 /**

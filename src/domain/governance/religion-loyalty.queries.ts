@@ -3,11 +3,11 @@ import type { City, GameState, Religion } from '@/core/types';
 import type { AiGameState } from '@/core/types/ai';
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
-import { canGarrisonCity } from '@/systems/faction-unrest-model';
+import { canGarrisonCity } from './faction-unrest-model.queries';
 import {
   LOYALTY_BASE_TICK, LOYALTY_THRESHOLD_BY_CHALLENGE, FERVOR_MULTIPLIER,
   AMBIENT_FAITH_DRIFT_PER_TURN, AMBIENT_FAITH_DRIFT_CAP,
-} from '@/systems/religion-definitions';
+} from './religion.catalog';
 import { resolveOpponentChallenge } from '@/domain/civs';
 import { modifyRelationship } from '@/domain/diplomacy';
 import { minorCivQuestTransitionEvents, peacefullyAbsorbMinorCiv } from '@/domain/minor-civs';

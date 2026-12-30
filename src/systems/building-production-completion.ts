@@ -10,7 +10,7 @@
  */
 import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { BUILDINGS, chooseCircularManufacturingMaterial } from '@/domain/production';
-import { foundReligion } from '@/systems/religion-system';
+import { foundReligion } from '@/domain/governance';
 import { addWarheadToArsenal } from '@/domain/superweapons';
 import { resolveCivilizationEra } from '@/domain/research';
 

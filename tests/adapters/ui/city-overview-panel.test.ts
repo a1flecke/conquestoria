@@ -3,7 +3,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { createCityOverviewPanel } from '@/adapters/ui/city-overview-panel';
-import { getCityAppeaseCost, getConcessionCost } from '@/systems/faction-commands';
+import { getCityAppeaseCost, getConcessionCost } from '@/domain/governance/faction-commands.commands';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 import type { City, } from '@/core/types';
 

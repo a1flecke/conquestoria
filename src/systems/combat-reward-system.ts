@@ -21,10 +21,10 @@ import { getUnitRoleDefinition, normalizedExperience, UNIT_CLASS_BY_TYPE, UNIT_D
 import { applyQuestGameplayAction, type ChainTransition } from '@/domain/minor-civs';
 import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/kernel/owner-kind';
 import { getMajorCiv, requireMajorCiv, resolveCivDefinition, withCity } from '@/domain/civs';
-import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/systems/great-general-system';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abilities';
-import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/systems/great-general-career';
+import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/domain/generals';
+import { resolveGeneralDefinition } from '@/domain/generals';
+import { consumeLastStandHoldFormationWide } from '@/domain/generals';
+import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/domain/generals';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
   breakPirateTributeOnAttack, destroyPirateFaction, recordPirateShipLoss, type PirateActionEvent,

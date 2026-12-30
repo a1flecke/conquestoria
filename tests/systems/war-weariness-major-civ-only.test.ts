@@ -8,7 +8,7 @@ import { processMinorCivCoalitionsTurn } from '@/domain/minor-civs/minor-civ-coa
 import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { evaluateVassalageConsent } from '@/domain/diplomacy/treaty-consent.queries';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
+import { getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';

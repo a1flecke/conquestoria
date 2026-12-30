@@ -76,8 +76,7 @@ import {
   notifyPlayer,
 } from '@/application/cross-cutting-helpers';
 import { getHoardChoicePreview } from '@/systems/beast-system';
-import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
-import { getPendingGeneralChoiceForViewer } from '@/systems/great-general-system';
+import { getPendingGeneralChoiceForViewer, resolveGeneralDefinition, type GeneralDefinition } from '@/domain/generals';
 import { dispatchPlayerEmpireActionCommand } from '@/application/controllers/command-empire-action-dispatch';
 import {
   createPlaytestRecorder,

@@ -13,7 +13,7 @@ paths:
   - "src/domain/production/legendary-wonders.*.ts"
   - "src/domain/world/natural-wonders*"
   - "src/systems/national-project*"
-  - "src/systems/great-general-abilities.ts"
+  - "src/domain/generals/great-general-abilities.queries.ts"
   - "tests/systems/great-general-mr4-invariants.test.ts"
   - "tests/systems/movement-resolver.test.ts"
 ---

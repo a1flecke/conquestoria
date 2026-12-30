@@ -9,8 +9,8 @@
  */
 import type { HexCoord } from '@/kernel/hex';
 import type { GeneralAbilityKind, GeneralAbilityMoment } from '@/core/types/general-presentation';
-import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
-import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
+import { getHeroicCommandEligibility } from './great-general-abilities.queries';
+import { getGeneralIdentityForUnit } from './great-general.view';
 import { mapDistance } from '@/kernel/hex-utils';
 
 export type { GeneralAbilityKind, GeneralAbilityMoment };

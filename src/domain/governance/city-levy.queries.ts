@@ -1,8 +1,8 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, GameState } from '@/core/types';
-import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
-import { FEDERALISM_TECH_ID } from './faction-federalism';
+import { CONQUEST_UNREST_DURATION } from './faction-unrest-model.queries';
+import { FEDERALISM_TECH_ID } from './faction-federalism.queries';
 import { withCity } from '@/domain/civs';
 import { CITY_LEVY_GOLD_BONUS } from '@/domain/economy';
 export { CITY_LEVY_GOLD_BONUS };

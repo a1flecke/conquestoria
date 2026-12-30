@@ -1,6 +1,6 @@
-import type { GameState } from '../core/types';
-import type { GovernancePosture } from './governance-types';
-import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
+import type { GameState } from '@/core/types';
+import type { GovernancePosture } from './governance.types';
+import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy.catalog';
 import { getCapitalCity } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 

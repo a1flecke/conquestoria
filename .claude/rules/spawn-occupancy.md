@@ -7,7 +7,7 @@ paths:
   - "src/systems/unit-production-completion.ts"
   - "src/domain/units/unit-creation.commands.ts"
   - "src/domain/civs/unit-ownership.queries.ts"
-  - "src/systems/great-general-system.ts"
+  - "src/domain/generals/great-general.queries.ts"
   - "tests/systems/unit-production-completion.test.ts"
   - "tests/application/architecture-boundaries.test.ts"
 ---

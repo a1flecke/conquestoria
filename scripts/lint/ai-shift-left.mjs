@@ -1,7 +1,7 @@
 import { nameOf, someNode, sourcePath } from './source-ast.mjs';
 
 /** The major AI and every non-major actor: barbarians, pirates, beasts, city-states, rebels and stampedes. */
-const actorRoutingPaths = /^src\/(?:engine\/ai\/|systems\/(?:barbarian|pirate|beast|minor-civ|rebel|stampede)[^/]*\.ts$)/;
+const actorRoutingPaths = /^src\/(?:engine\/ai\/|(?:systems|domain\/(?:minor-civs|governance|raiders|crises))\/(?:barbarian|pirate|beast|minor-civ|rebel|stampede)[^/]*\.ts$)/;
 const schedulerPath = 'src/engine/ai/ai-round-scheduler.ts';
 const MARKER_WINDOW_LINES = 3;
 

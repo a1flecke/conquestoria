@@ -1,6 +1,6 @@
-import { resolveGeneralDefinition, type GeneralDefinition, type GeneratedGeneralIdentity } from '@/systems/great-general-definitions';
-import { getGeneralPortraitArt, type GeneralPortraitArt } from '@/systems/great-general-portraits';
-import { resolveCultureFamily, type GeneralCultureFamily } from '@/systems/great-general-fallback-content';
+import { resolveGeneralDefinition, type GeneralDefinition, type GeneratedGeneralIdentity } from './great-general.catalog';
+import { getGeneralPortraitArt, type GeneralPortraitArt } from './great-general-portraits.catalog';
+import { resolveCultureFamily, type GeneralCultureFamily } from './great-general-fallback.catalog';
 
 /**
  * #889: the ONE place a Great General's visual identity is decided.

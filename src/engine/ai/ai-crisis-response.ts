@@ -5,7 +5,7 @@ import { getPirateFleetLeader } from '@/systems/pirate-behavior';
 import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
 import type { EventBus } from '@/kernel/event-bus';
 import { dispatchEngineCrisisChoice } from '@/engine/commands';
-import { getCityAppeaseCost } from '@/systems/faction-commands';
+import { getCityAppeaseCost } from '@/domain/governance';
 import { canRestoreLand } from '@/domain/resources';
 import { findPath, getWorkerChargesRemaining, resolveUnitMoveIntent } from '@/domain/units';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

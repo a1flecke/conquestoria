@@ -1,5 +1,5 @@
 import type { ReligionBoon } from '@/core/types';
-import { BOON_DESCRIPTIONS } from '@/systems/religion-definitions';
+import { BOON_DESCRIPTIONS } from '@/domain/governance';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
 import type { ReligionBoonModalConfig } from '@/application/panel-views-port';

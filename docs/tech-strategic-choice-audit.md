@@ -148,7 +148,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `diplomacy-tech` | 3 | civics | KEEP | 3 | era-only | - | domain/diplomacy/diplomacy-actions.rules |
 | `civil-service` | 3 | civics | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, systems/unrest-guidance |
 | `drama-poetry` | 4 | civics | KEEP | 3 | unlock-valued | - | - |
-| `political-philosophy` | 4 | civics | KEEP | 3 | unlock-valued | - | domain/diplomacy/diplomacy-actions.rules, systems/faction-relief, systems/unrest-guidance |
+| `political-philosophy` | 4 | civics | KEEP | 3 | unlock-valued | - | domain/diplomacy/diplomacy-actions.rules, domain/governance/faction-relief.queries, systems/unrest-guidance |
 | `pathfinding` | 1 | exploration | KEEP | 3 | effect-valued | vision +1 (class:recon; always; none) | - |
 | `cartography` | 1 | exploration | KEEP | 0 | era-only | - | - |
 | `sailing` | 2 | exploration | KEEP | 0 | era-only | - | - |
@@ -157,7 +157,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `bridge-building` | 3 | exploration | KEEP | 3 | era-only | - | domain/units/movement-cost.queries |
 | `harbor-tech` | 3 | exploration | KEEP | 3 | unlock-valued | - | - |
 | `exploration-tech` | 4 | exploration | KEEP | 3 | effect-valued | vision +1 (all units; always; none) | - |
-| `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | domain/logistics/supply-sources.queries, domain/units/movement-cost.queries, domain/units/road-network.queries, systems/faction-relief, systems/unrest-guidance |
+| `military-logistics` | 4 | exploration | KEEP | 3 | era-only | - | domain/governance/faction-relief.queries, domain/logistics/supply-sources.queries, domain/units/movement-cost.queries, domain/units/road-network.queries, systems/unrest-guidance |
 | `foraging` | 1 | agriculture | KEEP | 3 | unlock-valued | - | - |
 | `domestication` | 1 | agriculture | KEEP | 0 | era-only | - | - |
 | `crop-rotation` | 2 | agriculture | KEEP | 2 | effect-valued | Watermills yield +1 food | domain/cities/maturity.queries |
@@ -246,7 +246,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `scientific-method` | 5 | science | KEEP | 2 | unlock+effect-valued | +1 science per library empire-wide | domain/economy/trade-route-modes.queries |
 | `optics` | 5 | science | KEEP | 3 | effect-valued | vision +1 (all units; always; none) | - |
 | `civic-humanism` | 5 | civics | KEEP | 2 | effect-valued | +1 gold per forum or courthouse | - |
-| `constitutional-law` | 5 | civics | KEEP | 3 | era-only | - | systems/faction-pressure, systems/unrest-guidance |
+| `constitutional-law` | 5 | civics | KEEP | 3 | era-only | - | domain/governance/faction-pressure.queries, systems/unrest-guidance |
 | `circumnavigation` | 5 | exploration | KEEP | 3 | unlock-valued | - | - |
 | `colonial-charter` | 5 | exploration | KEEP | 3 | effect-valued | Cities founded on foreign landmasses start with +5 production | - |
 | `plantation-farming` | 5 | agriculture | KEEP | 2 | effect-valued | Farms yield +1 food | - |
@@ -275,7 +275,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `mercantilism` | 6 | economy | KEEP | 2 | unlock+effect-valued | +1 gold per distinct peacetime trade-route partner civilization | domain/economy/trade-route-economy.queries |
 | `natural-history` | 6 | science | KEEP | 3 | unlock+effect-valued | +2 science per natural wonder in empire territory | - |
 | `hydraulics` | 6 | science | KEEP | 2 | effect-valued | +2 production in river cities | - |
-| `separation-of-powers` | 6 | civics | KEEP | 3 | effect-valued | -10% upkeep in cities with 6 or more constructions | systems/faction-relief, systems/governance-capacity |
+| `separation-of-powers` | 6 | civics | KEEP | 3 | effect-valued | -10% upkeep in cities with 6 or more constructions | domain/governance/faction-relief.queries, domain/governance/governance-capacity.queries |
 | `parliamentary-reform` | 6 | civics | KEEP | 2 | effect-valued | +2 production per forum or courthouse | - |
 | `land-survey` | 6 | exploration | KEEP | 3 | effect-valued | New cities founded with +3 food bonus | - |
 | `colonial-administration` | 6 | exploration | KEEP | 3 | unlock-valued | - | - |
@@ -298,7 +298,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `counter-espionage` | 6 | espionage | KEEP | 3 | unlock-valued | - | adapters/ui/unrest-guidance-copy, systems/espionage-modifier-definitions, systems/unrest-guidance |
 | `propaganda` | 6 | espionage | KEEP | 3 | era-only | - | systems/espionage-catalog |
 | `ecumenical-council` | 6 | spirituality | KEEP | 2 | effect-valued | +2 gold per city with a temple empire-wide | - |
-| `missionary-zeal` | 6 | spirituality | KEEP | 3 | era-only | - | systems/religion-system, systems/unit-production-completion |
+| `missionary-zeal` | 6 | spirituality | KEEP | 3 | era-only | - | domain/governance/religion.commands, systems/unit-production-completion |
 | `rifled-infantry` | 7 | military | KEEP | 3 | unlock-valued | - | - |
 | `mass-mobilization` | 7 | military | KEEP | 3 | unlock-valued | - | - |
 | `balloon-corps` | 7 | military | KEEP | 3 | unlock-valued | - | - |
@@ -321,7 +321,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `ironclad-warships` | 7 | maritime | KEEP | 3 | unlock-valued | - | systems/pirate-definitions |
 | `steam-navigation` | 7 | maritime | KEEP | 3 | unlock+effect-valued | Naval trade routes yield +2 gold; Coastal cities gain +1 production from harbours | - |
 | `steel-production` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | - |
-| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/logistics/supply-sources.queries, domain/units/movement-cost.queries, domain/world/rail.queries, systems/faction-relief, systems/governance-capacity |
+| `railway-expansion` | 7 | metallurgy | KEEP | 3 | unlock-valued | - | domain/cities/tech-yields.queries, domain/governance/faction-relief.queries, domain/governance/governance-capacity.queries, domain/logistics/supply-sources.queries, domain/units/movement-cost.queries, domain/world/rail.queries |
 | `urban-planning` | 7 | construction | KEEP | 2 | effect-valued | +2 production in cities with 3 or more buildings | - |
 | `iron-bridges` | 7 | construction | KEEP | 2 | effect-valued | +1 gold per river city | - |
 | `popular-press` | 7 | communication | KEEP | 3 | unlock-valued | - | - |
@@ -401,7 +401,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `nuclear-physics` | 10 | science | KEEP | 2 | unlock+effect-valued | +3 science in cities with a research institute | - |
 | `nuclear-theory` | 10 | science | KEEP | 2 | effect-valued | +2 science in cities with an atomic laboratory | - |
 | `radar-systems` | 10 | science | KEEP | 2 | unlock+effect-valued | +2 science in cities with a radar station | - |
-| `decolonization` | 10 | civics | KEEP | 3 | effect-valued | +1 gold per trade route to a foreign civilization | systems/faction-federalism |
+| `decolonization` | 10 | civics | KEEP | 3 | effect-valued | +1 gold per trade route to a foreign civilization | domain/governance/faction-federalism.queries |
 | `international-institutions` | 10 | civics | KEEP | 2 | unlock+effect-valued | +1 gold and +1 science in cities with a UN delegation | - |
 | `rocketry` | 10 | exploration | KEEP | 2 | unlock+effect-valued | +2 science in cities with a rocket program | - |
 | `polar-operations` | 10 | exploration | KEEP | 3 | effect-valued | +1 food and +1 production in tundra and snow tiles | domain/cities/grand-contests.catalog |

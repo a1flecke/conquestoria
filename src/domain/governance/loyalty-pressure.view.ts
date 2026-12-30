@@ -1,5 +1,5 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { isLoyaltyTrackEligible } from '@/systems/religion-loyalty-system';
+import { isLoyaltyTrackEligible } from './religion-loyalty.queries';
 
 export interface LoyaltyPressureBadge {
   cityId: string;

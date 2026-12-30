@@ -1,13 +1,13 @@
 import { published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { processFactionTurn } from '@/systems/faction-system';
+import { processFactionTurn } from '@/domain/governance';
 import { createBreakawayFromCity, processBreakawayTurn } from '@/systems/breakaway-system';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { processCrisisTurn } from '@/systems/crisis-system';
 import { processEventChainTurn } from '@/systems/event-chain-lifecycle';
 import { processWorldRacesTurn } from '@/domain/victory';
-import { processReligionTurn } from '@/systems/religion-system';
-import { processLoyaltyTurn } from '@/systems/religion-loyalty-system';
+import { processReligionTurn } from '@/domain/governance';
+import { processLoyaltyTurn } from '@/domain/governance';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

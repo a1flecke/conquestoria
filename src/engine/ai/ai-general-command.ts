@@ -1,8 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HeroicAbilityId, Unit } from '@/core/types';
 import { EventBus } from '@/kernel/event-bus';
-import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
-import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
+import { GENERAL_SPECIALTY_ASSIGNMENTS, resolveGeneralDefinition, resolveGeneralMechanics, type GeneralDefinition } from '@/domain/generals';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getCapitalCity, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import { getVisibility, isUnitConcealedFrom } from '@/domain/visibility';
@@ -17,8 +16,8 @@ import {
   getRallyPreview,
   getSeizeTheMomentEligibleUnits,
   SEIZE_GRANT_MOVEMENT_POINTS,
-} from '@/systems/great-general-abilities';
-import { getEffectiveCommandStats } from '@/systems/great-general-system';
+} from '@/domain/generals';
+import { getEffectiveCommandStats } from '@/domain/generals';
 import { hasAICombatRole } from '@/domain/units';
 import { dispatchEngineBombardCity, dispatchEngineUnitAction } from '@/engine/commands';
 import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';

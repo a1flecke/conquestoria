@@ -7,7 +7,6 @@ paths:
   - "src/core/working-state.ts"
   - "src/core/pirate-state.ts"
   - "src/core/notification-log.ts"
-  - "src/systems/*-types.ts"
   - "src/application/ports.ts"
   - "scripts/immutable-state-ratchet.mjs"
   - "scripts/data/immutable-state-baseline.json"

@@ -56,7 +56,7 @@ import {
   dispatchPlayerDiplomacyCommand,
 } from '@/application/controllers/command-diplomacy-crisis-dispatch';
 import { hasRequiredTurnChoices } from '@/application/controllers/turn-required-choices';
-import { CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
+import { CONCESSION_IMMUNITY_TURNS } from '@/domain/governance/faction-commands.commands';
 import { createGameSession } from '@/application/game-session';
 import { handleCombatResolvedEvent } from '@/application/notifications/combat-resolved-presentation';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';

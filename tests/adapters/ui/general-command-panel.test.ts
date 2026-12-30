@@ -3,9 +3,9 @@ import { fixtureValue } from '../../helpers/fixture-value';
 
 import { describe, expect, it, vi } from 'vitest';
 import { createBreachPanel, createRallyPanel, createSeizeThePanelMoment, createLastStandPanel } from '@/adapters/ui/general-command-panel';
-import type { BreachPreview, LastStandPreview, RallyPreview } from '@/systems/great-general-abilities';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
+import type { BreachPreview, LastStandPreview, RallyPreview } from '@/domain/generals/great-general-abilities.queries';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { getGeneralPresentation } from '@/domain/generals/great-general.view';
 
 describe('createRallyPanel', () => {
   function makePreview(): RallyPreview {

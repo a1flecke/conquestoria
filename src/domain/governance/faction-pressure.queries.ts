@@ -2,18 +2,18 @@
 // #1246: the unrest pressure model — one row list that both computeUnrestPressure (AI/turn processing)
 // and the city-panel breakdown build from, plus contagion and building happiness. Pure queries: it
 // reads the relief table but never imports the commands or the turn orchestration.
-import type { GameState, City } from '../core/types';
+import type { GameState, City } from '@/core/types';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getEconomyStatusForCiv } from '@/domain/economy';
 import { getCapitalCity, getChallengeProfileForCiv, getOwnedCityCount } from '@/domain/civs';
 import { resolveCivilizationEra } from '@/domain/research';
 import { BUILDINGS } from '@/domain/production';
-import { getForeignFaithPressure } from './religion-loyalty-system';
+import { getForeignFaithPressure } from './religion-loyalty.queries';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
-import { GOVERNOR_UNREST_RELIEF } from './governor-system';
-import { getUnrestReliefRows } from './faction-relief';
-import { getCityLevyUnrestAmount } from './city-levy-system';
+import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy.catalog';
+import { GOVERNOR_UNREST_RELIEF } from './governor.queries';
+import { getUnrestReliefRows } from './faction-relief.queries';
+import { getCityLevyUnrestAmount } from './city-levy.queries';
 import {
   CONQUEST_UNREST_DURATION,
   MAX_PRESSURE_DISTANCE,
@@ -23,7 +23,7 @@ import {
   createUnrestEvaluationContext,
   type UnrestEvaluationContext,
   type UnrestPressureRow,
-} from './faction-unrest-model';
+} from './faction-unrest-model.queries';
 import { clamp } from '@/kernel/compare';
 
 // Pressure caps per category

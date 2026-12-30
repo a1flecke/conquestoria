@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCivTotalHappiness } from '@/systems/civ-happiness';
+import { getCivTotalHappiness } from '@/domain/governance/civ-happiness.queries';
 import { getCivHappinessFromResources } from '@/domain/resources/resource-access.queries';
 import { createContestGame, majorIds } from '../helpers/grand-contest-fixture';
 

@@ -55,7 +55,7 @@ import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-m
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { WorldRaceConclusionMomentItem } from '@/domain/victory';
 import type { CeremonyPanelViews, VictoryPanelOptions } from '@/application/panel-views-port';
-import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
+import type { GeneralRetirementMomentItem } from '@/domain/generals';
 import type { GrandContestMedalMomentItem } from '@/domain/victory';
 import { GRAND_CONTEST_MEDAL_CEREMONY_ID } from '@/application/panel-dom-ids';
 import { createWonderDiscoveryRevealQueue, type WonderDiscoveryRevealQueueOptions } from './wonder-discovery-queue';

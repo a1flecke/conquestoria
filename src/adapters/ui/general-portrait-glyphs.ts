@@ -1,4 +1,4 @@
-import type { GeneralCrestShape, GeneralMotif } from '@/systems/great-general-presentation';
+import type { GeneralCrestShape, GeneralMotif } from '@/domain/generals';
 
 /**
  * #889: original, geometric emblem artwork for the General crest, drawn for this game (no traced or

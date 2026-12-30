@@ -4,9 +4,9 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHallOfFamePanel } from '@/adapters/ui/hall-of-fame-panel';
-import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
+import type { HallOfFameEntry } from '@/domain/generals/great-general-hall-of-fame.view';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { getGeneralPresentation } from '@/domain/generals/great-general.view';
 
 function makeEntry(over: Partial<HallOfFameEntry> = {}): HallOfFameEntry {
   return {

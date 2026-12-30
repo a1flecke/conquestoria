@@ -1,10 +1,10 @@
-import type { GameState } from '../core/types';
-import type { GovernanceFaction, GovernancePolicyId, GovernancePosture } from './governance-types';
-import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
-import { getGovernanceCapacity, getGovernanceLoad, getGovernancePosture } from './governance-capacity';
-import { isGovernancePolicyActive, getGovernancePolicyEligibility, getGovernancePolicyLockedUntilTurn } from './governance-policy-system';
-import { isCityGoverned, canToggleGovernor, getGovernorAssignmentEligibility, getGovernorLockedUntilTurn } from './governor-system';
-import { computeUnrestPressure } from './faction-pressure';
+import type { GameState } from '@/core/types';
+import type { GovernanceFaction, GovernancePolicyId, GovernancePosture } from './governance.types';
+import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy.catalog';
+import { getGovernanceCapacity, getGovernanceLoad, getGovernancePosture } from './governance-capacity.queries';
+import { isGovernancePolicyActive, getGovernancePolicyEligibility, getGovernancePolicyLockedUntilTurn } from './governance-policy.queries';
+import { isCityGoverned, canToggleGovernor, getGovernorAssignmentEligibility, getGovernorLockedUntilTurn } from './governor.queries';
+import { computeUnrestPressure } from './faction-pressure.queries';
 
 /**
  * #987 — own-empire-only governance projection. Deliberately does not expose

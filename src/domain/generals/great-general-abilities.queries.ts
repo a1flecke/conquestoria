@@ -1,9 +1,9 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, LandSupplyState, LastStandHoldState, Unit } from '@/core/types';
-import { resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
-import { BASELINE_GENERAL_MECHANICS, resolveGeneralMechanics } from '@/systems/great-general-specialties';
-import { getEffectiveCommandStats } from '@/systems/great-general-system';
-import { appendGeneralCareerEvent } from '@/systems/great-general-career';
+import { resolveGeneralDefinition, type GeneralDefinition } from './great-general.catalog';
+import { BASELINE_GENERAL_MECHANICS, resolveGeneralMechanics } from './great-general-specialties.catalog';
+import { getEffectiveCommandStats } from './great-general.queries';
+import { appendGeneralCareerEvent } from './great-general-career.queries';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { hasCityGarrison } from '@/domain/combat';
 import { UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';

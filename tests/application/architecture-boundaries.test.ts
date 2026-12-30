@@ -1216,7 +1216,8 @@ describe('#1202 — a finished trainable unit enters GameState through one compl
 
   it('the completion side effects have one owner: missionary charges and the spy record are applied only there', () => {
     expect(filesMentioning('MISSIONARY_BASE_CHARGES')).toEqual([
-      'src/systems/religion-definitions.ts',
+      'src/domain/governance/index.ts',
+      'src/domain/governance/religion.catalog.ts',
       'src/systems/unit-production-completion.ts',
     ]);
     expect(filesMentioning('createSpyFromUnit')).toEqual([
@@ -1254,8 +1255,8 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/engine/turn/round-phases/beasts.ts': 'beasts on lair tiles chosen with the beast blocker set',
     'src/systems/crisis-progression.ts': 'hunt beasts on unowned passable empty tiles away from cities',
     'src/systems/espionage-turn.ts': 'arms-smuggled rebels through ARMS_SMUGGLING_SPAWN and isLegalSpawnTile',
-    'src/systems/faction-system.ts': 'revolt rebels through filterLegalSpawnTiles',
-    'src/systems/great-general-system.ts': 'a General through findCityUnitSpawnTile (capital centre, then a legal neighbour)',
+    'src/domain/governance/faction.turn.ts': 'revolt rebels through filterLegalSpawnTiles',
+    'src/domain/generals/great-general.queries.ts': 'a General through findCityUnitSpawnTile (capital centre, then a legal neighbour)',
     'src/domain/minor-civs/minor-civ-economy.queries.ts': 'city-state production through legalSpawnPositions (terrain + blocker set)',
     'src/domain/minor-civs/minor-civ.turn.ts': 'city-state garrisons, and ally free-unit gifts through findCityUnitSpawnTile',
     'src/systems/pirate-ecology.ts': 'pirate fleets and corsair-armada hunt flotillas on empty water around a chosen habitat or target landmass',

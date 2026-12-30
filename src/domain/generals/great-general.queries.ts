@@ -1,9 +1,9 @@
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { draftOf } from '@/kernel/immutability';
 import type { Civilization, GameState, GeneralProgressState, GeneratedGeneralIdentity, PendingGeneralCandidateChoice, Unit } from '@/core/types';
-import { GENERAL_DEFINITIONS, resolveGeneralDefinition, type GeneralDefinition } from '@/systems/great-general-definitions';
-import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
-import { generateFallbackGeneralCandidates } from '@/systems/great-general-fallback-content';
+import { GENERAL_DEFINITIONS, resolveGeneralDefinition, type GeneralDefinition } from './great-general.catalog';
+import { resolveGeneralMechanics } from './great-general-specialties.catalog';
+import { generateFallbackGeneralCandidates } from './great-general-fallback.catalog';
 import { seededLcg } from '@/kernel/deterministic-rng';
 import { weightedPick } from '@/kernel/weighted-pick';
 import { resolveCivilizationEra } from '@/domain/research';
@@ -14,7 +14,7 @@ import {
   describeGeneralCareerHighlights,
   summarizeGeneralCareer,
   type GeneralCareerSummary,
-} from '@/systems/great-general-career';
+} from './great-general-career.queries';
 import { clamp } from '@/kernel/compare';
 
 /**

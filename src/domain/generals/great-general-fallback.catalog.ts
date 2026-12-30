@@ -21,7 +21,7 @@
  */
 import { fnv1a32 } from '@/kernel/deterministic-hash';
 import { seededLcg } from '@/kernel/deterministic-rng';
-import { STANDARD_GENERAL_COMMAND_PROFILE, type GeneratedGeneralIdentity } from '@/systems/great-general-definitions';
+import { STANDARD_GENERAL_COMMAND_PROFILE, type GeneratedGeneralIdentity } from './great-general.catalog';
 
 /** Broad culture registers. `generic` is the guaranteed fallback for any civ
  * with no explicit mapping (e.g. a future custom civ). */

@@ -19,11 +19,11 @@ import {
   describeGeneralCareerEnd,
   retireGeneralsAtTurnEnd,
   getPendingGeneralChoiceForViewer,
-} from '@/systems/great-general-system';
+} from '@/domain/generals/great-general.queries';
 import { chooseBestGeneralCandidate } from '@/engine/ai/ai-general-command';
-import { getHeroicCommandEligibility } from '@/systems/great-general-abilities';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { summarizeGeneralCareer } from '@/systems/great-general-career';
+import { getHeroicCommandEligibility } from '@/domain/generals/great-general-abilities.queries';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { summarizeGeneralCareer } from '@/domain/generals/great-general-career.queries';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
