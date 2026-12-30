@@ -59,32 +59,29 @@ import { validateGameCommand } from './validators';
 
 function toMoveOptions(
   actor: CommandActor,
-  eventBuffer: GameEventBuffer,
   foreignCityEntryId: string | undefined,
 ): ExecuteUnitMoveOptions {
   const entryOption = foreignCityEntryId !== undefined ? { foreignCityEntryId } : {};
   switch (actor.kind) {
     case 'human':
-      return { actor: 'player', civId: actor.civId, bus: eventBuffer, ...entryOption };
+      return { actor: 'player', civId: actor.civId, ...entryOption };
     case 'ai':
-      return { actor: 'ai', civId: actor.civId, bus: eventBuffer, ...entryOption };
+      return { actor: 'ai', civId: actor.civId, ...entryOption };
     case 'automation':
-      return { actor: 'automation', civId: actor.civId, bus: eventBuffer, ...entryOption };
+      return { actor: 'automation', civId: actor.civId, ...entryOption };
     case 'world':
-      return { actor: 'world', bus: eventBuffer };
+      return { actor: 'world' };
   }
 }
 
 function reduceMoveUnit(state: GameState, command: MoveUnitCommand): CommandResult<MoveUnitOutcome> {
-  const eventBuffer = new GameEventBuffer();
-  const moveOptions = toMoveOptions(command.actor, eventBuffer, command.foreignCityEntryId);
+  const moveOptions = toMoveOptions(command.actor, command.foreignCityEntryId);
   const destination = { q: command.to.q, r: command.to.r };
 
   let sourceState = state;
   if (command.abandonWorkerTask === true) {
     const preflight = validateUnitMove(state, command.unitId, destination, moveOptions);
     if (!preflight.ok) {
-      eventBuffer.discard();
       return rejectCommand(state, 'illegal-move', {
         detail: preflight.message,
         movementRejection: preflight,
@@ -100,7 +97,6 @@ function reduceMoveUnit(state: GameState, command: MoveUnitCommand): CommandResu
     moveOptions,
   );
   if (!moveResult.ok) {
-    eventBuffer.discard();
     return rejectCommand(state, 'illegal-move', {
       detail: moveResult.message,
       movementRejection: moveResult,
@@ -112,7 +108,7 @@ function reduceMoveUnit(state: GameState, command: MoveUnitCommand): CommandResu
     ...moveResult.state,
     commandSequence: nextSequence,
   };
-  const events = eventBuffer.drain();
+  const events = moveResult.events;
   const outcome: MoveUnitOutcome = {
     kind: 'unit:move',
     unitId: command.unitId,
@@ -189,14 +185,15 @@ function reduceDisembarkUnit(state: GameState, command: DisembarkUnitCommand): C
     });
   }
 
-  const eventBuffer = new GameEventBuffer();
   let nextState = unloaded.state;
   let revealedTiles: readonly { readonly q: number; readonly r: number }[] = [];
   let discoveredWonders: DisembarkUnitOutcome['discoveredWonders'] = [];
+  let events: CommandResult<DisembarkUnitOutcome>['events'] = [];
   const landedUnit = nextState.units[command.unitId];
   if (landedUnit && nextState.civilizations[landedUnit.owner]) {
-    const sight = applyPostStepVisibilityAndDiscovery(nextState, landedUnit.owner, eventBuffer);
+    const sight = applyPostStepVisibilityAndDiscovery(nextState, landedUnit.owner);
     nextState = sight.state;
+    events = sight.events;
     revealedTiles = sight.revealedTiles.map(coord => ({ q: coord.q, r: coord.r }));
     discoveredWonders = sight.discoveredWonders.map(discovery => ({
       wonderId: discovery.wonderId,
@@ -216,7 +213,7 @@ function reduceDisembarkUnit(state: GameState, command: DisembarkUnitCommand): C
     ok: true,
     state: nextState,
     commandSequence: nextSequence,
-    events: eventBuffer.drain(),
+    events,
     outcome: {
       kind: 'unit:disembark',
       transportId: command.transportId,

@@ -86,8 +86,8 @@ function applyFuzzAction(state: GameState, action: FuzzAction, bus: EventBus): G
       const res = executeUnitMove(state, action.unitId, action.to, {
         actor: 'player',
         civId: action.civId,
-        bus,
       });
+      if (res.ok) publish(bus, res.events);
       return res.ok ? res.state : state;
     }
 

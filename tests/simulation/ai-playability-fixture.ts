@@ -1012,7 +1012,7 @@ function playCampaign(options: AICampaignOptions, watch: { inPlay: RoundInPlay |
     let worldMs = 0;
     const gameRoundStart = now();
     const completed = runCompletedRound(state, bus, {
-      improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+      improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
       majors: (current, eventBus) => {
         const majorsStart = now();
         const result = processNonHumanMajorRound(current, eventBus, options.majorRoundOptions);

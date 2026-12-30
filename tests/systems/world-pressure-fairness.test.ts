@@ -4,7 +4,7 @@ import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processCrisisScheduler } from '@/systems/crisis-system';
 import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { processStampedeScheduling } from '@/systems/stampede-system';
@@ -116,7 +116,7 @@ describe('world pressure fairness (#529 MR3)', () => {
 
     for (let round = 0; round < 15; round++) {
       const completed = runCompletedRound(state, bus, {
-        improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+        improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
         majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
         world: (current, eventBus) => processTurn(current, eventBus),
       });

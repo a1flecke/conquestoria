@@ -1,6 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
@@ -43,7 +43,7 @@ const ROUNDS_PER_CASE = 3;
 
 function runOneRound(state: GameState): GameState {
   const result = runCompletedRound(state, new EventBus(), {
-    improvements: (current, bus) => processImprovementTurns(current, bus),
+    improvements: (current, bus) => published(bus, processImprovementTurns(current)),
     majors: (current, bus) => processNonHumanMajorRound(current, bus).state,
     world: (current, bus) => processTurn(current, bus),
   });

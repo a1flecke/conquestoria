@@ -2581,9 +2581,10 @@ describe('resource outposts survive the turn', () => {
     state = workingStateOf(outpost.state);
     // The app's round runs the improvement countdown, then the world turn (turn-round-replay.ts).
     const { processImprovementTurns } = await import('@/domain/units/improvements.turn');
+    const { published } = await import('@/kernel/event-bus');
     for (let round = 0; round < 3; round++) {
       const bus = new EventBus();
-      state = workingStateOf(processTurn(processImprovementTurns(state, bus), bus));
+      state = workingStateOf(processTurn(published(bus, processImprovementTurns(state)), bus));
     }
 
     expect(state.map.tiles[key]).toMatchObject({ improvement: 'resource_outpost', improvementTurnsLeft: 0, owner: civId });

@@ -2,7 +2,7 @@ import type { EspionageState, GameState, TradeRoute } from '@/core/types';
 import type { Unit } from './unit.types';
 import type { AIStrategicPlan, MajorCivPlanPortfolio } from '@/core/types/ai';
 import { destroyIncomingStock, getCivMaterialLedger } from '@/domain/resources';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { requireIndex } from '@/kernel/record-entry';
 
@@ -379,21 +379,23 @@ export function removeUnitsFromSlice<S extends UnitRemovalSlice>(
 
 export interface RemoveUnitsOptions {
   reason: UnitRemovalReason;
-  /** Present for a real execution: announces `trade:route-ended` for each route a removed caravan was running. */
-  bus?: EventBus;
 }
 
-export function emitEndedTradeRoutes(bus: EventBus | undefined, endedRoutes: readonly EndedTradeRoute[]): void {
-  for (const route of endedRoutes) bus?.emit('trade:route-ended', route);
+export function endedTradeRouteEvents(endedRoutes: readonly EndedTradeRoute[]): PendingEvent[] {
+  return endedRoutes.map(route => ({ type: 'trade:route-ended', data: route }));
 }
 
-/** The state-level entry point. Returns the new state plus what left, so callers announce from data. */
+/** The state-level entry point. Returns the new state plus what left and its events, so callers announce from data. */
 export function removeUnits(
   state: GameState,
   unitIds: Iterable<string>,
   options: RemoveUnitsOptions,
-): { state: GameState; removed: Unit[]; endedRoutes: EndedTradeRoute[] } {
+): { state: GameState; removed: Unit[]; endedRoutes: EndedTradeRoute[]; events: readonly PendingEvent[] } {
   const result = removeUnitsFromSlice(state, unitIds, options.reason);
-  emitEndedTradeRoutes(options.bus, result.endedRoutes);
-  return { state: result.slice, removed: result.removed, endedRoutes: result.endedRoutes };
+  return {
+    state: result.slice,
+    removed: result.removed,
+    endedRoutes: result.endedRoutes,
+    events: endedTradeRouteEvents(result.endedRoutes),
+  };
 }

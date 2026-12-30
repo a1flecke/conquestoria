@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import { publish, published } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
@@ -419,12 +419,12 @@ export function beginMajorCityAssault(
       actor: options.actor === 'ai' ? { kind: 'ai', civId: options.civId } : { kind: 'human', civId: options.civId },
       unitId: attackerId,
       to: city.position,
-      bus: options.bus,
       foreignCityEntryId: cityId,
     });
     if (!movement.ok) {
       return assaultFailure(state, 'illegal-movement');
     }
+    publish(options.bus, movement.events);
     nextState = movement.state;
     nextState = withUnit(nextState, {
           ...requireIndex(nextState.units, attackerId),

@@ -20,7 +20,7 @@ import {
 } from '@/domain/visibility';
 import { processWonderDiscovery } from '@/domain/wonders';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import {
   createEspionageCivState,
@@ -566,10 +566,11 @@ describe('#2450 incremental move visibility and last-seen reuse', () => {
     return withVisionMoveDiagnostics(() => {
       const isolated = structuredClone(preMoveState);
       const { bus, events } = createEventRecorder();
-      const result = executeUnitMove(isolated, unitId, to, { actor: 'player', civId, bus });
+      const result = executeUnitMove(isolated, unitId, to, { actor: 'player', civId });
       if (!result.ok) {
         return { result, events, fullVisibility: isolated.civilizations[civId]!.visibility };
       }
+      publish(bus, result.events);
 
       const postMove = result.state;
       const civ = postMove.civilizations[civId]!;
@@ -617,13 +618,14 @@ describe('#2450 incremental move visibility and last-seen reuse', () => {
   ): GameState {
     const reference = runFullReferenceMove(state, unitId, to, civId);
     const { bus, events } = createEventRecorder();
-    const actual = executeUnitMove(state, unitId, to, { actor: 'player', civId, bus });
+    const actual = executeUnitMove(state, unitId, to, { actor: 'player', civId });
 
     expect(actual.ok).toBe(true);
     expect(reference.result.ok).toBe(true);
     if (!actual.ok || !reference.result.ok) {
       throw new Error('Expected both actual and reference moves to succeed');
     }
+    publish(bus, actual.events);
 
     const actualVis = actual.state.civilizations[civId]!.visibility;
     const refVis = reference.result.state.civilizations[civId]!.visibility;

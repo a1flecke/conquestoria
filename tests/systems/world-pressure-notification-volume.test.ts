@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import type { Civilization, GameState } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { processImprovementTurns } from '@/domain/units/improvements.turn';
@@ -540,7 +540,7 @@ function countWorldPressureNotifications(seed: string): SeedVolumeObservation {
   for (let round = 0; round < TURNS; round++) {
     // As in the campaign round (`runCampaignRound`): each step works on the copy `runCompletedRound` made (#1934).
     const completed = runCompletedRound(state, bus, {
-      improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+      improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
       majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
       world: (current, eventBus) => processTurn(current, eventBus),
     });

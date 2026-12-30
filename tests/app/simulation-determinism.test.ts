@@ -106,7 +106,7 @@ function freshHotSeatGame(seed: string): GameState {
 function advanceRound(state: GameState): GameState {
   const bus = new EventBus();
   const result = runCompletedRound(state, bus, {
-    improvements: (s, b) => processImprovementTurns(s, b),
+    improvements: (s, b) => published(b, processImprovementTurns(s)),
     majors: (s, b) => processNonHumanMajorRound(s, b).state,
     world: (s, b) => processTurn(s, b),
     postprocess: (before, s, b) => published(b, applyStrategicWarningTransitions(before, s)),

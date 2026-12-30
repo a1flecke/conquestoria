@@ -41,7 +41,7 @@ import { executeAIUnitAttack } from '@/engine/ai/ai-unit-attack-execution';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { applyHoldSiegeOrder } from '@/engine/turn/round-phases/per-civ/standing-orders';
 import { resolveCityInteraction } from '@/systems/city-interaction';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import { freezePublishedState } from '@/kernel/published-state-freeze';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
@@ -670,15 +670,14 @@ describe('#2461 (M2.2) — mirrored human/AI/world movement, embarkation, disemb
 
     const bus = new EventBus();
     const startSeq = state.commandSequence ?? 0;
-    const afterJourney = advanceJourney(
+    const afterJourney = published(bus, advanceJourney(
       state,
       'journey-scout',
       { q: 4, r: 2 },
       actorCivId,
       [],
-      bus,
       engineMovementCommandPort,
-    );
+    ));
     expect(afterJourney.units['journey-scout']?.position).toEqual({ q: 3, r: 2 });
     expect(afterJourney.commandSequence).toBe(startSeq + 1);
 
@@ -697,7 +696,7 @@ describe('#2461 (M2.2) — mirrored human/AI/world movement, embarkation, disemb
     const staleStartSeq = staleState.commandSequence ?? 0;
     const blockedEvents: string[] = [];
     bus.on('unit:journey-blocked', ev => blockedEvents.push(ev.unitId));
-    const afterStale = advanceJourney(staleState, 'stale-walker', { q: 3, r: 2 }, actorCivId, [], bus, engineMovementCommandPort);
+    const afterStale = published(bus, advanceJourney(staleState, 'stale-walker', { q: 3, r: 2 }, actorCivId, [], engineMovementCommandPort));
     expect(afterStale.units['stale-walker']?.automation).toBeUndefined();
     expect(afterStale.commandSequence ?? 0).toBe(staleStartSeq);
     expect(blockedEvents).toContain('stale-walker');
@@ -712,7 +711,6 @@ describe('#2461 (M2.2) — mirrored human/AI/world movement, embarkation, disemb
     });
     makeVisible(exploreState, { q: 2, r: 2 }, 'player');
     const explored = applyAutoExploreOrder(exploreState, 'auto-scout', {
-      bus: new EventBus(),
       movementPort: engineMovementCommandPort,
     });
     expect(explored?.ok).toBe(true);

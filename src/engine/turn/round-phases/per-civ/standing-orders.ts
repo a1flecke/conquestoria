@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish, published } from '@/kernel/event-bus';
 import { dispatchEngineBombardCity, engineMovementCommandPort } from '@/engine/commands';
 import { advanceJourney, applyAutoExploreOrder } from '@/domain/units';
 import { computeAdministrativeExploreLeash } from '@/engine/ai/ai-exploration';
@@ -83,15 +83,17 @@ export function applyStandingOrders(state: GameState, turn: CivTurn, completedTe
     const unit = newState.units[unitId];
     if (unit?.automation?.mode === 'auto-explore') {
       const explored = applyAutoExploreOrder(newState, unitId, {
-        bus,
         leash: computeAdministrativeExploreLeash(newState, unitId) ?? undefined,
         movementPort: engineMovementCommandPort,
       });
-      if (explored) newState = explored.state;
+      if (explored) {
+        if (explored.ok) publish(bus, explored.events);
+        newState = explored.state;
+      }
     } else if (unit?.automation?.mode === 'hold-siege') {
       newState = applyHoldSiegeOrder(newState, unitId, unit.automation.cityId, bus);
     } else if (unit?.automation?.mode === 'journey') {
-      newState = advanceJourney(newState, unitId, unit.automation.destination, civId, completedTechs, bus, engineMovementCommandPort);
+      newState = published(bus, advanceJourney(newState, unitId, unit.automation.destination, civId, completedTechs, engineMovementCommandPort));
     }
   }
   return newState;

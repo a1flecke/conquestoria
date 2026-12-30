@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
@@ -108,7 +108,7 @@ describe('a graduated civilization plays its first rounds as an AI (#497)', () =
       const civsAtStart = Object.keys(current.civilizations).length;
       drift.mockClear();
       const result = runCompletedRound(current, bus, {
-        improvements: (s, b) => processImprovementTurns(s, b),
+        improvements: (s, b) => published(b, processImprovementTurns(s)),
         majors: (s, b) => {
           const processed = processNonHumanMajorRound(s, b);
           expect(processed.planningErrors, `round ${round}`).toEqual([]);

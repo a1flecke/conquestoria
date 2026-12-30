@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
@@ -31,7 +31,7 @@ import { owned, ownedDiplomacy } from '../helpers/owned-state';
 // sync recorded contact with everyone and fired a "You have encountered X" burst.
 function runRealRound(state: GameState, contactEvents: Array<{ civA: string; civB: string }>): WorkingState {
   const result = runCompletedRound(state, new EventBus(), {
-    improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+    improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
     majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
     world: (current, eventBus) => processTurn(current, eventBus),
   });

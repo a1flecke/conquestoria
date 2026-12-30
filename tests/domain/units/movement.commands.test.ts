@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../../helpers/fixture-value';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import type { GameEvents, GameMap, GameState, HexCoord, HexTile, TerrainType, Unit, UnitType } from '@/core/types';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
@@ -208,7 +208,7 @@ describe('unit-movement-system', () => {
       state,
       mover.id,
       { q: 1, r: 0 },
-      { actor: 'world', bus },
+      { actor: 'world' },
     );
 
     expect(result).toMatchObject({
@@ -217,6 +217,7 @@ describe('unit-movement-system', () => {
       discoveredWonders: [],
     });
     if (!result.ok) return;
+    publish(bus, result.events);
     expect(fixtureValue(result.state.units[mover.id]).position).toEqual({ q: 1, r: 0 });
     expect(result.state.tribalVillages[villageId]?.id).toBe(villageId);
     expect(result.state.discoveredWonders).toEqual(beforeWonders);
@@ -729,7 +730,6 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, unitId, { q: 1, r: 0 }, {
       actor: 'automation',
       civId: 'player',
-      bus: new EventBus(),
     });
 
     expect(result.ok).toBe(true);
@@ -744,7 +744,6 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, unitId, { q: 1, r: 0 }, {
       actor: 'automation',
       civId: 'player',
-      bus: new EventBus(),
     });
 
     expect(result.ok).toBe(true);
@@ -760,11 +759,11 @@ describe('unit-movement-system', () => {
     const contacts: Array<{ civA: string; civB: string }> = [];
     bus.on('civilization:first-contact', event => contacts.push(event));
 
-    executeUnitMove(state, unitId, { q: 1, r: 0 }, {
+    const moved = executeUnitMove(state, unitId, { q: 1, r: 0 }, {
       actor: 'player',
       civId: 'player',
-      bus,
     });
+    if (moved.ok) publish(bus, moved.events);
 
     expect(contacts).toEqual([{ civA: 'player', civB: hiddenCivId }]);
   });
@@ -775,7 +774,6 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, unitId, { q: 1, r: 0 }, {
       actor: 'automation',
       civId: 'player',
-      bus: new EventBus(),
     });
 
     expect(result.ok).toBe(true);
@@ -792,11 +790,11 @@ describe('unit-movement-system', () => {
     const events: Array<GameEvents['wonder:discovered']> = [];
     bus.on('wonder:discovered', event => events.push(event));
 
-    executeUnitMove(state, unitId, target, {
+    const moved = executeUnitMove(state, unitId, target, {
       actor: 'player',
       civId: 'player',
-      bus,
     });
+    if (moved.ok) publish(bus, moved.events);
 
     expect(events).toContainEqual(expect.objectContaining({
       civId: 'player',
@@ -814,10 +812,10 @@ describe('unit-movement-system', () => {
     const result = executeUnitMove(state, unitId, { q: 4, r: 1 }, {
       actor: 'player',
       civId: 'player',
-      bus,
     });
     expect(result.ok).toBe(true);
     if (!result.ok) throw new Error('expected wrapped move to succeed');
+    publish(bus, result.events);
     const revealedKeys = result.revealedTiles.map(hexKey);
 
     expect(result.to).toEqual({ q: 4, r: 1 });

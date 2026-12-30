@@ -7,7 +7,7 @@ import type { City, GameState, HexCoord, Unit } from '@/core/types';
 import { resolveChallengeForCiv, withUnit } from '@/domain/civs';
 import { perceiveLocally } from '@/domain/visibility';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { publish, type EventBus } from '@/kernel/event-bus';
+import { publish, published, type EventBus } from '@/kernel/event-bus';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { canUnitAttackTarget } from './attack-targeting';
 import { REVOLT_REBEL_RADIUS } from './faction-unrest-model';
@@ -155,7 +155,7 @@ export function processRebelTurn(
     // The city left with the rebels' cause: they are its people now.
     const secession = next.civilizations[city.owner]?.breakaway;
     if (secession?.status === 'secession' && secession.originCityId === city.id) {
-      next = removeUnits(next, [id], { reason: 'eliminated', bus }).state;
+      next = published(bus, removeUnits(next, [id], { reason: 'eliminated' }));
       continue;
     }
 
@@ -164,7 +164,7 @@ export function processRebelTurn(
     const beside = (coord: HexCoord, reach: number) => band.soldiers.some(soldier =>
       mapDistance(next.map, coord, soldier.position) <= reach);
     if (unit.health <= COLLAPSE_HEALTH && beside(unit.position, 1)) {
-      next = removeUnits(next, [id], { reason: 'destroyed', bus }).state;
+      next = published(bus, removeUnits(next, [id], { reason: 'destroyed' }));
       bus.emit('faction:rebels-dispersed', { cityId: city.id, owner: city.owner, coord: { ...unit.position } });
       continue;
     }

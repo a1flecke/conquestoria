@@ -3,18 +3,19 @@ import type { GameState } from '@/core/types';
 import type { HexTile } from '@/domain/world';
 import { getImprovementDisplayName } from '@/domain/resources';
 import { appendLegendaryWonderMilitaryFacts } from '@/domain/wonders';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { clearCompletedWorkerTasksForImprovement, clearCompletedWorkerTasksForRoad } from './worker-tasks.turn';
 
 /** Advances improvement and road work by a turn. */
-export function processImprovementTurns(state: GameState, bus: EventBus): GameState {
+export function processImprovementTurns(state: GameState): CommandOutcome<GameState> {
   const hasActiveWork = (tile: HexTile): boolean => (
     (Number.isFinite(tile.improvementTurnsLeft) && tile.improvementTurnsLeft > 0)
     || (Number.isFinite(tile.roadTurnsLeft ?? 0) && (tile.roadTurnsLeft ?? 0) > 0)
   );
-  if (!Object.values(state.map.tiles).some(hasActiveWork)) return state;
+  if (!Object.values(state.map.tiles).some(hasActiveWork)) return { state, events: [] };
   const tiles: Record<string, HexTile> = { ...state.map.tiles };
+  const events: PendingEvent[] = [];
   // `next` holds this table from the start: the steps below read each tile as it was just advanced.
   let next: GameState = { ...state, map: { ...state.map, tiles } };
   for (const [key, tile] of Object.entries(tiles)) {
@@ -25,9 +26,12 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
 
     const owner = tile.improvementOwner;
     const label = getImprovementDisplayName(tile.improvement);
-    bus.emit('improvement:completed', {
-      coord: { ...tile.coord },
-      type: tile.improvement,
+    events.push({
+      type: 'improvement:completed',
+      data: {
+        coord: { ...tile.coord },
+        type: tile.improvement,
+      },
     });
     next = clearCompletedWorkerTasksForImprovement(next, tile.coord);
     const ownerActive = Boolean(owner && !next.civilizations[owner]?.isEliminated);
@@ -76,7 +80,7 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
     const roadOwner = tile.roadOwner;
     const completedTile: HexTile = { ...tile, roadTurnsLeft, hasRoad: true };
     tiles[key] = completedTile;
-    bus.emit('road:completed', { coord: { ...tile.coord } });
+    events.push({ type: 'road:completed', data: { coord: { ...tile.coord } } });
     next = clearCompletedWorkerTasksForRoad(next, tile.coord);
     if (roadOwner) {
       if (!next.civilizations[roadOwner]?.isEliminated) {
@@ -94,5 +98,5 @@ export function processImprovementTurns(state: GameState, bus: EventBus): GameSt
       tiles[key] = { ...completedTile, roadOwner: undefined };
     }
   }
-  return next;
+  return { state: next, events };
 }

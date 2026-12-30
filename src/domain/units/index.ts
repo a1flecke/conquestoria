@@ -165,7 +165,7 @@ export { createUnit, createUnitForCiv } from './unit-creation.commands';
 export { withNewOwner } from './unit-handover.commands';
 export { type ActiveNationalProject, formatPart, type ModifierPart, sourceIsActive } from './unit-modifiers.queries';
 export {
-  emitEndedTradeRoutes,
+  endedTradeRouteEvents,
   type EndedTradeRoute,
   releaseCapturedUnitCommitments,
   removeUnits,

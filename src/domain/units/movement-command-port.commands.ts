@@ -1,4 +1,3 @@
-import type { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { executeUnitMove, type ExecuteUnitMoveResult } from './movement.commands';
 
@@ -15,7 +14,6 @@ export interface MovementPortMoveRequest {
   readonly unitId: string;
   readonly to: Readonly<HexCoord>;
   readonly foreignCityEntryId?: string;
-  readonly bus?: EventBus;
 }
 
 /**
@@ -33,13 +31,13 @@ export const fallbackMovementCommandPort: MovementCommandPort = {
     const entry = request.foreignCityEntryId !== undefined ? { foreignCityEntryId: request.foreignCityEntryId } : {};
     switch (request.actor.kind) {
       case 'human':
-        return executeUnitMove(state, request.unitId, coord, { actor: 'player', civId: request.actor.civId, bus: request.bus, ...entry });
+        return executeUnitMove(state, request.unitId, coord, { actor: 'player', civId: request.actor.civId, ...entry });
       case 'ai':
-        return executeUnitMove(state, request.unitId, coord, { actor: 'ai', civId: request.actor.civId, bus: request.bus, ...entry });
+        return executeUnitMove(state, request.unitId, coord, { actor: 'ai', civId: request.actor.civId, ...entry });
       case 'automation':
-        return executeUnitMove(state, request.unitId, coord, { actor: 'automation', civId: request.actor.civId, bus: request.bus, ...entry });
+        return executeUnitMove(state, request.unitId, coord, { actor: 'automation', civId: request.actor.civId, ...entry });
       case 'world':
-        return executeUnitMove(state, request.unitId, coord, { actor: 'world', bus: request.bus });
+        return executeUnitMove(state, request.unitId, coord, { actor: 'world' });
     }
   },
 };

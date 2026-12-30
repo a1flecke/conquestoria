@@ -3,7 +3,7 @@ import { existsSync, globSync, mkdirSync, readFileSync, renameSync, writeFileSyn
 import { deserialize, serialize } from 'node:v8';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
@@ -84,7 +84,7 @@ function fingerprint(): string {
 /** One completed round of the corpus campaign: improvements, every non-human major, then the world turn. */
 export function runCorpusRound(state: GameState): GameState {
   const result = runCompletedRound(state, new EventBus(), {
-    improvements: (current, bus) => processImprovementTurns(current, bus),
+    improvements: (current, bus) => published(bus, processImprovementTurns(current)),
     majors: (current, bus) => processNonHumanMajorRound(current, bus).state,
     world: (current, bus) => processTurn(current, bus),
   });

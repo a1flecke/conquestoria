@@ -229,9 +229,10 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     owned(owned(state.civilizations, actor), 'visibility').tiles[hexKey(inside.coord)] = 'visible';
     const bus = new EventBus();
     state = workingStateOf(checked(published(bus, commitTreatyAgreement(state, actor, defender, 'open_borders')), 'C treaty'));
-    const entered = executeUnitMove(state, army.id, inside.coord, { actor: 'player', civId: actor, bus });
+    const entered = executeUnitMove(state, army.id, inside.coord, { actor: 'player', civId: actor });
     expect(entered.ok).toBe(true);
     if (!entered.ok) return;
+    publish(bus, entered.events);
     const beforeLoss = entered.state;
     state = workingStateOf({ ...beforeLoss, civilizations: { ...beforeLoss.civilizations } });
     for (const id of [actor, defender]) state.civilizations[id] = { ...fixtureValue(state.civilizations[id]),
@@ -240,16 +241,18 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     const checkpoint = checked(state, 'C access loss');
     continuity(checkpoint, (s, events) => {
       const ready = checked(processTurn(s, events), 'C movement reset');
-      const exited = executeUnitMove(ready, army.id, outside, { actor: 'player', civId: actor, bus: events });
+      const exited = executeUnitMove(ready, army.id, outside, { actor: 'player', civId: actor });
       expect(exited.ok).toBe(true);
       if (!exited.ok) throw new Error(exited.message);
+      publish(events, exited.events);
       let next = checked(exited.state, 'C egress');
       expect(resolveUnitMoveIntent(next, army.id, inside.coord, { actor: 'player', civId: actor }).ok).toBe(false);
       next = checked(commitTreatyAgreement(next, actor, defender, 'open_borders').state, 'C renewed treaty');
       next = checked(processTurn(next, events), 'C refresh movement');
-      const returned = executeUnitMove(next, army.id, inside.coord, { actor: 'player', civId: actor, bus: events });
+      const returned = executeUnitMove(next, army.id, inside.coord, { actor: 'player', civId: actor });
       expect(returned.ok).toBe(true);
       if (!returned.ok) throw new Error(returned.message);
+      publish(events, returned.events);
       return checked(returned.state, 'C renewed movement');
     });
   }, simTimeout(851));

@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus, announced } from '@/kernel/event-bus';
+import { EventBus, announced, published } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
@@ -29,7 +29,7 @@ function candidateState(): WorkingState {
 
 function runOneRealRound(state: GameState): GameState {
   const result = runCompletedRound(state, new EventBus(), {
-    improvements: processImprovementTurns,
+    improvements: (current, bus) => published(bus, processImprovementTurns(current)),
     majors: (current, bus) => processNonHumanMajorRound(current, bus).state,
     world: processTurn,
   });

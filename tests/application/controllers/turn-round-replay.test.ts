@@ -20,7 +20,7 @@ import { isWholeState } from '../../helpers/whole-state';
 /** The campaign round built from its steps by hand, one after the other, with no round runner around them. */
 function runPhasesRound(state: ReturnType<typeof createNewGame>, bus: EventBus) {
   return runCompletedRound(state, bus, {
-    improvements: (current, eventBus) => processImprovementTurns(current, eventBus),
+    improvements: (current, eventBus) => published(eventBus, processImprovementTurns(current)),
     majors: (current, eventBus) => processNonHumanMajorRound(current, eventBus).state,
     world: (current, eventBus) => processTurn(current, eventBus),
     postprocess: (beforeRound, current, eventBus) => {

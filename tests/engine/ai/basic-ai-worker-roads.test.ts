@@ -8,7 +8,7 @@ import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
@@ -126,7 +126,7 @@ function runRounds(state: GameState, rounds: number): GameState {
   let current = state;
   for (let round = 0; round < rounds; round++) {
     const completed = runCompletedRound(current, bus, {
-      improvements: (s, eb) => processImprovementTurns(s, eb),
+      improvements: (s, eb) => published(eb, processImprovementTurns(s)),
       majors: (s, eb) => processNonHumanMajorRound(s, eb).state,
       world: (s, eb) => processTurn(s, eb),
     });
@@ -207,7 +207,7 @@ function developmentRound(state: GameState, bus = new EventBus()): GameState {
       ...unit, movementPointsLeft: 2, hasActed: false, hasMoved: false,
     }])),
   };
-  const improved = processImprovementTurns(reset, bus);
+  const improved = published(bus, processImprovementTurns(reset));
   const working = structuredClone(improved);
   const prepared = prepareMajorCivStrategicPlan(structuredClone(working), 'ai-1');
   return processPreparedAITurn(working, prepared, bus).state;
