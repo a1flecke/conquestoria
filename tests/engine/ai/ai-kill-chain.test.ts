@@ -168,6 +168,15 @@ describe('the best joint attack on a tile (#2308)', () => {
       expect(watched(20)).toBeNull();
     });
 
+    // #2570: only the two best tiles to strike from were kept, and the city was often not one of them.
+    it('may strike from its city, however many better tiles there are', () => {
+      const pieces = [piece('guard', 'archer', ME, HOME), piece('raider', 'warrior', 'player', at(3, 5), 40), piece('other', 'swordsman', 'player', at(0, 9))];
+      const delay = (_: unknown, hex: { q: number; r: number }) => (hexKey(hex) === hexKey(HOME) ? 3 : 0);
+      const from = (chain: KillChain | null) => (chain?.steps ?? []).map(step => hexKey(step.from));
+      expect(from(guarded(pieces, 3, ['raider', 'other'], { delay }))).toEqual([hexKey(HOME)]);
+      expect(from(guarded(pieces, 3, [], { delay }))).not.toEqual([hexKey(HOME)]);
+    });
+
     it('strikes from inside the city at no cost, but for the chance that it falls there', () => {
       // Staying out of the fight would cost it as much, so it is willing to take a risk.
       const inside = { stances: () => [HOME], quiet: () => 10 };

@@ -133,11 +133,11 @@ function strikersOf(context: ChainContext, units: readonly Unit[], target: Chain
     const useful = target.foes.some(foe => canAttackUnitDomain(unit, foe))
       || (target.foes.length === 0 && (target.city ? targets.includes('city') : target.camp !== undefined));
     if (!useful) return [];
-    const tiles = context.stances(unit)
-      .filter(tile => {
-        const distance = mapDistance(map, tile, target.position);
-        return distance >= 1 && distance <= range;
-      })
+    const inRange = context.stances(unit).filter(tile => {
+      const distance = mapDistance(map, tile, target.position);
+      return distance >= 1 && distance <= range;
+    });
+    const tiles = inRange
       .map(tile => {
         const answered = target.foes.some(foe => getUnitAttackProfile(foe.type).range >= mapDistance(map, tile, target.position));
         return { tile, cost: context.delay(unit, tile) + (answered ? PTE.unanswered : 0) };
@@ -148,6 +148,10 @@ function strikersOf(context: ChainContext, units: readonly Unit[], target: Chain
       .sort((left, right) => left.cost - right.cost || hexKey(left.tile).localeCompare(hexKey(right.tile)))
       .slice(0, TILES_KEPT)
       .map(({ tile }) => tile);
+    // #2570: a guard may always strike from its city, or the search would only know fights that leave the city open.
+    const post = context.postOf(unit);
+    const home = post && inRange.find(tile => hexKey(tile) === hexKey(post.city.position));
+    if (home && !tiles.includes(home)) tiles.push(home);
     return tiles.length > 0 ? [{ unit, tiles }] : [];
   })
     .sort((left, right) => punch(right.unit) - punch(left.unit) || left.unit.id.localeCompare(right.unit.id))
