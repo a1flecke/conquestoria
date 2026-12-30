@@ -346,3 +346,88 @@ test('legacy simulation seed exceptions identify one existing syntax node at the
     assert.ok((await ruleIds(lines.join('\n'), path)).includes(seeds), `${site} must not exempt the next line`);
   }
 });
+
+test('#2467 simulation-boundary rejects direct mutator imports (named, aliased, barrel, namespace, dynamic) and direct gameplay writes while allowing read-only selector controls', async () => {
+  const rule = 'conquestoria/simulation-boundary';
+  const controllerPath = 'src/application/controllers/city-panel-actions-controller.ts';
+  const bootstrapPath = 'src/application/bootstrap.ts';
+  const uiPath = 'src/adapters/ui/city-grid.ts';
+  const mainPath = 'src/main.ts';
+  const bridgePath = 'src/application/controllers/command-move-dispatch.ts';
+
+  const forbiddenImportCases = [
+    ['named mutator import', "import { setGovernancePolicy } from '@/systems/governance-policy-system'; export const go = setGovernancePolicy;"],
+    ['aliased mutator import', "import { executeUnitMove as sneakMove } from '@/domain/units'; export const go = sneakMove;"],
+    ['barrel re-export of mutator', "export { setCityLevy } from '@/systems/city-levy-system';"],
+    ['namespace import of mutator module', "import * as gov from '@/systems/governance-policy-system'; export const all = gov;"],
+    ['dynamic import of mutator module', "export const load = () => import('@/systems/espionage-system');"],
+  ];
+
+  for (const [label, code] of forbiddenImportCases) {
+    assert.ok((await ruleIds(code, controllerPath)).includes(rule), `controller should reject ${label}`);
+    assert.ok((await ruleIds(code, bootstrapPath)).includes(rule), `bootstrap should reject ${label}`);
+  }
+
+  const directWriteCases = [
+    [
+      'direct property write on GameState unit',
+      `import type { GameState } from '@/core/types';
+      export function hack(state: GameState, id: string) { state.units[id]!.health = 10; }`,
+    ],
+    [
+      'compound assignment on GameState city',
+      `import type { GameState } from '@/core/types';
+      export function hack(state: GameState, id: string) { state.cities[id]!.population += 1; }`,
+    ],
+    [
+      'delete on GameState record',
+      `import type { GameState } from '@/core/types';
+      export function hack(state: GameState, id: string) { delete state.units[id]; }`,
+    ],
+    [
+      'in-place array push on GameState queue',
+      `import type { GameState } from '@/core/types';
+      export function hack(state: GameState, id: string) { state.cities[id]!.productionQueue.push('warrior'); }`,
+    ],
+    [
+      'Object.assign into GameState sub-record',
+      `import type { GameState } from '@/core/types';
+      export function hack(state: GameState, id: string) { Object.assign(state.units[id]!, { health: 1 }); }`,
+    ],
+  ];
+
+  for (const [label, code] of directWriteCases) {
+    assert.ok((await ruleIds(code, mainPath)).includes(rule), `main.ts should reject ${label}`);
+    assert.ok((await ruleIds(code, uiPath)).includes(rule), `UI adapter should reject ${label}`);
+    assert.ok((await ruleIds(code, controllerPath)).includes(rule), `migrated controller should reject ${label}`);
+  }
+
+  // Ordinary read-only selector controls & canonical command bridge calls must pass cleanly
+  const allowedCases = [
+    [
+      controllerPath,
+      `import type { GameState } from '@/core/types';
+      import { getGovernancePresentation } from '@/systems/governance-presentation';
+      import { previewPlayerUnitDisband } from '@/systems/unit-lifecycle-system';
+      export function read(state: GameState, civId: string, unitId: string) {
+        return { gov: getGovernancePresentation(state, civId), disband: previewPlayerUnitDisband(state, civId, unitId), hp: state.units[unitId]?.health };
+      }`,
+    ],
+    [
+      uiPath,
+      `import type { GameState } from '@/core/types';
+      import { getVisibility } from '@/domain/visibility';
+      export function read(state: GameState, civId: string) {
+        return { getVisibility, turn: state.turn, count: Object.keys(state.units).length };
+      }`,
+    ],
+    [
+      bridgePath,
+      "import { dispatchCommand } from '@/engine/commands'; export const run = dispatchCommand;",
+    ],
+  ];
+
+  for (const [filePath, code] of allowedCases) {
+    assert.ok(!(await ruleIds(code, filePath)).includes(rule), `${filePath} should allow read-only / bridge code`);
+  }
+});

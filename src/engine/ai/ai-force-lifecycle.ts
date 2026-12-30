@@ -7,11 +7,11 @@ import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { isSpyUnitType } from '@/systems/espionage-system';
 import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
+import { dispatchEngineUnitAction } from '@/engine/commands';
 import { hasAICombatRole } from '@/domain/units';
 import { HOME_GUARD_ROAMERS } from './ai-home-guard';
 
-type GameState = Parameters<typeof removePlayerUnitFromState>[0];
+type GameState = Parameters<typeof dispatchEngineUnitAction>[0];
 type Unit = NonNullable<GameState['units'][string]>;
 type City = ReturnType<typeof getOwnedCities>[number];
 type TreasuryStrainLevel = ReturnType<typeof getEconomyStatusForCiv>['strainLevel'];
@@ -215,7 +215,12 @@ export function retireSurplusUnits(
   for (let i = 0; i < retireLimit; i++) {
     const candidate = retireable[i];
     if (!candidate) break;
-    next = removePlayerUnitFromState(next, civId, candidate.id, bus);
+    const disbanded = dispatchEngineUnitAction(next, {
+      actor: { kind: next.civilizations[civId]?.isHuman ? 'automation' : 'ai', civId },
+      action: { kind: 'disband', unitId: candidate.id },
+      bus,
+    });
+    if (disbanded.ok) next = disbanded.state;
   }
   return next;
 }

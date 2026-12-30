@@ -2430,6 +2430,48 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
           .toContain('dispatchEngineDiplomacyAction(');
       }
     });
+
+    it('restricts direct unit, empire, espionage, and strategic mutations in controllers, bootstrap, adapters, main, and AI to dispatchCommand (#2467)', () => {
+      const guardedPrefixes = [
+        'src/application/controllers/',
+        'src/application/bootstrap.ts',
+        'src/adapters/',
+        'src/main.ts',
+        'src/engine/ai/',
+      ];
+      const directMutatorPattern = /\b(?:applyUnitUpgrade|removePlayerUnitFromState|fortifyUnitInState|setGovernancePolicy|assignGovernor|removeGovernor|moveGovernor|setFederalismStance|setCityLevy|chooseCircularManufacturingMaterial|chooseEventChainOption|applyHoardChoice|spawnGeneralForCiv|donateToContest|establishQuestAwareRoute|applyRouteControl|setCommerceResourcePolicy|setFuelConservationPolicy|runCounterIntelSweep|goPublicAboutIncident|executeStrategicLaunch)\s*\(/;
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (!guardedPrefixes.some(prefix => rel === prefix || rel.startsWith(prefix))) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (directMutatorPattern.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+
+      // Canonical round pipeline runs through dispatchCommand('round:advance')
+      expect(readFileSync(resolve(srcRootDir, 'application/controllers/turn-round-replay.ts'), 'utf8'))
+        .toContain('createRoundAdvanceCommand(');
+    });
+
+    it('guarantees zero DOM or adapter/application dependencies enter simulation code (#2467)', () => {
+      const simulationRoots = ['src/engine/', 'src/domain/', 'src/systems/', 'src/core/', 'src/kernel/'];
+      const forbiddenImportPattern = /\bfrom\s+['"]@\/(?:adapters|application)\//;
+      const forbiddenDomPattern = /\b(?:HTMLElement|HTMLCanvasElement|HTMLDivElement|HTMLButtonElement|CanvasRenderingContext2D|MutationObserver|document\.(?:getElementById|querySelector|createElement|body|addEventListener)|window\.(?:addEventListener|prompt|confirm|alert|location))\b/;
+      const importViolators: string[] = [];
+      const domViolators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (!simulationRoots.some(prefix => rel.startsWith(prefix))) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (forbiddenImportPattern.test(src)) importViolators.push(rel);
+        if (forbiddenDomPattern.test(src)) domViolators.push(rel);
+      }
+      expect(importViolators).toEqual([]);
+      expect(domViolators).toEqual([]);
+    });
   });
 });
 

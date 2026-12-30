@@ -4,6 +4,7 @@ import tseslint from 'typescript-eslint';
 import { adapterCommands } from './scripts/lint/adapter-commands.mjs';
 import { aiShiftLeft } from './scripts/lint/ai-shift-left.mjs';
 import { noUnseededRandom } from './scripts/lint/no-unseeded-random.mjs';
+import { simulationBoundary } from './scripts/lint/simulation-boundary.mjs';
 import { simulationSeeds } from './scripts/lint/simulation-seeds.mjs';
 import { sourceOwnership } from './scripts/lint/source-ownership.mjs';
 import { sourcePresentation } from './scripts/lint/source-presentation.mjs';
@@ -64,6 +65,7 @@ export default defineConfig([
         'adapter-commands': adapterCommands,
         'ai-shift-left': aiShiftLeft,
         'no-unseeded-random': noUnseededRandom,
+        'simulation-boundary': simulationBoundary,
         'simulation-seeds': simulationSeeds,
         'source-ownership': sourceOwnership,
         'source-presentation': sourcePresentation,
@@ -87,6 +89,7 @@ export default defineConfig([
       'conquestoria/adapter-commands': 'error',
       'conquestoria/ai-shift-left': 'error',
       'conquestoria/no-unseeded-random': 'error',
+      'conquestoria/simulation-boundary': 'error',
       'conquestoria/simulation-seeds': 'error',
       'conquestoria/source-ownership': 'error',
       'conquestoria/source-presentation': 'error',
