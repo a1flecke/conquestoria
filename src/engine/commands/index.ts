@@ -3,14 +3,17 @@ export {
   dispatchEngineAttackTarget,
   dispatchEngineBeastMove,
   dispatchEngineBombardCity,
+  dispatchEngineCityProduction,
   dispatchEngineDisembark,
   dispatchEngineEmbark,
   dispatchEngineFoundCity,
   dispatchEngineMove,
   dispatchEnginePirateArmadaRelocate,
+  dispatchEngineRushBuy,
   engineCombatCommandPort,
   engineMovementCommandPort,
   resolveAttackModeForAttacker,
+  type EngineCityProductionResult,
   type EngineFoundCityResult,
 } from './helpers';
 export {
@@ -21,7 +24,9 @@ export {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createSetCityProductionCommand,
   type AcceptedCommandRecord,
+  type CityProductionEdit,
   type CommandRevision,
   type GameCommand,
 } from './types';

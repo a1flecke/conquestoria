@@ -24,21 +24,17 @@ import { initializeLegendaryWonderProjectsForCity, startLegendaryWonderBuild } f
 import { chooseCircularManufacturingMaterial, getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';
 import {
   assignCityFocus,
-  ENQUEUE_DENIAL_MESSAGES,
-  enqueueCityProduction,
-  QUEUE_COMMAND_DENIAL_MESSAGES,
-  removeCityProductionCommand,
-  reorderCityProductionCommand,
   setCityWorkedTile,
-  setIdleProduction,
 } from '@/domain/cities';
-import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { setCityLevy } from '@/systems/city-levy-system';
 import { applyEmpireContainment, applyQuarantine, applyRemedy } from '@/systems/crisis-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { evaluateUnitUpgrade } from '@/systems/unit-upgrade-system';
+import {
+  dispatchPlayerCityProductionCommand,
+  dispatchPlayerRushBuyCommand,
+} from './command-move-dispatch';
 import { controlTradeRoute, createPanelMountProbe, type PanelActionsCommonDeps, type PanelActionsCrossCalls } from './panel-actions-shared';
-import { withCity } from '@/domain/civs';
 
 type VictoryProgressProjector = (state: GameState, viewerId: string) => VictoryProgressSection | undefined;
 
@@ -401,12 +397,14 @@ export function createCityPanelActionsController(
         if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
-        const result = enqueueCityProduction(deps.session.getState(), cityId, itemId);
+        const result = dispatchPlayerCityProductionCommand(
+          { session: deps.session, bus: deps.bus },
+          { cityId, edit: { kind: 'enqueue', itemId } },
+        );
         if (!result.ok) {
-          deps.showNotification(`${targetCity.name}: ${ENQUEUE_DENIAL_MESSAGES[result.reason]}`, 'warning');
+          deps.showNotification(`${targetCity.name}: ${result.message}`, 'warning');
           return;
         }
-        deps.session.commit(result.state);
         deps.showNotification(`${targetCity.name}: queued ${getProductionDisplayName(itemId)}`, 'info');
         return deps.session.getState();
       },
@@ -456,39 +454,47 @@ export function createCityPanelActionsController(
         if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
-        const result = reorderCityProductionCommand(
-          deps.session.getState(),
-          cityId,
-          fromIndex,
-          toIndex,
-          targetCity.productionMaterials?.queueRevision ?? 0,
+        const result = dispatchPlayerCityProductionCommand(
+          { session: deps.session, bus: deps.bus },
+          {
+            cityId,
+            edit: {
+              kind: 'reorder',
+              fromIndex,
+              toIndex,
+              expectedQueueRevision: targetCity.productionMaterials?.queueRevision ?? 0,
+            },
+          },
         );
         if (!result.ok) {
           if (result.reason !== 'city-not-found') {
-            deps.showNotification(QUEUE_COMMAND_DENIAL_MESSAGES[result.reason], 'warning');
+            deps.showNotification(result.message, 'warning');
           }
           return deps.session.getState();
         }
-        deps.session.commit(result.state);
         return deps.session.getState();
       },
       onRemoveQueueItem: (cityId, index) => {
         if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
-        const result = removeCityProductionCommand(
-          deps.session.getState(),
-          cityId,
-          index,
-          targetCity.productionMaterials?.queueRevision ?? 0,
+        const result = dispatchPlayerCityProductionCommand(
+          { session: deps.session, bus: deps.bus },
+          {
+            cityId,
+            edit: {
+              kind: 'remove',
+              index,
+              expectedQueueRevision: targetCity.productionMaterials?.queueRevision ?? 0,
+            },
+          },
         );
         if (!result.ok) {
           if (result.reason !== 'city-not-found') {
-            deps.showNotification(QUEUE_COMMAND_DENIAL_MESSAGES[result.reason], 'warning');
+            deps.showNotification(result.message, 'warning');
           }
           return deps.session.getState();
         }
-        deps.session.commit(result.state);
         return deps.session.getState();
       },
       onOpenWonderPanel: (selectedCityId) => {
@@ -565,25 +571,24 @@ export function createCityPanelActionsController(
         if (!guardCitySession()) return;
         const targetCity = deps.session.getState().cities[cityId];
         if (!targetCity) return;
-        deps.session.commit(withCity(deps.session.getState(), setIdleProduction(targetCity, mode)));
+        dispatchPlayerCityProductionCommand(
+          { session: deps.session, bus: deps.bus },
+          { cityId, edit: { kind: 'set-idle', mode } },
+        );
         return deps.session.getState();
       },
       onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
         if (!guardCitySession()) return deps.session.getState();
         const state = deps.session.getState();
-        const result = rushBuyActiveProduction(
-          state,
-          state.currentPlayer,
-          cityId,
-          deps.bus,
-          { expectedOccurrence },
+        const result = dispatchPlayerRushBuyCommand(
+          { session: deps.session, bus: deps.bus },
+          { cityId, expectedOccurrence },
         );
         if (!result.ok) {
           deps.showNotification(result.message, 'warning');
           return state;
         }
         const cityName = requireIndex(result.state.cities, cityId).name;
-        deps.session.commit(result.state);
         deps.showNotification(`${cityName}: rush bought ${result.label} for ${result.cost} gold.`, 'success');
         return deps.session.getState();
       },

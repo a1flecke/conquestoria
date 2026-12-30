@@ -5,7 +5,8 @@ import {
   type EconomyProjection,
   getRushBuyQuote,
 } from '@/systems/economy-system';
-import { completesFromOwnProduction, rushBuyActiveProduction } from '@/systems/rush-buy-system';
+import { dispatchEngineRushBuy } from '@/engine/commands';
+import { completesFromOwnProduction } from '@/systems/rush-buy-system';
 import { BUILDINGS } from '@/domain/production';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getAIStrategicRoles, hasAICombatRole } from '@/domain/units';
@@ -139,7 +140,15 @@ export function applyAIGoldSpending(state: GameState, civId: string, bus: EventB
     // #1415: last, because it is the only check that projects city yields -- it runs only for a purchase that
     // would otherwise happen. A purchase production makes redundant forfeits the turn's output.
     if (completesFromOwnProduction(nextState, civId, cityId)) continue;
-    const result = rushBuyActiveProduction(nextState, civId, cityId, bus);
+    const actor = civ.isHuman
+      ? ({ kind: 'automation', civId } as const)
+      : ({ kind: 'ai', civId } as const);
+    const result = dispatchEngineRushBuy(nextState, {
+      actor,
+      cityId,
+      expectedOccurrence: quote.occurrence,
+      bus,
+    });
     if (result.ok) {
       nextState = result.state;
       budget.upkeepChanged();

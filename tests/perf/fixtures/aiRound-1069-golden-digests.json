@@ -1,7 +1,7 @@
 {
   "e1": {
     "state": {
-      "__whole": "7656661f470b",
+      "__whole": "43225a2e3128",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "53034a8b8535",
@@ -10,7 +10,7 @@
       "cities": "198eeea484dd",
       "cityFaith": "44136fa355b3",
       "civilizations": "d0245dfcf266",
-      "commandSequence": "bdd2d3af3a5a",
+      "commandSequence": "0fd42b3f73c4",
       "commerceMarket": "d2218c3ddb57",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -70,7 +70,7 @@
   },
   "e2": {
     "state": {
-      "__whole": "af46d2b21644",
+      "__whole": "90d7d03c1f9c",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "0e2690ee254c",
@@ -79,7 +79,7 @@
       "cities": "56d5d6d8ae26",
       "cityFaith": "44136fa355b3",
       "civilizations": "3d81a60c8f15",
-      "commandSequence": "4a8596a7790b",
+      "commandSequence": "d29d53701d3c",
       "commerceMarket": "4885a5f01485",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",

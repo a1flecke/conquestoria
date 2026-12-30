@@ -1650,10 +1650,7 @@ describe('#1220 — a production queue grows through exactly one validated enque
     const callers = files.filter(file => /\benqueueCityProduction\(/.test(strip(file.source))
       && file.path !== 'src/domain/cities/production-queue.commands.ts');
     expect(callers.map(file => file.path).sort()).toEqual([
-      'src/application/controllers/city-panel-actions-controller.ts',
-      'src/application/controllers/turn-required-choices.ts',
-      'src/application/diagnostics-replay.ts',
-      'src/engine/ai/ai-production.ts',
+      'src/engine/commands/dispatch.ts',
       'src/engine/setup/scenario-steps/freight-replay.ts',
     ]);
     for (const caller of callers) {
@@ -2306,6 +2303,40 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
         expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route city founding through dispatchEngineFoundCity`)
           .toContain('dispatchEngineFoundCity(');
       }
+    });
+
+    it('restricts direct production queue and rush-buy mutations to the command reducer and defining modules (#2465)', () => {
+      const allowedQueueEditors = new Set([
+        'src/domain/cities/production-queue.commands.ts',
+        'src/engine/commands/dispatch.ts',
+      ]);
+      const allowedRushBuy = new Set([
+        'src/systems/rush-buy-system.ts',
+        'src/engine/commands/dispatch.ts',
+        'src/engine/setup/scenario-steps/freight-capital.ts',
+        'src/engine/setup/scenario-steps/freight-replay.ts',
+      ]);
+      const queueViolators: string[] = [];
+      const rushViolators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (!allowedQueueEditors.has(rel) && /\b(?:reorderCityProductionCommand|removeCityProductionCommand|setIdleProduction)\s*\(/.test(src)) {
+          queueViolators.push(rel);
+        }
+        if (!allowedRushBuy.has(rel) && /\brushBuyActiveProduction\s*\(/.test(src)) {
+          rushViolators.push(rel);
+        }
+      }
+      expect(queueViolators).toEqual([]);
+      expect(rushViolators).toEqual([]);
+
+      expect(readFileSync(resolve(srcRootDir, 'application/controllers/city-panel-actions-controller.ts'), 'utf8'))
+        .toContain('dispatchPlayerRushBuyCommand(');
+      expect(readFileSync(resolve(srcRootDir, 'engine/ai/ai-production.ts'), 'utf8'))
+        .toContain('dispatchEngineCityProduction(');
+      expect(readFileSync(resolve(srcRootDir, 'engine/ai/ai-treasury.ts'), 'utf8'))
+        .toContain('dispatchEngineRushBuy(');
     });
   });
 });

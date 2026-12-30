@@ -7,15 +7,19 @@ import {
   createEmbarkUnitCommand,
   createFoundCityCommand,
   createMoveUnitCommand,
+  createSetCityProductionCommand,
   dispatchCommand,
   resolveAttackModeForAttacker,
   type AcceptedCommandRecord,
+  type CityProductionEdit,
   type CommandRevision,
+  type EngineCityProductionResult,
   type EngineFoundCityResult,
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
 import type { ExecuteUnitMoveResult, TransportActionResult } from '@/domain/units';
+import type { RushBuyResult } from '@/systems/rush-buy-system';
 import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
 
 export interface PlayerMoveDispatchDeps {
@@ -62,6 +66,19 @@ export interface PlayerBombardCityDispatchInput {
 
 export interface PlayerFoundCityDispatchInput {
   readonly settlerId: string;
+  readonly expectedRevision?: CommandRevision;
+}
+
+export interface PlayerCityProductionDispatchInput {
+  readonly cityId: string;
+  readonly edit: Exclude<CityProductionEdit, Readonly<{ kind: 'rush-buy'; expectedOccurrence?: number }>>;
+  readonly expectedRevision?: CommandRevision;
+}
+
+export interface PlayerRushBuyDispatchInput {
+  readonly cityId: string;
+  /** #2405/#2465: carry the originally quoted occurrence so a delayed click never buys a replacement item. */
+  readonly expectedOccurrence: number;
   readonly expectedRevision?: CommandRevision;
 }
 
@@ -493,5 +510,94 @@ export function dispatchPlayerFoundCityCommand(
     cityId: result.outcome.cityId,
     cityName: result.outcome.cityName,
     contactsDiscovered: result.outcome.contactsDiscovered,
+  };
+}
+
+export function dispatchPlayerCityProductionCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerCityProductionDispatchInput,
+): EngineCityProductionResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createSetCityProductionCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    cityId: input.cityId,
+    edit: input.edit,
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.productionRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.productionRejection.reason,
+        message: result.productionRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: result.reason === 'unknown-city' ? 'city-not-found' : 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'city:set-production' || result.outcome.editKind === 'rush-buy') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for city:set-production`);
+  }
+
+  commitAcceptedCommand(deps, result, command);
+  return { ok: true, state: result.state };
+}
+
+export function dispatchPlayerRushBuyCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerRushBuyDispatchInput,
+): RushBuyResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createSetCityProductionCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    cityId: input.cityId,
+    edit: { kind: 'rush-buy', expectedOccurrence: input.expectedOccurrence },
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.productionRejection?.kind === 'rush-buy') {
+      return {
+        ok: false,
+        state,
+        reason: result.productionRejection.reason,
+        message: result.productionRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'invalid-active-item',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'city:set-production' || result.outcome.editKind !== 'rush-buy') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for city:set-production (rush-buy)`);
+  }
+
+  commitAcceptedCommand(deps, result, command);
+  return {
+    ok: true,
+    state: result.state,
+    itemId: result.outcome.itemId,
+    label: result.outcome.label,
+    cost: result.outcome.cost,
+    status: result.outcome.status,
   };
 }

@@ -7,6 +7,7 @@ import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/ci
 import type { CombatCommandPort, WorldCombatRule } from '@/systems/combat-command-port';
 import type { ExecuteUnitMoveResult, MovementCommandPort, TransportActionResult } from '@/domain/units';
 import type { PirateMutationResult } from '@/systems/pirate-behavior';
+import type { RushBuyResult } from '@/systems/rush-buy-system';
 import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
 import type { Result } from '@/kernel/result';
 import { dispatchCommand } from './dispatch';
@@ -18,10 +19,13 @@ import {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createSetCityProductionCommand,
   type AttackTargetMode,
+  type CityProductionEdit,
   type CommandActor,
   type CommandResult,
   type FoundCityFailureReason,
+  type ProductionCommandFailureReason,
 } from './types';
 
 type EngineGameState = Parameters<typeof dispatchCommand>[0];
@@ -448,6 +452,99 @@ export function dispatchEngineFoundCity(
     cityId: result.outcome.cityId,
     cityName: result.outcome.cityName,
     contactsDiscovered: result.outcome.contactsDiscovered,
+  };
+}
+
+export type EngineCityProductionResult = Result<
+  { readonly state: EngineGameState },
+  ProductionCommandFailureReason | 'unauthorized',
+  { readonly state: EngineGameState; readonly message: string }
+>;
+
+export function dispatchEngineCityProduction(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly cityId: string;
+    readonly edit: Exclude<CityProductionEdit, Readonly<{ kind: 'rush-buy'; expectedOccurrence?: number }>>;
+    readonly bus?: EventBus;
+  },
+): EngineCityProductionResult {
+  const command = createSetCityProductionCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    cityId: params.cityId,
+    edit: params.edit,
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.productionRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.productionRejection.reason,
+        message: result.productionRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: result.reason === 'unknown-city' ? 'city-not-found' : 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'city:set-production' || result.outcome.editKind === 'rush-buy') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for city:set-production`);
+  }
+  flushEvents(params.bus, result.events);
+  return { ok: true, state: result.state };
+}
+
+export function dispatchEngineRushBuy(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly cityId: string;
+    readonly expectedOccurrence?: number;
+    readonly bus?: EventBus;
+  },
+): RushBuyResult {
+  const command = createSetCityProductionCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    cityId: params.cityId,
+    edit: params.expectedOccurrence !== undefined
+      ? { kind: 'rush-buy', expectedOccurrence: params.expectedOccurrence }
+      : { kind: 'rush-buy' },
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.productionRejection?.kind === 'rush-buy') {
+      return {
+        ok: false,
+        state,
+        reason: result.productionRejection.reason,
+        message: result.productionRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'invalid-active-item',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'city:set-production' || result.outcome.editKind !== 'rush-buy') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for city:set-production (rush-buy)`);
+  }
+  flushEvents(params.bus, result.events);
+  return {
+    ok: true,
+    state: result.state,
+    itemId: result.outcome.itemId,
+    label: result.outcome.label,
+    cost: result.outcome.cost,
+    status: result.outcome.status,
   };
 }
 

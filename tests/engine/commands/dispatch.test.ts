@@ -9,9 +9,12 @@ import {
   createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
+  createSetCityProductionCommand,
   dispatchCommand,
+  dispatchEngineCityProduction,
   dispatchEngineFoundCity,
   dispatchEnginePirateArmadaRelocate,
+  dispatchEngineRushBuy,
   engineCombatCommandPort,
   engineMovementCommandPort,
   type GameCommand,
@@ -20,7 +23,9 @@ import * as commandDispatchModule from '@/engine/commands/dispatch';
 import {
   dispatchPlayerAttackCommand,
   dispatchPlayerBombardCityCommand,
+  dispatchPlayerCityProductionCommand,
   dispatchPlayerFoundCityCommand,
+  dispatchPlayerRushBuyCommand,
   getAcceptedCommandsForSession,
 } from '@/application/controllers/command-move-dispatch';
 import { createGameSession } from '@/application/game-session';
@@ -1982,5 +1987,235 @@ describe('#2465 (M2.5) — FOUND_CITY command across human and AI actors', () =>
     }));
     expect(duplicate.ok).toBe(false);
     if (!duplicate.ok) expect(duplicate.reason).toBe('unknown-unit');
+  });
+
+  it('dispatches SET_CITY_PRODUCTION (enqueue, reorder, remove, invalidate, set-idle, and rush-buy with #2405 occurrence guard) with human-AI parity and atomic refusals', () => {
+    const buildProdArena = () => {
+      const state = buildFoundingArena();
+      state.turn = 10;
+      const pCityId = fixtureValue(state.civilizations.player).cities[0]!;
+      const aCityId = fixtureValue(state.civilizations['ai-1']).cities[0]!;
+      owned(state.cities, pCityId).productionQueue = [];
+      owned(state.cities, aCityId).productionQueue = [];
+      owned(state.civilizations, 'player').gold = 2000;
+      owned(state.civilizations, 'ai-1').gold = 2000;
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['writing'];
+      owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['writing'];
+      return { state, pCityId, aCityId };
+    };
+
+    const { state: humanBase, pCityId, aCityId: foreignCityId } = buildProdArena();
+    const { state: aiBase, aCityId } = buildProdArena();
+
+    // 1. Human & AI enqueue -> enqueue -> reorder -> remove -> set-idle parity
+    const h1 = dispatchCommand(freezePublishedState(humanBase), createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanBase.turn, commandSequence: humanBase.commandSequence ?? 0 },
+      cityId: pCityId,
+      edit: { kind: 'enqueue', itemId: 'warrior' },
+    }));
+    const a1 = dispatchCommand(freezePublishedState(aiBase), createSetCityProductionCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiBase.turn, commandSequence: aiBase.commandSequence ?? 0 },
+      cityId: aCityId,
+      edit: { kind: 'enqueue', itemId: 'warrior' },
+    }));
+    expect(h1.ok).toBe(true);
+    expect(a1.ok).toBe(true);
+    if (!h1.ok || !a1.ok) return;
+
+    const h2 = dispatchCommand(h1.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h1.state.turn, commandSequence: h1.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'enqueue', itemId: 'library' },
+    }));
+    const a2 = dispatchCommand(a1.state, createSetCityProductionCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: a1.state.turn, commandSequence: a1.commandSequence },
+      cityId: aCityId,
+      edit: { kind: 'enqueue', itemId: 'library' },
+    }));
+    expect(h2.ok).toBe(true);
+    expect(a2.ok).toBe(true);
+    if (!h2.ok || !a2.ok) return;
+
+    // Duplicate one-time building refused atomically
+    const dupLib = dispatchCommand(h2.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h2.state.turn, commandSequence: h2.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'enqueue', itemId: 'library' },
+    }));
+    expect(dupLib.ok).toBe(false);
+    if (!dupLib.ok) {
+      expect(dupLib.reason).toBe('illegal-production');
+      expect(dupLib.productionRejection?.reason).toBe('duplicate');
+      expect(dupLib.state).toBe(h2.state);
+    }
+
+    // Reorder index 1 -> 0 with current queueRevision (and verify stale queueRevision is rejected)
+    const hRev = h2.state.cities[pCityId]?.productionMaterials?.queueRevision ?? 0;
+    const aRev = a2.state.cities[aCityId]?.productionMaterials?.queueRevision ?? 0;
+    expect(hRev).toBe(aRev);
+
+    const staleReorder = dispatchCommand(h2.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h2.state.turn, commandSequence: h2.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'reorder', fromIndex: 1, toIndex: 0, expectedQueueRevision: hRev + 99 },
+    }));
+    expect(staleReorder.ok).toBe(false);
+    if (!staleReorder.ok) expect(staleReorder.productionRejection?.reason).toBe('stale-revision');
+
+    const h3Cmd = createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h2.state.turn, commandSequence: h2.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'reorder', fromIndex: 1, toIndex: 0, expectedQueueRevision: hRev },
+    });
+    const h3 = dispatchCommand(h2.state, h3Cmd);
+    const h3Replay = dispatchCommand(h2.state, JSON.parse(JSON.stringify(h3Cmd)) as GameCommand);
+    const a3 = dispatchCommand(a2.state, createSetCityProductionCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: a2.state.turn, commandSequence: a2.commandSequence },
+      cityId: aCityId,
+      edit: { kind: 'reorder', fromIndex: 1, toIndex: 0, expectedQueueRevision: aRev },
+    }));
+    expect(h3.ok).toBe(true);
+    expect(h3Replay.ok).toBe(true);
+    expect(a3.ok).toBe(true);
+    if (!h3.ok || !h3Replay.ok || !a3.ok) return;
+    expect(canonicalHash(h3Replay.state)).toBe(canonicalHash(h3.state));
+    expect(h3.state.cities[pCityId]?.productionQueue).toEqual(['library', 'warrior']);
+    expect(a3.state.cities[aCityId]?.productionQueue).toEqual(['library', 'warrior']);
+
+    // Invalidate refuses a valid/funded item ('not-invalid'), and removes an item that lost eligibility
+    const liveRev3 = h3.state.cities[pCityId]?.productionMaterials?.queueRevision ?? 0;
+    const validInv = dispatchCommand(h3.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h3.state.turn, commandSequence: h3.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'invalidate', index: 0, expectedQueueRevision: liveRev3 },
+    }));
+    expect(validInv.ok).toBe(false);
+    if (!validInv.ok) expect(validInv.productionRejection?.reason).toBe('not-invalid');
+
+    const lostTech = workingStateOf(structuredClone(h3.state));
+    owned(owned(lostTech.civilizations, 'player'), 'techState').completed = [];
+    const invRemoved = dispatchCommand(freezePublishedState(lostTech), createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: lostTech.turn, commandSequence: lostTech.commandSequence ?? 0 },
+      cityId: pCityId,
+      edit: { kind: 'invalidate', index: 0, expectedQueueRevision: liveRev3 },
+    }));
+    expect(invRemoved.ok).toBe(true);
+    if (invRemoved.ok) {
+      expect(invRemoved.state.cities[pCityId]?.productionQueue).toEqual(['warrior']);
+    }
+
+    // 2. #2405 Rush-buy authoritative occurrence guard + human-AI gold/event parity
+    const hOcc = h3.state.cities[pCityId]?.productionMaterials?.activeOccurrence ?? 0;
+    const aOcc = a3.state.cities[aCityId]?.productionMaterials?.activeOccurrence ?? 0;
+    expect(hOcc).toBe(aOcc);
+
+    const staleRush = dispatchCommand(h3.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h3.state.turn, commandSequence: h3.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'rush-buy', expectedOccurrence: hOcc + 1 },
+    }));
+    expect(staleRush.ok).toBe(false);
+    if (!staleRush.ok) {
+      expect(staleRush.reason).toBe('illegal-production');
+      expect(staleRush.productionRejection?.reason).toBe('stale-occurrence');
+      expect(staleRush.state.civilizations.player?.gold).toBe(h3.state.civilizations.player?.gold);
+      expect(staleRush.events).toEqual([]);
+    }
+
+    const hRush = dispatchCommand(h3.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h3.state.turn, commandSequence: h3.commandSequence },
+      cityId: pCityId,
+      edit: { kind: 'rush-buy', expectedOccurrence: hOcc },
+    }));
+    const aRush = dispatchCommand(a3.state, createSetCityProductionCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: a3.state.turn, commandSequence: a3.commandSequence },
+      cityId: aCityId,
+      edit: { kind: 'rush-buy', expectedOccurrence: aOcc },
+    }));
+    expect(hRush.ok).toBe(true);
+    expect(aRush.ok).toBe(true);
+    if (!hRush.ok || !aRush.ok) return;
+    if (hRush.outcome.kind !== 'city:set-production' || hRush.outcome.editKind !== 'rush-buy') return;
+    if (aRush.outcome.kind !== 'city:set-production' || aRush.outcome.editKind !== 'rush-buy') return;
+
+    expect(hRush.outcome.cost).toBe(aRush.outcome.cost);
+    expect(hRush.outcome.itemId).toBe('library');
+    expect(aRush.outcome.itemId).toBe('library');
+    expect(hRush.state.cities[pCityId]?.buildings).toContain('library');
+    expect(aRush.state.cities[aCityId]?.buildings).toContain('library');
+    expect(hRush.state.cities[pCityId]?.productionQueue).toEqual(['warrior']);
+    expect(aRush.state.cities[aCityId]?.productionQueue).toEqual(['warrior']);
+    expect(hRush.state.civilizations.player?.gold).toBe(aRush.state.civilizations['ai-1']?.gold);
+    expect(hRush.commandSequence).toBe(aRush.commandSequence);
+    expect(hRush.events.map(e => e.type)).toEqual(aRush.events.map(e => e.type));
+
+    // 3. Stale owner & eliminated actor rejected atomically
+    const foreignEdit = dispatchCommand(h3.state, createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: h3.state.turn, commandSequence: h3.commandSequence },
+      cityId: foreignCityId,
+      edit: { kind: 'enqueue', itemId: 'warrior' },
+    }));
+    expect(foreignEdit.ok).toBe(false);
+    if (!foreignEdit.ok) expect(foreignEdit.reason).toBe('not-city-owner');
+
+    const eliminated = workingStateOf(structuredClone(h3.state));
+    owned(eliminated.civilizations, 'player').isEliminated = true;
+    const elimEdit = dispatchCommand(freezePublishedState(eliminated), createSetCityProductionCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: eliminated.turn, commandSequence: eliminated.commandSequence ?? 0 },
+      cityId: pCityId,
+      edit: { kind: 'enqueue', itemId: 'warrior' },
+    }));
+    expect(elimEdit.ok).toBe(false);
+    if (!elimEdit.ok) expect(elimEdit.reason).toBe('unauthorized-actor');
+
+    // Player & engine dispatch wrappers record commands cleanly
+    const session = createGameSession(freezePublishedState(structuredClone(humanBase)));
+    const bus = new EventBus();
+    const enq = dispatchPlayerCityProductionCommand({ session, bus }, {
+      cityId: pCityId,
+      edit: { kind: 'enqueue', itemId: 'library' },
+    });
+    expect(enq.ok).toBe(true);
+    const liveOcc = session.getState().cities[pCityId]?.productionMaterials?.activeOccurrence ?? 0;
+    const bought = dispatchPlayerRushBuyCommand({ session, bus }, {
+      cityId: pCityId,
+      expectedOccurrence: liveOcc,
+    });
+    expect(bought.ok).toBe(true);
+    expect(getAcceptedCommandsForSession(session).map(r => r.command.type)).toEqual([
+      'city:set-production',
+      'city:set-production',
+    ]);
+
+    const aiQueued = dispatchEngineCityProduction(freezePublishedState(structuredClone(aiBase)), {
+      actor: { kind: 'ai', civId: 'ai-1' },
+      cityId: aCityId,
+      edit: { kind: 'enqueue', itemId: 'library' },
+    });
+    expect(aiQueued.ok).toBe(true);
+    if (aiQueued.ok) {
+      const aiBought = dispatchEngineRushBuy(aiQueued.state, {
+        actor: { kind: 'ai', civId: 'ai-1' },
+        cityId: aCityId,
+        expectedOccurrence: aiQueued.state.cities[aCityId]?.productionMaterials?.activeOccurrence ?? 0,
+        bus: new EventBus(),
+      });
+      expect(aiBought.ok).toBe(true);
+    }
   });
 });

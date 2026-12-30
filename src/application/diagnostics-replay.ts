@@ -6,8 +6,8 @@
  */
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { enqueueCityProduction, enqueueResearch } from '@/domain/cities';
-import { dispatchEngineMove } from '@/engine/commands';
+import { enqueueResearch } from '@/domain/cities';
+import { dispatchEngineCityProduction, dispatchEngineMove } from '@/engine/commands';
 import type { DiagnosticsReplayWindow, RecordedIntent } from '@/application/intent-journal';
 import { withMajorCiv } from '@/domain/civs';
 
@@ -46,7 +46,15 @@ export function applyRecordedIntent(
       return { state: result.state, applied: true };
     }
     case 'enqueue-production': {
-      const result = enqueueCityProduction(state, intent.cityId, intent.itemId);
+      const cityOwner = state.cities[intent.cityId]?.owner;
+      const actorCivId = cityOwner ?? state.currentPlayer;
+      const actorKind = state.civilizations[actorCivId]?.isHuman ? 'human' : 'ai';
+      const result = dispatchEngineCityProduction(state, {
+        actor: { kind: actorKind, civId: actorCivId },
+        cityId: intent.cityId,
+        edit: { kind: 'enqueue', itemId: intent.itemId },
+        bus,
+      });
       if (!result.ok) {
         return { state, applied: false, reason: result.reason };
       }

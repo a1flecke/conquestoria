@@ -60,7 +60,11 @@ export {
   reorderCityProductionCommand,
   setIdleProduction,
 } from './production-queue.commands';
-export { getQueueMoveConsequence } from './production-queue.queries';
+export {
+  getQueueMoveConsequence,
+  type EnqueueDenialReason,
+  type QueueCommandDenialReason,
+} from './production-queue.queries';
 export { ENQUEUE_DENIAL_MESSAGES, QUEUE_COMMAND_DENIAL_MESSAGES } from './production-queue.view';
 export { getQueueableProductionForCity } from './queueable-production.queries';
 export { activateNextQueuedResearch, enqueueResearch, moveQueuedResearch, removeQueuedResearch } from './research-queue.commands';

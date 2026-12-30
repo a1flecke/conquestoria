@@ -4,10 +4,12 @@ import type { VillageOutcomeType } from '@/core/types/world';
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { CaptureKind } from '@/core/types/combat';
+import type { EnqueueDenialReason, QueueCommandDenialReason } from '@/domain/cities';
 import type { CityBombardmentEvent, CityBombardmentFailure } from '@/systems/city-bombardment-system';
 import type { CoastalBatteryCounterfireEvent } from '@/systems/coastal-defense-system';
 import type { CombatOutcomeApplication } from '@/systems/combat-reward-system';
 import type { WorldCombatRule } from '@/systems/combat-command-port';
+import type { EconomyProjection, RushBuyDisabledReason } from '@/systems/economy-system';
 import type {
   UnitAttackCombatPresentation,
   UnitAttackCombatResult,
@@ -108,6 +110,22 @@ export interface FoundCityCommand {
   readonly settlerId: string;
 }
 
+export type CityProductionEdit =
+  | Readonly<{ kind: 'enqueue'; itemId: string }>
+  | Readonly<{ kind: 'reorder'; fromIndex: number; toIndex: number; expectedQueueRevision: number }>
+  | Readonly<{ kind: 'remove'; index: number; expectedQueueRevision: number }>
+  | Readonly<{ kind: 'invalidate'; index: number; expectedQueueRevision: number }>
+  | Readonly<{ kind: 'set-idle'; mode: 'gold' | 'science' | null }>
+  | Readonly<{ kind: 'rush-buy'; expectedOccurrence?: number }>;
+
+export interface SetCityProductionCommand {
+  readonly type: 'city:set-production';
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly cityId: string;
+  readonly edit: CityProductionEdit;
+}
+
 export type GameCommand =
   | MoveUnitCommand
   | EmbarkUnitCommand
@@ -115,7 +133,8 @@ export type GameCommand =
   | BeastMoveCommand
   | PirateArmadaRelocateCommand
   | AttackTargetCommand
-  | FoundCityCommand;
+  | FoundCityCommand
+  | SetCityProductionCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -214,6 +233,27 @@ export interface FoundCityOutcome {
   readonly contactsDiscovered: number;
 }
 
+export type SetCityProductionOutcome =
+  | Readonly<{
+      kind: 'city:set-production';
+      editKind: 'enqueue' | 'reorder' | 'remove' | 'invalidate' | 'set-idle';
+      cityId: string;
+      queue: readonly string[];
+      queueRevision: number;
+      idleProduction: 'gold' | 'science' | null;
+    }>
+  | Readonly<{
+      kind: 'city:set-production';
+      editKind: 'rush-buy';
+      cityId: string;
+      itemId: string;
+      label: string;
+      cost: number;
+      status: EconomyProjection;
+      queue: readonly string[];
+      queueRevision: number;
+    }>;
+
 export type CommandOutcome =
   | MoveUnitOutcome
   | EmbarkUnitOutcome
@@ -221,7 +261,8 @@ export type CommandOutcome =
   | BeastMoveOutcome
   | PirateArmadaRelocateOutcome
   | AttackTargetOutcome
-  | FoundCityOutcome;
+  | FoundCityOutcome
+  | SetCityProductionOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -232,13 +273,15 @@ export type CommandRejectionReason =
   | 'unknown-unit'
   | 'unknown-city'
   | 'not-unit-owner'
+  | 'not-city-owner'
   | 'illegal-move'
   | 'illegal-embark'
   | 'illegal-disembark'
   | 'illegal-beast-move'
   | 'illegal-armada-relocation'
   | 'illegal-attack'
-  | 'illegal-found-city';
+  | 'illegal-found-city'
+  | 'illegal-production';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
@@ -263,6 +306,24 @@ export interface FoundCityCommandRejection {
   readonly message: string;
 }
 
+export type ProductionCommandFailureReason =
+  | EnqueueDenialReason
+  | QueueCommandDenialReason
+  | RushBuyDisabledReason
+  | 'not-invalid';
+
+export type ProductionCommandRejection =
+  | Readonly<{
+      kind: 'queue';
+      reason: EnqueueDenialReason | QueueCommandDenialReason | 'not-invalid';
+      message: string;
+    }>
+  | Readonly<{
+      kind: 'rush-buy';
+      reason: RushBuyDisabledReason;
+      message: string;
+    }>;
+
 export interface CommandAccepted<TOutcome = CommandOutcome> {
   readonly state: GameState;
   readonly commandSequence: number;
@@ -279,6 +340,7 @@ export interface CommandRejectedPayload {
   readonly transportRejection?: TransportCommandRejection;
   readonly attackRejection?: AttackCommandRejection;
   readonly foundCityRejection?: FoundCityCommandRejection;
+  readonly productionRejection?: ProductionCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<
@@ -470,5 +532,44 @@ export function createFoundCityCommand(params: {
     actor: cloneActor(params.actor),
     expectedRevision: cloneRevision(params.expectedRevision),
     settlerId: params.settlerId,
+  };
+}
+
+function cloneProductionEdit(edit: CityProductionEdit): CityProductionEdit {
+  switch (edit.kind) {
+    case 'enqueue':
+      return { kind: 'enqueue', itemId: edit.itemId };
+    case 'reorder':
+      return {
+        kind: 'reorder',
+        fromIndex: edit.fromIndex,
+        toIndex: edit.toIndex,
+        expectedQueueRevision: edit.expectedQueueRevision,
+      };
+    case 'remove':
+      return { kind: 'remove', index: edit.index, expectedQueueRevision: edit.expectedQueueRevision };
+    case 'invalidate':
+      return { kind: 'invalidate', index: edit.index, expectedQueueRevision: edit.expectedQueueRevision };
+    case 'set-idle':
+      return { kind: 'set-idle', mode: edit.mode };
+    case 'rush-buy':
+      return edit.expectedOccurrence !== undefined
+        ? { kind: 'rush-buy', expectedOccurrence: edit.expectedOccurrence }
+        : { kind: 'rush-buy' };
+  }
+}
+
+export function createSetCityProductionCommand(params: {
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly cityId: string;
+  readonly edit: CityProductionEdit;
+}): SetCityProductionCommand {
+  return {
+    type: 'city:set-production',
+    actor: cloneActor(params.actor),
+    expectedRevision: cloneRevision(params.expectedRevision),
+    cityId: params.cityId,
+    edit: cloneProductionEdit(params.edit),
   };
 }
