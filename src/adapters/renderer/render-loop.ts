@@ -7,6 +7,7 @@ import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighli
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { drawFogOfWar } from './fog-renderer';
 import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
+import { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawUnitPresentations } from './unit-renderer';
 import { drawCities, getVisibleCityBadgeSlots, getVisibleHexViewportCopies } from './city-renderer';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
@@ -120,6 +121,7 @@ export class RenderLoop implements MapRenderer {
   /** Releases the current device-pixel-ratio media query; re-armed whenever the ratio changes. */
   private dprQueryUnsubscribe: (() => void) | null = null;
   private terrainAtlasTier?: TerrainAtlasTier;
+  private readonly coastalEdges = new CoastalEdgeCache();
   readonly camera: Camera;
   /** Timed effects. Private: enroll through `playEffect` so enrollment always invalidates. */
   private readonly timeline: AnimationSystem;
@@ -843,6 +845,7 @@ export class RenderLoop implements MapRenderer {
       ambientRepaintRegion,
       visibleTiles,
       this.terrainAtlasTier,
+      this.coastalEdges,
     );
 
     // Draw rivers

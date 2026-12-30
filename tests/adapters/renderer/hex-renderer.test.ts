@@ -1,6 +1,6 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Camera } from '@/application/view-models/camera';
 import { collectVisibleMapTiles } from '@/adapters/renderer/wrap-rendering';
 import {
@@ -15,6 +15,8 @@ import {
   tileMayTouchAmbientRegions,
 } from '@/adapters/renderer/hex-renderer';
 import { getRailSegmentImage } from '@/adapters/renderer/improvements/rail-segment-loader';
+import { CoastalEdgeCache } from '@/adapters/renderer/terrain/coastal-edge-cache';
+import * as tilePresentation from '@/application/view-models/tile-presentation';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from '@/adapters/renderer/paint-clock';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
 import type { VisibilityMap } from '@/domain/visibility/visibility.types';
@@ -43,6 +45,7 @@ class MockCanvasContext {
   save(): void {}
   restore(): void {}
   translate(): void {}
+  transform(): void {}
   rotate(): void {}
   beginPath(): void {}
   moveTo(): void {}
@@ -68,6 +71,9 @@ class MockCanvasContext {
     this.strokeCalls.push(this.strokeStyle);
   }
 }
+
+beforeAll(() => { vi.stubGlobal('Path2D', MockCanvasContext); });
+afterAll(() => { vi.unstubAllGlobals(); });
 
 function makeMap(): Draft<GameMap> {
   return draftOf({
@@ -123,6 +129,61 @@ describe('terrain label zoom', () => {
     expect(paint()).toEqual([]);
     camera.zoom = 1;
     expect(paint()).toEqual(['Grass', 'Ocean']);
+  });
+});
+
+describe('charted coastal shelf', () => {
+  it('reuses coast neighbors for the same view and rechecks them when fog intel changes', () => {
+    const map = makeMap();
+    fixtureValue(map.tiles['0,0']).terrain = 'coast';
+    const known: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
+    const fog: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
+    const cache = new CoastalEdgeCache();
+    const findEdges = vi.spyOn(tilePresentation, 'terrainTransitionEdges');
+    const paint = (intel: VisibilityMap) => {
+      const ctx = new MockCanvasContext();
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, makeCamera(), undefined, undefined,
+        'player', intel, undefined, undefined, undefined, undefined, undefined, undefined, undefined, cache);
+      return ctx.fillCalls;
+    };
+    try {
+      const painted = paint(known);
+      expect(paint(known)).toEqual(painted);
+      expect(findEdges).toHaveBeenCalledTimes(1);
+      const hidden = paint(fog);
+      expect(painted).toContain('rgba(145, 193, 165, 0.43)');
+      expect(hidden).not.toContain('rgba(145, 193, 165, 0.43)');
+      expect(paint(fog)).toEqual(hidden);
+      expect(findEdges).toHaveBeenCalledTimes(2);
+    } finally {
+      findEdges.mockRestore();
+    }
+  });
+
+  it.each([0.4, 1, 2.5])('paints shallow water over the fallback at %sx', zoom => {
+    const map = makeMap();
+    const coast = fixtureValue(map.tiles['0,0']);
+    const neighbor = fixtureValue(map.tiles['1,0']);
+    coast.terrain = 'coast';
+    const camera = makeCamera();
+    camera.zoom = zoom;
+    const paint = (visibility: VisibilityMap) => {
+      const ctx = new MockCanvasContext();
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera, undefined, undefined, 'player', visibility);
+      return ctx.fillCalls;
+    };
+    const visible: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
+    const land = paint(visible);
+    neighbor.terrain = 'ocean';
+    const water = paint(visible);
+    expect(land.length).toBeGreaterThan(water.length);
+
+    const fog: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
+    const unknown = paint(fog);
+    neighbor.terrain = 'swamp';
+    expect(paint(fog)).toEqual(unknown);
+    const remembered = { ...fog, lastSeen: { '1,0': { ...neighbor, terrain: 'plains' as const } } };
+    expect(paint(remembered).length).toBeGreaterThan(unknown.length);
   });
 });
 

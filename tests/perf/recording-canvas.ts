@@ -108,6 +108,10 @@ export class RecordingCanvasContext {
     this.bump();
   }
 
+  transform(): void {
+    this.bump();
+  }
+
   setTransform(): void {
     this.bump();
   }
