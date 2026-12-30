@@ -189,15 +189,16 @@ describe('event-time observation filtering (#2470 / M3.3)', () => {
     };
 
     const presentation = buildMovePresentationByViewer(state, spy, path);
-    expect(presentation.p1).toBeDefined();
-    expect(presentation.p1!.originVisible).toBe(false);
-    expect(presentation.p1!.endpointVisible).toBe(false);
-    expect(presentation.p1!.visibleSegments).toEqual([[{ q: 1, r: 0 }, { q: 2, r: 0 }]]);
+    expect(presentation.p1).toMatchObject({
+      originVisible: false,
+      endpointVisible: false,
+      visibleSegments: [[{ q: 1, r: 0 }, { q: 2, r: 0 }]],
+    });
     // Disguised spy is projected as apparent archer, never raw spy_scout
-    expect(presentation.p1!.unit.type).toBe('archer');
-    expect(presentation.p2!.originVisible).toBe(true);
-    expect(presentation.p2!.endpointVisible).toBe(true);
-    expect(presentation.p2!.unit.type).toBe('spy_scout');
+    expect(presentation.p1?.unit.type).toBe('archer');
+    expect(presentation.p2?.originVisible).toBe(true);
+    expect(presentation.p2?.endpointVisible).toBe(true);
+    expect(presentation.p2?.unit.type).toBe('spy_scout');
   });
 
   it('captures immutable per-participant combat snapshots and suppresses unseen participants', () => {
@@ -238,13 +239,13 @@ describe('event-time observation filtering (#2470 / M3.3)', () => {
     owned(owned(state.civilizations, 'p1'), 'visibility').tiles = { '1,0': 'visible', '3,0': 'fog' };
 
     const p1View = getCombatPresentationForViewer(presentation, 'p1');
-    expect(p1View).not.toBeNull();
-    expect(p1View!.attackerVisible).toBe(false);
-    expect(p1View!.attacker).toEqual({ visible: false, unit: null, type: null, ownerId: null, position: null });
-    expect(p1View!.defenderVisible).toBe(true);
-    expect(p1View!.defender.type).toBe('rifleman');
-    expect(p1View!.defender.ownerId).toBe('p2');
-    expect(p1View!.defender.position).toEqual({ q: 3, r: 0 });
+    expect(p1View).toMatchObject({
+      viewerId: 'p1',
+      attackerVisible: false,
+      attacker: { visible: false, unit: null, type: null, ownerId: null, position: null },
+      defenderVisible: true,
+      defender: { visible: true, type: 'rifleman', ownerId: 'p2', position: { q: 3, r: 0 } },
+    });
 
     // Observer / unknown viewer gets null
     expect(getCombatPresentationForViewer(presentation, 'observer')).toBeNull();
