@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processEventChainScheduler, countActiveEventChainsForCiv } from '@/systems/event-chain-scheduling';
 import { getFinancialPanicGoldThreshold } from '@/systems/event-chain-definitions';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
@@ -18,7 +18,7 @@ describe('event-chain-scheduling (#990)', () => {
     const events: string[] = [];
     bus.on('eventchain:started', () => events.push('started'));
 
-    const next = processEventChainScheduler(state, bus);
+    const next = published(bus, processEventChainScheduler(state));
 
     expect(countActiveEventChainsForCiv(next, civId)).toBe(1);
     const chain = Object.values(next.activeEventChains ?? {})[0];
@@ -33,9 +33,8 @@ describe('event-chain-scheduling (#990)', () => {
     const { state: base, civId } = makeCrisisFixture({ era: 3, turn: 50 });
     const threshold = getFinancialPanicGoldThreshold(3);
     const state = withGold(base, civId, threshold);
-    const bus = new EventBus();
 
-    const next = processEventChainScheduler(state, bus);
+    const next = processEventChainScheduler(state).state;
 
     expect(countActiveEventChainsForCiv(next, civId)).toBe(0);
   });
@@ -47,9 +46,8 @@ describe('event-chain-scheduling (#990)', () => {
     const state = withGold({ ...base, cities: {} }, civId, 1);
     expect(fixtureValue(state.civilizations[civId]).cities.length).toBeGreaterThan(0);
     expect(Object.keys(state.cities)).toHaveLength(0);
-    const bus = new EventBus();
 
-    const next = processEventChainScheduler(state, bus);
+    const next = processEventChainScheduler(state).state;
 
     expect(countActiveEventChainsForCiv(next, civId)).toBe(0);
   });
@@ -58,9 +56,8 @@ describe('event-chain-scheduling (#990)', () => {
     const { state: base, civId } = makeCrisisFixture({ era: 3, turn: 50, lastCrisisOnsetTurn: undefined });
     let state = withGold(base, civId, 1);
     state = { ...state, civilizations: { ...state.civilizations, [civId]: { ...fixtureValue(state.civilizations[civId]), lastEventChainOnsetTurn: 45 } } };
-    const bus = new EventBus();
 
-    const next = processEventChainScheduler(state, bus);
+    const next = processEventChainScheduler(state).state;
 
     expect(countActiveEventChainsForCiv(next, civId)).toBe(0);
   });
@@ -68,25 +65,25 @@ describe('event-chain-scheduling (#990)', () => {
   it('never starts a second simultaneous chain for the same civ', () => {
     const { state: base, civId } = makeCrisisFixture({ era: 3, turn: 50 });
     const state = withGold(base, civId, 1);
-    const bus = new EventBus();
 
-    const once = processEventChainScheduler(state, bus);
+    const once = processEventChainScheduler(state).state;
     expect(countActiveEventChainsForCiv(once, civId)).toBe(1);
-    const twice = processEventChainScheduler({ ...once, turn: once.turn + 1 }, bus);
+    const twice = processEventChainScheduler({ ...once, turn: once.turn + 1 }).state;
     expect(countActiveEventChainsForCiv(twice, civId)).toBe(1);
   });
 
   it('AI civs resolve their onset choice in the same scheduling pass — no pendingChoice left', () => {
     const { state: base } = makeCrisisFixture({ era: 3, turn: 50, includeAiCiv: true });
     const state = withGold(base, 'ai-1', 1);
-    const bus = new EventBus();
 
-    const next = processEventChainScheduler(state, bus);
+    const outcome = processEventChainScheduler(state);
+    const next = outcome.state;
 
     const aiChain = Object.values(next.activeEventChains ?? {}).find(c => c.targetCivId === 'ai-1');
     expect(aiChain?.pendingChoice).toBeUndefined();
     expect(aiChain?.priorChoices).toHaveLength(1);
     expect(fixtureValue(aiChain?.priorChoices[0]).actorCivId).toBe('ai-1');
+    expect(outcome.events.map(event => event.type)).toEqual(['eventchain:started', 'eventchain:choice-made']);
   });
 
   it('caps simultaneous AI-owned chains at the map-size world cap', () => {
@@ -102,9 +99,8 @@ describe('event-chain-scheduling (#990)', () => {
         'ai-2': { ...fixtureValue(state.civilizations['ai-1']), id: 'ai-2', name: 'AI Civ 2', cities: ['ai-c2'], gold: 1 },
       },
     };
-    const bus = new EventBus();
 
-    const next = processEventChainScheduler(state, bus);
+    const next = processEventChainScheduler(state).state;
 
     const aiChains = Object.values(next.activeEventChains ?? {}).filter(c => c.targetCivId !== 'p1');
     expect(aiChains).toHaveLength(1);
@@ -114,7 +110,7 @@ describe('event-chain-scheduling (#990)', () => {
     const { state: base, civId } = makeCrisisFixture({ era: 3, turn: 50 });
     const lowGold = withGold(base, civId, 1);
 
-    const nanTurn = processEventChainScheduler({ ...lowGold, turn: Number.NaN }, new EventBus());
+    const nanTurn = processEventChainScheduler({ ...lowGold, turn: Number.NaN }).state;
     expect(countActiveEventChainsForCiv(nanTurn, civId)).toBe(0);
 
     const nanCooldown = {
@@ -124,7 +120,7 @@ describe('event-chain-scheduling (#990)', () => {
         [civId]: { ...fixtureValue(lowGold.civilizations[civId]), lastEventChainOnsetTurn: Number.NaN },
       },
     };
-    const next = processEventChainScheduler(nanCooldown, new EventBus());
+    const next = processEventChainScheduler(nanCooldown).state;
     expect(countActiveEventChainsForCiv(next, civId)).toBe(1);
   });
 });

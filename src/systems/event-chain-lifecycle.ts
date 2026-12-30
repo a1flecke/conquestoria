@@ -15,14 +15,13 @@
 // one, following the same city-lost/civ-eliminated pattern rather than
 // inventing a third shape.
 import type { ActiveEventChain, EventChainCancellationReason, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
-import { runStagedLifecycleTurn } from './staged-lifecycle-engine';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
+import { runStagedLifecycleTurnOutcome } from './staged-lifecycle-engine';
 import { tickEventChainByKind } from './event-chain-progression';
 
-export function processEventChainTurn(state: GameState, bus: EventBus): GameState {
-  return runStagedLifecycleTurn(
+export function processEventChainTurn(state: GameState): CommandOutcome<GameState> {
+  return runStagedLifecycleTurnOutcome(
     state,
-    bus,
     { get: s => s.activeEventChains, set: (s, activeEventChains) => ({ ...s, activeEventChains }) },
     tickEventChainByKind,
   );
@@ -32,29 +31,36 @@ export function resolveEventChain(
   state: GameState,
   chainId: string,
   outcome: EventChainCancellationReason,
-  bus?: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const chain = state.activeEventChains?.[chainId];
-  if (!chain) return state;
+  if (!chain) return { state, events: [] };
   const { [chainId]: _removed, ...rest } = state.activeEventChains ?? {};
-  bus?.emit('eventchain:resolved', {
-    chainId, kind: chain.kind, civId: chain.targetCivId, outcome, priorChoices: chain.priorChoices,
-  });
-  return { ...state, activeEventChains: rest };
+  return {
+    state: { ...state, activeEventChains: rest },
+    events: [{
+      type: 'eventchain:resolved',
+      data: {
+        chainId, kind: chain.kind, civId: chain.targetCivId, outcome, priorChoices: chain.priorChoices,
+      },
+    }],
+  };
 }
 
 /** Keep a chain with surviving targets and cancel it when its last target is lost. */
-export function handleCityLeftForEventChains(state: GameState, cityId: string, bus?: EventBus): GameState {
+export function handleCityLeftForEventChains(state: GameState, cityId: string): CommandOutcome<GameState> {
   let nextState = state;
+  const events: PendingEvent[] = [];
   for (const [chainId, chain] of Object.entries(state.activeEventChains ?? {})) {
     if (!chain.cityIds.includes(cityId)) continue;
     const cityIds = chain.cityIds.filter(id => id !== cityId);
     if (cityIds.length === 0) {
-      nextState = resolveEventChain(nextState, chainId, 'city-lost', bus);
+      const resolved = resolveEventChain(nextState, chainId, 'city-lost');
+      nextState = resolved.state;
+      events.push(...resolved.events);
     } else {
       const updated: ActiveEventChain = { ...chain, cityIds };
       nextState = { ...nextState, activeEventChains: { ...(nextState.activeEventChains ?? {}), [chainId]: updated } };
     }
   }
-  return nextState;
+  return { state: nextState, events };
 }

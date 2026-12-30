@@ -1,6 +1,6 @@
 import { landmassOf, nearestOnLandmass } from './ai-nearest-on-landmass';
 import { entryOf, requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import { publish, type EventBus } from '@/kernel/event-bus';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import { isMinorCivAtWar, OPPONENT_CHALLENGE_PROFILES, resolveOpponentChallenge, withUnit } from '@/domain/civs';
 import type { GameState, Unit } from './ai-game-records';
@@ -14,7 +14,7 @@ import { getVisibility, isUnitConcealedFrom, type MajorCivView } from '@/domain/
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import {
   buildUnitOccupancy,
   canUnitFulfillAIStrategicRole,
@@ -163,7 +163,7 @@ function executeMinorCityCapture(
   if (!movement.ok) return { state, succeeded: false };
   const conquest = conquestMinorCiv(movement.state, city.owner, civId);
   if (!conquest.conquered) return { state, succeeded: false };
-  emitMinorCivQuestTransitions(bus, conquest.transitions);
+  publish(bus, minorCivQuestTransitionEvents(conquest.transitions));
   bus.emit('minor-civ:destroyed', {
     minorCivId: city.owner,
     conquerorId: civId,
@@ -310,7 +310,7 @@ export function executeAction(
       const withMovedUnit: GameState = withUnit(state, { ...attacker, hasMoved: true, hasActed: true, movementPointsLeft: 0 });
       const destroyed = applyCampDestructionAtTarget(withMovedUnit, civId, camp.position, withMovedUnit.turn);
       if (!destroyed.campId) return { state, succeeded: false, followUps: [] };
-      emitMinorCivQuestTransitions(bus, destroyed.questTransitions);
+      publish(bus, minorCivQuestTransitionEvents(destroyed.questTransitions));
       bus.emit('barbarian:camp-destroyed', { campId: destroyed.campId, reward: destroyed.reward });
       return { state: destroyed.state, succeeded: true, followUps: [] };
     }

@@ -54,7 +54,7 @@ describe('turn-manager event-chain wiring (#990)', () => {
     const chainId = Object.keys(state.activeEventChains ?? {})[0];
     expect(chainId).toBeDefined();
 
-    const result = chooseEventChainOption(state, fixtureValue(chainId), 'do-nothing', civId, bus);
+    const result = chooseEventChainOption(state, fixtureValue(chainId), 'do-nothing', civId);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     state = result.state;
@@ -76,7 +76,7 @@ describe('turn-manager event-chain wiring (#990)', () => {
       const bus = new EventBus();
       state = processTurn(state, bus);
       const chainId = Object.keys(state.activeEventChains ?? {})[0];
-      const result = chooseEventChainOption(state, fixtureValue(chainId), 'bailout', civId, bus);
+      const result = chooseEventChainOption(state, fixtureValue(chainId), 'bailout', civId);
       state = result.ok ? result.state : state;
       for (let i = 0; i < 6; i++) state = processTurn(state, bus);
       return state;
@@ -94,7 +94,7 @@ describe('turn-manager event-chain wiring (#990)', () => {
       state = processTurn(state, bus);
       const chainId = Object.keys(state.activeEventChains ?? {})[0];
       if (chainId) {
-        const result = chooseEventChainOption(state, chainId, 'bailout', civId, bus);
+        const result = chooseEventChainOption(state, chainId, 'bailout', civId);
         state = result.ok ? result.state : state;
       }
       return state;

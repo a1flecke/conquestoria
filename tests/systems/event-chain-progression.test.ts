@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { announced, EventBus } from '@/kernel/event-bus';
 import { tickEventChainByKind } from '@/systems/event-chain-progression';
 import { getFinancialPanicBailoutCost, getFinancialPanicGoldThreshold } from '@/systems/event-chain-definitions';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
@@ -32,11 +32,11 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       pendingChoice: { stageId: 'onset', optionIds: ['bailout', 'austerity-reform', 'do-nothing'] },
       pendingChoiceExpiresTurn: 53,
     });
-    const bus = new EventBus();
 
-    const { record } = tickEventChainByKind(state, chain, bus);
+    const { record, events } = tickEventChainByKind(state, chain);
 
     expect(record?.pendingChoice).toEqual({ stageId: 'onset', optionIds: ['bailout', 'austerity-reform', 'do-nothing'] });
+    expect(events).toEqual([]);
   });
 
   it('auto-applies the default option once the pending-choice window expires, marked defaulted', () => {
@@ -50,7 +50,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     const events: any[] = [];
     bus.on('eventchain:choice-made', e => events.push(e));
 
-    const { record } = tickEventChainByKind(state, chain, bus);
+    const { record } = announced(bus, tickEventChainByKind(state, chain));
 
     expect(record?.pendingChoice).toBeUndefined();
     expect(record?.stageId).toBe('consequence');
@@ -70,7 +70,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     const events: any[] = [];
     bus.on('eventchain:resolved', e => events.push(e));
 
-    const { record, state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { record, state: nextState } = announced(bus, tickEventChainByKind(state, chain));
 
     expect(record).toBeNull();
     expect(fixtureValue(nextState.civilizations[civId]).gold).toBe(200 - getFinancialPanicBailoutCost(3));
@@ -86,9 +86,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'bailout', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { state: nextState } = tickEventChainByKind(state, chain);
 
     expect(fixtureValue(nextState.civilizations[civId]).gold).toBe(0);
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(0);
@@ -101,9 +100,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { state: nextState } = tickEventChainByKind(state, chain);
 
     expect(fixtureValue(nextState.civilizations[civId]).gold).toBe(fixtureValue(state.civilizations[civId]).gold); // no cost
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(0);
@@ -123,9 +121,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { state: nextState } = tickEventChainByKind(state, chain);
 
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(1);
     expect(fixtureValue(nextState.cities.c1).unrestTurns).toBe(0);
@@ -140,9 +137,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'do-nothing', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { state: nextState } = tickEventChainByKind(state, chain);
 
     expect(fixtureValue(nextState.civilizations[civId]).gold).toBe(threshold);
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(0);
@@ -156,9 +152,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'do-nothing', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { state: nextState } = tickEventChainByKind(state, chain);
 
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(2);
   });
@@ -170,9 +165,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54, // still in the future
       priorChoices: [{ stageId: 'onset', optionId: 'do-nothing', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { record } = tickEventChainByKind(state, chain, bus);
+    const { record } = tickEventChainByKind(state, chain);
 
     expect(record?.stageId).toBe('consequence');
   });
@@ -189,7 +183,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     const events: any[] = [];
     bus.on('eventchain:resolved', e => events.push(e));
 
-    const { record } = tickEventChainByKind(state, chain, bus);
+    const { record } = announced(bus, tickEventChainByKind(state, chain));
 
     expect(record).toBeNull();
     expect(events[0].outcome).toBe('invalid');
@@ -207,9 +201,8 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'do-nothing', turn: 50, actorCivId: civId }],
     });
-    const bus = new EventBus();
 
-    const { record, state: nextState } = tickEventChainByKind(state, chain, bus);
+    const { record, state: nextState } = tickEventChainByKind(state, chain);
     expect(record).toBeNull();
     expect(fixtureValue(nextState.cities.c1).unrestLevel).toBe(0);
   });
@@ -228,7 +221,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
     const bus = new EventBus();
     const events: Array<{ outcome: string }> = [];
     bus.on('eventchain:resolved', e => events.push(e));
-    const elimResult = tickEventChainByKind(elimState, chain, bus);
+    const elimResult = announced(bus, tickEventChainByKind(elimState, chain));
     expect(elimResult.record).toBeNull();
     expect(events[0]?.outcome).toBe('invalid');
 
@@ -236,7 +229,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       ...base,
       civilizations: { ...base.civilizations, [civId]: { ...fixtureValue(base.civilizations[civId]), gold: -25 } },
     };
-    const debtResult = tickEventChainByKind(debtState, chain, new EventBus());
+    const debtResult = tickEventChainByKind(debtState, chain);
     expect(fixtureValue(debtResult.state.civilizations[civId]).gold).toBe(-25);
   });
 
@@ -258,7 +251,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
     });
-    const reformResult = tickEventChainByKind(elimWarState, reformChain, new EventBus());
+    const reformResult = tickEventChainByKind(elimWarState, reformChain);
     expect(fixtureValue(reformResult.state.cities.c1).unrestLevel).toBe(0);
 
     const nanGoldState = {
@@ -273,7 +266,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 54,
       priorChoices: [{ stageId: 'onset', optionId: 'bailout', turn: 50, actorCivId: civId }],
     });
-    const bailoutResult = tickEventChainByKind(nanGoldState, bailoutChain, new EventBus());
+    const bailoutResult = tickEventChainByKind(nanGoldState, bailoutChain);
     expect(fixtureValue(bailoutResult.state.civilizations[civId]).gold).toBe(0);
   });
 
@@ -285,7 +278,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: 60,
       priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
     });
-    const waitingResult = tickEventChainByKind(state, waitingChain, new EventBus());
+    const waitingResult = tickEventChainByKind(state, waitingChain);
     expect(waitingResult.record?.turnsInStage).toBe(1);
 
     const nanEvalChain = chainAt(state, civId, {
@@ -294,7 +287,7 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       nextEvaluationTurn: Number.NaN,
       priorChoices: [{ stageId: 'onset', optionId: 'austerity-reform', turn: 50, actorCivId: civId }],
     });
-    const resolvedResult = tickEventChainByKind(state, nanEvalChain, new EventBus());
+    const resolvedResult = tickEventChainByKind(state, nanEvalChain);
     expect(resolvedResult.record).toBeNull();
 
     const pendingChain = chainAt(state, civId, {
@@ -302,10 +295,10 @@ describe('event-chain-progression — financial-panic consequences (#990)', () =
       pendingChoice: { stageId: 'onset', optionIds: ['bailout', 'austerity-reform', 'do-nothing'] },
       pendingChoiceExpiresTurn: 50,
     });
-    const nanTurnPending = tickEventChainByKind({ ...state, turn: Number.NaN }, pendingChain, new EventBus());
+    const nanTurnPending = tickEventChainByKind({ ...state, turn: Number.NaN }, pendingChain);
     expect(nanTurnPending.record?.pendingChoice?.stageId).toBe('onset');
 
-    const nanExpiryPending = tickEventChainByKind(state, { ...pendingChain, pendingChoiceExpiresTurn: Number.NaN }, new EventBus());
+    const nanExpiryPending = tickEventChainByKind(state, { ...pendingChain, pendingChoiceExpiresTurn: Number.NaN });
     expect(nanExpiryPending.record?.pendingChoice?.stageId).toBe('onset');
   });
 });

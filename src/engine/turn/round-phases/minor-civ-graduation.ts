@@ -1,7 +1,8 @@
+import { publish } from '@/kernel/event-bus';
 import { isCityStateGraduationEnabled } from '@/systems/city-state-graduation-flag';
 import { graduateMinorCiv } from '@/systems/minor-civ-graduation-conversion';
 import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**
@@ -21,7 +22,7 @@ const runMinorCivGraduation: RoundPhase['run'] = (state, context: RoundPhaseCont
   if (!result.ok) return state;
 
   const { transition } = result;
-  emitMinorCivQuestTransitions(context.bus, transition.allianceTransitions);
+  publish(context.bus, minorCivQuestTransitionEvents(transition.allianceTransitions));
   context.bus.emit('minor-civ:graduated', {
     minorCivId: transition.minorCivId,
     civId: transition.civId,

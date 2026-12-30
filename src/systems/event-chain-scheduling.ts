@@ -6,7 +6,7 @@ import { requireIndex } from '@/kernel/record-entry';
 // `maybeStartEventChain` for why that is not a determinism or information
 // leak concern.
 import type { ActiveEventChain, GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { resolveCivilizationEra } from '@/domain/research';
 import { getCapitalCityId, getOwnedCityCount, withMajorCiv } from '@/domain/civs';
 import {
@@ -25,32 +25,35 @@ function countActiveAiEventChains(state: GameState): number {
     .length;
 }
 
-export function processEventChainScheduler(state: GameState, bus: EventBus): GameState {
+export function processEventChainScheduler(state: GameState): CommandOutcome<GameState> {
   let next = state;
+  const events: PendingEvent[] = [];
   for (const civId of Object.keys(next.civilizations).sort()) {
-    next = maybeStartEventChain(next, civId, bus);
+    const started = maybeStartEventChain(next, civId);
+    next = started.state;
+    events.push(...started.events);
   }
-  return next;
+  return { state: next, events };
 }
 
-function maybeStartEventChain(state: GameState, civId: string, bus: EventBus): GameState {
+function maybeStartEventChain(state: GameState, civId: string): CommandOutcome<GameState> {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated || getOwnedCityCount(state, civId) === 0) return state;
+  if (!civ || civ.isEliminated || getOwnedCityCount(state, civId) === 0) return { state, events: [] };
 
   const definition = getEventChainDefinition('financial-panic');
   const civEra = resolveCivilizationEra(civ.techState.completed);
-  if (civEra < definition.eraBand[0] || civEra > definition.eraBand[1]) return state;
-  if (!Number.isFinite(state.turn)) return state;
+  if (civEra < definition.eraBand[0] || civEra > definition.eraBand[1]) return { state, events: [] };
+  if (!Number.isFinite(state.turn)) return { state, events: [] };
   if (
     civ.lastEventChainOnsetTurn !== undefined
     && Number.isFinite(civ.lastEventChainOnsetTurn)
     && state.turn - civ.lastEventChainOnsetTurn < definition.cooldownTurns
   ) {
-    return state;
+    return { state, events: [] };
   }
-  if (countActiveEventChainsForCiv(state, civId) >= definition.maxSimultaneousPerCiv) return state;
-  if (!civ.isHuman && countActiveAiEventChains(state) >= definition.aiWorldCap[state.settings.mapSize]) return state;
-  if (!definition.isEligible(state, civId)) return state;
+  if (countActiveEventChainsForCiv(state, civId) >= definition.maxSimultaneousPerCiv) return { state, events: [] };
+  if (!civ.isHuman && countActiveAiEventChains(state) >= definition.aiWorldCap[state.settings.mapSize]) return { state, events: [] };
+  if (!definition.isEligible(state, civId)) return { state, events: [] };
 
   const capitalCityId = getCapitalCityId(state, civId);
   const onsetStage = requireIndex(definition.stages, 0);
@@ -75,7 +78,10 @@ function maybeStartEventChain(state: GameState, civId: string, bus: EventBus): G
     ...withMajorCiv(state, civId, current => ({ ...current, lastEventChainOnsetTurn: state.turn })),
     activeEventChains: { ...(state.activeEventChains ?? {}), [chainId]: chain },
   };
-  bus.emit('eventchain:started', { chainId, kind: chain.kind, civId, cityIds: chain.cityIds });
+  const events: PendingEvent[] = [{
+    type: 'eventchain:started',
+    data: { chainId, kind: chain.kind, civId, cityIds: chain.cityIds },
+  }];
 
   // AI civs decide from their own known state in the same scheduling pass —
   // this is not a determinism or information-leak concern: the AI policy
@@ -87,9 +93,10 @@ function maybeStartEventChain(state: GameState, civId: string, bus: EventBus): G
   // pendingChoice, by contrast, genuinely waits for real player input.
   if (!civ.isHuman) {
     const optionId = chooseAiFinancialPanicOption(nextState, civId);
-    const updated = applyEventChainChoice(nextState, chain, optionId, civId, bus, false);
-    nextState = { ...nextState, activeEventChains: { ...(nextState.activeEventChains ?? {}), [chainId]: updated } };
+    const chosen = applyEventChainChoice(nextState, chain, optionId, civId, false);
+    nextState = { ...nextState, activeEventChains: { ...(nextState.activeEventChains ?? {}), [chainId]: chosen.chain } };
+    events.push(...chosen.events);
   }
 
-  return nextState;
+  return { state: nextState, events };
 }

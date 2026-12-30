@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { processEventChainTurn, resolveEventChain, handleCityLeftForEventChains } from '@/systems/event-chain-lifecycle';
 import { applyCitySiegeOutcome, resolveCitySiegeDamage } from '@/systems/city-siege-system';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
@@ -29,11 +29,11 @@ describe('event-chain-lifecycle (#990)', () => {
       civilizations: { ...base.civilizations, [civId]: { ...fixtureValue(base.civilizations[civId]), gold: 1 } },
       activeEventChains: { 'chain-1': chainAt(base, civId) },
     };
-    const bus = new EventBus();
 
-    const next = processEventChainTurn(state, bus);
+    const outcome = processEventChainTurn(state);
 
-    expect(next.activeEventChains?.['chain-1']).toBeUndefined();
+    expect(outcome.state.activeEventChains?.['chain-1']).toBeUndefined();
+    expect(outcome.events.map(event => event.type)).toEqual(['eventchain:resolved']);
   });
 
   it('processEventChainTurn ticks multiple chains in stable sorted-id order', () => {
@@ -45,22 +45,21 @@ describe('event-chain-lifecycle (#990)', () => {
         'chain-a': chainAt(base, 'p2', { id: 'chain-a', cityIds: [], nextEvaluationTurn: base.turn + 10 }),
       },
     };
-    const bus = new EventBus();
 
-    const next = processEventChainTurn(state, bus);
+    const next = processEventChainTurn(state).state;
 
     // Neither is due yet -- both survive, still present under their own ids.
     expect(Object.keys(next.activeEventChains ?? {}).sort()).toEqual(['chain-a', 'chain-b']);
   });
 
-  it('resolveEventChain removes the chain and emits eventchain:resolved with the given outcome', () => {
+  it('resolveEventChain removes the chain and returns eventchain:resolved with the given outcome', () => {
     const { state: base, civId } = makeCrisisFixture({ turn: 54 });
     const state = { ...base, activeEventChains: { 'chain-1': chainAt(base, civId) } };
     const bus = new EventBus();
     const events: any[] = [];
     bus.on('eventchain:resolved', e => events.push(e));
 
-    const next = resolveEventChain(state, 'chain-1', 'civ-eliminated', bus);
+    const next = published(bus, resolveEventChain(state, 'chain-1', 'civ-eliminated'));
 
     expect(next.activeEventChains?.['chain-1']).toBeUndefined();
     expect(events).toEqual([{ chainId: 'chain-1', kind: 'financial-panic', civId, outcome: 'civ-eliminated', priorChoices: state.activeEventChains!['chain-1'].priorChoices }]);
@@ -68,21 +67,21 @@ describe('event-chain-lifecycle (#990)', () => {
 
   it('resolveEventChain is a no-op for an unknown chain id', () => {
     const { state } = makeCrisisFixture({ turn: 54 });
-    const bus = new EventBus();
 
-    const next = resolveEventChain(state, 'no-such-chain', 'invalid', bus);
+    const outcome = resolveEventChain(state, 'no-such-chain', 'invalid');
 
-    expect(next).toBe(state);
+    expect(outcome.state).toBe(state);
+    expect(outcome.events).toEqual([]);
   });
 
   it('handleCityLeftForEventChains trims a lost non-participating city without touching the chain', () => {
     const { state: base, civId } = makeCrisisFixture({ turn: 54 });
     const state = { ...base, activeEventChains: { 'chain-1': chainAt(base, civId, { cityIds: ['c1', 'c2'] }) } };
-    const bus = new EventBus();
 
-    const next = handleCityLeftForEventChains(state, 'c2', bus);
+    const outcome = handleCityLeftForEventChains(state, 'c2');
 
-    expect(fixtureValue(next.activeEventChains!['chain-1']).cityIds).toEqual(['c1']);
+    expect(fixtureValue(outcome.state.activeEventChains!['chain-1']).cityIds).toEqual(['c1']);
+    expect(outcome.events).toEqual([]);
   });
 
   it('handleCityLeftForEventChains cancels the chain outright once its last participating city is lost (city-lost)', () => {
@@ -92,7 +91,7 @@ describe('event-chain-lifecycle (#990)', () => {
     const events: any[] = [];
     bus.on('eventchain:resolved', e => events.push(e));
 
-    const next = handleCityLeftForEventChains(state, 'c1', bus);
+    const next = published(bus, handleCityLeftForEventChains(state, 'c1'));
 
     expect(next.activeEventChains?.['chain-1']).toBeUndefined();
     expect(events[0].outcome).toBe('city-lost');
@@ -124,7 +123,7 @@ describe('event-chain-lifecycle (#990)', () => {
     expect(destroyed.cities.c1).toBeUndefined();
     expect(destroyed.activeEventChains?.[chain.id]).toBeUndefined();
     expect(applyCitySiegeOutcome(destroyed, city.id, siege, bus)).toBe(destroyed);
-    const afterTick = processEventChainTurn(destroyed, bus);
+    const afterTick = published(bus, processEventChainTurn(destroyed));
     expect(fixtureValue(afterTick.civilizations[civId]).gold).toBe(owner.gold);
     expect(resolutions).toEqual([{
       chainId: chain.id, kind: chain.kind, civId, outcome: 'city-lost', priorChoices: chain.priorChoices,
@@ -134,10 +133,10 @@ describe('event-chain-lifecycle (#990)', () => {
   it('handleCityLeftForEventChains ignores a chain that never listed the lost city', () => {
     const { state: base, civId } = makeCrisisFixture({ turn: 54 });
     const state = { ...base, activeEventChains: { 'chain-1': chainAt(base, civId, { cityIds: ['c1'] }) } };
-    const bus = new EventBus();
 
-    const next = handleCityLeftForEventChains(state, 'c2', bus);
+    const outcome = handleCityLeftForEventChains(state, 'c2');
 
-    expect(next.activeEventChains!['chain-1']).toBe(state.activeEventChains!['chain-1']);
+    expect(outcome.state.activeEventChains!['chain-1']).toBe(state.activeEventChains!['chain-1']);
+    expect(outcome.events).toEqual([]);
   });
 });

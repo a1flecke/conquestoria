@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState, Quest } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance, hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { foundCity } from '@/domain/cities/city-founding.commands';
@@ -13,7 +13,7 @@ import { grantTestResourceAccess } from '../helpers/resource-access-fixtures';
 import { assertSimulationEquivalent } from '../helpers/deterministic-state';
 import {
   applyQuestGameplayAction,
-  emitMinorCivQuestTransitions,
+  minorCivQuestTransitionEvents,
   getMinorCivRelationshipStatus,
   isMinorCivAllianceActive,
   reconcileMinorCivQuestTurn,
@@ -273,7 +273,7 @@ describe('free-unit quest reward placement', () => {
     const result = applyQuestGameplayAction(state, {
       type: 'gift_gold', actorCivId: 'player', minorCivId, amount: 25, turn: state.turn,
     });
-    emitMinorCivQuestTransitions(bus, result.transitions);
+    publish(bus, minorCivQuestTransitionEvents(result.transitions));
 
     expect(fixtureValue(result.state.civilizations.player).techState.completed).toContain('gathering');
     expect(announced).toEqual(['gathering']);

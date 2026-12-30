@@ -25,7 +25,7 @@ import { assignGovernor, moveGovernor, removeGovernor } from '@/systems/governor
 import { donateToContest } from '@/systems/grand-contest-actions';
 import { spawnGeneralForCiv } from '@/systems/great-general-system';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
-import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
 import {
   getMarketProcurementPolicy,
   refreshMarketOffers,
@@ -207,10 +207,11 @@ export function reduceEmpireAction(
     }
 
     case 'choose-event-chain': {
-      const result = chooseEventChainOption(state, action.chainId, action.optionId, actorCivId, eventBuffer);
+      const result = chooseEventChainOption(state, action.chainId, action.optionId, actorCivId);
       if (!result.ok) {
         return rejectEmpireAction(state, 'choose-event-chain', 'event-chain-unavailable', result.message);
       }
+      eventBuffer.enqueue(result.events);
       return accept(result.state, {});
     }
 
@@ -295,7 +296,7 @@ export function reduceEmpireAction(
       if (action.postProcurementTerms) {
         next = setRouteProcurement(next, routeResult.route.id, action.postProcurementTerms);
       }
-      emitMinorCivQuestTransitions(eventBuffer, routeResult.questTransitions);
+      eventBuffer.enqueue(minorCivQuestTransitionEvents(routeResult.questTransitions));
       const currentRoute = next.marketplace?.tradeRoutes.find(route => route.id === routeResult.route.id)
         ?? routeResult.route;
       eventBuffer.emit('trade:route-created', { route: currentRoute });

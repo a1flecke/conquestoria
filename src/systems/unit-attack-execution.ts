@@ -6,7 +6,7 @@ import {
   buildCombatPresentation,
   buildCombatSpyIdentifications,
 } from '@/domain/visibility';
-import type { EventBus } from '@/kernel/event-bus';
+import { publish, type EventBus } from '@/kernel/event-bus';
 import { mapDistance } from '@/kernel/hex-utils';
 import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { Result } from '@/kernel/result';
@@ -20,7 +20,7 @@ import {
 import { buildCombatContextForDefender } from './combat-context';
 import { applyCombatOutcomeToState, type CombatOutcomeApplication } from './combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from './combat-system';
-import { emitMinorCivQuestTransitions } from './quest-chain-system';
+import { minorCivQuestTransitionEvents } from './quest-chain-system';
 import { detachCargoForEmbarkedAssault } from '@/domain/units';
 
 type AttackGameState = Parameters<typeof resolveUnitVsUnitAttack>[0];
@@ -79,7 +79,7 @@ function finalizeCombatApplication(
   const applied = applyCombatOutcomeToState(beforeState, result, seed, bus);
   const spyIdentifications = buildCombatSpyIdentifications(beforeState, applied.state, attacker, defender);
   if (bus) {
-    emitMinorCivQuestTransitions(bus, applied.questTransitions);
+    publish(bus, minorCivQuestTransitionEvents(applied.questTransitions));
     if (emitCombatResolved) {
       bus.emit('combat:resolved', {
         result,
