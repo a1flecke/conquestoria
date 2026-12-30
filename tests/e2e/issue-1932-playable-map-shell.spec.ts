@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { expectCampaignReady, startFixture } from './helpers/campaign-fixture';
 import { clickVisibleHex } from './helpers/canvas-interaction';
-import { requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
+import { reloadAfterTurnSaved, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { getProductionDisplayName } from '@/domain/production/production-labels.view';
 import { getTechById } from '@/domain/research/tech.queries';
 import { mapDistance } from '../../src/kernel/hex-utils';
@@ -82,7 +82,7 @@ test('a phone can plan in the city and Research panels, end the turn, and resume
   if (await optional.isVisible()) await optional.tap();
   await expect(nextTurn).toBeVisible({ timeout: 30_000 });
 
-  await page.reload();
+  await reloadAfterTurnSaved(page);
   await page.getByRole('button', { name: 'Continue', exact: true }).tap();
   await expectCampaignReady(page);
   await expect(nextTurn).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin } from './helpers/a11y-audit';
 import { clickVisibleHex } from './helpers/canvas-interaction';
-import { openPrimaryPanel, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
+import { openPrimaryPanel, reloadAfterTurnSaved, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
 import { buildScenario } from '../../src/engine/setup/scenario-builder';
 import { SCENARIOS } from '../../src/engine/setup/scenarios';
 import { buildSelectedUnitHighlights } from '../../src/application/map-intents/selected-unit-highlights';
@@ -147,7 +147,7 @@ test('Greyhaven commissions its first coal connection after choosing a city buil
   await investment.click();
   await expect(panel).toContainText('Factory gained +2 production and +1 science');
   await expect(panel).toContainText(/production into University/);
-  await page.reload();
+  await reloadAfterTurnSaved(page);
   await investment.click();
   await expect(panel).toContainText(/production into University/);
 });
@@ -469,7 +469,7 @@ test('the strait compare-and-confirm flow works with a keyboard and survives a r
   await expect(panel.getByRole('status')).toHaveText('Investment confirmed.');
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
   for (const turn of [16, 17, 18]) await advanceFreightTurn(page, turn);
-  await page.reload();
+  await reloadAfterTurnSaved(page);
   await expect(turnLabel(page, 18)).toBeVisible();
   await openPrimaryPanel(page, 'Goals', '#victory-progress-panel');
   await expect(freight).toContainText('Harbor completed');
