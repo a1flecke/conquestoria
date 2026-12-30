@@ -301,13 +301,14 @@ export function reduceUnitAction(
       if (unit?.type !== 'missionary' || unit.owner !== actorCivId) {
         return rejectUnitAction(state, 'preach', 'missing-unit', 'Preach is no longer available.');
       }
-      const result = preach(state, action.unitId, action.cityId, eventBuffer);
+      const result = preach(state, action.unitId, action.cityId);
       if (!result.ok) {
         const message = canInspectCityForViewer(state, actorCivId, action.cityId)
           ? PREACH_FAILURE_MESSAGES[result.reason]
           : 'Preach is no longer available.';
         return rejectUnitAction(state, 'preach', result.reason, message);
       }
+      eventBuffer.enqueue(result.events);
       return accept(result.state, {
         unitConsumed: result.unitConsumed,
         converted: result.converted,

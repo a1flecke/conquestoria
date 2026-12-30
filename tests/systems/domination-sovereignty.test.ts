@@ -71,7 +71,7 @@ describe('Domination sovereignty facts', () => {
 
   it('recognizes a secession created through the real breakaway lifecycle', () => {
     const initial = makeBreakawayFixture();
-    const state = createBreakawayFromCity(initial.state, initial.cityId, new EventBus());
+    const state = createBreakawayFromCity(initial.state, initial.cityId).state;
 
     expect(getDominationActorFact(state, `breakaway-${initial.cityId}`)).toMatchObject({
       disposition: 'provisional',

@@ -143,7 +143,7 @@ describe('#997 capture keeps owner and roster in agreement', () => {
 describe('#997 breakaway and reabsorption keep owner and roster in agreement', () => {
   it('createBreakawayFromCity moves the city into the new civ roster', () => {
     const { state, aiCityId } = twoCityState('997-breakaway');
-    const next = createBreakawayFromCity(state, aiCityId, new EventBus());
+    const next = createBreakawayFromCity(state, aiCityId).state;
     const breakawayId = `breakaway-${aiCityId}`;
 
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe(breakawayId);
@@ -154,7 +154,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
 
   it('tryReabsorbBreakaway returns every breakaway city to the origin roster and removes the civ', () => {
     const { state, aiCityId } = twoCityState('997-reabsorb');
-    const seceded = createBreakawayFromCity(state, aiCityId, new EventBus());
+    const seceded = createBreakawayFromCity(state, aiCityId).state;
     const breakawayId = `breakaway-${aiCityId}`;
     owned(seceded.civilizations, 'ai-1').gold = 500;
     ownedDiplomacy(owned(seceded.civilizations, 'ai-1')).relationships[breakawayId] = 80;
@@ -170,7 +170,7 @@ describe('#997 breakaway and reabsorption keep owner and roster in agreement', (
 
   it('recapturing a breakaway city restores the origin roster entry exactly once', () => {
     const { state, aiCityId } = twoCityState('997-reconquer');
-    const seceded = createBreakawayFromCity(state, aiCityId, new EventBus());
+    const seceded = createBreakawayFromCity(state, aiCityId).state;
     const next = resolveMajorCityCapture(seceded, aiCityId, 'ai-1', 'occupy', seceded.turn).state;
 
     expect(fixtureValue(next.cities[aiCityId]).owner).toBe('ai-1');

@@ -28,7 +28,7 @@ function seceded(seed: string, reunification: number, gold: number): { state: Ga
     cities: { ...state.cities, [capital.id]: capital, [city.id]: city },
     civilizations: { ...state.civilizations, 'ai-1': { ...fixtureValue(state.civilizations['ai-1']), cities: [capital.id, city.id] } },
   };
-  state = workingStateOf(createBreakawayFromCity(state, city.id, new EventBus()));
+  state = workingStateOf(createBreakawayFromCity(state, city.id).state);
   const breakawayId = `breakaway-${city.id}`;
   owned(owned(state.civilizations, breakawayId), 'breakaway').reunification = reunification;
   owned(state.civilizations, 'ai-1').gold = gold;

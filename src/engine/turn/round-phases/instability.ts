@@ -17,13 +17,13 @@ function runInstability(state: GameState, context: RoundPhaseContext): GameState
   let newState = state;
   const { bus } = context;
   // Resolve unrest and revolts before city yields so instability impacts the current turn.
-  newState = processFactionTurn(newState, bus);
-  newState = processBreakawayTurn(newState, bus);
+  newState = published(bus, processFactionTurn(newState));
+  newState = published(bus, processBreakawayTurn(newState));
   newState = published(bus, processCrisisTurn(newState));
   newState = published(bus, processEventChainTurn(newState));
   newState = processWorldRacesTurn(newState, bus);
-  newState = processReligionTurn(newState, bus);
-  newState = processLoyaltyTurn(newState, bus);
+  newState = published(bus, processReligionTurn(newState));
+  newState = published(bus, processLoyaltyTurn(newState));
   return newState;
 }
 

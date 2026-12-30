@@ -197,7 +197,7 @@ describe('PlayerActionController', () => {
     it('commits a real successful conversion, reselects the missionary, and notifies (not consumed)', () => {
       const { state: baseState, civId, templeCity, otherCity } = makeReligionFixture();
       const bus = new EventBus();
-      let state = workingStateOf(foundReligion(baseState, civId, templeCity, bus));
+      let state = workingStateOf(foundReligion(baseState, civId, templeCity).state);
       // Discover the target city so the real `hasDiscoveredCity` guard passes.
       state = {
         ...state,
@@ -235,7 +235,7 @@ describe('PlayerActionController', () => {
     it('does not push a second blocker if a unit-delete-confirmation panel is already open when the last charge is used', () => {
       const { state: baseState, civId, templeCity, otherCity } = makeReligionFixture();
       const bus = new EventBus();
-      let state = workingStateOf(foundReligion(baseState, civId, templeCity, bus));
+      let state = workingStateOf(foundReligion(baseState, civId, templeCity).state);
       state = {
         ...state,
         civilizations: {
@@ -267,7 +267,7 @@ describe('PlayerActionController', () => {
     it('pops blocking overlay only once if preach acknowledgment confirm/cancel fire twice', () => {
       const { state: baseState, civId, templeCity, otherCity } = makeReligionFixture();
       const bus = new EventBus();
-      let state = workingStateOf(foundReligion(baseState, civId, templeCity, bus));
+      let state = workingStateOf(foundReligion(baseState, civId, templeCity).state);
       state = {
         ...state,
         civilizations: {

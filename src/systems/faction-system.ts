@@ -5,7 +5,7 @@
 // the unrest state machine. It is imported only by the round-phase that runs it.
 import { draftOf } from '@/kernel/immutability';
 import type { GameState, City, UnitType } from '../core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { createUnit, filterLegalSpawnTiles, REBEL_SPAWN_OFFSETS, spawnNeighbours } from '@/domain/units';
 import { mapDistance } from '@/kernel/hex-utils';
@@ -64,9 +64,10 @@ function clearEraOneUnrestForCity(state: GameState, cityId: string): GameState {
   return withCity(state, { ...city, unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0 });
 }
 
-export function processFactionTurn(state: GameState, bus: EventBus): GameState {
+export function processFactionTurn(state: GameState): CommandOutcome<GameState> {
   const unrestContext = createUnrestEvaluationContext();
   let nextState = state;
+  const events: PendingEvent[] = [];
 
   // Pre-compute happiness per civ to avoid O(cities²) tile scans inside the city loop
   const civHappiness: Record<string, number> = {};
@@ -103,13 +104,16 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
       if (pressure > UNREST_TRIGGER_PRESSURE && !immune) {
         updated = { ...updated, unrestLevel: 1, unrestTurns: 0 };
         nextState = withCity(nextState, updated);
-        bus.emit('faction:unrest-started', { cityId, owner: city.owner });
+        events.push({ type: 'faction:unrest-started', data: { cityId, owner: city.owner } });
         const contagion = getContagionSpread(cityId, nextState);
         if (contagion.pressure > 0 && contagion.nearestCityId) {
-          bus.emit('faction:contagion-spread', {
-            fromCityId: contagion.nearestCityId,
-            toCityId: cityId,
-            owner: city.owner,
+          events.push({
+            type: 'faction:contagion-spread',
+            data: {
+              fromCityId: contagion.nearestCityId,
+              toCityId: cityId,
+              owner: city.owner,
+            },
           });
         }
       }
@@ -118,7 +122,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
       if (pressure <= UNREST_TRIGGER_PRESSURE || garrisoned) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
         nextState = withCity(nextState, updated);
-        bus.emit('faction:unrest-resolved', { cityId, owner: city.owner });
+        events.push({ type: 'faction:unrest-resolved', data: { cityId, owner: city.owner } });
       } else {
         updated = { ...updated, unrestTurns: (Number.isFinite(updated.unrestTurns) ? updated.unrestTurns : 0) + 1 };
         if (updated.unrestTurns >= REVOLT_UNREST_TURNS) {
@@ -128,7 +132,7 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
             ...nextState,
             ...spawnRebelUnits(updated, nextState),
           };
-          bus.emit('faction:revolt-started', { cityId, owner: city.owner });
+          events.push({ type: 'faction:revolt-started', data: { cityId, owner: city.owner } });
         } else {
           nextState = withCity(nextState, updated);
         }
@@ -146,12 +150,14 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
       if (nearbyRebels.length === 0 && (pressure <= UNREST_TRIGGER_PRESSURE || canGarrisonCity(cityId, nextState))) {
         updated = { ...updated, unrestLevel: 0, unrestTurns: 0 };
         nextState = withCity(nextState, updated);
-        bus.emit('faction:unrest-resolved', { cityId, owner: city.owner });
+        events.push({ type: 'faction:unrest-resolved', data: { cityId, owner: city.owner } });
       } else {
         updated = { ...updated, unrestTurns: (Number.isFinite(updated.unrestTurns) ? updated.unrestTurns : 0) + 1 };
         nextState = withCity(nextState, updated);
         if (updated.unrestTurns >= BREAKAWAY_REVOLT_TURNS) {
-          nextState = createBreakawayFromCity(nextState, cityId, bus);
+          const breakawayOutcome = createBreakawayFromCity(nextState, cityId);
+          nextState = breakawayOutcome.state;
+          events.push(...breakawayOutcome.events);
         }
       }
     }
@@ -163,13 +169,16 @@ export function processFactionTurn(state: GameState, bus: EventBus): GameState {
         ? 'revolt'
         : null;
     if (initialCriticalStatus && finalCriticalStatus === initialCriticalStatus && finalCity) {
-      bus.emit('faction:critical-status', {
-        cityId,
-        owner: finalCity.owner,
-        status: finalCriticalStatus,
+      events.push({
+        type: 'faction:critical-status',
+        data: {
+          cityId,
+          owner: finalCity.owner,
+          status: finalCriticalStatus,
+        },
       });
     }
   }
 
-  return nextState;
+  return { state: nextState, events };
 }

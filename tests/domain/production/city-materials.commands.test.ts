@@ -14,7 +14,6 @@ import {
 import { getCityMaterialProjection } from '@/domain/production/city-materials.queries';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { createBreakawayFromCity, tryReabsorbBreakaway } from '@/systems/breakaway-system';
-import { EventBus } from '@/kernel/event-bus';
 import {
   enqueueCityProduction,
   removeCityProductionCommand,
@@ -383,7 +382,7 @@ describe('#1506 MR09 — release on capture and removal', () => {
     expect(committed(state)).toBe(10);
     const materialReserves = SAVE_STATE_INVARIANTS.find(invariant => invariant.name === 'material-reserves')!;
 
-    const seceded = createBreakawayFromCity(state, base.a, new EventBus());
+    const seceded = createBreakawayFromCity(state, base.a).state;
     const breakawayId = fixtureValue(seceded.cities[base.a]).owner;
     expect(breakawayId).not.toBe('player');
     // The origin owner's iron is free again; the breakaway has no stock, so its swordsman waits.

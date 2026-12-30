@@ -1,7 +1,7 @@
 import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import type { City, CityFaith, Civilization, GameState, Religion, ReligionBoon, Unit } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   NAME_CANDIDATES, NEUTRAL_NAME_CANDIDATES, CONVERSION_THRESHOLD,
@@ -26,14 +26,13 @@ export function foundReligion(
   state: GameState,
   civId: string,
   buildingCityId: string,
-  bus: EventBus,
-): GameState {
+): CommandOutcome<GameState> {
   const civ = state.civilizations[civId];
-  if (!civ || civ.isEliminated || !Number.isFinite(state.turn)) return state;
+  if (!civ || civ.isEliminated || !Number.isFinite(state.turn)) return { state, events: [] };
   const buildingCity = state.cities[buildingCityId];
-  if (!buildingCity || buildingCity.owner !== civId) return state;
+  if (!buildingCity || buildingCity.owner !== civId) return { state, events: [] };
   const alreadyHasReligion = Object.values(state.religions ?? {}).some(r => r.ownerCivId === civId);
-  if (alreadyHasReligion) return state;
+  if (alreadyHasReligion) return { state, events: [] };
 
   const religionId = `religion-${civId}`;
   // #982: founding happens at most once per civ ever, so (turn, civId) is a
@@ -55,8 +54,10 @@ export function foundReligion(
     religions: { ...(state.religions ?? {}), [religionId]: religion },
     cityFaith,
   };
-  bus.emit('religion:founded', { religionId, civId, cityId: buildingCityId, name });
-  return nextState;
+  return {
+    state: nextState,
+    events: [{ type: 'religion:founded', data: { religionId, civId, cityId: buildingCityId, name } }],
+  };
 }
 
 export function chooseBoon(state: GameState, religionId: string, boon: ReligionBoon): GameState {
@@ -177,10 +178,11 @@ export function applyCityConversionPoints(
 // only accrue toward conversionCooldownExemptCivId's religion (or their current religion,
 // if that religion belongs to the exempt civ) — rival religions' passive pressure is
 // paused, not reset, during the cooldown window.
-export function processReligionTurn(state: GameState, bus: EventBus): GameState {
+export function processReligionTurn(state: GameState): CommandOutcome<GameState> {
   const cityFaithMap = state.cityFaith ?? {};
   let cityFaith = { ...cityFaithMap };
   let changed = false;
+  const events: PendingEvent[] = [];
 
   for (const cityId of Object.keys(state.cities).sort()) {
     const faith = cityFaith[cityId];
@@ -211,7 +213,7 @@ export function processReligionTurn(state: GameState, bus: EventBus): GameState 
         },
       };
       changed = true;
-      bus.emit('religion:city-converted', { cityId, toReligionId: pressure.religionId, fromReligionId });
+      events.push({ type: 'religion:city-converted', data: { cityId, toReligionId: pressure.religionId, fromReligionId } });
     } else {
       cityFaith = {
         ...cityFaith,
@@ -221,16 +223,19 @@ export function processReligionTurn(state: GameState, bus: EventBus): GameState 
     }
   }
 
-  return processOccupationAccrual(changed ? { ...state, cityFaith } : state, bus);
+  const occupation = processOccupationAccrual(changed ? { ...state, cityFaith } : state);
+  events.push(...occupation.events);
+  return { state: occupation.state, events };
 }
 
 // #592 MR5: cities under occupation accrue toward the OCCUPYING civ's faith every turn,
 // independent of geography/trade pressure — this is what makes missionary-zeal's doubled
 // preach on occupied cities land on top of a baseline that's already moving. Stops the
 // moment occupation ends (city.occupation cleared elsewhere when turnsRemaining hits 0).
-function processOccupationAccrual(state: GameState, bus: EventBus): GameState {
+function processOccupationAccrual(state: GameState): CommandOutcome<GameState> {
   let cityFaith = { ...(state.cityFaith ?? {}) };
   let changed = false;
+  const events: PendingEvent[] = [];
 
   for (const [cityId, city] of Object.entries(state.cities)) {
     if (!city.occupation) continue;
@@ -257,19 +262,23 @@ function processOccupationAccrual(state: GameState, bus: EventBus): GameState {
           conversionCooldownExemptCivId: city.owner,
         },
       };
-      bus.emit('religion:city-converted', { cityId, toReligionId: occupierReligion.id, fromReligionId });
+      events.push({ type: 'religion:city-converted', data: { cityId, toReligionId: occupierReligion.id, fromReligionId } });
     } else {
       cityFaith = { ...cityFaith, [cityId]: { ...updatedFaith, religionId: faith?.religionId ?? occupierReligion.id } };
     }
     changed = true;
   }
 
-  return changed ? { ...state, cityFaith } : state;
+  return { state: changed ? { ...state, cityFaith } : state, events };
 }
 
 export type PreachFailureReason = 'not-missionary' | 'no-charges' | 'on-cooldown' | 'holy-city' | 'at-war' | 'undiscovered' | 'no-religion' | 'out-of-range' | 'city-conversion-cooldown';
 
-export type PreachResult = Result<{ state: GameState; converted: boolean; unitConsumed: boolean }, PreachFailureReason, { state: GameState }>;
+export type PreachResult = Result<
+  { state: GameState; converted: boolean; unitConsumed: boolean; events: readonly PendingEvent[] },
+  PreachFailureReason,
+  { state: GameState; events: readonly PendingEvent[] }
+>;
 
 export const PREACH_FAILURE_MESSAGES: Readonly<Record<PreachFailureReason, string>> = {
   'not-missionary': 'Only a living missionary can preach.',
@@ -376,9 +385,9 @@ export function canPreachTarget(state: GameState, unitId: string, cityId: string
 // unit outright if that was its last charge. A successful conversion also starts the
 // city's anti-flip-flop cooldown (see CityFaith.conversionCooldownUntilTurn), exempting
 // the city's own owner so a future re-preach back to their own faith is never blocked.
-export function preach(state: GameState, unitId: string, cityId: string, bus: EventBus): PreachResult {
+export function preach(state: GameState, unitId: string, cityId: string): PreachResult {
   const eligibility = resolvePreach(state, unitId, cityId);
-  if (!eligibility.ok) return { ...eligibility, state };
+  if (!eligibility.ok) return { ...eligibility, state, events: [] };
 
   const { city, faith, owner, religion, unit, charges } = eligibility;
   const hasZeal = owner.techState.completed.includes('missionary-zeal');
@@ -392,6 +401,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
   const { cityFaith: updatedFaith, converted } = applyCityConversionPoints(faith, religion.id, pointsGranted);
 
   const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
+  const events: PendingEvent[] = [];
   let cityFaith = { ...(state.cityFaith ?? {}) };
   if (converted) {
     cityFaith = {
@@ -402,7 +412,7 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
         conversionCooldownExemptCivId: city.owner,
       },
     };
-    bus.emit('religion:city-converted', { cityId, toReligionId: religion.id, fromReligionId: faith?.religionId });
+    events.push({ type: 'religion:city-converted', data: { cityId, toReligionId: religion.id, fromReligionId: faith?.religionId } });
   } else {
     cityFaith = { ...cityFaith, [cityId]: { ...updatedFaith, religionId: faith?.religionId ?? religion.id } };
   }
@@ -414,12 +424,13 @@ export function preach(state: GameState, unitId: string, cityId: string, bus: Ev
     ? removeUnits(state, [unitId], { reason: 'consumed' }).state
     : withUnit(state, { ...unit, chargesRemaining, missionaryCooldownUntilTurn: safeTurn + MISSIONARY_ACTION_COOLDOWN_TURNS });
 
-  bus.emit('religion:preached', { cityId, unitId, civId: unit.owner, points: pointsGranted, unitConsumed });
+  events.push({ type: 'religion:preached', data: { cityId, unitId, civId: unit.owner, points: pointsGranted, unitConsumed } });
 
   return {
     ok: true,
     state: { ...afterAction, cityFaith },
     converted,
     unitConsumed,
+    events,
   };
 }

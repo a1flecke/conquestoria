@@ -1,7 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { createBreakawayFromCity, tryReabsorbBreakaway } from '@/systems/breakaway-system';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
@@ -42,7 +41,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     const { state, cityId } = breakawayWithOwnedRecords('breakaway-spy-record');
     assertSaveStateInvariants(state, 'before the secession');
 
-    const after = createBreakawayFromCity(state, cityId, new EventBus());
+    const after = createBreakawayFromCity(state, cityId).state;
 
     expect(fixtureValue(after.cities[cityId]).owner).toBe(`breakaway-${cityId}`);
     assertSaveStateInvariants(after, 'after the secession');
@@ -52,7 +51,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     const { state, cityId, spyId } = breakawayWithOwnedRecords('breakaway-loyal-spy');
     const cityPosition = fixtureValue(state.cities[cityId]).position;
 
-    const after = createBreakawayFromCity(state, cityId, new EventBus());
+    const after = createBreakawayFromCity(state, cityId).state;
 
     const spy = after.units[spyId];
     expect(spy?.owner).toBe('ai-1');
@@ -76,7 +75,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     owned(state.civilizations, 'ai-1').units.push(warrior.id);
     assertSaveStateInvariants(state, 'before the secession');
 
-    const after = createBreakawayFromCity(state, cityId, new EventBus());
+    const after = createBreakawayFromCity(state, cityId).state;
 
     expect(fixtureValue(after.units[warrior.id]).owner).toBe(`breakaway-${cityId}`);
     expect(fixtureValue(after.units[spyId]).owner).toBe('ai-1');
@@ -96,7 +95,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     }
     assertSaveStateInvariants(state, 'before the secession');
 
-    const after = createBreakawayFromCity(state, cityId, new EventBus());
+    const after = createBreakawayFromCity(state, cityId).state;
 
     assertSaveStateInvariants(after, 'after the secession');
     expect(hexKey(after.units[spyId]?.position ?? fixtureValue(city).position)).not.toBe(hexKey(fixtureValue(city).position));
@@ -104,7 +103,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
 
   it('an ally\'s unit inside a rejoining city steps out instead of being left in a foreign city', () => {
     const { state, cityId } = breakawayWithOwnedRecords('reabsorb-ally-inside');
-    const seceded = workingStateOf(createBreakawayFromCity(state, cityId, new EventBus()));
+    const seceded = workingStateOf(createBreakawayFromCity(state, cityId).state);
     const breakawayId = `breakaway-${cityId}`;
     const third = Object.keys(seceded.civilizations).find(id =>
       id !== 'ai-1' && id !== breakawayId && !fixtureValue(seceded.civilizations[id]).isEliminated)!;
@@ -140,7 +139,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     const eliminated = Object.keys(state.civilizations).filter(id => fixtureValue(state.civilizations[id]).isEliminated);
     expect(eliminated.length).toBeGreaterThan(0);
 
-    const after = createBreakawayFromCity(state, cityId, new EventBus());
+    const after = createBreakawayFromCity(state, cityId).state;
     const breakawayId = `breakaway-${cityId}`;
 
     for (const id of eliminated) expect(fixtureValue(after.civilizations[breakawayId]).diplomacy.relationships[id]).toBeUndefined();
@@ -153,7 +152,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
 
   it('reabsorbing a breakaway leaves no war or treaty naming the vanished civilization', () => {
     const { state, cityId } = breakawayWithOwnedRecords('reabsorb-scrubs-diplomacy');
-    const seceded = createBreakawayFromCity(state, cityId, new EventBus());
+    const seceded = createBreakawayFromCity(state, cityId).state;
     const breakawayId = `breakaway-${cityId}`;
     // A third civilization went to war with the breakaway, and the breakaway signed a treaty.
     const third = Object.keys(seceded.civilizations).find(id =>
@@ -189,7 +188,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     state.units[horseman.id] = horseman;
     owned(state.civilizations, 'ai-1').units.push(horseman.id);
 
-    const seceded = createBreakawayFromCity(state, cityId, new EventBus());
+    const seceded = createBreakawayFromCity(state, cityId).state;
     const breakawayId = `breakaway-${cityId}`;
     expect(seceded.units[horseman.id]).toMatchObject({ owner: breakawayId });
     // The breakaway is a generic civilization: Mongolia's Horse Lords bonus is not its own.
@@ -208,7 +207,7 @@ describe('breakaway secession carries owner-keyed unit records with its units', 
     state.builtNationalProjects = { 'ai-1:communal_stores': { civId: 'ai-1', cityId, eraBuilt: 1 } };
     expect(getNationalProjectCivYieldBonus(state, 'ai-1').food).toBe(2);
 
-    const seceded = createBreakawayFromCity(state, cityId, new EventBus());
+    const seceded = createBreakawayFromCity(state, cityId).state;
 
     // The former owner no longer draws the empire-wide bonus from a city it lost, and may rebuild it.
     expect(seceded.builtNationalProjects?.['ai-1:communal_stores']).toBeUndefined();

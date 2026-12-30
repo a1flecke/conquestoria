@@ -8,7 +8,7 @@
  * warhead never reached the arsenal. Both paths now call this, like `completeUnitProduction` (#1202)
  * does for units.
  */
-import type { EventBus } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import { BUILDINGS, chooseCircularManufacturingMaterial } from '@/domain/production';
 import { foundReligion } from '@/systems/religion-system';
 import { addWarheadToArsenal } from '@/domain/superweapons';
@@ -45,7 +45,7 @@ export function completeBuildingProduction(
       nextState = chooseCircularManufacturingMaterial(nextState, civId, 'rare-earth-elements');
     }
     if (buildingId === 'sacred_council') {
-      nextState = foundReligion(nextState, civId, cityId, bus);
+      nextState = published(bus, foundReligion(nextState, civId, cityId));
     }
   }
   if (buildingId === 'warhead') {

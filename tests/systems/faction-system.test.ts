@@ -5,7 +5,7 @@ import { fc } from '@fast-check/vitest';
 import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/faction-relief';
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import {
   CONCESSION_IMMUNITY_TURNS,
@@ -294,7 +294,7 @@ describe('faction-system', () => {
     const events: Array<{ type: string; cityId: string }> = [];
     bus.on('faction:unrest-started', payload => events.push({ type: 'unrest-started', cityId: payload.cityId }));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(1);
     expect(fixtureValue(result.cities['city-1']).unrestTurns).toBe(0);
@@ -315,7 +315,7 @@ describe('faction-system', () => {
     bus.on('faction:revolt-started', payload => events.push(payload.cityId));
     bus.on('faction:breakaway-started', payload => events.push(payload.cityId));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     expect(fixtureValue(result.cities['city-1']).unrestTurns).toBe(0);
@@ -368,7 +368,7 @@ describe('faction-system', () => {
     bus.on('faction:critical-status', payload => events.push(payload.cityId));
     bus.on('faction:unrest-resolved', payload => events.push(payload.cityId));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(result.cities['city-1']).toMatchObject({
       unrestLevel: 0,
@@ -390,7 +390,7 @@ describe('faction-system', () => {
     const events: Array<{ cityId: string; owner: string; status: string }> = [];
     bus.on('faction:critical-status', event => events.push(event));
 
-    processFactionTurn(state, bus);
+    published(bus, processFactionTurn(state));
 
     expect(events).toEqual([
       { cityId: 'city-1', owner: 'player', status: 'unrest' },
@@ -410,7 +410,7 @@ describe('faction-system', () => {
     bus.on('faction:critical-status', payload => criticalEvents.push(payload.cityId));
     bus.on('faction:unrest-resolved', payload => resolvedEvents.push(payload.cityId));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     expect(resolvedEvents).toEqual(['city-1']);
@@ -430,7 +430,7 @@ describe('faction-system', () => {
     const events: Array<{ cityId: string; owner: string; status: string }> = [];
     bus.on('faction:critical-status', event => events.push(event));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
     expect(events).toEqual([
@@ -473,7 +473,7 @@ describe('faction-system', () => {
     const events: string[] = [];
     bus.on('faction:revolt-started', payload => events.push(payload.cityId));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
     expect(fixtureValue(result.cities['city-1']).unrestTurns).toBe(0);
@@ -513,7 +513,7 @@ describe('faction-system', () => {
     }
     state.barbarianCamps = { 'camp-1': { id: 'camp-1', position: { q: 5, r: 4 }, strength: 3, spawnCooldown: 5 } };
 
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
     const rebels = Object.values(result.units).filter(unit => unit.owner === 'rebels');
@@ -534,7 +534,7 @@ describe('faction-system', () => {
     bus.on('faction:unrest-resolved', payload => events.push(payload.cityId));
     bus.on('faction:critical-status', payload => criticalEvents.push(payload.cityId));
 
-    const result = processFactionTurn(state, bus);
+    const result = published(bus, processFactionTurn(state));
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     expect(events).toEqual(['city-1']);
@@ -552,7 +552,7 @@ describe('faction-system', () => {
       unitPositions: [{ q: 3, r: 3 }],
     });
 
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
   });
@@ -586,7 +586,7 @@ describe('faction-system', () => {
       },
     };
 
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
 
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(2);
   });
@@ -600,7 +600,7 @@ describe('faction-system', () => {
       atWarCount: 2,
     });
 
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
 
     expect(fixtureValue(result.cities['city-1']).owner).not.toBe('player');
   });
@@ -611,7 +611,7 @@ describe('faction-system', () => {
     });
     state.turn = 15;
 
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
 
     expect(fixtureValue(result.cities['city-1']).conquestTurn).toBeUndefined();
   });
@@ -659,7 +659,7 @@ describe('faction-system', () => {
       // crosses the trigger without the tech. With constitutional-law, Recent conquest
       // halves to 13, so 13 + 24 + 5 = 42 stays under the trigger.
       const stateWithoutTech = makeState({ conquestTurn: 0, atWarCount: 3, spyUnrestBonus: 5 });
-      const resultWithoutTech = processFactionTurn(stateWithoutTech, bus);
+      const resultWithoutTech = processFactionTurn(stateWithoutTech).state;
       expect(fixtureValue(resultWithoutTech.cities['city-1']).unrestLevel).toBe(1);
 
       const stateWithTech: GameState = {
@@ -672,7 +672,7 @@ describe('faction-system', () => {
           },
         },
       };
-      const resultWithTech = processFactionTurn(stateWithTech, bus);
+      const resultWithTech = processFactionTurn(stateWithTech).state;
       expect(fixtureValue(resultWithTech.cities['city-1']).unrestLevel).toBe(0);
     });
   });
@@ -969,19 +969,17 @@ describe('faction-system constant exports and era-gating', () => {
   });
 
   it('processFactionTurn clears unrest in era 1 (era-gating active)', () => {
-    const bus = new EventBus();
     const state = makeState({ era: 1, unrestLevel: 1, unrestTurns: 3 });
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
     expect(result.cities['city-1']?.unrestLevel).toBe(0);
     expect(result.cities['city-1']?.unrestTurns).toBe(0);
   });
 
   it('processFactionTurn does NOT clear unrest in era 2 (era-gating lifts)', () => {
-    const bus = new EventBus();
     // cityCount:15 → 16 total cities → empire pressure (16-6)*3=30; 3 wars → 24; total 54 > 50
     // City starts at unrestLevel 1, era 2 — processFactionTurn should NOT zero it out
     const state = makeState({ era: 2, unrestLevel: 1, unrestTurns: 1, atWarCount: 3, cityCount: 15 });
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
     // With pressure > 50 and no garrison, city stays in unrest (not cleared by clearEraOneUnrest)
     expect(result.cities['city-1']?.unrestLevel).not.toBe(0);
   });
@@ -1102,19 +1100,18 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
       const state = withRevoltingNeighbor(
         makeState({ era: 2, conquestTurn: 0, spyUnrestBonus: 26 }),
       );
-      const afterFirstTurn = processFactionTurn(state, bus);
+      const afterFirstTurn = published(bus, processFactionTurn(state));
       expect(fixtureValue(afterFirstTurn.cities['city-1']).unrestLevel).toBe(1);
       expect(events).toEqual([{ fromCityId: 'city-2', toCityId: 'city-1', owner: 'player' }]);
 
       // Second turn: city-1 is already at unrestLevel 1 (not crossing from 0), so no
       // second contagion-spread event should fire even though the neighbor still radiates.
-      const afterSecondTurn = processFactionTurn(afterFirstTurn, bus);
+      const afterSecondTurn = published(bus, processFactionTurn(afterFirstTurn));
       expect(fixtureValue(afterSecondTurn.cities['city-1']).unrestLevel).not.toBe(0);
       expect(events).toEqual([{ fromCityId: 'city-2', toCityId: 'city-1', owner: 'player' }]);
     });
 
     it('blocks new unrest from starting entirely while a city is under concession immunity', () => {
-      const bus = new EventBus();
       let state = makeState({ era: 2, conquestTurn: 0, spyUnrestBonus: 20 });
       state = {
         ...state,
@@ -1123,7 +1120,7 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
           'city-1': { ...fixtureValue(state.cities['city-1']), concessionImmunityUntilTurn: state.turn + 5 },
         },
       };
-      const result = processFactionTurn(state, bus);
+      const result = processFactionTurn(state).state;
       expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     });
   });
@@ -1271,12 +1268,11 @@ describe('faction-system — MR4 uprising contagion + concession', () => {
     });
 
     it('prevents new unrest from starting again while immunity is active (integration)', () => {
-      const bus = new EventBus();
       let state = makeState({ unrestLevel: 2, unrestTurns: 8, cityCount: 21, atWarCount: 3 });
       state = { ...state, civilizations: { ...state.civilizations, player: { ...fixtureValue(state.civilizations['player']), gold: 1000 } } };
       const conceded = concedeToMovement(state, 'city-1', 'player');
       expect(conceded.ok).toBe(true);
-      const result = processFactionTurn(conceded.state, bus);
+      const result = processFactionTurn(conceded.state).state;
       expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
     });
 
@@ -1626,9 +1622,8 @@ describe('#926 — Military Administration unrest relief row', () => {
   it('changes the real faction escalation decision at the war-and-conquest boundary', () => {
     const base = makeState({ conquestTurn: 0, atWarCount: 3, spyUnrestBonus: 5 });
     const relieved = addBuilding(base, 'city-1', 'military-administration');
-    const bus = new EventBus();
-    expect(fixtureValue(processFactionTurn(base, bus).cities['city-1']).unrestLevel).toBe(1);
-    expect(fixtureValue(processFactionTurn(relieved, bus).cities['city-1']).unrestLevel).toBe(0);
+    expect(fixtureValue(processFactionTurn(base).state.cities['city-1']).unrestLevel).toBe(1);
+    expect(fixtureValue(processFactionTurn(relieved).state.cities['city-1']).unrestLevel).toBe(0);
   });
 });
 
@@ -2135,9 +2130,6 @@ describe('#927 Rung 6 (final) — Federal Autonomy', () => {
 });
 
 describe('#919 MR2 — save compatibility and hot-seat', () => {
-  let bus: EventBus;
-  beforeEach(() => { bus = new EventBus(); });
-
   it('an existing city at unrestLevel 1 de-escalates after the retune with no migration', () => {
     // Pre-retune: 11 civ cities -> overext (11-5)*3 = 18; +war 24 = 42 > 40 trigger.
     // Post-retune: overext (11-6)*3 = 15; +24 = 39 <= 40 -> the city falls back to calm.
@@ -2145,7 +2137,7 @@ describe('#919 MR2 — save compatibility and hot-seat', () => {
       cityCount: 10, unrestLevel: 1, unrestTurns: 3, atWarCount: 3,
       cityPosition: { q: 0, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 2,
     });
-    const result = processFactionTurn(state, bus);
+    const result = processFactionTurn(state).state;
     expect(fixtureValue(result.cities['city-1']).unrestLevel).toBe(0);
   });
 
@@ -2155,7 +2147,7 @@ describe('#919 MR2 — save compatibility and hot-seat', () => {
       cityPosition: { q: 9, r: 0 }, capitalPosition: { q: 0, r: 0 }, era: 2,
     });
     const withCh = addBuilding(state, 'city-1', 'courthouse');
-    expect(fixtureValue(processFactionTurn(withCh, bus).cities['city-1']).buildings).toContain('courthouse');
+    expect(fixtureValue(processFactionTurn(withCh).state.cities['city-1']).buildings).toContain('courthouse');
     expect(computeUnrestPressure('city-1', withCh, 0))
       .toBeLessThan(computeUnrestPressure('city-1', state, 0));
   });
@@ -2507,7 +2499,7 @@ describe('Imperial Levy (#1338)', () => {
       },
     };
     const { processFactionTurn } = await import('@/systems/faction-system');
-    const resolved = processFactionTurn(deadRebelState, new EventBus());
+    const resolved = processFactionTurn(deadRebelState).state;
     expect(fixtureValue(resolved.cities['city-1']).unrestLevel).toBe(0);
   });
 });

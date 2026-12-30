@@ -3,7 +3,6 @@
  * playability runs count the action (`ai-usage-policy.ts`, #2309).
  */
 import type { WorkingState } from '@/core/working-state';
-import { EventBus } from '@/kernel/event-bus';
 import { hexKey } from '@/kernel/hex-utils';
 import { createBreakawayFromCity } from '@/systems/breakaway-system';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
@@ -66,7 +65,7 @@ export function caughtSpy() {
 export function seceded(reunification: number, gold: number) {
   const state = scene({ width: 20, height: 20, turn: 20, player: { cities: [at(1, 1)] }, ai: { cities: [at(8, 8), at(14, 14)], gold } });
   const lost = Object.values(state.cities).find(city => hexKey(city.position) === '14,14')!;
-  const after = createBreakawayFromCity(state, lost.id, new EventBus()) as ReturnType<typeof scene>;
+  const after = createBreakawayFromCity(state, lost.id).state as ReturnType<typeof scene>;
   const breakawayId = `breakaway-${lost.id}`;
   const breakaway = after.civilizations[breakawayId]!;
   after.civilizations[breakawayId] = { ...breakaway, breakaway: { ...breakaway.breakaway!, reunification } };
