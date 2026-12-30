@@ -4,6 +4,8 @@ import type { GameState, HexTile, Civilization } from '@/core/types';
 import { OPPONENT_CHALLENGE_PROFILES } from '@/domain/civs/opponent-challenge.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { owned } from '../helpers/owned-state';
+import { simTimeout } from '../helpers/sim-timeout';
+import { measureThreatCampaignTelemetry } from '../helpers/threat-balance-baseline';
 
 function makeScenario(era: number, idleTurns: number, dominanceRatio: number): GameState {
   const tiles: Record<string, HexTile> = {};
@@ -79,4 +81,15 @@ describe('threat score balance bands', () => {
       computeThreatScore(s25, 'p1', 'continent-0'), 5
     );
   });
+
+  // Measured ~1.1s solo for two 8-turn small-map simulations.
+  it('records deterministic pirate, beast, and crisis frequency, duration, and civ cost (#2333 F1)', () => {
+    const first = measureThreatCampaignTelemetry('f1-telemetry-seed', 8, 'small');
+    const second = measureThreatCampaignTelemetry('f1-telemetry-seed', 8, 'small');
+    expect(first).toEqual(second);
+    expect(first.turnsSimulated).toBe(8);
+    expect(first.beasts.lairsPlaced).toBeGreaterThanOrEqual(0);
+    expect(first.pirates.factionsSpawned).toBeGreaterThanOrEqual(0);
+    expect(first.crises.startedTotal).toBeGreaterThanOrEqual(0);
+  }, simTimeout(1500));
 });
