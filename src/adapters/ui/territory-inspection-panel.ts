@@ -1,20 +1,12 @@
 import type { GameState, HexCoord } from '@/core/types';
-import { getVisibility } from '@/domain/visibility';
-import { hexKey } from '@/kernel/hex-utils';
-import { getImprovementDisplayName, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { TERRITORY_PRESSURE_BALANCE } from '@/domain/cities';
-import { getWonderDefinition } from '@/domain/world';
-import { getLegendaryWonderDefinition } from '@/domain/production';
-import { getLegendaryWonderHostLocationIntelForViewer, getLegendaryWonderIntelForViewer } from '@/domain/wonders';
+import { buildPlayerView, getPlayerViewTile, type PlayerView } from '@/engine/views';
+import { hexKey, wrapHexCoord } from '@/kernel/hex-utils';
+import { entryOf } from '@/kernel/record-entry';
+import { buildPlayerTileInspectionLines } from '@/application/view-models/player-tile-summary';
 import { getCompletedLegendaryLandmarksForCity } from '@/application/view-models/wonders/legendary-wonder-landmark-presentation';
 import { renderTerritoryFrontierInfo } from '@/adapters/ui/territory-frontier-info';
 import { createGameButton } from '@/adapters/ui/ui-kit';
-
-function titleCase(value: string): string {
-  return value
-    .replace(/_/g, ' ')
-    .replace(/\b\w/g, char => char.toUpperCase());
-}
 
 function addLine(parent: HTMLElement, label: string, value: string): void {
   const line = document.createElement('div');
@@ -34,35 +26,16 @@ function addLine(parent: HTMLElement, label: string, value: string): void {
   parent.appendChild(line);
 }
 
-function getKnownRivalLegendaryLandmarkLines(state: GameState, coord: HexCoord, viewerId: string): string[] {
-  const key = hexKey(coord);
-  const completedRivalKeys = new Set(
-    getLegendaryWonderIntelForViewer(state, viewerId)
-      .filter(entry => entry.kind === 'completed')
-      .map(entry => `${entry.wonderId}:${entry.civId}`),
-  );
-  return getLegendaryWonderHostLocationIntelForViewer(state, viewerId)
-    .filter(entry => completedRivalKeys.has(`${entry.wonderId}:${entry.civId}`))
-    .filter(entry => hexKey(entry.coord) === key)
-    .map(entry => {
-      const definition = getLegendaryWonderDefinition(entry.wonderId);
-      return `${definition?.name ?? entry.wonderId} in ${entry.cityName}`;
-    });
-}
-
 export function createTerritoryInspectionPanel(
   state: GameState,
   coord: HexCoord,
   viewerId: string,
   onClose?: () => void,
+  playerView?: PlayerView,
 ): HTMLElement {
-  const key = hexKey(coord);
-  const tile = state.map.tiles[key];
-  const viewer = state.civilizations[viewerId];
-  const viewerTechs = new Set(viewer?.techState.completed ?? []);
-  const visibility = viewer?.visibility
-    ? getVisibility(viewer.visibility, coord)
-    : 'unexplored';
+  const view = playerView && playerView.viewerId === viewerId ? playerView : buildPlayerView(state, viewerId);
+  const tileView = getPlayerViewTile(view, coord);
+  const visibility = view.viewerExists ? tileView.visibility : 'unexplored';
 
   const panel = document.createElement('section');
   panel.id = 'territory-inspection-panel';
@@ -109,7 +82,7 @@ export function createTerritoryInspectionPanel(
 
   panel.appendChild(header);
 
-  if (!tile || visibility === 'unexplored') {
+  if (!view.viewerExists || tileView.visibility === 'unexplored') {
     const hidden = document.createElement('p');
     hidden.style.cssText = 'margin:0;color:rgba(244,241,232,0.75);font-size:13px;';
     hidden.textContent = 'Unexplored territory';
@@ -117,83 +90,44 @@ export function createTerritoryInspectionPanel(
     return panel;
   }
 
-  addLine(panel, 'Terrain', titleCase(tile.terrain));
-  addLine(panel, 'Elevation', titleCase(tile.elevation));
-  const resDef = tile.resource
-    ? RESOURCE_DEFINITIONS.find(r => r.id === tile.resource)
-    : null;
-  if (resDef && viewerTechs.has(resDef.tech)) {
-    addLine(panel, 'Resource', `${resDef.name} (${resDef.type})`);
-
-    // Acquisition status — only shown for tiles the viewer owns.
-    // tile.owner !== viewerId covers foreign-owned (other civ) and unclaimed (null) tiles.
-    const isForeignTile = tile.owner !== viewerId;
-    if (!isForeignTile) {
-      const tileKey = hexKey(coord);
-      const viewerCiv = state.civilizations[viewerId];
-      const isCityCenter = (viewerCiv?.cities ?? []).some(cityId => {
-        const city = state.cities[cityId];
-        return city && hexKey(city.position) === tileKey;
-      });
-
-      let statusText: string;
-      if (isCityCenter) {
-        statusText = '✓ Available — city tile, tech researched';
-      } else {
-        const reqImprov = resDef.requiredImprovement;
-        const improvName = getImprovementDisplayName(reqImprov);
-
-        if (tile.improvement === reqImprov && tile.improvementTurnsLeft === 0) {
-          statusText = `✓ Available — ${improvName} built`;
-        } else if (tile.improvement === reqImprov && tile.improvementTurnsLeft > 0) {
-          statusText = `⏳ ${improvName} in progress (${tile.improvementTurnsLeft} turns)`;
-        } else {
-          statusText = `✗ Needs ${improvName} to harvest`;
-        }
-      }
-      addLine(panel, 'Harvest', statusText);
-    }
+  const lines = buildPlayerTileInspectionLines(view, coord);
+  for (const line of lines) {
+    if (line.label === 'Known rival legendary landmark') continue;
+    addLine(panel, line.label, line.value);
   }
-  if (tile.improvement !== 'none') addLine(panel, 'Improvement', getImprovementDisplayName(tile.improvement));
-  if (tile.hasRoad) addLine(panel, 'Road', 'Built');
-  else if ((tile.roadTurnsLeft ?? 0) > 0) addLine(panel, 'Road', `In progress (${tile.roadTurnsLeft} turns)`);
-  if (tile.wonder) addLine(panel, 'Wonder', getWonderDefinition(tile.wonder)?.name ?? tile.wonder);
 
-  if (visibility === 'fog') {
-    const knownRivalAtCoord = getKnownRivalLegendaryLandmarkLines(state, coord, viewerId);
-    if (knownRivalAtCoord.length > 0) {
-      addLine(panel, 'Known rival legendary landmark', knownRivalAtCoord.join(', '));
+  const rivalLandmarkLine = lines.find(line => line.label === 'Known rival legendary landmark');
+
+  if (tileView.visibility === 'fog') {
+    if (rivalLandmarkLine) {
+      addLine(panel, rivalLandmarkLine.label, rivalLandmarkLine.value);
     }
 
     const fogNotice = document.createElement('p');
     fogNotice.style.cssText = 'margin:12px 0 0;color:rgba(244,241,232,0.7);font-size:13px;line-height:1.35;';
-    fogNotice.textContent = 'Last seen information only. Current border pressure is unknown.';
+    fogNotice.textContent = tileView.trusted && tileView.observation
+      ? 'Last seen information only. Current border pressure is unknown.'
+      : 'Last seen information only — tile details unavailable. Current border pressure is unknown.';
     panel.appendChild(fogNotice);
     return panel;
   }
 
-  const owner = tile.owner ? state.civilizations[tile.owner] : undefined;
-  addLine(panel, 'Owner', owner?.name ?? tile.owner ?? 'Unclaimed');
-
-  const cityAtCoord = Object.values(state.cities).find(candidate => hexKey(candidate.position) === key);
-  const completedInCity = cityAtCoord
-    ? getCompletedLegendaryLandmarksForCity(state, viewerId, cityAtCoord.id).map(entry => entry.label)
-    : [];
-  if (completedInCity.length > 0) {
-    addLine(panel, 'Completed legendary wonders', completedInCity.join(', '));
+  if (tileView.cityId) {
+    const completedInCity = getCompletedLegendaryLandmarksForCity(state, viewerId, tileView.cityId).map(entry => entry.label);
+    if (completedInCity.length > 0) {
+      addLine(panel, 'Completed legendary wonders', completedInCity.join(', '));
+    }
   }
 
-  const knownRivalAtCoord = getKnownRivalLegendaryLandmarkLines(state, coord, viewerId);
-  if (knownRivalAtCoord.length > 0) {
-    addLine(panel, 'Known rival legendary landmark', knownRivalAtCoord.join(', '));
+  if (rivalLandmarkLine) {
+    addLine(panel, rivalLandmarkLine.label, rivalLandmarkLine.value);
   }
 
-  const frontier = state.territoryFrontiers?.[key];
+  const canonical = view.map.wrapsHorizontally ? wrapHexCoord(coord, view.map.width) : coord;
+  const frontier = entryOf(view.visibleFrontiers, hexKey(canonical));
   if (frontier) {
-    const holderCity = state.cities[frontier.holderCityId];
-    const challengerCity = state.cities[frontier.challengerCityId];
-    addLine(panel, 'Held by', holderCity?.name ?? state.civilizations[frontier.holderCivId]?.name ?? frontier.holderCivId);
-    addLine(panel, 'Challenger', challengerCity?.name ?? state.civilizations[frontier.challengerCivId]?.name ?? frontier.challengerCivId);
+    addLine(panel, 'Held by', frontier.holderLabel);
+    addLine(panel, 'Challenger', frontier.challengerLabel);
     addLine(panel, 'Progress', `${frontier.progress}/${TERRITORY_PRESSURE_BALANCE.frontierFlipProgress}`);
     const pct = Math.min(100, Math.round((frontier.progress / TERRITORY_PRESSURE_BALANCE.frontierFlipProgress) * 100));
     const progressBar = document.createElement('div');

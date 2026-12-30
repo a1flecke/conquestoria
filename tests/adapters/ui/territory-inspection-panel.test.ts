@@ -6,6 +6,7 @@ import type { GameState } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey } from '@/kernel/hex-utils';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility';
 import { createTerritoryInspectionPanel } from '@/adapters/ui/territory-inspection-panel';
 import { makeLegendaryWonderFixture } from '../../systems/helpers/legendary-wonder-fixture';
 import { owned } from '../../helpers/owned-state';
@@ -135,17 +136,43 @@ describe('createTerritoryInspectionPanel', () => {
     expect(panel.textContent).toContain('cultural pressure');
   });
 
-  it('redacts frontier details for fog-known tiles', () => {
-    const state = makeInspectionState();
-    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,5'] = 'fog';
+  it('redacts frontier details for fog-known tiles and renders only trusted frozen observations', () => {
+    const observed = refreshLastSeenPresentationsForCiv(makeInspectionState(), 'player');
+    owned(owned(observed.civilizations, 'player'), 'visibility').tiles['6,5'] = 'fog';
+    // Out-of-sight live mutation after losing sight must never leak into the fogged inspection panel.
+    owned(observed, 'map').tiles['6,5'] = {
+      ...draftOf(fixtureValue(observed.map.tiles['6,5'])),
+      terrain: 'desert',
+      improvement: 'mine',
+      hasRoad: true,
+    };
 
-    const panel = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'player');
+    const panel = createTerritoryInspectionPanel(observed, { q: 6, r: 5 }, 'player');
 
     expect(panel.dataset.territoryInspection).toBe('fog');
     expect(panel.textContent).toContain('Terrain: Grassland');
+    expect(panel.textContent).toContain('Improvement: Farm');
+    expect(panel.textContent).not.toContain('Desert');
+    expect(panel.textContent).not.toContain('Mine');
+    expect(panel.textContent).not.toContain('Road: Built');
     expect(panel.textContent).toContain('Last seen');
     expect(panel.textContent).not.toContain('Challenger: Athens');
     expect(panel.textContent).not.toContain('Progress: 8/10');
+  });
+
+  it('does not leak live tile data for fogged tiles without a trusted snapshot or for unknown viewers', () => {
+    const state = makeInspectionState();
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['6,5'] = 'fog';
+
+    const untrustedFog = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'player');
+    expect(untrustedFog.dataset.territoryInspection).toBe('fog');
+    expect(untrustedFog.textContent).not.toContain('Terrain: Grassland');
+    expect(untrustedFog.textContent).not.toContain('Improvement: Farm');
+
+    const unknownViewer = createTerritoryInspectionPanel(state, { q: 6, r: 5 }, 'unknown-seat');
+    expect(unknownViewer.dataset.territoryInspection).toBe('unexplored');
+    expect(unknownViewer.textContent).toContain('Unexplored territory');
+    expect(unknownViewer.textContent).not.toContain('Grassland');
   });
 
   it('shows resource name and type when viewer has the enabling tech', () => {
