@@ -1,7 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { resolveCombat } from '@/systems/combat-system';
 import { generateMap } from '@/engine/worldgen/map-generator';
+import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import type { Unit, UnitType } from '@/core/types';
+import { fixtureValue } from '../helpers/fixture-value';
+import {
+  ALL_ERAS,
+  BEAST_TARGET_BANDS,
+  formatBeastBaselineMarkdown,
+  measureBeastBaselineAcrossEras,
+  resolveEraContemporaryLandUnit,
+} from '../helpers/threat-balance-baseline';
 
 const map = generateMap(20, 20, 'balance-seed');
 
@@ -59,5 +68,53 @@ describe('beast balance bands (N=200 per matchup)', () => {
 
   it('fights resolve in a reasonable exchange count (no 30-exchange slogs on average)', () => {
     expect(sampleFights('warrior', 3, 'beast_boar', 200).avgExchanges).toBeLessThan(15);
+  });
+});
+
+describe('#2333 F1: 13-era beast baseline against real catalog contemporaries', () => {
+  it('resolves a real mainline land contemporary for every era 1–13 with non-decreasing strength', () => {
+    const landUnits = ALL_ERAS.map(era => resolveEraContemporaryLandUnit(era));
+    expect(landUnits).toHaveLength(13);
+    expect(landUnits[0]).toBe('axeman');
+    const strengths = landUnits.map(type => UNIT_DEFINITIONS[type].strength);
+    for (let i = 1; i < strengths.length; i++) {
+      expect(strengths[i], `era ${i + 1} strength >= era ${i}`).toBeGreaterThanOrEqual(fixtureValue(strengths[i - 1]));
+    }
+  });
+
+  it('pins B1 (late-era non-dragon triviality) and B7 (dragon group-boss profile) across eras 1–13', () => {
+    const rows = measureBeastBaselineAcrossEras(200);
+    if (process.env.PRINT_THREAT_BASELINE === '1') {
+      console.info(`\n### Beast 13-era baseline (post-#2335, N=200)\n${formatBeastBaselineMarkdown(rows)}\n`);
+    }
+    expect(rows.length).toBeGreaterThan(0);
+
+    for (const row of rows) {
+      expect(row.solo.winRate, `era ${row.era} ${row.beastId}`).toBeGreaterThanOrEqual(0);
+      expect(row.solo.winRate, `era ${row.era} ${row.beastId}`).toBeLessThanOrEqual(1);
+      expect(row.squad3.winRate, `era ${row.era} ${row.beastId} squad3 >= solo`).toBeGreaterThanOrEqual(row.solo.winRate);
+    }
+
+    // B1: fixed-strength non-dragon beasts (12–38) become 100% solo wins in eras 9–13,
+    // well above the proposed 25–65% solo target ceiling.
+    const lateNonDragons = rows.filter(row => row.era >= 9 && row.beastId !== 'ancient_dragon');
+    expect(lateNonDragons.length).toBeGreaterThan(0);
+    for (const row of lateNonDragons) {
+      expect(row.solo.winRate, `era ${row.era} ${row.playerUnit} vs ${row.beastId}`).toBeGreaterThan(
+        BEAST_TARGET_BANDS.standardSoloWinRateMax,
+      );
+      expect(row.solo.winRate, `era ${row.era} ${row.beastId} triviality`).toBeGreaterThanOrEqual(0.95);
+    }
+
+    // B7: Ancient Dragon (120) stays unbeatable 1v1 across every era it is awake (eras 4–13),
+    // while a 5-unit contemporary group can defeat it.
+    const dragonRows = rows.filter(row => row.beastId === 'ancient_dragon');
+    expect(dragonRows.map(row => row.era)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    for (const row of dragonRows) {
+      expect(row.solo.winRate, `era ${row.era} solo vs dragon`).toBeLessThanOrEqual(
+        BEAST_TARGET_BANDS.dragonSoloWinRateMax,
+      );
+      expect(fixtureValue(row.group5).winRate, `era ${row.era} 5v1 vs dragon`).toBeGreaterThanOrEqual(0.8);
+    }
   });
 });
