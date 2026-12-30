@@ -489,6 +489,7 @@ jobs:
       matrix:
         shard: [1, 2]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
@@ -531,7 +532,34 @@ jobs:
           fi
 
       - name: Install Playwright browser
-        run: yarn playwright install --with-deps chromium
+        # Avoid unconditional `playwright install --with-deps`: ubuntu-latest already ships Chromium's
+        # runtime shared libraries, so `--with-deps` only ran `apt-get` to download ~22 MB of extra
+        # CJK/X11 font packs and stalled 15+ minutes whenever an Azure Ubuntu mirror throttled.
+        # Verify the cached Chromium binaries with `ldd` and run `install-deps` only if anything is missing.
+        run: |
+          yarn playwright install chromium
+          missing_deps=0
+          bins="$(find "$HOME/.cache/ms-playwright" -maxdepth 4 -type f \( -name chrome -o -name headless_shell -o -name chrome-headless-shell \) -executable 2>/dev/null || true)"
+          if [ -z "$bins" ] || ! command -v xvfb-run >/dev/null 2>&1; then
+            missing_deps=1
+          else
+            while IFS= read -r bin; do
+              [ -n "$bin" ] || continue
+              if ldd "$bin" 2>&1 | grep -q 'not found'; then
+                echo "Missing shared libraries for $bin:"
+                ldd "$bin" 2>&1 | grep 'not found' || true
+                missing_deps=1
+                break
+              fi
+            done <<< "$bins"
+          fi
+          if [ "$missing_deps" -eq 1 ]; then
+            echo "Installing missing Chromium OS dependencies via Playwright."
+            printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/99ci-timeout >/dev/null
+            yarn playwright install-deps chromium
+          else
+            echo "Chromium host libraries already satisfied on runner; skipping apt-get."
+          fi
 
       - name: Run web smoke test
         env:
