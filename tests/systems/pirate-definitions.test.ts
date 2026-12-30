@@ -5,6 +5,7 @@ import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { isPassableForParams, movementStepCostParamsForType } from '@/domain/units/movement-cost.queries';
 import {
   PIRATE_BOUNTY_BASE,
+  PIRATE_ECONOMY_SCALING,
   PIRATE_FACTION_CAP_BY_MAP_SIZE,
   PIRATE_FLEET_SIZE_BY_BEHAVIOR,
   PIRATE_MAX_FLOTILLA_FACTIONS,
@@ -16,6 +17,7 @@ import {
   PIRATE_TRIBUTE_BASE,
   composePirateFleet,
   getPirateBounty,
+  getPiratePlunderCap,
   getPirateTributeCost,
 } from '@/systems/pirate-definitions';
 import { canPirateHullSail, PIRATE_HULL_DEFINITIONS, PIRATE_HULL_TYPES } from '@/domain/roster/pirate-hulls.catalog';
@@ -120,6 +122,24 @@ describe('pirate definitions', () => {
     expect(getPirateBounty('patrolling', 1)).toBe(15);
     expect(getPirateBounty('raiding', 3)).toBe(40);
     expect(getPirateBounty('blockading', 5)).toBe(70);
+  });
+
+  it('scales tribute, plunder cap, and bounties with gross gold per turn within min/max bounds (#2333 F6)', () => {
+    // Low or non-finite gross income returns exact stage/behavior floor.
+    expect(getPirateTributeCost('raiding', 5, 0)).toBe(50);
+    expect(getPirateTributeCost('raiding', 5, Number.NaN)).toBe(50);
+    expect(getPiratePlunderCap(5, 0)).toBe(20);
+    expect(getPirateBounty('blockading', 5, 10)).toBe(70);
+
+    // Mid/late-game income scales smoothly above base floor.
+    expect(getPirateTributeCost('raiding', 5, 60)).toBe(150);
+    expect(getPiratePlunderCap(5, 100)).toBe(45);
+    expect(getPirateBounty('blockading', 5, 80)).toBe(280);
+
+    // Extreme income clamps cleanly to the configured max multiplier.
+    expect(getPirateTributeCost('raiding', 5, 10_000)).toBe(50 * PIRATE_ECONOMY_SCALING.tributeMaxMultiplier);
+    expect(getPiratePlunderCap(5, 10_000)).toBe(20 * PIRATE_ECONOMY_SCALING.plunderMaxMultiplier);
+    expect(getPirateBounty('blockading', 5, 10_000)).toBe(70 * PIRATE_ECONOMY_SCALING.bountyMaxMultiplier);
   });
 
   it('composes deterministic mixed fleets with one guaranteed anchor hull', () => {

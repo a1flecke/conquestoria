@@ -12,7 +12,7 @@ import { isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { mapDistance, hexKey, mapNeighbors, canonicalMapCoord } from '@/kernel/hex-utils';
 import { createRng } from '@/kernel/deterministic-rng';
 import {
-  PIRATE_PLUNDER_CAP,
+  getPiratePlunderCap,
   PIRATE_SIEGE_BLOCKADE_TURNS,
   PIRATE_SIEGE_DAMAGE,
   PIRATE_SIEGE_MIN_STAGE,
@@ -769,6 +769,7 @@ export function applyPlannedRelocation(state: GameState, factionId: string): Pir
 export function derivePirateRaids(
   state: GameState,
   facts: PirateRoundFacts = { movements: [], attacks: [], transportKills: [] },
+  grossGoldByCiv?: Readonly<Record<string, number>>,
 ): PirateRaid[] {
   const raids: PirateRaid[] = [];
   const remainingTreasury = new Map(Object.entries(state.civilizations).map(([id, civ]) => [
@@ -793,7 +794,7 @@ export function derivePirateRaids(
     const victimCivId = kill?.victimCivId ?? adjacentCity?.owner;
     if (!victimCivId) continue;
     const available = remainingTreasury.get(victimCivId) ?? 0;
-    const amount = Math.min(PIRATE_PLUNDER_CAP[faction.maritimeStage], available);
+    const amount = Math.min(getPiratePlunderCap(faction.maritimeStage, grossGoldByCiv?.[victimCivId] ?? 0), available);
     if (amount <= 0) continue;
     remainingTreasury.set(victimCivId, available - amount);
     raids.push({

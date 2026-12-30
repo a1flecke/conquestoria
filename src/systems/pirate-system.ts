@@ -12,7 +12,7 @@ import { fallbackCombatCommandPort, type CombatCommandPort } from './combat-comm
 import { applyCitySiegeOutcome, getCityCounterFireDamage, getCityGarrisonUnit, resolveCitySiegeDamage } from './city-siege-system';
 import { resolveCoastalBatteryCounterfire } from './coastal-defense-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import type { PirateEconomyModifiers } from './economy-system';
+import { calculateCivEconomy, type PirateEconomyModifiers } from './economy-system';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import {
   applyBlockadeStreaks,
@@ -728,7 +728,13 @@ export function processPiratesForCompletedRound(
     attackPresentations: processed.facts.attackPresentations,
   };
   events.push(...processed.events.map(event => ({ type: event.type, factionId: event.factionId })));
-  const raids = derivePirateRaids(nextState, facts);
+  const grossGoldByCiv: Record<string, number> = {};
+  for (const [civId, civ] of Object.entries(nextState.civilizations)) {
+    if (civ.isEliminated) continue;
+    const gross = calculateCivEconomy(nextState, civId).grossGoldPerTurn;
+    if (Number.isFinite(gross) && gross > 0) grossGoldByCiv[civId] = gross;
+  }
+  const raids = derivePirateRaids(nextState, facts, grossGoldByCiv);
   const blockades = derivePirateBlockades(nextState);
   const economyModifiers: PirateEconomyModifiers = { plunderByCiv: {}, blockadedCityIds: [] };
   for (const raid of raids) {
