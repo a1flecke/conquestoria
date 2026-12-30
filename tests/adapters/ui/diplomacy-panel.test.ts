@@ -4,11 +4,11 @@ import { fixtureValue } from '../../helpers/fixture-value';
 
 import { describe, it, expect, vi } from 'vitest';
 import { createDiplomacyPanel } from '@/adapters/ui/diplomacy-panel';
-import { enqueuePeaceRequest, enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
+import { enqueuePeaceRequest, enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy/diplomacy-requests.commands';
+import { acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
 import { EventBus, announced } from '@/kernel/event-bus';
-import { declareWarGoal } from '@/systems/war-goal-system';
-import { declareWarRecord } from '@/systems/war-history-system';
+import { declareWarGoal } from '@/domain/diplomacy/war-goal.commands';
+import { declareWarRecord } from '@/domain/diplomacy/war-history.commands';
 import { openWarConferencePanel } from '@/adapters/ui/war-conference-panel';
 import { openWarGoalPanel } from '@/adapters/ui/war-goal-panel';
 import { openSettlementOfferPanel } from '@/adapters/ui/settlement-offer-panel';

@@ -1,5 +1,5 @@
 import type { GameEvents, GameState } from '@/core/types';
-import { getWitnessCivIds } from '@/systems/diplomacy-state';
+import { getWitnessCivIds } from '@/domain/diplomacy';
 
 /**
  * The one authoritative audience contract for espionage notifications (#1201).

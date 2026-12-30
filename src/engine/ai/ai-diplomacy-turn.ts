@@ -7,23 +7,25 @@ import {
   OPPONENT_CHALLENGE_PROFILES,
   resolveOpponentChallenge,
 } from '@/domain/civs';
-import { getPendingWarResolutionRequestForPair, hasPendingTreatyProposalBetween } from '@/systems/diplomacy-requests';
 import {
+  buildDiplomaticStrengthEstimates,
   getAvailableActions,
+  getPendingWarResolutionRequestForPair,
+  getRivalryProfile,
+  getVassalageEligibility,
+  getVassalageMilitaryCount,
+  getWarGoalStatus,
+  hasArmsControlTreaty,
+  hasPendingTreatyProposalBetween,
   resolveDiplomaticAction,
-} from '@/systems/diplomacy-system';
-import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
-import { getVassalageEligibility, getVassalageMilitaryCount } from '@/systems/diplomacy-vassal-rules';
-import { resolveOpponentKind } from '@/systems/diplomacy-war';
-import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
+  resolveOpponentKind,
+} from '@/domain/diplomacy';
 import { hasMetCivilization } from '@/domain/visibility';
 import { buildDominationKnowledge } from '@/systems/domination-knowledge';
-import { getRivalryProfile } from '@/systems/rivalry-system';
 import { validateSettlementOffer } from '@/systems/settlement-system';
 import { getEligibleStrategicLaunchPlatforms, hasManhattanProject, isStrategicStrikeRetaliation } from '@/domain/superweapons';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import { resolveCivilizationEra } from '@/domain/research';
-import { getWarGoalStatus } from '@/systems/war-goal-system';
 import { dispatchEngineDiplomacyAction } from '@/engine/commands';
 import { hasReadyAmphibiousCapture } from './ai-amphibious-routing';
 import {

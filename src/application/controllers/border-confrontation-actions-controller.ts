@@ -11,7 +11,7 @@ import type { GameSession } from '@/application/ports';
 import {
   getActiveBorderPromise,
   getLastBorderConfrontation,
-} from '@/systems/border-confrontation';
+} from '@/domain/diplomacy';
 import { dispatchPlayerDiplomacyCommand } from './command-diplomacy-crisis-dispatch';
 
 export interface BorderConfrontationActionsController {

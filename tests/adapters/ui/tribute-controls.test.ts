@@ -3,8 +3,8 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
-import { applyDiplomaticAction } from '@/systems/diplomacy-system';
-import { TRIBUTE_DENIAL_MESSAGES } from '@/systems/diplomacy-tribute';
+import { applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
+import { TRIBUTE_DENIAL_MESSAGES } from '@/domain/diplomacy/diplomacy-tribute.commands';
 import { createTributeControls } from '@/adapters/ui/tribute-controls';
 import { DEMANDER, TARGET, letTargetSeeDemander, makeTributeState } from '../../systems/helpers/tribute-fixture';
 import { owned, ownedDiplomacy, withOwnedState } from '../../helpers/owned-state';

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, UnitType } from '@/core/types';
 import type { LastSeenTilePresentation } from '@/domain/visibility/visibility.types';
-import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
+import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/domain/diplomacy/diplomatic-strength.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { owned } from '../helpers/owned-state';

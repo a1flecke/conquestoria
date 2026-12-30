@@ -33,7 +33,7 @@ import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
 import { setMinorCivWarState } from '@/systems/minor-civ-actions';
-import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-war';
+import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy-war.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';
 import { createUnit } from '@/domain/units/unit-creation.commands';

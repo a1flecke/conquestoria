@@ -11,7 +11,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { workingStateOf } from '@/core/working-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { EventBus } from '@/kernel/event-bus';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { owned } from '../helpers/owned-state';

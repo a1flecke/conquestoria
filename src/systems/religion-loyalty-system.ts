@@ -10,7 +10,7 @@ import {
 } from '@/systems/religion-definitions';
 import { resolveOpponentChallenge } from '@/domain/civs';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
-import { modifyRelationship } from '@/systems/diplomacy-state';
+import { modifyRelationship } from '@/domain/diplomacy';
 import { peacefullyAbsorbMinorCiv } from '@/systems/minor-civ-system';
 import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 

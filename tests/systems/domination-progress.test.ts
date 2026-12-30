@@ -2,7 +2,7 @@ import { published, announced } from '@/kernel/event-bus';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
-import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
+import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import {
   checkDominationVictory,
   finalizeDominationVictory,

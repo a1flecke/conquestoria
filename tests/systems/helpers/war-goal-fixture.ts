@@ -5,7 +5,7 @@ import { createHotSeatGame } from '@/engine/setup/game-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import type { EventBus } from '@/kernel/event-bus';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

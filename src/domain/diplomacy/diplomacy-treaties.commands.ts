@@ -10,7 +10,7 @@ import type { CommandOutcome } from '@/kernel/event-bus';
 import { getCivilizationLiveness, hasTreatyBetween, isAtWar, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
 import { computeArmsControlCap, isSuperweaponsEnabled } from '@/domain/superweapons';
-import { modifyRelationship } from '@/systems/diplomacy-state';
+import { modifyRelationship } from './diplomacy-state.commands';
 
 // Signs the treaty into THIS side's diplomacy state immediately — no consent
 // step. Callers targeting a human must go through enqueueTreatyProposal

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { classifyLandSupplyTerritory } from '@/systems/supply-territory';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { signTreaty } from '@/systems/diplomacy-treaties';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
+import { signTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 
 describe('classifyLandSupplyTerritory', () => {
   function makeTwoCivState() {

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord, TerrainType as Terrain } from '@/core/types';
 import { processEspionageTurn } from '@/systems/espionage-system';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { assertNoIllegalBlockingOccupancy } from '../helpers/save-state-invariants';
 

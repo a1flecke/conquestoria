@@ -1,10 +1,10 @@
 import type { GameState } from '@/core/types';
 import { withMajorCiv } from '@/domain/civs';
-import { processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
-import { decayTreachery } from '@/systems/diplomacy-treachery';
-import { tickTreaties } from '@/systems/diplomacy-treaties';
-import { hasBorderTension } from '@/systems/border-tension';
-import { getVassalageMilitaryCount } from '@/systems/diplomacy-vassal-rules';
+import { processRelationshipDrift, decayEvents } from '@/domain/diplomacy';
+import { decayTreachery } from '@/domain/diplomacy';
+import { tickTreaties } from '@/domain/diplomacy';
+import { hasBorderTension } from '@/domain/diplomacy';
+import { getVassalageMilitaryCount } from '@/domain/diplomacy';
 import { getLegacyDiplomaticGainMultiplier } from '@/systems/legacy-victory-rewards';
 import type { CivTurn } from './types';
 

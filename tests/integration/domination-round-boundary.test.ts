@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, announced } from '@/kernel/event-bus';
 import { runCompletedRound } from '@/engine/turn/completed-round-orchestrator';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
+import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { checkDominationVictory } from '@/systems/victory-system';
 import { withoutOwnedAssets } from '../systems/helpers/civilization-liveness-fixture';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';

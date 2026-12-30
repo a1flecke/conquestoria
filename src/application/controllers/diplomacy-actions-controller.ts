@@ -5,8 +5,7 @@ import type { SelectionController } from '@/application/controllers/selection-co
 import type { GameState } from '@/core/types';
 import type { DiplomaticAction, SettlementTerm, TreatyType, WarGoalKind } from '@/core/types/diplomacy';
 import { isAtWar, requireMajorCiv } from '@/domain/civs';
-import { CONSENT_TREATY_TYPES, getPendingIndependenceRequestForPair, isDiplomaticRequestLive } from '@/systems/diplomacy-requests';
-import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
+import { CONSENT_TREATY_TYPES, getPendingIndependenceRequestForPair, getVassalageEligibility, isDiplomaticRequestLive } from '@/domain/diplomacy';
 import { TREATY_LABELS } from '@/application/notification-routes/diplomacy-routes';
 import { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
 import { getTradeRouteAssignmentReadiness, TRADE_ROUTE_DENIAL_MESSAGES } from '@/systems/trade-route-contract';

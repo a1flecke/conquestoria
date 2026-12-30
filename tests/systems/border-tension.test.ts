@@ -1,8 +1,8 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameState, HexTile, Unit, UnitType } from '@/core/types';
-import { BORDER_TENSION_RADIUS, hasBorderTension } from '@/systems/border-tension';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { BORDER_TENSION_RADIUS, hasBorderTension } from '@/domain/diplomacy/border-tension.queries';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { driftCivDiplomacy } from '@/engine/turn/round-phases/per-civ/diplomacy-drift';
 import type { CivTurn } from '@/engine/turn/round-phases/per-civ/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

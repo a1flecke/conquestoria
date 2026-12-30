@@ -19,7 +19,7 @@ import {
   applyDiplomaticAction,
   acceptDiplomaticRequest,
   rejectDiplomaticRequest,
-} from '@/systems/diplomacy-system';
+} from '@/domain/diplomacy/diplomacy.commands';
 import { getTransportCargo, getUnloadDestinations, isNavalTransportUnit } from '@/domain/units/transport.queries';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import { hexNeighbors } from '@/kernel/deterministic-hex-plane';

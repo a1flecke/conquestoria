@@ -1,6 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import type { City, HexCoord, Unit } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 function makeTile(coord: HexCoord, owner: string | null) {

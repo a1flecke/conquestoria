@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
-import { getAvailableActions } from '@/systems/diplomacy-system';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
+import { getAvailableActions } from '@/domain/diplomacy/diplomacy.commands';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 
 describe('diplomacy tech gates', () => {

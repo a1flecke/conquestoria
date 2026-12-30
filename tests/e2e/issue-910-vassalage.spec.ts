@@ -2,7 +2,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { expect, test, type ConsoleMessage, type Page, type TestInfo } from '@playwright/test';
 import type { GameState } from '@/core/types';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
-import { applyDiplomaticAction } from '@/systems/diplomacy-system';
+import { applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { getAvailableTechs } from '@/domain/research/tech.queries';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { installAutosave } from './helpers/save-fixture';

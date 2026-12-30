@@ -27,11 +27,11 @@ import {
   withMajorCiv,
 } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
-import { commitTributeAgreement } from './diplomacy-treaties';
-import { modifyRelationship } from './diplomacy-state';
-import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength';
+import { commitTributeAgreement } from './diplomacy-treaties.commands';
+import { modifyRelationship } from './diplomacy-state.commands';
+import { estimatePerceivedCivStrength, buildViewerMilitaryIntel, type MilitaryStrengthEstimate, type ViewerMilitaryIntel } from './diplomatic-strength.queries';
 import { resolveCivilizationEra } from '@/domain/research';
-import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS, removeDiplomaticRequest } from './diplomacy-requests';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS, removeDiplomaticRequest } from './diplomacy-requests.commands';
 
 /** Iron Age: the first era that can field credible coercive force. */
 export const TRIBUTE_MIN_ERA = 3;

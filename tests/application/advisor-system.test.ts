@@ -3,7 +3,7 @@ import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { makeVassalageFixture } from '../systems/helpers/vassalage-fixture';
-import { applyDiplomaticAction } from '@/systems/diplomacy-system';
+import { applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { describe, it, expect, afterEach } from 'vitest';
 import { AdvisorSystem, getAdvisorMessageIds, SESSION_SHOWN_TIPS, fireResourceDiscoveredTip, fireFirstBombardmentTip } from '@/application/advisor-system';
 import { EventBus } from '@/kernel/event-bus';

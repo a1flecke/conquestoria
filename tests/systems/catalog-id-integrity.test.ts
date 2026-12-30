@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
-import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-actions';
-import { EMBARGO_TECHS } from '@/systems/diplomacy-embargoes';
-import { WRITING_TECHS } from '@/systems/diplomacy-leagues';
+import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/domain/diplomacy/diplomacy-actions.rules';
+import { EMBARGO_TECHS } from '@/domain/diplomacy/diplomacy-embargoes.commands';
+import { WRITING_TECHS } from '@/domain/diplomacy/diplomacy-leagues.commands';
 import { ESPIONAGE_TECH_MAX_SPIES } from '@/systems/espionage-system';
 import { MELEE_RANGED_UNIT_TYPES } from '@/domain/production/trainable-units.catalog';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';

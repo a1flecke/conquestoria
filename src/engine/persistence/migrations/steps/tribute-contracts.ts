@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import type { Treaty } from '@/core/types/diplomacy';
-import { TRIBUTE_DURATION_ROUNDS, TRIBUTE_MAX_GOLD_PER_ROUND, isTributeTreaty } from '@/systems/diplomacy-tribute';
+import { TRIBUTE_DURATION_ROUNDS, TRIBUTE_MAX_GOLD_PER_ROUND, isTributeTreaty } from '@/domain/diplomacy';
 
 /**
  * #1334 — repairs standalone tribute contracts the game never writes in this shape: a record without valid terms, one

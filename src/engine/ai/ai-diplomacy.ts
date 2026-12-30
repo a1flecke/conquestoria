@@ -13,12 +13,12 @@ import {
   resolveOpponentChallenge,
 } from '@/domain/civs';
 import type { CivilizationEra } from '@/domain/civs';
-import { getAvailableActions } from '@/systems/diplomacy-system';
-import { canOfferVassalage } from '@/systems/diplomacy-vassal-rules';
+import { getAvailableActions } from '@/domain/diplomacy';
+import { canOfferVassalage } from '@/domain/diplomacy';
 import { because, type AIDecisionWhy } from './ai-decision-why';
 import { shouldDeclareWar, warTerms } from './ai-personality';
 import type { NationalIntentPosture } from './ai-national-intent-posture';
-import type { MilitaryStrengthEstimate } from '@/systems/diplomatic-strength';
+import type { MilitaryStrengthEstimate } from '@/domain/diplomacy';
 import { getVisibility, hasDiscoveredMinorCiv, hasMetCivilization, type MajorCivView } from '@/domain/visibility';
 import { dispatchEngineDiplomacyAction } from '@/engine/commands';
 import { canUnitFulfillAIStrategicRole, getAIStrategicRoles, hasAICombatRole, isNavalTransportUnit } from '@/domain/units';
@@ -27,13 +27,13 @@ import { classifyOwner, majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { resolveCivilizationEra } from '@/domain/research';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
-import { buildDiplomaticStrengthEstimates } from '@/systems/diplomatic-strength';
+import { hasArmsControlTreaty } from '@/domain/diplomacy';
+import { buildDiplomaticStrengthEstimates } from '@/domain/diplomacy';
 import { hasKnownStrategicCapability } from '@/domain/superweapons';
 import { civHasCoastalCity, getTrainableUnitsForCiv } from '@/domain/cities';
 import { getKnownSharedBorderOwners } from './ai-known-borders';
-import { getTributeDemandStanding } from '@/systems/diplomacy-tribute';
-import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
+import { getTributeDemandStanding } from '@/domain/diplomacy';
+import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/domain/diplomacy';
 import { openGoldBudget, type GoldPurpose } from './ai-gold-budget';
 
 export interface DiplomaticDecision {

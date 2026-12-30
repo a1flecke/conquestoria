@@ -6,9 +6,9 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
-import { proposeEmbargo } from '@/systems/diplomacy-embargoes';
-import { triggerLeagueDefense } from '@/systems/diplomacy-leagues';
-import { acceptVassalage } from '@/systems/diplomacy-vassal-rules';
+import { proposeEmbargo } from '@/domain/diplomacy/diplomacy-embargoes.commands';
+import { triggerLeagueDefense } from '@/domain/diplomacy/diplomacy-leagues.commands';
+import { acceptVassalage } from '@/domain/diplomacy/diplomacy-vassal.rules';
 import { getCivDefinition } from '@/domain/civs/civ-definitions.catalog';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 

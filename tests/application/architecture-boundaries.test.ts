@@ -7,7 +7,7 @@ import * as crisisSystem from '@/systems/crisis-system';
 import * as cities from '@/domain/cities';
 import * as productionCost from '@/domain/production/production-cost.queries';
 import * as espionageSystem from '@/systems/espionage-system';
-import * as diplomacySystem from '@/systems/diplomacy-system';
+import * as diplomacySystem from '@/domain/diplomacy/diplomacy.commands';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import {
@@ -739,37 +739,37 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
 
 describe('#1011 — diplomacy decomposition boundaries', () => {
   const srcRoot = resolve(__dirname, '../../src');
-  const sys = resolve(srcRoot, 'systems');
+  const diplomacyDir = resolve(srcRoot, 'domain/diplomacy');
   const strip = (source: string) => source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
-  const readSys = (name: string) => strip(readFileSync(resolve(sys, `${name}.ts`), 'utf8'));
+  const readDip = (name: string) => strip(readFileSync(resolve(diplomacyDir, `${name}.ts`), 'utf8'));
 
   /**
    * Explicit layering: each diplomacy domain module -> the diplomacy modules it
-   * may import. Everything below `diplomacy-system` (the integration layer, which
+   * may import. Everything below `diplomacy.commands` (the integration layer, which
    * may import all of them) may only point down this table.
    */
   const ALLOWED: Record<string, string[]> = {
-    'diplomacy-state': [],
-    'diplomacy-leagues': [],
-    'diplomacy-embargoes': [],
-    'diplomacy-requests': [],
-    'diplomacy-treachery': ['diplomacy-state'],
-    'diplomacy-vassal-rules': ['diplomacy-state', 'diplomacy-treachery', 'diplomacy-leagues'],
-    'diplomacy-war': ['diplomacy-state', 'diplomacy-treachery', 'diplomacy-vassal-rules'],
-    'diplomacy-treaties': ['diplomacy-state'],
+    'diplomacy-state.commands': [],
+    'diplomacy-leagues.commands': [],
+    'diplomacy-embargoes.commands': [],
+    'diplomacy-requests.commands': [],
+    'diplomacy-treachery.commands': ['diplomacy-state.commands'],
+    'diplomacy-vassal.rules': ['diplomacy-state.commands', 'diplomacy-treachery.commands', 'diplomacy-leagues.commands'],
+    'diplomacy-war.commands': ['diplomacy-state.commands', 'diplomacy-treachery.commands', 'diplomacy-vassal.rules'],
+    'diplomacy-treaties.commands': ['diplomacy-state.commands'],
     // #1334: the tribute rule sits above queries/state/requests/treaties and below the offer table, which only needs its typed denials.
-    'diplomacy-tribute': ['diplomacy-state', 'diplomacy-requests', 'diplomacy-treaties'],
-    'diplomacy-actions': ['diplomacy-vassal-rules', 'diplomacy-tribute'],
-    'diplomacy-vassalage': [
-      'diplomacy-state', 'diplomacy-treachery', 'diplomacy-requests',
-      'diplomacy-vassal-rules', 'diplomacy-war',
+    'diplomacy-tribute.commands': ['diplomacy-state.commands', 'diplomacy-requests.commands', 'diplomacy-treaties.commands'],
+    'diplomacy-actions.rules': ['diplomacy-vassal.rules', 'diplomacy-tribute.commands'],
+    'diplomacy-vassalage.commands': [
+      'diplomacy-state.commands', 'diplomacy-treachery.commands', 'diplomacy-requests.commands',
+      'diplomacy-vassal.rules', 'diplomacy-war.commands',
     ],
   };
   const DOMAIN_MODULES = Object.keys(ALLOWED);
 
-  /** Every diplomacy-* module a file imports (either `@/systems/x` or `./x`). */
+  /** Every diplomacy-* module a file imports. */
   function diplomacyImportsOf(name: string): string[] {
-    return [...readSys(name).matchAll(/from\s+'(?:@\/systems\/|\.\/)(diplomacy-[a-z-]+)'/g)].map(m => fixtureValue(m[1]));
+    return [...readDip(name).matchAll(/from\s+'(?:@\/domain\/diplomacy\/|\.\/)(diplomacy(?:\.commands|-[a-z-]+\.(?:commands|rules|queries)))'/g)].map(m => fixtureValue(m[1]));
   }
 
   it('each domain module only imports diplomacy modules that sit below it', () => {
@@ -781,14 +781,14 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
 
   it('no domain module imports the diplomacy-system integration layer', () => {
     for (const mod of DOMAIN_MODULES) {
-      expect(diplomacyImportsOf(mod), `${mod} must not import the integration module`).not.toContain('diplomacy-system');
+      expect(diplomacyImportsOf(mod), `${mod} must not import the integration module`).not.toContain('diplomacy.commands');
     }
   });
 
   it('the domain modules (plus the integration layer) form an acyclic import graph', () => {
     const graph = new Map<string, string[]>([
       ...DOMAIN_MODULES.map(m => [m, diplomacyImportsOf(m)] as [string, string[]]),
-      ['diplomacy-system', diplomacyImportsOf('diplomacy-system')],
+      ['diplomacy.commands', diplomacyImportsOf('diplomacy.commands')],
     ]);
     const state = new Map<string, 'visiting' | 'done'>();
     const stack: string[] = [];
@@ -832,18 +832,18 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
     ]);
   });
 
-  /** Names a src file (outside the diplomacy-* modules) imports from a given diplomacy module. */
-  function externalNamedImports(moduleName: string): Map<string, string[]> {
+  /** Names a src file (outside domain/diplomacy) imports from `@/domain/diplomacy`. */
+  function externalDiplomacyNamedImports(): Map<string, string[]> {
     const byName = new Map<string, string[]>();
     const walkTs = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
       const full = resolve(dir, entry.name);
       if (entry.isDirectory()) return walkTs(full);
       return /\.tsx?$/.test(entry.name) ? [full] : [];
     });
-    const re = new RegExp(`import\\s+(?:type\\s+)?\\{([^}]*)\\}\\s+from\\s+'(?:@/systems/|\\./)${moduleName}'`, 'g');
+    const re = /import\s+(?:type\s+)?\{([^}]*)\}\s+from\s+'@\/domain\/diplomacy'/g;
     for (const file of walkTs(srcRoot)) {
       const rel = file.slice(srcRoot.length + 1);
-      if (rel.startsWith('systems/diplomacy-')) continue;
+      if (rel.startsWith('domain/diplomacy/')) continue;
       const source = strip(readFileSync(file, 'utf8'));
       for (const m of source.matchAll(re)) {
         for (const raw of fixtureValue(m[1]).split(',')) {
@@ -857,26 +857,25 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
   }
 
   it('single-side war/peace/treaty building blocks are imported only by their sanctioned callers (#995 / #1003, structural)', () => {
-    const war = externalNamedImports('diplomacy-war');
+    const imported = externalDiplomacyNamedImports();
     const sanctionedMinorCivWar = ['systems/minor-civ-actions.ts', 'systems/minor-civ-coalition-system.ts'];
     for (const name of ['declareWar', 'makePeace']) {
-      const importers = (war.get(name) ?? []).sort();
+      const importers = (imported.get(name) ?? []).sort();
       for (const importer of importers) expect(sanctionedMinorCivWar, `${name} imported by ${importer}`).toContain(importer);
     }
-    expect(war.get('addWarPair') ?? [], 'addWarPair is diplomacy-internal').toEqual([]);
-    const treaties = externalNamedImports('diplomacy-treaties');
-    for (const importer of treaties.get('signTreaty') ?? []) {
+    expect(imported.get('addWarPair') ?? [], 'addWarPair is diplomacy-internal').toEqual([]);
+    for (const importer of imported.get('signTreaty') ?? []) {
       expect(importer).toBe('engine/setup/scenario-steps/diplomacy-step.ts');
     }
   });
 
   it('only the integration layer and diplomacy-vassalage import addWarPair', () => {
     for (const mod of DOMAIN_MODULES) {
-      const src = readSys(mod);
+      const src = readDip(mod);
       const importsIt = /import\s*\{[^}]*\baddWarPair\b[^}]*\}\s*from/.test(src);
-      if (mod !== 'diplomacy-vassalage') expect(importsIt, `${mod} must not import addWarPair`).toBe(false);
+      if (mod !== 'diplomacy-vassalage.commands') expect(importsIt, `${mod} must not import addWarPair`).toBe(false);
     }
-    expect(/\baddWarPair\b/.test(readSys('diplomacy-system'))).toBe(false);
+    expect(/\baddWarPair\b/.test(readDip('diplomacy.commands'))).toBe(false);
   });
 });
 
@@ -1091,8 +1090,8 @@ describe('#1014 — caller-discipline contracts are structural, not remembered',
   it('single-side vassalage mutators are reachable only through diplomacy-vassalage (the bilateral committer)', () => {
     for (const symbol of ['acceptVassalage', 'endVassalage', 'endVassalageUnilateral']) {
       expect(filesMentioning(symbol), symbol).toEqual([
-        'src/systems/diplomacy-vassal-rules.ts',
-        'src/systems/diplomacy-vassalage.ts',
+        'src/domain/diplomacy/diplomacy-vassal.rules.ts',
+        'src/domain/diplomacy/diplomacy-vassalage.commands.ts',
       ]);
     }
   });
@@ -1100,8 +1099,9 @@ describe('#1014 — caller-discipline contracts are structural, not remembered',
   it('the settlement event cannot be written out of order: war-history exposes only the ordering-owning function', () => {
     expect(filesMentioning('recordSettlementSigned')).toEqual([]);
     expect(filesMentioning('withSettlementSigned')).toEqual([
+      'src/domain/diplomacy/index.ts',
+      'src/domain/diplomacy/war-history.commands.ts',
       'src/systems/settlement-system.ts',
-      'src/systems/war-history-system.ts',
     ]);
   });
 
@@ -1695,7 +1695,7 @@ describe('#1221 — a diplomatic action runs only after the one eligibility the 
 
   it('the player executor revalidates with resolveDiplomaticAction before its first bilateral write', () => {
     expect(callsResolverBefore(
-      read('src/systems/diplomacy-system.ts'),
+      read('src/domain/diplomacy/diplomacy.commands.ts'),
       /export function applyDiplomaticAction\(/,
       /\b(declareMajorWar|proposeTreatyAgreement|proposeVassalage|proposeIndependence|releaseVassal|defendVassal|reabsorbBreakaway)\(/,
     )).toBe(true);

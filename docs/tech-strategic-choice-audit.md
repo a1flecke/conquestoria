@@ -128,12 +128,12 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `pottery` | 1 | economy | KEEP | 0 | era-only | - | - |
 | `animal-husbandry` | 2 | economy | KEEP | 3 | unlock-valued | - | - |
 | `irrigation` | 2 | economy | KEEP | 3 | era-only | - | domain/cities/tile-yield.queries |
-| `currency` | 3 | economy | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, systems/diplomacy-actions, systems/diplomacy-embargoes |
+| `currency` | 3 | economy | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, domain/diplomacy/diplomacy-actions.rules, domain/diplomacy/diplomacy-embargoes.commands |
 | `mining-tech` | 3 | economy | KEEP | 2 | effect-valued | Mines yield +1 production | - |
-| `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | adapters/ui/city-panel, systems/crisis-interaction-definitions, systems/diplomacy-actions, systems/quest-objective-system |
-| `banking` | 4 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per trade route between coastal cities | systems/diplomacy-actions, systems/diplomacy-embargoes |
+| `trade-routes` | 4 | economy | KEEP | 3 | unlock-valued | - | adapters/ui/city-panel, domain/diplomacy/diplomacy-actions.rules, systems/crisis-interaction-definitions, systems/quest-objective-system |
+| `banking` | 4 | economy | KEEP | 3 | unlock+effect-valued | +1 gold per trade route between coastal cities | domain/diplomacy/diplomacy-actions.rules, domain/diplomacy/diplomacy-embargoes.commands |
 | `fire` | 1 | science | KEEP | 0 | era-only | - | - |
-| `writing` | 1 | science | KEEP | 3 | unlock-valued | - | systems/diplomacy-leagues |
+| `writing` | 1 | science | KEEP | 3 | unlock-valued | - | domain/diplomacy/diplomacy-leagues.commands |
 | `wheel` | 2 | science | KEEP | 3 | unlock-valued | - | - |
 | `mathematics` | 2 | science | KEEP | 3 | unlock-valued | - | - |
 | `engineering` | 3 | science | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries |
@@ -145,10 +145,10 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `early-empire` | 2 | civics | KEEP | 3 | era-only | - | domain/cities/maturity.queries |
 | `magistracy` | 2 | civics | KEEP | 3 | unlock-valued | - | application/advisor-system, application/notification-routes/empire-routes, systems/unrest-guidance |
 | `state-workforce` | 2 | civics | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries |
-| `diplomacy-tech` | 3 | civics | KEEP | 3 | era-only | - | systems/diplomacy-actions |
+| `diplomacy-tech` | 3 | civics | KEEP | 3 | era-only | - | domain/diplomacy/diplomacy-actions.rules |
 | `civil-service` | 3 | civics | KEEP | 3 | unlock-valued | - | domain/cities/maturity.queries, systems/unrest-guidance |
 | `drama-poetry` | 4 | civics | KEEP | 3 | unlock-valued | - | - |
-| `political-philosophy` | 4 | civics | KEEP | 3 | unlock-valued | - | systems/diplomacy-actions, systems/faction-relief, systems/unrest-guidance |
+| `political-philosophy` | 4 | civics | KEEP | 3 | unlock-valued | - | domain/diplomacy/diplomacy-actions.rules, systems/faction-relief, systems/unrest-guidance |
 | `pathfinding` | 1 | exploration | KEEP | 3 | effect-valued | vision +1 (class:recon; always; none) | - |
 | `cartography` | 1 | exploration | KEEP | 0 | era-only | - | - |
 | `sailing` | 2 | exploration | KEEP | 0 | era-only | - | - |

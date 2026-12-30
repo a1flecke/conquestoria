@@ -9,10 +9,10 @@ import {
 } from '@/domain/civs';
 import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { modifyRelationship } from './diplomacy-state';
-import { applyVassalageWarConsequences } from './diplomacy-system';
-import { getActiveVassalIds } from './diplomacy-vassal-rules';
-import { declareWar, makePeace } from './diplomacy-war';
+import { modifyRelationship } from '@/domain/diplomacy';
+import { applyVassalageWarConsequences } from '@/domain/diplomacy';
+import { getActiveVassalIds } from '@/domain/diplomacy';
+import { declareWar, makePeace } from '@/domain/diplomacy';
 import { hasAccessibleLuxury } from './quest-objective-system';
 import { applyQuestGameplayAction, type ChainTransition } from './quest-chain-system';
 import { resolveCivilizationEra } from '@/domain/research';

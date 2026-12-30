@@ -30,7 +30,7 @@ import { getMovementRange, getMovementRangeDetails } from '@/domain/units/moveme
 import { findPath, findPathToCity } from '@/domain/units/pathfinding.queries';
 import type { GameMap, HexCoord, TerrainType, UnitType } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';
 import { explainerState } from './helpers/movement-explainer-fixture';

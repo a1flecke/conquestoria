@@ -8,7 +8,7 @@
  */
 import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
-import { getPendingWarResolutionRequestForPair } from '@/systems/diplomacy-requests';
+import { getPendingWarResolutionRequestForPair } from '@/domain/diplomacy';
 import { hasDiscoveredCity } from '@/domain/visibility';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGameButton } from '@/adapters/ui/ui-kit';

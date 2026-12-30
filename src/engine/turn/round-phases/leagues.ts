@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { checkLeagueDissolution } from '@/systems/diplomacy-leagues';
+import { checkLeagueDissolution } from '@/domain/diplomacy';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

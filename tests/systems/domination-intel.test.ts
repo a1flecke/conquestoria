@@ -2,7 +2,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { EventBus, announced } from '@/kernel/event-bus';
-import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
+import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { recordDominationPoliticalReport } from '@/systems/domination-intel';
 import { recordDominationDefeat } from '@/systems/domination-intel';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { normalizeVassalage } from '@/engine/persistence/vassalage-normalization';
 import { migrateSaveToCurrent, CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import { makeVassalageFixture } from '../../systems/helpers/vassalage-fixture';
-import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/systems/diplomacy-system';
+import { applyDiplomaticAction, acceptDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 describe('#910 vassalage save data', () => {

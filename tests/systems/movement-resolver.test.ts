@@ -12,7 +12,7 @@ import type { GameMap, GameState, HexCoord, Unit, UnitType } from '@/core/types'
 import type { VisibilityState } from '@/domain/visibility/visibility.types';
 import { hexKey } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { type ExecuteUnitMoveOptions, resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';

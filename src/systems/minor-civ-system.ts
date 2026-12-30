@@ -30,8 +30,8 @@ import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveNeutralPressureEra, resolveWorldAge } from '@/domain/research';
-import { createDiplomacyState, modifyRelationship } from './diplomacy-state';
-import { applyVassalageWarConsequences } from './diplomacy-system';
+import { createDiplomacyState, modifyRelationship } from '@/domain/diplomacy';
+import { applyVassalageWarConsequences } from '@/domain/diplomacy';
 import {
   hexKey,
   mapDistance,

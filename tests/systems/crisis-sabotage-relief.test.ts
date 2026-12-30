@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
 import { getAvailableMissions, resolveMissionResult, processEspionageTurn } from '@/systems/espionage-system';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 
 // #526 MR7 Task 7.2 -- sabotage_relief mission gating and eligibility.
 

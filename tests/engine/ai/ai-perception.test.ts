@@ -17,7 +17,7 @@ import { getTrustedLastSeenSnapshots } from '@/domain/visibility/viewer-military
 import { getUnitUnlockTech } from '@/domain/production/tech-unlocks.queries';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';
-import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
+import { buildDiplomaticStrengthEstimates, estimatePerceivedCivStrength } from '@/domain/diplomacy/diplomatic-strength.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';

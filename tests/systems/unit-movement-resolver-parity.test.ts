@@ -10,7 +10,7 @@ import type { GameMap, GameState, HexCoord, HexTile, TerrainType, UnitType } fro
 import type { WorkingState } from '@/core/working-state';
 import { seededLcg } from '@/kernel/deterministic-rng';
 import { hexKey, mapDistance, parseHexKey } from '@/kernel/hex-utils';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getMovementBlockerReason } from '@/application/view-models/unit-movement-explainer';

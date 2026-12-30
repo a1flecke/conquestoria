@@ -1,8 +1,8 @@
 import { published, type EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { beginPlayerCityAssaultChoice, type PlayerCityAssaultChoiceResult } from '@/application/city-assault-flow';
-import { declareMajorWar } from '@/systems/diplomacy-system';
-import { resolveOpponentKind } from '@/systems/diplomacy-war';
+import { declareMajorWar } from '@/domain/diplomacy';
+import { resolveOpponentKind } from '@/domain/diplomacy';
 
 export function beginConfirmedForeignCityEntry(
   state: GameState,

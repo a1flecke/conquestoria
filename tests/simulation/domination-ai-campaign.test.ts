@@ -9,7 +9,7 @@ import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord, HotSeatConfig } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/systems/diplomacy-system';
+import { acceptDiplomaticRequest, applyDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { recordDominationPoliticalReport } from '@/systems/domination-intel';
 import { projectDominationProgressForViewer } from '@/systems/domination-presentation';
 import { hexKey } from '@/kernel/hex-utils';

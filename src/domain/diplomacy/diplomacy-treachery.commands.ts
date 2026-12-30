@@ -3,7 +3,7 @@
  * agreements and its broadcast/decay. Depends only on relationship writes.
  */
 import type { DiplomacyState } from '@/core/types/diplomacy';
-import { modifyRelationship } from '@/systems/diplomacy-state';
+import { modifyRelationship } from './diplomacy-state.commands';
 
 const TREACHERY_AMOUNTS: Record<string, number> = {
   non_aggression_pact: 20,

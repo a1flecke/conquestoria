@@ -11,7 +11,7 @@ import { NO_LAND_UNIT_WATER_RECOVERY } from '@/domain/units/water-recovery.queri
 import type { PendingMapIntent, SelectionSnapshot } from '@/application/ports';
 import { resolveMapTapIntent } from '@/application/map-intents/map-tap-intent';
 import { handleSelectedUnitMovementBlocker } from '@/application/map-intents/selected-unit-movement-feedback';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { explainerState } from '../../systems/helpers/movement-explainer-fixture';
 import { owned, ownedDiplomacy, ownedPirates } from '../../helpers/owned-state';

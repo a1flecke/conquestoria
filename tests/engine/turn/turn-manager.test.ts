@@ -10,7 +10,7 @@ import { EventBus } from '@/kernel/event-bus';
 import type { CustomCivDefinition, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { foundCity } from '@/domain/cities/city-founding.commands';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { createVisibilityMap } from '@/domain/visibility/sight.commands';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
 import { getAvailableTechs, getEffectiveTechCost, getTechById } from '@/domain/research/tech.queries';

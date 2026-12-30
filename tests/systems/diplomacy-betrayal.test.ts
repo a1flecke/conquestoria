@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { applyTreachery, broadcastTreacheryPenalty, decayTreachery } from '@/systems/diplomacy-treachery';
+import { applyTreachery, broadcastTreacheryPenalty, decayTreachery } from '@/domain/diplomacy/diplomacy-treachery.commands';
 import type { DiplomacyState } from '@/core/types';
 
 function makeDipState(overrides?: Partial<DiplomacyState>): DiplomacyState {

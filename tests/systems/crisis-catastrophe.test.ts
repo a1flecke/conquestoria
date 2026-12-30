@@ -2,7 +2,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
 import { processCrisisTurn, getCrisisYieldMultiplier } from '@/systems/crisis-system';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexesInRange } from '@/kernel/deterministic-hex-plane';
 import type { ActiveCrisis, City, GameState, HexCoord, HexTile, OpponentChallenge } from '@/core/types';

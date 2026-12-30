@@ -27,7 +27,7 @@ import { assertSimulationEquivalent } from '../../helpers/deterministic-state';
 import * as pathfinding from '@/domain/units/pathfinding.queries';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
-import { declareMajorWar } from '@/systems/diplomacy-war';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy-war.commands';
 import { chooseRoadBuilderUnit, getRoadBuildTarget } from '@/domain/units/road-network.queries';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';

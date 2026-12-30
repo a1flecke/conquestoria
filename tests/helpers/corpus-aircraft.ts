@@ -10,7 +10,7 @@ import {
   getLegalRebaseDestinations, rebaseAircraft, resolveAirStrike, resolvePatrolMission,
   resolveInterceptStance, resolveReconMission, startIntercept, type AirOperationResult, type AirStrikeResult,
 } from '@/systems/air-operations-system';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';

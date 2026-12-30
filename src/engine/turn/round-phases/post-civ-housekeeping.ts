@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { published } from '@/kernel/event-bus';
-import { reconcileBorderConfrontations } from '@/systems/border-confrontation';
+import { reconcileBorderConfrontations } from '@/domain/diplomacy';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
 /**

@@ -4,7 +4,7 @@ import { owned } from './owned-state';
 import { expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { canDonateToContest, donateToContest, getOpenGrandContest } from '@/systems/grand-contest-actions';
 import { GRAND_CONTEST_RULES } from '@/domain/cities/grand-contests.catalog';
 import { buildGrandContestPanelView } from '@/systems/grand-contest-presentation';

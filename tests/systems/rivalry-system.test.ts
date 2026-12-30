@@ -8,9 +8,9 @@ import {
   getRivalries,
   getRivalryForViewer,
   getRivalriesForViewer,
-} from '@/systems/rivalry-system';
-import { declareMajorWar, makeMajorPeace } from '@/systems/diplomacy-system';
-import { signTreaty } from '@/systems/diplomacy-treaties';
+} from '@/domain/diplomacy/rivalry.queries';
+import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy.commands';
+import { signTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { EventBus } from '@/kernel/event-bus';

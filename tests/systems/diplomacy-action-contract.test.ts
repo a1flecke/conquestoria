@@ -16,12 +16,12 @@ import {
   applyDiplomaticAction,
   getAvailableDiplomaticActions,
   resolveDiplomaticAction,
-} from '@/systems/diplomacy-system';
+} from '@/domain/diplomacy/diplomacy.commands';
 import {
   DIPLOMATIC_ACTION_DENIAL_MESSAGES,
   NAP_TECHS,
   OFFERED_DIPLOMATIC_ACTIONS,
-} from '@/systems/diplomacy-actions';
+} from '@/domain/diplomacy/diplomacy-actions.rules';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { expectViewerSafety, type ViewerSurface, type WorldMutation } from '../helpers/viewer-safety';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -228,7 +228,7 @@ describe('#1221 diplomatic executor revalidates the offer surface', () => {
     });
 
     it('rejects non-finite civilizationEra and relationship in checkDiplomaticActionOffer', async () => {
-      const { checkDiplomaticActionOffer } = await import('@/systems/diplomacy-actions');
+      const { checkDiplomaticActionOffer } = await import('@/domain/diplomacy/diplomacy-actions.rules');
       const state = meet(baseGame());
       const dip = fixtureValue(state.civilizations.player).diplomacy;
       expect(checkDiplomaticActionOffer(dip, 'ai-1', {

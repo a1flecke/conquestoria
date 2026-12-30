@@ -21,11 +21,11 @@ import {
   isTributeTreaty,
   refuseTributeDemand,
   settleTributeForCiv,
-} from '@/systems/diplomacy-tribute';
-import { acceptDiplomaticRequest, declareMajorWar, makeMajorPeace, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
-import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { commitTributeAgreement, tickTreaties } from '@/systems/diplomacy-treaties';
-import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
+} from '@/domain/diplomacy/diplomacy-tribute.commands';
+import { acceptDiplomaticRequest, declareMajorWar, makeMajorPeace, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
+import { PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy/diplomacy-requests.commands';
+import { commitTributeAgreement, tickTreaties } from '@/domain/diplomacy/diplomacy-treaties.commands';
+import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/domain/diplomacy/diplomatic-strength.queries';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { hexKey } from '@/kernel/hex-utils';
@@ -512,7 +512,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
   });
 
   it('isTributeTreaty rejects non-positive goldPerRound and self-tribute treaties', async () => {
-    const { isTributeContractLive } = await import('@/systems/diplomacy-tribute');
+    const { isTributeContractLive } = await import('@/domain/diplomacy/diplomacy-tribute.commands');
     expect(isTributeTreaty({
       type: 'tribute', civA: DEMANDER, civB: TARGET, turnsRemaining: 5,
       tribute: { demanderId: DEMANDER, payerId: TARGET, goldPerRound: 0 },
@@ -533,7 +533,7 @@ describe('tribute payments and lifecycle (#1334)', () => {
   });
 
   it('guards non-finite strength, bilateral war standing, and non-finite payer treasury', async () => {
-    const { getTributeStrengthDenial, TRIBUTE_GRIEVANCE_ROUNDS } = await import('@/systems/diplomacy-tribute');
+    const { getTributeStrengthDenial, TRIBUTE_GRIEVANCE_ROUNDS } = await import('@/domain/diplomacy/diplomacy-tribute.commands');
     expect(getTributeStrengthDenial(
       { midpoint: Number.NaN, uncertaintyUpper: 100, hasUsableObservation: true } as any,
       { midpoint: 10, uncertaintyUpper: 10, hasUsableObservation: true } as any,

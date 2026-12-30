@@ -5,7 +5,7 @@ import { withNotification } from '@/core/notification-log';
 import { createEmptyPirateState, type PirateFactionState, type PirateHistoryEntry } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
 import { calculateCivEconomy } from './economy-system';
-import { modifyRelationship } from './diplomacy-state';
+import { modifyRelationship } from '@/domain/diplomacy';
 import { mapDistance, hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { applyRegionalSuppression } from './pirate-ecology';
 import { PIRATE_ACTION_RULES, getPirateBounty, getPirateTributeCost } from './pirate-definitions';

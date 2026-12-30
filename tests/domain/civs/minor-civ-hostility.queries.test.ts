@@ -2,7 +2,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { declareWar, makePeace } from '@/systems/diplomacy-war';
+import { declareWar, makePeace } from '@/domain/diplomacy/diplomacy-war.commands';
 import { isMinorCivHostileToOwner } from '@/domain/civs/minor-civ-hostility.queries';
 import { replaceMinorCiv } from '@/domain/civs/minor-civ-record.commands';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

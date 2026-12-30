@@ -1,10 +1,10 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { declareMajorWar, proposeTreatyAgreement } from '@/systems/diplomacy-system';
+import { declareMajorWar, proposeTreatyAgreement } from '@/domain/diplomacy/diplomacy.commands';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
-import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/systems/war-history-system';
-import { evaluatePeaceConsent } from '@/systems/treaty-consent';
+import { isWarStalemated, WAR_STALEMATE_ROUNDS } from '@/domain/diplomacy/war-history.commands';
+import { evaluatePeaceConsent } from '@/domain/diplomacy/treaty-consent.queries';
 import { evaluateDiplomacy } from '@/engine/ai/ai-diplomacy';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';

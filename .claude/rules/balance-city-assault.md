@@ -4,7 +4,7 @@ paths:
   - "src/systems/city-siege-system.ts"
   - "src/systems/city-bombardment-system.ts"
   - "src/systems/city-capture-system.ts"
-  - "src/systems/war-history-system.ts"
+  - "src/domain/diplomacy/war-history.commands.ts"
   - "src/engine/ai/ai-tactics.ts"
   - "tests/systems/city-interaction*"
   - "tests/systems/city-siege*"

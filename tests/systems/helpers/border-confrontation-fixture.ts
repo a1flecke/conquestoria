@@ -1,7 +1,7 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../../helpers/owned-state';
 import type { City, GameMap, GameState, HexTile, Unit, UnitType } from '@/core/types';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 
 /**

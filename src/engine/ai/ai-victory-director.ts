@@ -5,7 +5,7 @@ import { clamp } from '@/kernel/compare';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { BUILDINGS, readLegendaryWonderDefinitions } from '@/domain/production';
 import { estimateCityBuildOutput } from '@/domain/cities';
-import { buildDiplomaticStrengthEstimates, buildViewerMilitaryIntel } from '@/systems/diplomatic-strength';
+import { buildDiplomaticStrengthEstimates, buildViewerMilitaryIntel } from '@/domain/diplomacy';
 import { getEconomyStatusForCiv } from '@/systems/economy-system';
 import { getShownEconomicTreasuryTargetForViewer, projectLegacyVictoryHubForViewer } from '@/systems/legacy-victory-presentation';
 import { calculateCivResearchOutput } from '@/systems/research-output-system';

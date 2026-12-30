@@ -1,6 +1,6 @@
 ---
 paths:
-  - "src/systems/diplomacy-*.ts"
+  - "src/domain/diplomacy/*.ts"
   - "src/domain/civs/diplomacy.queries.ts"
   - "src/systems/faction-*.ts"
   - "src/systems/trade-*.ts"

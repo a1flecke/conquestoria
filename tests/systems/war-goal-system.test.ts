@@ -9,8 +9,8 @@ import {
   getWarGoalStatus,
   recordWarGoalCityCapture,
   applyWarGoalOverreachIfNeeded,
-} from '@/systems/war-goal-system';
-import { makeMajorPeace } from '@/systems/diplomacy-system';
+} from '@/domain/diplomacy/war-goal.commands';
+import { makeMajorPeace } from '@/domain/diplomacy/diplomacy.commands';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { makeWarGoalFixture } from './helpers/war-goal-fixture';
@@ -391,7 +391,7 @@ describe('war goal system (#988)', () => {
     });
 
     it('does not satisfy force_vassalage for an eliminated opponent and returns null label when status is none', async () => {
-      const { describeWarGoalLabel } = await import('@/systems/war-goal-system');
+      const { describeWarGoalLabel } = await import('@/domain/diplomacy/war-goal.commands');
       const bus = new EventBus();
       const state = makeWarGoalFixture(bus);
       let next = declareWarGoal(state, 'attacker', 'defender', 'force_vassalage', undefined, state.turn);

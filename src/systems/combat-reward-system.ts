@@ -29,9 +29,9 @@ import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
   breakPirateTributeOnAttack, destroyPirateFaction, type PirateActionEvent,
 } from '@/systems/pirate-actions';
-import { applyVassalageWarConsequences } from './diplomacy-system';
+import { applyVassalageWarConsequences } from '@/domain/diplomacy';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
-import { recordMilitaryAttack } from './diplomacy-war';
+import { recordMilitaryAttack } from '@/domain/diplomacy';
 import { resolveBoundedSplash } from '@/systems/combat-system';
 import { hasOwnKey, invariant } from '@/kernel/invariant';
 import { entryOf } from '@/kernel/record-entry';

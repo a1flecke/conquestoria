@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexCoord, Unit } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 
 function makeStateWithSource(opts: {
   sourceCoord: HexCoord;

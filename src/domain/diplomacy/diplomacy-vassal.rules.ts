@@ -13,9 +13,9 @@ import { type CivilizationEra, getCivilizationLiveness, getOwnedCityCount, hasTr
 import { hasAICombatRole } from '@/domain/units';
 import { hasMetCivilization } from '@/domain/visibility';
 import { resolveCivilizationEra } from '@/domain/research';
-import { modifyRelationship } from '@/systems/diplomacy-state';
-import { applyTreachery } from '@/systems/diplomacy-treachery';
-import { getLeagueForCiv, leaveLeague } from '@/systems/diplomacy-leagues';
+import { modifyRelationship } from './diplomacy-state.commands';
+import { applyTreachery } from './diplomacy-treachery.commands';
+import { getLeagueForCiv, leaveLeague } from './diplomacy-leagues.commands';
 
 export const VASSALAGE_TRIBUTE_RATE = 0.25;
 export const VASSALAGE_PROTECTION_TURNS = 3;

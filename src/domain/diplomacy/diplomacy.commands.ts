@@ -35,15 +35,15 @@ import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { getCivilizationLiveness, getRelationship, hasTreatyBetween, isAtWar, requireMajorCiv, resolveCivDefinition } from '@/domain/civs';
 import { hasMetCivilization } from '@/domain/visibility';
 import { hasKnownStrategicCapability, hasManhattanProject } from '@/domain/superweapons';
-import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from '@/systems/treaty-consent';
-import { commitTreatyAgreement, hasArmsControlTreaty } from '@/systems/diplomacy-treaties';
+import { evaluatePeaceConsent, evaluateTreatyConsent, evaluateTributeConsent, type AgreementKind } from './treaty-consent.queries';
+import { commitTreatyAgreement, hasArmsControlTreaty } from './diplomacy-treaties.commands';
 import {
   checkDiplomaticActionOffer,
   isOfferedDiplomaticAction,
   OFFERED_DIPLOMATIC_ACTIONS,
   type DiplomacyActionContext,
   type DiplomaticActionDenialReason,
-} from '@/systems/diplomacy-actions';
+} from './diplomacy-actions.rules';
 import { resolveCivilizationEra } from '@/domain/research';
 import {
   enqueuePeaceRequest,
@@ -53,23 +53,23 @@ import {
   isDiplomaticRequestLive,
   removeDiplomaticRequest,
   removeWarResolutionRequestsForPair,
-} from '@/systems/diplomacy-requests';
+} from './diplomacy-requests.commands';
 import {
   getVassalageEligibility,
   hasActiveVassalage,
   isVassalBlocked,
-} from '@/systems/diplomacy-vassal-rules';
-import { declareMajorWar, makeMajorPeace, resolveOpponentKind } from '@/systems/diplomacy-war';
-import { isWarStalemated } from '@/systems/war-history-system';
-import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from '@/systems/diplomacy-tribute';
+} from './diplomacy-vassal.rules';
+import { declareMajorWar, makeMajorPeace, resolveOpponentKind } from './diplomacy-war.commands';
+import { isWarStalemated } from './war-history.commands';
+import { acceptTributeDemand, demandTribute, getTributeDemandEligibility, refuseTributeDemand } from './diplomacy-tribute.commands';
 import {
   acceptWithdrawalDemand,
   decideBorderWithdrawalAsAI,
   demandWithdrawal,
   getBorderConfrontationEligibility,
   refuseWithdrawalDemand,
-} from '@/systems/border-confrontation';
-import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from '@/systems/diplomatic-strength';
+} from './border-confrontation.commands';
+import { buildViewerMilitaryIntel, estimatePerceivedCivStrength } from './diplomatic-strength.queries';
 import {
   commitVassalageAgreement,
   defendVassal,
@@ -78,16 +78,16 @@ import {
   proposeVassalage,
   releaseVassal,
   resolveIndependence,
-} from '@/systems/diplomacy-vassalage';
+} from './diplomacy-vassalage.commands';
 
 // Public cross-domain command surface (#1011).
-export { declareMajorWar, makeMajorPeace, applyVassalageWarConsequences } from '@/systems/diplomacy-war';
+export { declareMajorWar, makeMajorPeace, applyVassalageWarConsequences } from './diplomacy-war.commands';
 export {
   getAvailableActions,
   DIPLOMATIC_ACTION_DENIAL_MESSAGES,
   type DiplomacyActionContext,
   type DiplomaticActionDenialReason,
-} from '@/systems/diplomacy-actions';
+} from './diplomacy-actions.rules';
 
 /**
  * #1334: an AI target's answer to a tribute demand, from its OWN perception of the demander (its visible and remembered

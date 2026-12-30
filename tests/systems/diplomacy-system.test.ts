@@ -3,18 +3,18 @@ import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { getRelationship, hasAllianceTreaty, hasTreatyBetween, isAtWar } from '@/domain/civs/diplomacy.queries';
-import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, enqueueTreatyProposal, getPendingTreatyProposalsFor, pruneExpiredDiplomaticRequests, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { createDiplomacyState, modifyRelationship, processRelationshipDrift, decayEvents } from '@/systems/diplomacy-state';
-import { acceptDiplomaticRequest, applyDiplomaticAction, getAvailableActions, rejectDiplomaticRequest } from '@/systems/diplomacy-system';
-import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/systems/diplomacy-actions';
-import { signTreaty, breakTreaty, hasArmsControlTreaty, commitTreatyAgreement } from '@/systems/diplomacy-treaties';
-import { proposeVassalage } from '@/systems/diplomacy-vassalage';
-import { declareWar, makePeace, recordMilitaryAttack } from '@/systems/diplomacy-war';
+import { enqueuePeaceRequest, getPendingWarResolutionRequestForPair, enqueueTreatyProposal, getPendingTreatyProposalsFor, pruneExpiredDiplomaticRequests, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy/diplomacy-requests.commands';
+import { createDiplomacyState, modifyRelationship, processRelationshipDrift, decayEvents } from '@/domain/diplomacy/diplomacy-state.commands';
+import { acceptDiplomaticRequest, applyDiplomaticAction, getAvailableActions, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
+import { TRADE_TECHS, ALLIANCE_TECHS, NAP_TECHS } from '@/domain/diplomacy/diplomacy-actions.rules';
+import { signTreaty, breakTreaty, hasArmsControlTreaty, commitTreatyAgreement } from '@/domain/diplomacy/diplomacy-treaties.commands';
+import { proposeVassalage } from '@/domain/diplomacy/diplomacy-vassalage.commands';
+import { declareWar, makePeace, recordMilitaryAttack } from '@/domain/diplomacy/diplomacy-war.commands';
 import { civilizationEraFromNumber } from '@/domain/civs/era.queries';
 import { EventBus } from '@/kernel/event-bus';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { simTimeout } from '../helpers/sim-timeout';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
@@ -1164,7 +1164,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
   });
 
   it('prunes self-targeted or eliminated-civ diplomatic requests and ignores self-war pairs in checkLeagueDissolution', async () => {
-    const { checkLeagueDissolution } = await import('@/systems/diplomacy-leagues');
+    const { checkLeagueDissolution } = await import('@/domain/diplomacy/diplomacy-leagues.commands');
     const base = makeWarState();
     const withStaleRequests: GameState = {
       ...base,
@@ -1192,9 +1192,9 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
   });
 
   it('guards diplomacy treachery, war pairs, state mutations, and treaty queries against invalid or eliminated inputs', async () => {
-    const { applyTreachery, broadcastTreacheryPenalty, decayTreachery } = await import('@/systems/diplomacy-treachery');
-    const { addWarPair } = await import('@/systems/diplomacy-war');
-    const { decayEvents, modifyRelationship } = await import('@/systems/diplomacy-state');
+    const { applyTreachery, broadcastTreacheryPenalty, decayTreachery } = await import('@/domain/diplomacy/diplomacy-treachery.commands');
+    const { addWarPair } = await import('@/domain/diplomacy/diplomacy-war.commands');
+    const { decayEvents, modifyRelationship } = await import('@/domain/diplomacy/diplomacy-state.commands');
     const { hasTreatyBetween } = await import('@/domain/civs/diplomacy.queries');
 
     const baseDip = createDiplomacyState(['player', 'ai-1'], 'player', Number.NaN);
@@ -1232,7 +1232,7 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
     expect(addWarPair(peaceElim, 'player', 'ai-1', true).state).toBe(peaceElim);
     expect(hasTreatyBetween(peaceElim, 'player', 'player', 'alliance')).toBe(false);
 
-    const { tickTreaties } = await import('@/systems/diplomacy-treaties');
+    const { tickTreaties } = await import('@/domain/diplomacy/diplomacy-treaties.commands');
     const infTreatyDip = {
       ...baseDip,
       treaties: [{ type: 'non_aggression_pact' as const, civA: 'player', civB: 'ai-1', turnsRemaining: Number.POSITIVE_INFINITY }],
@@ -1244,9 +1244,9 @@ describe('#1992 — peace-request lifecycle, model-checked', () => {
       builtNationalProjects: { 'ghost-civ:arms_control_treaty': { civId: 'ghost-civ', cityId: 'c1', eraBuilt: 9 } },
     }, 'ghost-civ')).toBe(false);
 
-    const { processRelationshipDrift } = await import('@/systems/diplomacy-state');
-    const { signTreaty } = await import('@/systems/diplomacy-treaties');
-    const { enqueueTreatyProposal, enqueuePeaceRequest } = await import('@/systems/diplomacy-requests');
+    const { processRelationshipDrift } = await import('@/domain/diplomacy/diplomacy-state.commands');
+    const { signTreaty } = await import('@/domain/diplomacy/diplomacy-treaties.commands');
+    const { enqueueTreatyProposal, enqueuePeaceRequest } = await import('@/domain/diplomacy/diplomacy-requests.commands');
     const { getRelationship } = await import('@/domain/civs/diplomacy.queries');
 
     const nanRelDip = { ...baseDip, relationships: { 'ai-1': Number.NaN } };

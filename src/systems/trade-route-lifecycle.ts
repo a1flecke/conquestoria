@@ -6,7 +6,7 @@ import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import type { GameState, TradeRoute } from '@/core/types';
 import { getRelationship, isAtWar, isMinorCivAtWar, withUnit } from '@/domain/civs';
-import { getCommercialPassagePermission, hasRouteOnlyAllowance } from './commerce-permissions';
+import { getCommercialPassagePermission, hasRouteOnlyAllowance } from '@/domain/diplomacy';
 
 export function getRouteDiplomacy(state: GameState, ownerCivId: string, foreignCivId: string) {
   const minorCiv = state.minorCivs[foreignCivId];

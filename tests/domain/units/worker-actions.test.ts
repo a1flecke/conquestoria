@@ -4,7 +4,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { City, GameState, HexTile, Unit } from '@/core/types';
 import { recalculateTerritory } from '@/domain/cities/territory.commands';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { applyWorkerAction, getWorkerReplacementOffer } from '@/domain/units/worker-actions.commands';
 import { clearCompletedWorkerTasksForImprovement } from '@/domain/units/worker-tasks.turn';
 import { getWorkerChargesRemaining } from '@/domain/units/worker-charges.queries';

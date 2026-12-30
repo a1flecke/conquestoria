@@ -9,8 +9,8 @@ import { settleTechsCompletedSince } from '@/domain/cities/tech-completion.comma
 import { deepFreeze } from '@/kernel/published-state-freeze';
 import { applyRestOrder } from '@/domain/units/rest.commands';
 import { getRestActionAvailability } from '@/domain/units/rest.queries';
-import { demandTribute, getTributeDemandEligibility, TRIBUTE_MIN_ERA } from '@/systems/diplomacy-tribute';
-import { applyDiplomaticAction, resolveDiplomaticAction } from '@/systems/diplomacy-system';
+import { demandTribute, getTributeDemandEligibility, TRIBUTE_MIN_ERA } from '@/domain/diplomacy/diplomacy-tribute.commands';
+import { applyDiplomaticAction, resolveDiplomaticAction } from '@/domain/diplomacy/diplomacy.commands';
 import { assertGameStateInvariants } from './game-state-invariants';
 import type { CorpusActionFamily } from './corpus-action-families';
 

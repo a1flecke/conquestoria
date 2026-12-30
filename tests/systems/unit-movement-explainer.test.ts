@@ -9,7 +9,7 @@ import {
   presentMovementRejectionForViewer,
 } from '@/application/view-models/unit-movement-explainer';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { createDiplomacyState } from '@/systems/diplomacy-state';
+import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import type { GameMap, GameState } from '@/core/types';
 import { resolveUnitMoveIntent } from '@/domain/units';

@@ -9,8 +9,8 @@ import {
   MAX_STRATEGIC_OPPORTUNITIES,
   STRATEGIC_OPPORTUNITY_PRESENTATION,
 } from '@/systems/strategic-opportunity-presentation';
-import { declareMajorWar } from '@/systems/diplomacy-system';
-import { declareWarGoal } from '@/systems/war-goal-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
+import { declareWarGoal } from '@/domain/diplomacy/war-goal.commands';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { AI_A, AI_B, HUMAN_A, HUMAN_B } from '../helpers/viewer-knowledge-fixtures';
 import { addCity, pickSites, twoCityWorld } from '../helpers/assessment-fixtures';

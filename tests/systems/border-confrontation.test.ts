@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { CURRENT_SAVE_SCHEMA_VERSION, migrateSaveToCurrent } from '@/engine/persistence/save-migrations';
-import { BORDER_TENSION_RADIUS } from '@/systems/border-tension';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { BORDER_TENSION_RADIUS } from '@/domain/diplomacy/border-tension.queries';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { isAtWar } from '@/domain/civs/diplomacy.queries';
-import { signTreaty } from '@/systems/diplomacy-treaties';
+import { signTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import {
   BORDER_CONFRONTATION_COOLDOWN_TURNS,
   BORDER_CONFRONTATION_RECORD_RETENTION_TURNS,
@@ -25,8 +25,8 @@ import {
   getLastBorderDemandTurn,
   reconcileBorderConfrontations,
   refuseWithdrawalDemand,
-} from '@/systems/border-confrontation';
-import { evaluateBorderWithdrawalConsent } from '@/systems/border-withdrawal-consent';
+} from '@/domain/diplomacy/border-confrontation.commands';
+import { evaluateBorderWithdrawalConsent } from '@/domain/diplomacy/border-withdrawal-consent.queries';
 import {
   FAR_SPOT,
   HOST,
@@ -367,7 +367,7 @@ describe('border-confrontation persistence (#1766)', () => {
   });
 
   it('omits border tension overlay when the rival lists the viewer in atWarWith asymmetrically', async () => {
-    const { getBorderTensionPresentationForViewer } = await import('@/systems/border-confrontation');
+    const { getBorderTensionPresentationForViewer } = await import('@/domain/diplomacy/border-confrontation.commands');
     const state = makeBorderConfrontationState();
     owned(owned(state.civilizations, INTRUDER), 'diplomacy').atWarWith = [HOST];
     expect(getBorderTensionPresentationForViewer(state, HOST).tiles).toEqual([]);

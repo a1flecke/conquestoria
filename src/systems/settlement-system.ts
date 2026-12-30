@@ -3,15 +3,15 @@ import type { Result } from '@/kernel/result';
 import type { GameState } from '@/core/types';
 import type { SettlementTerm } from '@/core/types/diplomacy';
 import { getCivilizationLiveness, getOwnedCityCount, isAtWar } from '@/domain/civs';
-import { getPendingWarResolutionRequestForPair, isDiplomaticRequestLive, removeWarResolutionRequestsForPair } from '@/systems/diplomacy-requests';
-import { makeMajorPeace, type DiplomaticRequestResult } from '@/systems/diplomacy-system';
-import { getVassalageEligibility } from '@/systems/diplomacy-vassal-rules';
-import { commitVassalageAgreement, releaseVassal } from '@/systems/diplomacy-vassalage';
+import { getPendingWarResolutionRequestForPair, isDiplomaticRequestLive, removeWarResolutionRequestsForPair } from '@/domain/diplomacy';
+import { makeMajorPeace, type DiplomaticRequestResult } from '@/domain/diplomacy';
+import { getVassalageEligibility } from '@/domain/diplomacy';
+import { commitVassalageAgreement, releaseVassal } from '@/domain/diplomacy';
 import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
-import { evaluateSettlementConsent } from '@/systems/settlement-consent';
-import { withSettlementSigned } from '@/systems/war-history-system';
+import { evaluateSettlementConsent } from '@/domain/diplomacy';
+import { withSettlementSigned } from '@/domain/diplomacy';
 
 export type SettlementEligibility = Result<object, string>;
 
@@ -244,7 +244,7 @@ function buildPendingSettlementOfferId(fromCivId: string, toCivId: string, turn:
   return `settlement:${fromCivId}:${toCivId}:${turn}`;
 }
 
-/** Human recipient: queue it for their review, like {@link import('./diplomacy-system').enqueuePeaceRequest}. */
+/** Human recipient: queue it for their review, like {@link import('@/domain/diplomacy').enqueuePeaceRequest}. */
 export function enqueueSettlementOffer(
   state: GameState,
   fromCivId: string,

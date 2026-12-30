@@ -19,7 +19,7 @@ import {
   scrubEmbargoedRoutes,
   scrubUnpermittedRoutes,
 } from '@/systems/trade-route-lifecycle';
-import { recordRouteOnlyAllowance } from '@/systems/commerce-permissions';
+import { recordRouteOnlyAllowance } from '@/domain/diplomacy/commerce-permissions.commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { UNIT_DESCRIPTIONS } from '@/domain/roster/unit-descriptions.catalog';
 import { TRAINABLE_UNITS } from '@/domain/production/trainable-units.catalog';

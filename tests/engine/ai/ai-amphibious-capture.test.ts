@@ -21,7 +21,7 @@ import { CRISIS_FORCE_OWNER } from '@/kernel/owner-kind';
 import type { AIStrategicPlan, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { updateVisibility } from '@/domain/visibility/sight.commands';
-import { declareMajorWar } from '@/systems/diplomacy-war';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy-war.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { loadUnitOntoTransport, syncTransportCargoPositions } from '@/domain/units/transport.commands';

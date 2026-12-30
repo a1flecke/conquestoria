@@ -9,7 +9,7 @@ import { resolveUnitVsUnitAttack } from '@/systems/attack-targeting';
 import { buildCombatContextForDefender } from '@/systems/combat-context';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/systems/combat-system';
-import { declareMajorWar } from '@/systems/diplomacy-system';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
 import { resolveCombatEra } from '@/domain/research/era-resolution.queries';
 import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
 import { mapNeighbors } from '@/kernel/hex-utils';

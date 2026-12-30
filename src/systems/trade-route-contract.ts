@@ -22,7 +22,7 @@ import type { EventBus } from '@/kernel/event-bus';
 import { isTradeUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { getRoutePathBetween, isAtRouteServicePoint } from '@/systems/trade-route-travel';
 import { hasDiscoveredCity, hasExploredCoord } from '@/domain/visibility';
-import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/systems/commerce-permissions';
+import { getCommercialPassagePermission, type CommercePassageDenialReason } from '@/domain/diplomacy';
 import { getTradeRouteModeEligibility } from '@/systems/trade-route-modes';
 import {
   getRouteCapacity,

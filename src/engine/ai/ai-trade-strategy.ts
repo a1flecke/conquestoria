@@ -9,7 +9,7 @@ import {
   getCommerceResourcePolicy,
   getCommercialPassagePermission,
   setCommerceResourcePolicy,
-} from '@/systems/commerce-permissions';
+} from '@/domain/diplomacy';
 import {
   getCivFuelDemandByGood,
   getCivMaterialLedger,

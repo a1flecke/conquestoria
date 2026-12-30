@@ -33,7 +33,7 @@ import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-see
 import { assertBilateralWar, assertCargoReciprocity, assertAirBaseIntegrity } from '../../helpers/save-state-invariants';
 import { resolveLandSupplyForCiv } from '@/systems/supply-system';
 import { resolveAirReadinessForCiv } from '@/domain/units/air-readiness.turn';
-import { declareMajorWar } from '@/systems/diplomacy-war';
+import { declareMajorWar } from '@/domain/diplomacy/diplomacy-war.commands';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { parseSaveFile, serializeSaveFile } from '@/adapters/storage/save-file-transfer';
 import { assertSimulationEquivalent } from '../../helpers/deterministic-state';

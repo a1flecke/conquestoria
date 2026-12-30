@@ -12,8 +12,8 @@ import type { CouncilCardAction } from '@/core/types/council';
 import type { WarGoalKind, WarGoalStatus } from '@/core/types/diplomacy';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
 import { hasMetCivilization } from '@/domain/visibility';
-import { getPendingWarResolutionRequestForPair } from '@/systems/diplomacy-requests';
-import { canDeclareWarGoal, describeWarGoalLabel, getWarGoalStatus, WAR_GOAL_KINDS } from '@/systems/war-goal-system';
+import { getPendingWarResolutionRequestForPair } from '@/domain/diplomacy';
+import { canDeclareWarGoal, describeWarGoalLabel, getWarGoalStatus, WAR_GOAL_KINDS } from '@/domain/diplomacy';
 import { getOwnForceReadiness, type ForceLimitationKind, type OwnForceReadiness } from '@/systems/own-force-readiness';
 
 export type WarObjectiveStage = 'no-goal' | Exclude<WarGoalStatus, 'none'>;

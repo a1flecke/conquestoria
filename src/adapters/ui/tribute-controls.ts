@@ -1,10 +1,10 @@
 import type { GameState } from '@/core/types';
 import type { PendingDiplomaticRequest } from '@/core/types/diplomacy';
 import type { DiplomacyPanelCallbacks } from '@/adapters/ui/diplomacy-panel';
-import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-actions';
-import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/systems/diplomacy-requests';
-import { resolveDiplomaticAction } from '@/systems/diplomacy-system';
-import { getLiveTributeBetween, getTributeDemandEligibility } from '@/systems/diplomacy-tribute';
+import { DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/domain/diplomacy';
+import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy';
+import { resolveDiplomaticAction } from '@/domain/diplomacy';
+import { getLiveTributeBetween, getTributeDemandEligibility } from '@/domain/diplomacy';
 import { countLabel } from '@/kernel/text';
 import { createDiplomacyActionControls } from '@/adapters/ui/diplomacy-action-controls';
 

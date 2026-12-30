@@ -5,9 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { EventBus, announced } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { chooseTributeDemandTarget } from '@/engine/ai/ai-tribute';
-import { evaluateTributeConsent } from '@/systems/treaty-consent';
+import { evaluateTributeConsent } from '@/domain/diplomacy/treaty-consent.queries';
 import { buildCouncilAgenda } from '@/systems/council-system';
-import { applyDiplomaticAction, acceptDiplomaticRequest, resolveDiplomaticAction, DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/systems/diplomacy-system';
+import { applyDiplomaticAction, acceptDiplomaticRequest, resolveDiplomaticAction, DIPLOMATIC_ACTION_DENIAL_MESSAGES } from '@/domain/diplomacy/diplomacy.commands';
 import {
   TRIBUTE_COOLDOWN_ROUNDS,
   TRIBUTE_DENIAL_MESSAGES,
@@ -17,8 +17,8 @@ import {
   getTributeDemandEligibility,
   getTributeDemandStanding,
   type TributeDenialReason,
-} from '@/systems/diplomacy-tribute';
-import { buildViewerMilitaryIntel } from '@/systems/diplomatic-strength';
+} from '@/domain/diplomacy/diplomacy-tribute.commands';
+import { buildViewerMilitaryIntel } from '@/domain/diplomacy/diplomatic-strength.queries';
 import { hexKey } from '@/kernel/hex-utils';
 import {
   routeTributeAccepted,
