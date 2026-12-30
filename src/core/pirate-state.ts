@@ -91,6 +91,8 @@ export interface PirateTransitionGuards {
   readonly lastBehaviorTransitionRound?: number;
   readonly lastStageReinforcementRound?: number;
   readonly lastFlagshipAttackedRound?: number;
+  readonly rebuildProgress?: number;
+  readonly rebuildPausedUntilRound?: number;
 }
 
 export interface PirateFactionState {

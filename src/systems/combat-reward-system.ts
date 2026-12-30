@@ -27,7 +27,7 @@ import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abili
 import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/systems/great-general-career';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
-  breakPirateTributeOnAttack, destroyPirateFaction, type PirateActionEvent,
+  breakPirateTributeOnAttack, destroyPirateFaction, recordPirateShipLoss, type PirateActionEvent,
 } from '@/systems/pirate-actions';
 import { applyVassalageWarConsequences } from '@/domain/diplomacy';
 import { reconcileMinorCivLeagues } from './minor-civ-league-system';
@@ -889,34 +889,40 @@ export function applyCombatOutcomeToState(
     if (nextState.civilizations[ownerId]) nextState = recordCombatForCiv(nextState, ownerId, defenderBefore.position);
   }
 
-  if (
-    defenderActuallyDefeated
-    && defenderFaction?.headquarters.kind === 'deep-sea-flotilla'
-    && defenderFaction.headquarters.flagshipUnitId === defenderBefore.id
-  ) {
-    const destruction = destroyPirateFaction(nextState, {
-      factionId: defenderFaction.id,
-      destroyedByOwnerId: attackerBefore.owner,
-      reason: 'combat',
-      position: defenderBefore.position,
-    });
-    nextState = destruction.state;
-    pirateEvents.push(...destruction.events);
+  if (defenderActuallyDefeated && defenderFaction) {
+    if (
+      defenderFaction.headquarters.kind === 'deep-sea-flotilla'
+      && defenderFaction.headquarters.flagshipUnitId === defenderBefore.id
+    ) {
+      const destruction = destroyPirateFaction(nextState, {
+        factionId: defenderFaction.id,
+        destroyedByOwnerId: attackerBefore.owner,
+        reason: 'combat',
+        position: defenderBefore.position,
+      });
+      nextState = destruction.state;
+      pirateEvents.push(...destruction.events);
+    } else if (nextState.pirates?.factions[defenderFaction.id]) {
+      nextState = recordPirateShipLoss(nextState, defenderFaction.id);
+    }
   }
   const attackerFaction = state.pirates?.factions[attackerBefore.owner];
-  if (
-    attackerActuallyDefeated
-    && attackerFaction?.headquarters.kind === 'deep-sea-flotilla'
-    && attackerFaction.headquarters.flagshipUnitId === attackerBefore.id
-  ) {
-    const destruction = destroyPirateFaction(nextState, {
-      factionId: attackerFaction.id,
-      destroyedByOwnerId: defenderBefore.owner,
-      reason: 'combat',
-      position: attackerBefore.position,
-    });
-    nextState = destruction.state;
-    pirateEvents.push(...destruction.events);
+  if (attackerActuallyDefeated && attackerFaction) {
+    if (
+      attackerFaction.headquarters.kind === 'deep-sea-flotilla'
+      && attackerFaction.headquarters.flagshipUnitId === attackerBefore.id
+    ) {
+      const destruction = destroyPirateFaction(nextState, {
+        factionId: attackerFaction.id,
+        destroyedByOwnerId: defenderBefore.owner,
+        reason: 'combat',
+        position: attackerBefore.position,
+      });
+      nextState = destruction.state;
+      pirateEvents.push(...destruction.events);
+    } else if (nextState.pirates?.factions[attackerFaction.id]) {
+      nextState = recordPirateShipLoss(nextState, attackerFaction.id);
+    }
   }
 
   if (defenderActuallyDefeated) {

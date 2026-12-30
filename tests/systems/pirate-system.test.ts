@@ -22,7 +22,7 @@ import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-s
 import type { City, CombatResult, GameState, HexCoord, Unit, UnitType } from '@/core/types';
 import { processPiratesForCompletedRound, PIRATE_ROUND_TRACE } from '@/systems/pirate-system';
 import { createEmptyOpponentAIState } from '@/domain/civs/empty-opponent-ai-state.catalog';
-import { PIRATE_NOTORIETY, PIRATE_SIEGE_BLOCKADE_TURNS } from '@/systems/pirate-definitions';
+import { PIRATE_FLEET_SIZE_BY_BEHAVIOR, PIRATE_NOTORIETY, PIRATE_REBUILD, PIRATE_SIEGE_BLOCKADE_TURNS } from '@/systems/pirate-definitions';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
 
@@ -972,3 +972,112 @@ describe('a withdrawing fleet makes for water it can sail (#2302)', () => {
     expect(Number.isFinite(fixtureValue(result.state.pirates!.factions['pirate-1']).notoriety)).toBe(true);
   });
 });
+
+describe('pirate fleets rebuild up to their behavior cap (#2333 F5)', () => {
+  function rebuildFixture(integrity = 100, challenge: GameState['opponentChallenge'] = 'standard'): WorkingState {
+    const state = fixture();
+    state.opponentChallenge = challenge;
+    owned(state.civilizations, 'player').challenge = challenge;
+    addUnit(state, 'raider-1', 'pirate_frigate', 'pirate-1', { q: 4, r: 4 });
+    ownedPirates(state).factions['pirate-1'] = {
+      ...faction({
+        kind: 'coastal-enclave',
+        position: { q: 3, r: 6 },
+        integrity,
+        maxIntegrity: 100,
+      }, ['raider-1']),
+      behavior: 'raiding',
+      maritimeStage: 3,
+      notoriety: PIRATE_NOTORIETY.raiding,
+      transitionGuards: {
+        emittedEventKeys: [],
+        rebuildProgress: PIRATE_REBUILD.threshold - 1,
+      },
+    };
+    return state;
+  }
+
+  it('launches a replacement ship once rebuild progress reaches threshold and never exceeds behavior cap', () => {
+    const state = rebuildFixture();
+    const bus = new EventBus();
+    const onCreated = vi.fn();
+    bus.on('unit:created', onCreated);
+
+    const afterLaunch = processPiratesForCompletedRound(state, bus);
+    const factionAfter = fixtureValue(afterLaunch.state.pirates!.factions['pirate-1']);
+    expect(factionAfter.shipIds.length).toBe(2);
+    expect(onCreated).toHaveBeenCalledTimes(1);
+    expect(factionAfter.transitionGuards.rebuildProgress).toBeUndefined();
+
+    // Run enough rounds to hit the raiding cap (3) and verify it never grows past the cap.
+    let current = afterLaunch.state;
+    const maxCap = PIRATE_FLEET_SIZE_BY_BEHAVIOR.raiding.max;
+    for (let i = 0; i < PIRATE_REBUILD.threshold * 3; i++) {
+      current = processPiratesForCompletedRound({ ...current, turn: current.turn + 1 }, bus).state;
+      const currentFaction = fixtureValue(current.pirates!.factions['pirate-1']);
+      const liveShips = currentFaction.shipIds.filter(id => Boolean(current.units[id]));
+      const cap = PIRATE_FLEET_SIZE_BY_BEHAVIOR[currentFaction.behavior].max;
+      expect(liveShips.length).toBeLessThanOrEqual(cap);
+    }
+    const finalFaction = fixtureValue(current.pirates!.factions['pirate-1']);
+    const finalLive = finalFaction.shipIds.filter(id => Boolean(current.units[id]));
+    expect(finalLive.length).toBeGreaterThanOrEqual(maxCap);
+  });
+
+  it('slows passive rebuilding below 75% enclave integrity and stalls rebuilding below 35%', () => {
+    const damaged = rebuildFixture(60);
+    const afterDamaged = processPiratesForCompletedRound(damaged, new EventBus());
+    const damagedFaction = fixtureValue(afterDamaged.state.pirates!.factions['pirate-1']);
+    expect(damagedFaction.shipIds.length).toBe(1);
+    expect(damagedFaction.transitionGuards.rebuildProgress).toBe(PIRATE_REBUILD.threshold - 1);
+
+    const critical = rebuildFixture(30);
+    const afterCritical = processPiratesForCompletedRound(critical, new EventBus());
+    const criticalFaction = fixtureValue(afterCritical.state.pirates!.factions['pirate-1']);
+    expect(criticalFaction.shipIds.length).toBe(1);
+    expect(criticalFaction.transitionGuards.rebuildProgress).toBe(PIRATE_REBUILD.threshold - 1);
+  });
+
+  it('pauses passive rebuild during a ship-loss cooldown and paces Explorer more gently than Standard', () => {
+    const paused = rebuildFixture();
+    ownedPirates(paused).factions['pirate-1']!.transitionGuards = {
+      emittedEventKeys: [],
+      rebuildProgress: PIRATE_REBUILD.threshold - 1,
+      rebuildPausedUntilRound: paused.turn + 1,
+    };
+    const afterPaused = processPiratesForCompletedRound(paused, new EventBus());
+    expect(fixtureValue(afterPaused.state.pirates!.factions['pirate-1']).shipIds.length).toBe(1);
+    expect(fixtureValue(afterPaused.state.pirates!.factions['pirate-1']).transitionGuards.rebuildProgress)
+      .toBe(PIRATE_REBUILD.threshold - 1);
+
+    // Odd turn on Explorer yields 0 passive gain vs +1 on Standard.
+    const explorer = rebuildFixture(100, 'explorer');
+    explorer.turn = 13;
+    const standard = rebuildFixture(100, 'standard');
+    standard.turn = 13;
+    const afterExplorer = processPiratesForCompletedRound(explorer, new EventBus());
+    const afterStandard = processPiratesForCompletedRound(standard, new EventBus());
+    expect(fixtureValue(afterExplorer.state.pirates!.factions['pirate-1']).shipIds.length).toBe(1);
+    expect(fixtureValue(afterStandard.state.pirates!.factions['pirate-1']).shipIds.length).toBe(2);
+  });
+
+  it('preserves rebuild guards across save normalization and loads legacy saves cleanly', () => {
+    const state = rebuildFixture();
+    ownedPirates(state).factions['pirate-1']!.transitionGuards = {
+      emittedEventKeys: [],
+      rebuildProgress: 4,
+      rebuildPausedUntilRound: 18,
+    };
+    const normalized = normalizeLoadedStateForTest(state);
+    expect(normalized.pirates?.factions['pirate-1']?.transitionGuards.rebuildProgress).toBe(4);
+    expect(normalized.pirates?.factions['pirate-1']?.transitionGuards.rebuildPausedUntilRound).toBe(18);
+
+    const legacy = rebuildFixture();
+    ownedPirates(legacy).factions['pirate-1']!.transitionGuards = { emittedEventKeys: [] };
+    const normalizedLegacy = normalizeLoadedStateForTest(legacy);
+    expect(normalizedLegacy.pirates?.factions['pirate-1']?.transitionGuards.rebuildProgress).toBeUndefined();
+    const ticked = processPiratesForCompletedRound(normalizedLegacy, new EventBus());
+    expect(ticked.state.pirates?.factions['pirate-1']?.transitionGuards.rebuildProgress).toBe(PIRATE_REBUILD.passiveGainPerRound);
+  });
+});
+
