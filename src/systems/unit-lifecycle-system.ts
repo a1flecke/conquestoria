@@ -5,7 +5,7 @@ import {
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { getUnmovedUnits, removeUnits } from '@/domain/units';
-import { withUnit } from '@/domain/civs';
+import { getCivilizationLiveness, withUnit } from '@/domain/civs';
 
 export function skipUnitForTurn(unit: Unit): Unit {
   return {
@@ -43,6 +43,28 @@ export function removePlayerUnitFromState(
   const liveness = reconcileCivilizationLiveness(state, removal.state);
   if (bus) emitCivilizationLivenessTransitions(liveness, bus);
   return liveness.state;
+}
+
+/**
+ * Pure read-only projection of disband consequences (cascade removals and elimination risk)
+ * for confirmation UI without exposing a state-returning mutator to controllers (#2467).
+ */
+export function previewPlayerUnitDisband(
+  state: GameState,
+  civId: string,
+  unitId: string,
+): { readonly eliminatesCiv: boolean; readonly alsoRemovedUnitIds: readonly string[] } {
+  const preview = removePlayerUnitFromState(state, civId, unitId);
+  const before = getCivilizationLiveness(state, civId);
+  const after = getCivilizationLiveness(preview, civId);
+  const alsoRemovedUnitIds = Object.values(state.units)
+    .filter(candidate => candidate.id !== unitId && candidate.owner === civId && !preview.units[candidate.id])
+    .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .map(candidate => candidate.id);
+  return {
+    eliminatesCiv: before.living && !after.living,
+    alsoRemovedUnitIds,
+  };
 }
 
 export function getUnmovedUnitsForEndTurn(state: GameState, civId: string): Unit[] {

@@ -1,12 +1,14 @@
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameState, HexCoord } from '@/core/types';
-import { getCivilizationLiveness } from '@/domain/civs';
-import { dispatchEngineUnitAction, type UnitCommandAction } from '@/engine/commands';
-import { getUnmovedUnitsForEndTurn, removePlayerUnitFromState } from '@/systems/unit-lifecycle-system';
+import type { UnitCommandAction } from '@/engine/commands';
+import { getUnmovedUnitsForEndTurn, previewPlayerUnitDisband } from '@/systems/unit-lifecycle-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getEffectiveGoldPerTurn, getRouteTechGoldBonus } from '@/systems/trade-route-economy';
 import type { UnitTurnPanelViews } from '@/application/panel-views-port';
-import type { PlayerUnitActionDispatchResult } from './command-unit-action-dispatch';
+import {
+  dispatchStandaloneHumanUnitAction,
+  type PlayerUnitActionDispatchResult,
+} from './command-unit-action-dispatch';
 
 export interface UnitTurnFlowDeps {
   uiLayer: HTMLElement;
@@ -56,13 +58,8 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
       const dispatched = deps.dispatchUnitAction({ kind: 'skip', unitId });
       if (!dispatched.ok) return;
     } else {
-      const dispatched = dispatchEngineUnitAction(state, {
-        actor: { kind: 'human', civId: state.currentPlayer },
-        action: { kind: 'skip', unitId },
-        bus: deps.bus,
-      });
+      const dispatched = dispatchStandaloneHumanUnitAction(deps, { kind: 'skip', unitId });
       if (!dispatched.ok) return;
-      deps.commit(dispatched.state);
     }
     deps.showNotification(`${UNIT_DEFINITIONS[unit.type].name} will hold position this turn.`, 'info');
 
@@ -97,15 +94,13 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
         bodyText = `Disbanding this Caravan will end your ${fromName} → ${toName} trade route (-${goldLoss.toFixed(1)} gold/turn). Continue?`;
       }
     }
-    const preview = removePlayerUnitFromState(state, state.currentPlayer, unitId);
-    const before = getCivilizationLiveness(state, state.currentPlayer);
-    const after = getCivilizationLiveness(preview, state.currentPlayer);
+    const preview = previewPlayerUnitDisband(state, state.currentPlayer, unitId);
     // #1014: removal cascades (a transport takes its cargo, a carrier its air wing). Say so, or the
     // player disbands one unit and silently loses several. Elimination has its own, stronger text.
-    const alsoRemoved = Object.values(state.units)
-      .filter(candidate => candidate.id !== unitId && candidate.owner === state.currentPlayer && !preview.units[candidate.id])
-      .sort((a, b) => a.id.localeCompare(b.id));
-    if (before.living && !after.living) {
+    const alsoRemoved = preview.alsoRemovedUnitIds
+      .map(id => state.units[id])
+      .filter((candidate): candidate is NonNullable<GameState['units'][string]> => candidate !== undefined);
+    if (preview.eliminatesCiv) {
       const carriesFinalSettler = Object.values(state.units).some(candidate =>
         candidate.owner === state.currentPlayer
         && candidate.type === 'settler'
@@ -150,13 +145,7 @@ export function createUnitTurnFlow(deps: UnitTurnFlowDeps): UnitTurnFlow {
             if (deps.dispatchUnitAction) {
               deps.dispatchUnitAction({ kind: 'disband', unitId });
             } else {
-              const live = deps.getState();
-              const dispatched = dispatchEngineUnitAction(live, {
-                actor: { kind: 'human', civId: live.currentPlayer },
-                action: { kind: 'disband', unitId },
-                bus: deps.bus,
-              });
-              if (dispatched.ok) deps.commit(dispatched.state);
+              dispatchStandaloneHumanUnitAction(deps, { kind: 'disband', unitId });
             }
             if (deps.getSelectedUnitId() === unitId) {
               deps.deselectUnit();

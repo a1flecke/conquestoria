@@ -8,8 +8,8 @@ import type { TradeGoodId } from '@/core/types/commerce';
 import {
   getCommerceResourcePolicy,
   getCommercialPassagePermission,
-  setCommerceResourcePolicy,
 } from '@/domain/diplomacy';
+import { dispatchEngineEmpireAction } from '@/engine/commands';
 import {
   getCivFuelDemandByGood,
   getCivMaterialLedger,
@@ -228,15 +228,28 @@ export function applyAIExportPolicies(state: GameState, civId: string): GameStat
     // Replacing a policy must not silently drop an existing tariff or service allotment; only the
     // reserve and the permitted-partner list are this strategy's business.
     const existing = getCommerceResourcePolicy(next, civId, goodId);
-    next = setCommerceResourcePolicy(next, {
-      civId,
-      goodId,
-      protectedReserve,
-      partnerCivIds: freeNative > protectedReserve ? partners : [],
-      ...(existing?.tariffPerUnit ? { tariffPerUnit: existing.tariffPerUnit } : {}),
-      ...(existing?.tariffRecipientCivId ? { tariffRecipientCivId: existing.tariffRecipientCivId } : {}),
-      ...(existing?.serviceAllotments ? { serviceAllotments: existing.serviceAllotments } : {}),
+    const nextPartnerCivIds = freeNative > protectedReserve ? partners : [];
+    const samePartners = existing !== undefined
+      && existing.protectedReserve === protectedReserve
+      && existing.partnerCivIds.length === nextPartnerCivIds.length
+      && existing.partnerCivIds.every((id, index) => id === nextPartnerCivIds[index]);
+    if (samePartners) continue;
+    const updated = dispatchEngineEmpireAction(next, {
+      actor: { kind: next.civilizations[civId]?.isHuman ? 'automation' : 'ai', civId },
+      action: {
+        kind: 'set-commerce-policy',
+        policy: {
+          civId,
+          goodId,
+          protectedReserve,
+          partnerCivIds: nextPartnerCivIds,
+          ...(existing?.tariffPerUnit ? { tariffPerUnit: existing.tariffPerUnit } : {}),
+          ...(existing?.tariffRecipientCivId ? { tariffRecipientCivId: existing.tariffRecipientCivId } : {}),
+          ...(existing?.serviceAllotments ? { serviceAllotments: existing.serviceAllotments } : {}),
+        },
+      },
     });
+    if (updated.ok) next = updated.state;
   }
   return next;
 }

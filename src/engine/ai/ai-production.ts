@@ -11,7 +11,7 @@ import {
   isCityProductionLocked,
   resolveCompletionCarry,
 } from '@/domain/cities';
-import { dispatchEngineCityProduction } from '@/engine/commands';
+import { dispatchEngineCityProduction, dispatchEngineEmpireAction } from '@/engine/commands';
 import {
   BUILDINGS,
   evaluateMaterialFunding,
@@ -31,7 +31,6 @@ import {
   getCivMaterialLedger,
   getFuelConservationPolicy,
   getFuelRunway,
-  setFuelConservationPolicy,
 } from '@/domain/resources';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { canCompleteAirUnitProduction } from '@/systems/air-operations-system';
@@ -1026,5 +1025,10 @@ export function applyAIFuelConservation(state: GameState, civId: string): GameSt
     const city = state.cities[cityId];
     return city?.owner === civId && getCityFuelDemands(city).length > 0;
   });
-  return burnsFuel ? setFuelConservationPolicy(state, civId, 'conserve') : state;
+  if (!burnsFuel) return state;
+  const conserved = dispatchEngineEmpireAction(state, {
+    actor: { kind: 'ai', civId },
+    action: { kind: 'set-fuel-conservation', policy: 'conserve' },
+  });
+  return conserved.ok ? conserved.state : state;
 }
