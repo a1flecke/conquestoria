@@ -4,7 +4,7 @@ import type { SfxClass } from '../../../../src/adapters/audio/sfx-catalog';
 import { PIRATE_MOVEMENT_SFX } from '../../../../src/adapters/audio/sfx-catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getUnitRoleDefinition } from '@/domain/roster/unit-roles.catalog';
-import { BEAST_DEFINITIONS } from '../../../../src/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster/beast-definitions.catalog';
 
 /**
  * #612: which SfxClass values are mechanically relevant for a unit, derived from the live

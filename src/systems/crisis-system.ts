@@ -34,8 +34,8 @@ export {
   getOutbreakSeverityMultiplier,
   getCatastropheRecoveryMultiplier,
   getCrisisYieldMultiplier,
-} from './crisis-effects';
-export type { CrisisYieldMultiplier } from './crisis-effects';
+} from '@/domain/cities';
+export type { CrisisYieldMultiplier } from '@/domain/cities';
 
 export {
   FAMINE_CONTAINMENT_SURPLUS_TURNS,

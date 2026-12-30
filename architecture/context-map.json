@@ -62,6 +62,7 @@
         "src/domain/civs/era.queries.ts",
         "src/domain/civs/era.types.ts",
         "src/domain/civs/index.ts",
+        "src/domain/civs/legacy-victory-rewards.queries.ts",
         "src/domain/civs/major-civ-record.commands.ts",
         "src/domain/civs/minor-civ-definitions.catalog.ts",
         "src/domain/civs/minor-civ-hostility.queries.ts",
@@ -161,6 +162,7 @@
       "dependsOn": [],
       "files": [
         "src/domain/roster/barbarian-eligibility.catalog.ts",
+        "src/domain/roster/beast-definitions.catalog.ts",
         "src/domain/roster/beast-habitats.catalog.ts",
         "src/domain/roster/combat-counters.catalog.ts",
         "src/domain/roster/index.ts",
@@ -284,6 +286,8 @@
         "src/domain/cities/city.turn.ts",
         "src/domain/cities/city.types.ts",
         "src/domain/cities/coast.queries.ts",
+        "src/domain/cities/crisis-effects.queries.ts",
+        "src/domain/cities/crisis-flavors.catalog.ts",
         "src/domain/cities/discount-charges.queries.ts",
         "src/domain/cities/founding-site.queries.ts",
         "src/domain/cities/founding-site.view.ts",
@@ -504,6 +508,7 @@
       "files": [
         "src/systems/blockade-system.ts",
         "src/systems/commerce-projection.ts",
+        "src/systems/economy-gold-sources.ts",
         "src/systems/economy-system.ts",
         "src/systems/luxury-service-system.ts",
         "src/systems/marketplace-system.ts",
@@ -552,7 +557,6 @@
         "src/systems/grand-contest-system.ts",
         "src/systems/legacy-victory-definitions.ts",
         "src/systems/legacy-victory-presentation.ts",
-        "src/systems/legacy-victory-rewards.ts",
         "src/systems/legacy-victory-system.ts",
         "src/systems/science-victory-presentation.ts",
         "src/systems/victory-system.ts",
@@ -750,11 +754,8 @@
         "src/systems/barbarian-pressure.ts",
         "src/systems/barbarian-system.ts",
         "src/systems/barbarian-tactics.ts",
-        "src/systems/beast-definitions.ts",
         "src/systems/beast-presentation.ts",
         "src/systems/beast-system.ts",
-        "src/systems/crisis-effects.ts",
-        "src/systems/crisis-flavor-definitions.ts",
         "src/systems/crisis-force-system.ts",
         "src/systems/crisis-interaction-definitions.ts",
         "src/systems/crisis-interaction-system.ts",
@@ -929,54 +930,6 @@
   ],
   "leaving": [],
   "backlog": [
-    {
-      "from": "economy",
-      "to": "victory",
-      "imports": [
-        {
-          "from": "src/systems/trade-route-economy.ts",
-          "to": "src/systems/legacy-victory-rewards.ts",
-          "cut": "port"
-        }
-      ]
-    },
-    {
-      "from": "economy",
-      "to": "governance",
-      "imports": [
-        {
-          "from": "src/systems/economy-system.ts",
-          "to": "src/systems/city-levy-system.ts",
-          "cut": "port"
-        },
-        {
-          "from": "src/systems/economy-system.ts",
-          "to": "src/systems/religion-system.ts",
-          "cut": "port"
-        }
-      ]
-    },
-    {
-      "from": "economy",
-      "to": "threats",
-      "imports": [
-        {
-          "from": "src/systems/blockade-system.ts",
-          "to": "src/systems/pirate-behavior.ts",
-          "cut": "read-down"
-        },
-        {
-          "from": "src/systems/economy-system.ts",
-          "to": "src/systems/beast-system.ts",
-          "cut": "port"
-        },
-        {
-          "from": "src/systems/research-output-system.ts",
-          "to": "src/systems/crisis-system.ts",
-          "cut": "port"
-        }
-      ]
-    },
     {
       "from": "victory",
       "to": "threats",

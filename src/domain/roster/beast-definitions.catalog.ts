@@ -1,5 +1,5 @@
 import type { UnitType } from '@/core/types/unit-type';
-import { BEAST_HABITATS, type BeastHabitat, type BeastUnitType } from '@/domain/roster';
+import { BEAST_HABITATS, type BeastHabitat, type BeastUnitType } from './beast-habitats.catalog';
 import type { BeastId } from '@/core/types/world';
 
 export interface BeastDefinition extends BeastHabitat {
@@ -144,4 +144,9 @@ const BY_UNIT_TYPE = new Map<UnitType, BeastDefinition>(
 
 export function getBeastDefinitionByUnitType(type: UnitType): BeastDefinition | undefined {
   return BY_UNIT_TYPE.get(type);
+}
+
+const TROPHY_GOLD_PER_TURN: Record<number, number> = { 2: 3, 3: 5, 4: 8 };
+export function getBeastTrophyGoldPerTurn(tier: number): number {
+  return TROPHY_GOLD_PER_TURN[tier] ?? 0;
 }

@@ -5,7 +5,7 @@ import { decayTreachery } from '@/domain/diplomacy';
 import { tickTreaties } from '@/domain/diplomacy';
 import { hasBorderTension } from '@/domain/diplomacy';
 import { getVassalageMilitaryCount } from '@/domain/diplomacy';
-import { getLegacyDiplomaticGainMultiplier } from '@/systems/legacy-victory-rewards';
+import { getLegacyDiplomaticGainMultiplier } from '@/domain/civs';
 import type { CivTurn } from './types';
 
 /**

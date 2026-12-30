@@ -35,14 +35,14 @@ import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { TECH_TREE } from '@/domain/research';
 import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders';
 import { processTradeRouteIncome } from './trade-route-economy';
-import { getClaimedTrophyGoldPerTurn } from './beast-system';
-import { getReligionTithesGold } from './religion-system';
 import { getMajorCiv, isAtWar, resolveCivDefinition, withMajorCiv } from '@/domain/civs';
 
-import { getCityLevyGoldBonus } from './city-levy-system';
 import { getCivHappinessFromResources } from '@/domain/resources';
 import { getCitiesConnectedToCapital, getOwnedRoadTileCount } from '@/domain/units';
 import { oncePerSize } from '@/kernel/memoize';
+import { getCityLevyGoldBonus, getClaimedTrophyGoldPerTurn, getReligionTithesGold } from './economy-gold-sources';
+
+export { CITY_LEVY_GOLD_BONUS, getCityLevyGoldBonus, getClaimedTrophyGoldPerTurn, getReligionTithesGold, TITHES_CAP } from './economy-gold-sources';
 
 /**
  * #1508 MR11: settle one market payment atomically. Every debit is checked against the current

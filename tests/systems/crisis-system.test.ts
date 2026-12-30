@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
 import { processCrisisScheduler, processCrisisTurn, countActiveCrisesForCiv, countUnrestGroups, getCrisisYieldMultiplier, getFamineFragility } from '@/systems/crisis-system';
-import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor } from '@/domain/cities/crisis-flavors.catalog';
 import { makeCrisisFixture } from './helpers/crisis-fixture';
 import { hexKey } from '@/kernel/hex-utils';
 import type { ActiveCrisis, GameState } from '@/core/types';

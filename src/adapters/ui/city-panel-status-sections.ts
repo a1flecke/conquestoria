@@ -9,7 +9,7 @@ import { getVisibility } from '@/domain/visibility';
 import { mapDistance } from '@/kernel/hex-utils';
 import { getUnrestRecommendations } from '@/systems/unrest-guidance';
 import { unrestRecommendationCopy } from '@/adapters/ui/unrest-guidance-copy';
-import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor, getCrisisDisplayName } from '@/domain/cities';
 import { getOutbreakSeverityMultiplier, getCatastropheRecoveryMultiplier, FAMINE_CONTAINMENT_SURPLUS_TURNS } from '@/systems/crisis-system';
 import { getStrongestPressure } from '@/systems/religion-system';
 import { CONVERSION_THRESHOLD } from '@/systems/religion-definitions';

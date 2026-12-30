@@ -17,7 +17,7 @@ import { hasAllianceTreaty, hasTreatyBetween, isAtWar } from '@/domain/civs';
 import { getLeagueForCiv } from '@/domain/diplomacy';
 import { computeLegacyThresholds, getLegacyPathDefinition, type LegacyThresholds } from './legacy-victory-definitions';
 import { compareIds } from '@/kernel/compare';
-import { getRecordedStage, hasCompetitiveFoundingRecords } from '@/systems/legacy-victory-rewards';
+import { getRecordedStage, hasCompetitiveFoundingRecords } from '@/domain/civs';
 export {
   getLegacyTradeGoldMultiplier,
   getLegacyExtraTradeRouteCap,
@@ -26,7 +26,7 @@ export {
   getLegacyCityGrowthMultiplier,
   getLegacyDiplomaticGainMultiplier,
   getLegacyAccordDefenseMultiplier,
-} from './legacy-victory-rewards';
+} from '@/domain/civs';
 
 export interface LegacyCriterionStatus {
   readonly id: string;

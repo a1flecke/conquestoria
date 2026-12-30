@@ -2,7 +2,6 @@ const S = 'src/systems';
 
 const CRISIS_MODULES = [
   `${S}/crisis-scheduling`,
-  `${S}/crisis-effects`,
   `${S}/crisis-progression`,
   `${S}/crisis-turn`,
   `${S}/crisis-lifecycle`,
@@ -52,7 +51,7 @@ export const MODULE_RULES = [
   {
     id: 'crisis-effects-is-a-leaf',
     kind: 'forbidden-import',
-    from: `${S}/crisis-effects`,
+    from: 'src/domain/cities/crisis-effects.queries',
     to: CRISIS_MODULES,
     why: 'crisis-effects holds severity/yield queries that every other crisis module reads; importing a sibling would make the query layer depend on the machinery that consumes it.',
   },
@@ -67,7 +66,7 @@ export const MODULE_RULES = [
     id: 'crisis-turn-generic-loop',
     kind: 'forbidden-import',
     from: `${S}/crisis-turn`,
-    to: [`${S}/crisis-scheduling`, `${S}/crisis-interventions`, `${S}/crisis-effects`, `${S}/crisis-lifecycle`],
+    to: [`${S}/crisis-scheduling`, `${S}/crisis-interventions`, 'src/domain/cities/crisis-effects.queries', `${S}/crisis-lifecycle`],
     why: 'The staged lifecycle loop is generic ("tick this instance, keep or drop the result"); its only crisis-specific coupling is the single dispatch seam, which #990 generalised.',
   },
   {

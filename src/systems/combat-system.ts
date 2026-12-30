@@ -10,7 +10,7 @@ import type {
 } from '@/core/types';
 import type { CombatExchangeKind, CombatModifierFact } from '@/core/types/combat';
 import { getRogueElephantCommandFact } from '@/systems/world-actor-queries';
-import { getLegacyAccordDefenseMultiplier } from './legacy-victory-rewards';
+import { getLegacyAccordDefenseMultiplier } from '@/domain/civs';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { isUnitConcealedFrom, isVisible } from '@/domain/visibility';
 import { COMBAT_EXCHANGE_RULES, getVeterancyCombatModifier, isMilitaryUnitType, UNIT_DEFINITIONS } from '@/domain/roster';

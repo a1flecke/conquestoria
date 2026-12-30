@@ -10,7 +10,7 @@ import { buildDominationActorFacts } from './domination-sovereignty';
 import { getAllWorldRaceKinds, getWorldRaceDefinition } from './world-race-definitions';
 import { checkLegacyVictory, updateLegacyMilestones } from './legacy-victory-system';
 import { compareIds } from '@/kernel/compare';
-import { hasCompetitiveFoundingRecords } from '@/systems/legacy-victory-rewards';
+import { hasCompetitiveFoundingRecords } from '@/domain/civs';
 
 export function getDominationProgress(state: GameState, civId: string): DominationProgress {
   return evaluateDominationFacts(

@@ -7,7 +7,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { getClaimedTrophyGoldPerTurn } from '@/systems/beast-system';
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster/beast-definitions.catalog';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { simTimeout } from '../../helpers/sim-timeout';

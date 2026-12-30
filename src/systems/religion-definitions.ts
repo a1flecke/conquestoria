@@ -1,5 +1,6 @@
 import type { ReligionBoon } from '@/core/types';
 import type { OpponentChallenge } from '@/core/types/ai';
+import { TITHES_CAP } from './economy-gold-sources';
 
 export const CONVERSION_THRESHOLD = 100;
 export const OWN_CITY_ACCRUAL = 15;
@@ -10,7 +11,6 @@ export const TRADE_ROUTE_ACCRUAL = 5;
 // Defined here now so MR5 doesn't need to touch this file's constant block.
 export const OCCUPATION_ACCRUAL = 5;
 export const FERVOR_MULTIPLIER = 1.25;
-export const TITHES_CAP = 10;
 
 // #592 MR5: missionary unit + active preach conversion.
 export const MISSIONARY_BASE_CHARGES = 2;

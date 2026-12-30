@@ -4,7 +4,9 @@ import { requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { type BeastLairView, perceiveLocally } from '@/domain/visibility';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import { type EventBus, published } from '@/kernel/event-bus';
-import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, type BeastDefinition } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, getBeastTrophyGoldPerTurn, type BeastDefinition } from '@/domain/roster';
+import { getClaimedTrophyGoldPerTurn } from './economy-gold-sources';
+export { getBeastTrophyGoldPerTurn, getClaimedTrophyGoldPerTurn };
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
@@ -473,11 +475,6 @@ export function recordBeastSlain(
   };
 }
 
-const TROPHY_GOLD_PER_TURN: Record<number, number> = { 2: 3, 3: 5, 4: 8 };
-export function getBeastTrophyGoldPerTurn(tier: number): number {
-  return TROPHY_GOLD_PER_TURN[tier] ?? 0;
-}
-
 export interface HoardChoicePreview {
   gold: number;
   lore: number;
@@ -510,17 +507,6 @@ export function chooseAiHoardChoice(preview: Pick<HoardChoicePreview, 'gold' | '
   return preview.trophyGoldPerTurn > 0 && preview.trophyGoldPerTurn * AI_TROPHY_PAYBACK_TURNS >= preview.gold
     ? 'trophy'
     : 'gold';
-}
-
-export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): number {
-  if (!state.beasts) return 0;
-  let total = 0;
-  for (const lair of Object.values(state.beasts.lairs)) {
-    if (lair.status === 'claimed' && lair.claimedBy === civId) {
-      total += getBeastTrophyGoldPerTurn(BEAST_DEFINITIONS[lair.beastId].tier);
-    }
-  }
-  return total;
 }
 
 export function applyHoardChoice(

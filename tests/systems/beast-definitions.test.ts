@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType } from '@/domain/roster/beast-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 
 describe('beast definitions', () => {

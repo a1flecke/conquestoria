@@ -6,7 +6,7 @@ import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { openNpcSenses } from '../helpers/open-npc-senses';
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster/beast-definitions.catalog';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';

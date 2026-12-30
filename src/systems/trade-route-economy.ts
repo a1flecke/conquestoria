@@ -11,7 +11,7 @@ import { getTradeDangerFacts, getRouteDangerConsequences, isRouteServiceSuspende
 import { getRouteModeId, getTradeRouteMode } from './trade-route-modes';
 import type { TradeRouteDelivery } from './trade-route-delivery';
 import { mapDistance } from '@/kernel/hex-utils';
-import { getLegacyExtraTradeRouteCap, getLegacyTradeGoldMultiplier } from './legacy-victory-rewards';
+import { getLegacyExtraTradeRouteCap, getLegacyTradeGoldMultiplier } from '@/domain/civs';
 
 export function calculateTradeRouteGold(
   distance: number,

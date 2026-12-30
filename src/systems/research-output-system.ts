@@ -8,6 +8,7 @@ import {
   canBuildingAffectCityTechYields,
   type CivWideCityYieldBonus,
   getCivWideCityYieldBonus,
+  getCrisisYieldMultiplier,
   getEmpireFlatTechYields,
   getEmpireTechPercents,
   getLowestCityScienceBonus,
@@ -21,7 +22,6 @@ import {
 import { getLegendaryWonderCityYieldBonus, getLegendaryWonderCivYieldBonus } from '@/domain/wonders';
 import { getNetworkCityYieldBonus, getNetworkPlanDefinition } from '@/domain/networks';
 import { requireIndex } from '@/kernel/record-entry';
-import { getCrisisYieldMultiplier } from './crisis-system';
 import { BUILDINGS } from '@/domain/production';
 import {
   calculateCoordinatedCityScience,

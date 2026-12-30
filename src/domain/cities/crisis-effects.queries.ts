@@ -3,7 +3,7 @@
 // scheduling, no stage transitions (see crisis-lifecycle.ts for those).
 import type { GameState } from '@/core/types';
 import { resolvePressureSeverityForCiv } from '@/domain/civs';
-import { getCrisisFlavor } from './crisis-flavor-definitions';
+import { getCrisisFlavor } from './crisis-flavors.catalog';
 
 // #919 MR1 / #1940: after a remedy completes in a city it cannot be re-infected by the same
 // crisis for this many turns. Base window vs. the epidemic-control (era 6) window.

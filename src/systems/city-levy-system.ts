@@ -4,6 +4,8 @@ import type { City, GameState } from '@/core/types';
 import { CONQUEST_UNREST_DURATION } from './faction-unrest-model';
 import { FEDERALISM_TECH_ID } from './faction-federalism';
 import { withCity } from '@/domain/civs';
+import { CITY_LEVY_GOLD_BONUS } from './economy-gold-sources';
+export { CITY_LEVY_GOLD_BONUS };
 
 /**
  * #1338: the light-only Imperial Levy.
@@ -19,8 +21,6 @@ import { withCity } from '@/domain/civs';
  * they can never drift from separate constants.
  */
 
-/** Flat gold per turn a levied city pays. Capped, never a percentage of city gold. */
-export const CITY_LEVY_GOLD_BONUS = 5;
 /** Base unrest pressure the levy adds to its host city. */
 export const CITY_LEVY_UNREST = 8;
 /** Ordinary relief can soften but never erase the levy; the cost floors here. */
@@ -40,11 +40,6 @@ export const CITY_LEVY_LOCK_TURNS = 5;
 export function isCityHeldByRecentConquest(city: City, state: Pick<GameState, 'turn'>): boolean {
   if (city.conquestTurn === undefined || !Number.isFinite(city.conquestTurn) || !Number.isFinite(state.turn)) return false;
   return state.turn - city.conquestTurn < CONQUEST_UNREST_DURATION;
-}
-
-/** The one definition of the levy's flat gold bonus; economy, UI and AI read it. */
-export function getCityLevyGoldBonus(city: City): number {
-  return city.levy === 'light' ? CITY_LEVY_GOLD_BONUS : 0;
 }
 
 /**

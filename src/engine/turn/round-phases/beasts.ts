@@ -4,7 +4,7 @@ import type { GameState } from '@/core/types';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit, getBlockingMapEntityKeysForOwner } from '@/domain/units';
 import { processBeasts, placeBeastLairs, LAIR_GROWTH_INTERVAL_TURNS, LAIR_GROWTH_CAP, LAIR_GROWTH_EXPERIENCE } from '@/systems/beast-system';
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';

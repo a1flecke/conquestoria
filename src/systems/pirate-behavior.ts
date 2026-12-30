@@ -21,6 +21,7 @@ import { isTradeUnitTypeInDomain, UNIT_DEFINITIONS } from '@/domain/roster';
 import { findPath, getMovementStepCost, moveUnitWithZoneOfControl } from '@/domain/units';
 import { canTurnIndependentThreatOn } from './threat-pressure-system';
 import { isPirateTributeInForce } from './pirate-lapse';
+import { derivePirateBlockades, type PirateBlockade } from './blockade-system';
 import { isSubmarineType, isUnitConcealedFrom, perceiveLocally, type PirateFactionView } from '@/domain/visibility';
 
 export type PirateIntent = PirateIntentState;
@@ -52,11 +53,7 @@ export interface PirateRaid {
   transportUnitId?: string;
 }
 
-export interface PirateBlockade {
-  factionId: PirateFactionId;
-  cityId: string;
-  victimCivId: string;
-}
+export type { PirateBlockade };
 
 export interface PirateSiege {
   factionId: PirateFactionId;
@@ -806,22 +803,7 @@ export function derivePirateRaids(
   return raids;
 }
 
-export function derivePirateBlockades(state: GameState): PirateBlockade[] {
-  const blockades: PirateBlockade[] = [];
-  for (const faction of Object.values(state.pirates?.factions ?? {}).sort((a, b) => a.id.localeCompare(b.id))) {
-    // A besieging faction keeps producing the blockade its siege depends on (#522):
-    // siege is derived FROM active blockades, so besieging must remain blockade-eligible.
-    if ((faction.behavior !== 'blockading' && faction.behavior !== 'besieging') || faction.maritimeStage < 2) continue;
-    const ships = faction.shipIds.map(id => state.units[id]).filter((unit): unit is Unit => Boolean(unit));
-    for (const candidate of Object.values(state.cities).sort((a, b) => a.id.localeCompare(b.id))) {
-      if (!isEligibleVictim(state, faction.id, candidate.owner) || !isCoastalCity(state, candidate.id)) continue;
-      const nearby = ships.filter(ship => mapDistance(state.map, ship.position, candidate.position) <= 2);
-      if (nearby.length < 2 || !nearby.some(ship => mapDistance(state.map, ship.position, candidate.position) === 1)) continue;
-      blockades.push({ factionId: faction.id, cityId: candidate.id, victimCivId: candidate.owner });
-    }
-  }
-  return blockades;
-}
+export { derivePirateBlockades };
 
 // Rebuild every faction's per-city blockade streak from the current round's blockade
 // set (#522). A (faction, city) pair present this round increments; any pair absent
