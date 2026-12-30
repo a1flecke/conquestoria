@@ -5,8 +5,13 @@ import { type BeastLairView, perceiveLocally } from '@/domain/visibility';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import { type EventBus, published } from '@/kernel/event-bus';
 import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, getBeastTrophyGoldPerTurn, type BeastDefinition } from '@/domain/roster';
-import { getClaimedTrophyGoldPerTurn } from './economy-gold-sources';
-export { getBeastTrophyGoldPerTurn, getClaimedTrophyGoldPerTurn };
+import { getClaimedTrophyGoldPerTurn as getClaimedTrophyGoldAtEra } from './economy-gold-sources';
+export { getBeastTrophyGoldPerTurn };
+
+export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): number {
+  const era = resolveCivilizationEra(state.civilizations[civId]?.techState.completed ?? []);
+  return getClaimedTrophyGoldAtEra(state, civId, era);
+}
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
@@ -486,11 +491,12 @@ export function getHoardChoicePreview(state: GameState, lairId: string, civId?: 
   const lair = requireIndex(state.beasts!.lairs, lairId);
   const def = BEAST_DEFINITIONS[lair.beastId];
   const recipientId = civId ?? lair.slainBy ?? state.currentPlayer;
-  const baseGold = getBeastHoardGold(def, resolveCivilizationEra(state.civilizations[recipientId]?.techState.completed ?? []));
+  const era = resolveCivilizationEra(state.civilizations[recipientId]?.techState.completed ?? []);
+  const baseGold = getBeastHoardGold(def, era);
   return {
     gold: baseGold * 2,
     lore: Math.round(baseGold * 1.5),
-    trophyGoldPerTurn: getBeastTrophyGoldPerTurn(def.tier),
+    trophyGoldPerTurn: getBeastTrophyGoldPerTurn(def.tier, era),
     beastName: def.name,
   };
 }
@@ -508,7 +514,6 @@ export function chooseAiHoardChoice(preview: Pick<HoardChoicePreview, 'gold' | '
     ? 'trophy'
     : 'gold';
 }
-
 export function applyHoardChoice(
   state: GameState,
   lairId: string,

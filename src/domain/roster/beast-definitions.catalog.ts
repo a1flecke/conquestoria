@@ -147,6 +147,48 @@ export function getBeastDefinitionByUnitType(type: UnitType): BeastDefinition | 
 }
 
 const TROPHY_GOLD_PER_TURN: Record<number, number> = { 2: 3, 3: 5, 4: 8 };
-export function getBeastTrophyGoldPerTurn(tier: number): number {
-  return TROPHY_GOLD_PER_TURN[tier] ?? 0;
+export function getBeastTrophyGoldPerTurn(tier: number, era = 1): number {
+  const base = TROPHY_GOLD_PER_TURN[tier] ?? 0;
+  if (base <= 0) return 0;
+  const safeEra = Number.isFinite(era) ? Math.max(1, Math.floor(era)) : 1;
+  const extraEras = Math.max(0, safeEra - 4);
+  return Math.round(base * (1 + 0.25 * extraEras));
+}
+
+/** Each lair-growth step (1..5) directly hardens awake beasts by +5% combat strength (#2333 F7). */
+const LAIR_GROWTH_STRENGTH_STEP_PCT = 0.05;
+
+/**
+ * Local-era combat strength curves for Tier 2–4 beasts (indexed by era 1..13, 0 unused).
+ * Tier 1 beasts (Giant Boar, Dire Wolf Pack) intentionally do NOT rubber-band with era.
+ * Tier 2–3 target 25–45% 1v1 and >=85% 3v1 against contemporary mainline units;
+ * Tier 4 (Ancient Dragon) targets <=15% 1v1 and 40–85% 5v1 as an explicit group boss.
+ */
+const TIER2_LAND_ERA_STRENGTH = [0, 30, 32, 42, 49, 49, 55, 55, 55, 65, 65, 76, 76, 76] as const;
+const TIER3_LAND_ERA_STRENGTH = [0, 34, 34, 43, 50, 50, 56, 56, 56, 67, 67, 78, 78, 78] as const;
+const SEA_SERPENT_ERA_STRENGTH = [0, 27, 27, 27, 27, 27, 41, 45, 54, 71, 75, 75, 75, 75] as const;
+const DRAGON_ERA_STRENGTH = [0, 120, 120, 120, 132, 132, 160, 160, 160, 190, 190, 222, 222, 222] as const;
+
+export function computeBeastCombatStrength(
+  beastId: BeastId,
+  localEra: number,
+  lairStrength = 0,
+): number {
+  const def = BEAST_DEFINITIONS[beastId];
+  const clampedEra = Number.isFinite(localEra) ? Math.max(1, Math.min(13, Math.floor(localEra))) : 1;
+  const clampedGrowth = Number.isFinite(lairStrength) ? Math.max(0, Math.min(5, Math.floor(lairStrength))) : 0;
+  let eraBase: number;
+  if (def.tier === 1) {
+    // Tier 1 stays an early-era wilderness beast (no rubber-banding against modern armies).
+    eraBase = def.id === 'giant_boar' ? 18 : 12;
+  } else if (def.tier === 4) {
+    eraBase = DRAGON_ERA_STRENGTH[clampedEra] ?? 132;
+  } else if (def.navalOnly) {
+    eraBase = SEA_SERPENT_ERA_STRENGTH[clampedEra] ?? 27;
+  } else if (def.tier === 2) {
+    eraBase = TIER2_LAND_ERA_STRENGTH[clampedEra] ?? 32;
+  } else {
+    eraBase = TIER3_LAND_ERA_STRENGTH[clampedEra] ?? 43;
+  }
+  return Math.round(eraBase * (1 + clampedGrowth * LAIR_GROWTH_STRENGTH_STEP_PCT));
 }
