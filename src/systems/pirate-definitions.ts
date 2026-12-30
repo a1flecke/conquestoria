@@ -55,19 +55,38 @@ export const PIRATE_STAGE_DEFINITIONS = [
   ]),
   defineStage(3, 'triremes', 'pirate_frigate', [
     { hull: 'pirate_frigate', weight: 5 },
-    { hull: 'pirate_corsair', weight: 3 },
-    { hull: 'pirate_galley', weight: 2 },
+    { hull: 'pirate_brig', weight: 4 },
+    { hull: 'pirate_corsair', weight: 1 },
   ]),
-  defineStage(4, 'caravels', 'pirate_ironclad', [
+  defineStage(4, 'frigate-construction', 'pirate_galleon', [
+    { hull: 'pirate_galleon', weight: 5 },
+    { hull: 'pirate_corvette', weight: 4 },
+    { hull: 'pirate_frigate', weight: 1 },
+  ]),
+  defineStage(5, 'ironclad-warships', 'pirate_ironclad', [
     { hull: 'pirate_ironclad', weight: 5 },
-    { hull: 'pirate_frigate', weight: 3 },
-    { hull: 'pirate_corsair', weight: 2 },
+    { hull: 'pirate_galleon', weight: 3 },
+    { hull: 'pirate_corvette', weight: 2 },
   ]),
-  defineStage(5, 'amphibious-warfare', 'pirate_mothership', [
-    { hull: 'pirate_mothership', weight: 1 },
-    { hull: 'pirate_fast_attack_craft', weight: 5 },
+  defineStage(6, 'naval-armor', 'pirate_armored_raider', [
+    { hull: 'pirate_armored_raider', weight: 5 },
     { hull: 'pirate_ironclad', weight: 3 },
-    { hull: 'pirate_frigate', weight: 2 },
+    { hull: 'pirate_galleon', weight: 2 },
+  ]),
+  defineStage(7, 'dreadnought-construction', 'pirate_mothership', [
+    { hull: 'pirate_mothership', weight: 2 },
+    { hull: 'pirate_fast_attack_craft', weight: 5 },
+    { hull: 'pirate_armored_raider', weight: 3 },
+  ]),
+  defineStage(8, 'carrier-warfare', 'pirate_missile_boat', [
+    { hull: 'pirate_missile_boat', weight: 5 },
+    { hull: 'pirate_mothership', weight: 3 },
+    { hull: 'pirate_fast_attack_craft', weight: 2 },
+  ]),
+  defineStage(9, 'ocean-robotics', 'pirate_drone_carrier', [
+    { hull: 'pirate_drone_carrier', weight: 2 },
+    { hull: 'pirate_mothership', weight: 5 },
+    { hull: 'pirate_missile_boat', weight: 3 },
   ]),
 ] as const satisfies readonly PirateStageDefinition[];
 
@@ -92,8 +111,8 @@ export const PIRATE_NOTORIETY = {
 // Siege capability floor: stage 3 == the `triremes` tech (see getPirateMaritimeStage in
 // pirate-ecology.ts). Below this stage, a besieging-eligible faction stays at blockading.
 export const PIRATE_SIEGE_MIN_STAGE = 3;
-// Naval siege HP damage per round, indexed by maritimeStage (0..5). 0 below the floor.
-export const PIRATE_SIEGE_DAMAGE = [0, 0, 0, 8, 12, 16] as const;
+// Naval siege HP damage per round, indexed by maritimeStage (0..9). 0 below the floor.
+export const PIRATE_SIEGE_DAMAGE = [0, 0, 0, 8, 12, 16, 20, 24, 28, 32] as const;
 // Consecutive rounds a city must be blockaded (including the current round) before a
 // besieging faction can start damaging its HP. The telegraphed warning window (#522).
 export const PIRATE_SIEGE_BLOCKADE_TURNS = 3;
@@ -114,8 +133,8 @@ export const PIRATE_FLEET_SIZE_BY_BEHAVIOR = {
 } as const satisfies Record<PirateBehavior, { min: number; max: number }>;
 
 export const PIRATE_TRIBUTE_BASE = { patrolling: 15, raiding: 30, blockading: 50, besieging: 60 } as const;
-export const PIRATE_STAGE_SURCHARGE = [0, 0, 5, 10, 15, 20] as const;
-export const PIRATE_PLUNDER_CAP = [0, 5, 8, 12, 16, 20] as const;
+export const PIRATE_STAGE_SURCHARGE = [0, 0, 5, 10, 15, 20, 25, 30, 35, 40] as const;
+export const PIRATE_PLUNDER_CAP = [0, 5, 8, 12, 16, 20, 24, 28, 32, 36] as const;
 export const PIRATE_BOUNTY_BASE = { patrolling: 10, raiding: 25, blockading: 45, besieging: 55 } as const;
 
 export const PIRATE_ACTION_RULES = {

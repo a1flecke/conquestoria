@@ -54,13 +54,25 @@ export const AIR_PROPULSION: Partial<Record<UnitType, AirPropulsion>> = {
   combat_drone: 'drone',
 };
 
+const PIRATE_CORSAIR_MOVEMENT_SFX = real('sfx-pirate-corsair-movement', 'audio/sfx/pirates/corsair-movement.ogg', 0.60, 'movement');
+const PIRATE_FRIGATE_MOVEMENT_SFX = real('sfx-pirate-frigate-movement', 'audio/sfx/pirates/frigate-movement.ogg', 0.60, 'movement');
+const PIRATE_IRONCLAD_MOVEMENT_SFX = real('sfx-pirate-ironclad-movement', 'audio/sfx/pirates/ironclad-movement.ogg', 0.60, 'movement');
+const PIRATE_FAST_ATTACK_MOVEMENT_SFX = real('sfx-pirate-fast-attack-craft-movement', 'audio/sfx/pirates/fast-attack-craft-movement.ogg', 0.60, 'movement');
+const PIRATE_MOTHERSHIP_MOVEMENT_SFX = real('sfx-pirate-mothership-movement', 'audio/sfx/pirates/mothership-movement.ogg', 0.60, 'movement');
+
 export const PIRATE_MOVEMENT_SFX: Record<PirateUnitType, TrackEntry> = {
   pirate_galley: real('sfx-pirate-galley-movement', 'audio/sfx/pirates/galley-movement.ogg', 0.60, 'movement'),
-  pirate_corsair: real('sfx-pirate-corsair-movement', 'audio/sfx/pirates/corsair-movement.ogg', 0.60, 'movement'),
-  pirate_frigate: real('sfx-pirate-frigate-movement', 'audio/sfx/pirates/frigate-movement.ogg', 0.60, 'movement'),
-  pirate_ironclad: real('sfx-pirate-ironclad-movement', 'audio/sfx/pirates/ironclad-movement.ogg', 0.60, 'movement'),
-  pirate_fast_attack_craft: real('sfx-pirate-fast-attack-craft-movement', 'audio/sfx/pirates/fast-attack-craft-movement.ogg', 0.60, 'movement'),
-  pirate_mothership: real('sfx-pirate-mothership-movement', 'audio/sfx/pirates/mothership-movement.ogg', 0.60, 'movement'),
+  pirate_corsair: PIRATE_CORSAIR_MOVEMENT_SFX,
+  pirate_brig: PIRATE_CORSAIR_MOVEMENT_SFX,
+  pirate_frigate: PIRATE_FRIGATE_MOVEMENT_SFX,
+  pirate_corvette: PIRATE_FRIGATE_MOVEMENT_SFX,
+  pirate_galleon: PIRATE_FRIGATE_MOVEMENT_SFX,
+  pirate_ironclad: PIRATE_IRONCLAD_MOVEMENT_SFX,
+  pirate_armored_raider: PIRATE_IRONCLAD_MOVEMENT_SFX,
+  pirate_fast_attack_craft: PIRATE_FAST_ATTACK_MOVEMENT_SFX,
+  pirate_mothership: PIRATE_MOTHERSHIP_MOVEMENT_SFX,
+  pirate_missile_boat: PIRATE_FAST_ATTACK_MOVEMENT_SFX,
+  pirate_drone_carrier: PIRATE_MOTHERSHIP_MOVEMENT_SFX,
 };
 
 export const PIRATE_HEADQUARTERS_SFX = {
@@ -233,6 +245,32 @@ const HULL_MODERN = real('sfx-hull-modern', 'audio/sfx/hull-modern.ogg', 1.30, '
 // being hit", not "the sound of its weapon landing". Aircraft therefore take a metal strike and
 // submarines an underwater blast, whatever they carry.
 // Unit SFX — keyed by UnitType, then by SfxClass. Non-combat units have death only.
+const PIRATE_CORSAIR_COMBAT_SFX = {
+  'attack-swing': real('sfx-pirate-corsair-fire', 'audio/sfx/pirates/corsair-fire.ogg', 0.70),
+  'attack-impact': real('sfx-pirate-corsair-impact', 'audio/sfx/pirates/corsair-impact.ogg', 0.55),
+  death: real('sfx-pirate-corsair-death', 'audio/sfx/pirates/corsair-death.ogg', 1.10, 'death'),
+};
+const PIRATE_FRIGATE_COMBAT_SFX = {
+  'attack-swing': real('sfx-pirate-frigate-fire', 'audio/sfx/pirates/frigate-fire.ogg', 0.70),
+  'attack-impact': real('sfx-pirate-frigate-impact', 'audio/sfx/pirates/frigate-impact.ogg', 0.55),
+  death: real('sfx-pirate-frigate-death', 'audio/sfx/pirates/frigate-death.ogg', 1.10, 'death'),
+};
+const PIRATE_IRONCLAD_COMBAT_SFX = {
+  'attack-swing': real('sfx-pirate-ironclad-fire', 'audio/sfx/pirates/ironclad-fire.ogg', 0.70),
+  'attack-impact': real('sfx-pirate-ironclad-impact', 'audio/sfx/pirates/ironclad-impact.ogg', 0.55),
+  death: real('sfx-pirate-ironclad-death', 'audio/sfx/pirates/ironclad-death.ogg', 1.10, 'death'),
+};
+const PIRATE_FAST_ATTACK_COMBAT_SFX = {
+  'attack-swing': real('sfx-pirate-fast-attack-craft-fire', 'audio/sfx/pirates/fast-attack-craft-fire.ogg', 0.70),
+  'attack-impact': real('sfx-pirate-fast-attack-craft-impact', 'audio/sfx/pirates/fast-attack-craft-impact.ogg', 0.55),
+  death: real('sfx-pirate-fast-attack-craft-death', 'audio/sfx/pirates/fast-attack-craft-death.ogg', 1.10, 'death'),
+};
+const PIRATE_MOTHERSHIP_COMBAT_SFX = {
+  'attack-swing': real('sfx-pirate-mothership-fire', 'audio/sfx/pirates/mothership-fire.ogg', 0.70),
+  'attack-impact': real('sfx-pirate-mothership-impact', 'audio/sfx/pirates/mothership-impact.ogg', 0.55),
+  death: real('sfx-pirate-mothership-death', 'audio/sfx/pirates/mothership-death.ogg', 1.10, 'death'),
+};
+
 export const UNIT_SFX: Partial<Record<UnitType, Partial<Record<SfxClass, TrackEntry>>>> = {
 
   pirate_galley: {
@@ -240,31 +278,17 @@ export const UNIT_SFX: Partial<Record<UnitType, Partial<Record<SfxClass, TrackEn
     'attack-impact': real('sfx-pirate-galley-impact', 'audio/sfx/pirates/galley-impact.ogg', 0.55),
     death: real('sfx-pirate-galley-death', 'audio/sfx/pirates/galley-death.ogg', 1.10, 'death'),
   },
-  pirate_corsair: {
-    'attack-swing': real('sfx-pirate-corsair-fire', 'audio/sfx/pirates/corsair-fire.ogg', 0.70),
-    'attack-impact': real('sfx-pirate-corsair-impact', 'audio/sfx/pirates/corsair-impact.ogg', 0.55),
-    death: real('sfx-pirate-corsair-death', 'audio/sfx/pirates/corsair-death.ogg', 1.10, 'death'),
-  },
-  pirate_frigate: {
-    'attack-swing': real('sfx-pirate-frigate-fire', 'audio/sfx/pirates/frigate-fire.ogg', 0.70),
-    'attack-impact': real('sfx-pirate-frigate-impact', 'audio/sfx/pirates/frigate-impact.ogg', 0.55),
-    death: real('sfx-pirate-frigate-death', 'audio/sfx/pirates/frigate-death.ogg', 1.10, 'death'),
-  },
-  pirate_ironclad: {
-    'attack-swing': real('sfx-pirate-ironclad-fire', 'audio/sfx/pirates/ironclad-fire.ogg', 0.70),
-    'attack-impact': real('sfx-pirate-ironclad-impact', 'audio/sfx/pirates/ironclad-impact.ogg', 0.55),
-    death: real('sfx-pirate-ironclad-death', 'audio/sfx/pirates/ironclad-death.ogg', 1.10, 'death'),
-  },
-  pirate_fast_attack_craft: {
-    'attack-swing': real('sfx-pirate-fast-attack-craft-fire', 'audio/sfx/pirates/fast-attack-craft-fire.ogg', 0.70),
-    'attack-impact': real('sfx-pirate-fast-attack-craft-impact', 'audio/sfx/pirates/fast-attack-craft-impact.ogg', 0.55),
-    death: real('sfx-pirate-fast-attack-craft-death', 'audio/sfx/pirates/fast-attack-craft-death.ogg', 1.10, 'death'),
-  },
-  pirate_mothership: {
-    'attack-swing': real('sfx-pirate-mothership-fire', 'audio/sfx/pirates/mothership-fire.ogg', 0.70),
-    'attack-impact': real('sfx-pirate-mothership-impact', 'audio/sfx/pirates/mothership-impact.ogg', 0.55),
-    death: real('sfx-pirate-mothership-death', 'audio/sfx/pirates/mothership-death.ogg', 1.10, 'death'),
-  },
+  pirate_corsair: PIRATE_CORSAIR_COMBAT_SFX,
+  pirate_brig: PIRATE_CORSAIR_COMBAT_SFX,
+  pirate_frigate: PIRATE_FRIGATE_COMBAT_SFX,
+  pirate_corvette: PIRATE_FRIGATE_COMBAT_SFX,
+  pirate_galleon: PIRATE_FRIGATE_COMBAT_SFX,
+  pirate_ironclad: PIRATE_IRONCLAD_COMBAT_SFX,
+  pirate_armored_raider: PIRATE_IRONCLAD_COMBAT_SFX,
+  pirate_fast_attack_craft: PIRATE_FAST_ATTACK_COMBAT_SFX,
+  pirate_mothership: PIRATE_MOTHERSHIP_COMBAT_SFX,
+  pirate_missile_boat: PIRATE_FAST_ATTACK_COMBAT_SFX,
+  pirate_drone_carrier: PIRATE_MOTHERSHIP_COMBAT_SFX,
 
   // === Foot Melee (attack-swing, attack-impact, death) ===
   warrior: {
@@ -554,10 +578,16 @@ const LOCOMOTION_CLASS: Record<UnitType, LocomotionClass> = {
   troop_transport: 'naval',
   pirate_galley: 'naval',
   pirate_corsair: 'naval',
+  pirate_brig: 'naval',
   pirate_frigate: 'naval',
+  pirate_corvette: 'naval',
+  pirate_galleon: 'naval',
   pirate_ironclad: 'naval',
+  pirate_armored_raider: 'naval',
   pirate_fast_attack_craft: 'naval',
   pirate_mothership: 'naval',
+  pirate_missile_boat: 'naval',
+  pirate_drone_carrier: 'naval',
   spy_scout:     'humanoid',
   spy_informant: 'humanoid',
   spy_agent:     'humanoid',
@@ -683,7 +713,7 @@ export function allSfxEntries(): TrackEntry[] {
     ...entries,
     ...Object.values(MOVEMENT_SFX),
     ...Object.values(AIR_MOVEMENT_SFX).filter(entry => entry !== MOVEMENT_SFX.air),
-    ...Object.values(PIRATE_MOVEMENT_SFX),
+    ...new Set(Object.values(PIRATE_MOVEMENT_SFX)),
     ...Object.values(PIRATE_HEADQUARTERS_SFX),
     ...Object.values(PIRATE_STRATEGIC_SFX),
     ...Object.values(TRANSPORT_SFX),

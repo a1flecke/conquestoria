@@ -132,12 +132,31 @@ const PNG_UNIT_SPRITES: Readonly<Record<string, PngUnitSprite>> = Object.fromEnt
   ...STRIP_UNITS.map(sprite => [sprite.id, sprite] as const),
 ]);
 
+const PNG_UNIT_SPRITE_ALIASES: Readonly<Record<string, string>> = {
+  pirate_brig: 'pirate_corsair',
+  pirate_corvette: 'pirate_frigate',
+  pirate_galleon: 'pirate_frigate',
+  pirate_armored_raider: 'pirate_ironclad',
+  pirate_missile_boat: 'pirate_fast_attack_craft',
+  pirate_drone_carrier: 'pirate_mothership',
+};
+
+function resolvePngUnitId(unitType: string): string {
+  return Object.prototype.hasOwnProperty.call(PNG_UNIT_SPRITE_ALIASES, unitType)
+    ? (PNG_UNIT_SPRITE_ALIASES[unitType] ?? unitType)
+    : unitType;
+}
+
 export function getPngUnitManifest(unitType: string): PngUnitSprite | null {
-  return PNG_UNIT_SPRITES[unitType] ?? null;
+  const resolved = resolvePngUnitId(unitType);
+  return Object.prototype.hasOwnProperty.call(PNG_UNIT_SPRITES, resolved)
+    ? (PNG_UNIT_SPRITES[resolved] ?? null)
+    : null;
 }
 
 export function isPngUnit(unitType: string): boolean {
-  return unitType in PNG_UNIT_SPRITES;
+  const resolved = resolvePngUnitId(unitType);
+  return Object.prototype.hasOwnProperty.call(PNG_UNIT_SPRITES, resolved);
 }
 
 export function listPngUnitManifests(): readonly PngUnitSprite[] {
@@ -147,5 +166,6 @@ export function listPngUnitManifests(): readonly PngUnitSprite[] {
 /** True when this unit's sprite has its own death clip, so a dead unit is worth keeping on the map for a moment. */
 export function hasPngDeathClip(unitType: string): boolean {
   // Match against the list, not a keyed lookup: `getPngUnitManifest('__proto__')` is truthy (a plain-object table).
-  return listPngUnitManifests().some(sprite => sprite.id === unitType && sprite.clips.death !== undefined);
+  const resolved = resolvePngUnitId(unitType);
+  return listPngUnitManifests().some(sprite => sprite.id === resolved && sprite.clips.death !== undefined);
 }

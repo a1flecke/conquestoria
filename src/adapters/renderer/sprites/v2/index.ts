@@ -194,10 +194,16 @@ const UNIT_SPRITES: Record<string, Record<string, string>> = {
   beast_dragon:      beastDragonSvg,
   pirate_galley: pirateGalleySvg,
   pirate_corsair: pirateCorsairSvg,
+  pirate_brig: pirateCorsairSvg,
   pirate_frigate: pirateFrigateSvg,
+  pirate_corvette: pirateFrigateSvg,
+  pirate_galleon: pirateFrigateSvg,
   pirate_ironclad: pirateIroncladSvg,
+  pirate_armored_raider: pirateIroncladSvg,
   pirate_fast_attack_craft: pirateFastAttackCraftSvg,
   pirate_mothership: pirateMothershipSvg,
+  pirate_missile_boat: pirateFastAttackCraftSvg,
+  pirate_drone_carrier: pirateMothershipSvg,
 };
 
 export function isV2NativeUnit(unitType: string): boolean {

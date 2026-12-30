@@ -338,7 +338,7 @@ describe('completed-round pirate coordinator', () => {
       const state = fixture();
       state.turn = turn;
       ownedPirates(state).nextSpawnCheckTurn = 99;
-      owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes', 'caravels'];
+      owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes', 'frigate-construction'];
       const flagship = addUnit(state, 'flagship', 'pirate_frigate', 'pirate-1', { q: 9, r: 9 });
       const current = faction({
         kind: 'deep-sea-flotilla', flagshipUnitId: flagship.id, relocation: { planned: null, lastRelocatedRound: null },
@@ -375,30 +375,83 @@ describe('completed-round pirate coordinator', () => {
     for (const id of fixtureValue(advanced).shipIds) expect(isUnitOnEnterableTerrain(result.state, fixtureValue(result.state.units[id]))).toBe(true);
   });
 
-  it('retires implausibly ancient hulls at Stage 5 while preserving aging frigates', () => {
+  it('retires implausibly ancient hulls at late stages while preserving recent escorts', () => {
     const state = fixture();
     ownedPirates(state).nextSpawnCheckTurn = 99;
     owned(owned(state.civilizations, 'player'), 'techState').completed = [
-      'galleys', 'navigation', 'triremes', 'caravels', 'amphibious-warfare',
+      'galleys', 'navigation', 'triremes', 'frigate-construction', 'ironclad-warships', 'naval-armor', 'dreadnought-construction',
     ];
     addUnit(state, 'ancient-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 6 });
     addUnit(state, 'old-corsair', 'pirate_corsair', 'pirate-1', { q: 6, r: 7 });
-    addUnit(state, 'aging-frigate', 'pirate_frigate', 'pirate-1', { q: 7, r: 6 });
+    addUnit(state, 'recent-raider', 'pirate_armored_raider', 'pirate-1', { q: 7, r: 6 });
     const current = faction({
       kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
-    }, ['ancient-galley', 'old-corsair', 'aging-frigate']);
-    current.maritimeStage = 4;
+    }, ['ancient-galley', 'old-corsair', 'recent-raider']);
+    current.maritimeStage = 6;
     ownedPirates(state).factions[current.id] = current;
 
     const result = processPiratesForCompletedRound(state, new EventBus());
     const types = fixtureValue(result.state.pirates!.factions[current.id]).shipIds.map(id => fixtureValue(result.state.units[id]).type);
 
     expect(types).toContain('pirate_mothership');
-    expect(types).toContain('pirate_frigate');
+    expect(types).toContain('pirate_armored_raider');
     expect(types).not.toContain('pirate_galley');
     expect(types).not.toContain('pirate_corsair');
     expect(result.state.units['ancient-galley']).toBeUndefined();
     expect(result.state.units['old-corsair']).toBeUndefined();
+  });
+
+  it('advances a faction only to the local maritime stage of the civs it threatens (#2333 F4)', () => {
+    const state = fixture();
+    // Place a lagging Era 3 coastal city for player near the enclave (5,5) and an Era 13 city for ai-1 far away.
+    owned(state, 'map').width = 40;
+    owned(state, 'map').height = 12;
+    for (let q = 12; q < 40; q++) {
+      for (let r = 0; r < 12; r++) {
+        owned(state, 'map').tiles[`${q},${r}`] = {
+          coord: { q, r },
+          terrain: q === 35 && r === 5 ? 'plains' : 'ocean',
+          elevation: 'lowland',
+          resource: null,
+          improvement: 'none',
+          owner: null,
+          improvementTurnsLeft: 0,
+          hasRiver: false,
+          wonder: null,
+        };
+      }
+    }
+    owned(state, 'cities')['player-port'] = {
+      id: 'player-port', name: 'Player Port', owner: 'player', position: { q: 2, r: 5 }, population: 3,
+      food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
+      ownedTiles: [{ q: 2, r: 5 }], workedTiles: [], focus: 'balanced', maturity: 'town',
+      unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
+    };
+    owned(state, 'cities')['leader-port'] = {
+      id: 'leader-port', name: 'Leader Port', owner: 'ai-1', position: { q: 35, r: 5 }, population: 8,
+      food: 0, foodNeeded: 15, buildings: [], productionQueue: [], productionProgress: 0,
+      ownedTiles: [{ q: 35, r: 5 }], workedTiles: [], focus: 'balanced', maturity: 'town',
+      unrestLevel: 0, unrestTurns: 0, spyUnrestBonus: 0, idleProduction: null,
+    };
+    ownedPirates(state).nextSpawnCheckTurn = 99;
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [
+      'galleys', 'navigation', 'triremes', 'frigate-construction', 'ironclad-warships',
+      'naval-armor', 'dreadnought-construction', 'carrier-warfare', 'ocean-robotics',
+    ];
+
+    const oldShip = addUnit(state, 'local-galley', 'pirate_galley', 'pirate-1', { q: 6, r: 5 });
+    const current = faction({
+      kind: 'coastal-enclave', position: { q: 5, r: 5 }, integrity: 100, maxIntegrity: 100,
+    }, [oldShip.id]);
+    current.behavior = 'raiding';
+    current.notoriety = 2;
+    current.maritimeStage = 1;
+    ownedPirates(state).factions[current.id] = current;
+
+    const result = processPiratesForCompletedRound(state, new EventBus());
+    const advanced = fixtureValue(result.state.pirates!.factions[current.id]);
+    expect(advanced.maritimeStage).toBe(3);
   });
 
   it('defers maritime-stage reinforcement when no legal water placement exists', () => {

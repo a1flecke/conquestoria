@@ -5,7 +5,11 @@ export const PIRATE_STATE_VERSION = 1;
 
 export type PirateFactionId = `pirate-${number}`;
 export type PirateBehavior = 'patrolling' | 'raiding' | 'blockading' | 'besieging';
-export type PirateMaritimeStage = 1 | 2 | 3 | 4 | 5;
+export const PIRATE_MARITIME_STAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+export type PirateMaritimeStage = (typeof PIRATE_MARITIME_STAGES)[number];
+export function isPirateMaritimeStage(value: unknown): value is PirateMaritimeStage {
+  return typeof value === 'number' && (PIRATE_MARITIME_STAGES as readonly number[]).includes(value);
+}
 export type PirateIntelLevel = 'rumor' | 'sighted' | 'tracked';
 export const PIRATE_RELOCATION_DIRECTIONS = [
   'north', 'north-east', 'south-east', 'south', 'south-west', 'north-west',

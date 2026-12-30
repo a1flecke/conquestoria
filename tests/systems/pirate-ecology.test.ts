@@ -13,6 +13,7 @@ import {
   choosePirateSpawn,
   getCoastalEnclaveCandidates,
   getFlotillaCandidates,
+  getLocalPirateMaritimeStage,
   getPirateMaritimeStage,
   processPirateEcology,
   spawnPirateFaction,
@@ -108,12 +109,14 @@ describe('pirate activation and pressure', () => {
     });
   });
 
-  it('derives maritime stage from the highest completed major capability', () => {
+  it('derives maritime stage from the highest completed major capability across all 9 stages', () => {
     const state = stateWithMap(ENCLAVE_MAP);
     owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes'];
     expect(getPirateMaritimeStage(state)).toBe(3);
-    owned(owned(state.civilizations, 'ai-1'), 'techState').completed.push('caravels');
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed.push('frigate-construction');
     expect(getPirateMaritimeStage(state)).toBe(4);
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed.push('ocean-robotics');
+    expect(getPirateMaritimeStage(state)).toBe(9);
   });
 
   it('adds exact scheduled pressure from stage, coastal routes, and wealthy coastal cities', () => {
@@ -525,10 +528,29 @@ describe('pirate spawn selection and creation', () => {
 
   it('ignores eliminated civilizations when computing getPirateMaritimeStage', () => {
     const state = stateWithMap(ENCLAVE_MAP);
-    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['amphibious-warfare'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = ['ironclad-warships'];
     expect(getPirateMaritimeStage(state)).toBe(5);
     owned(state.civilizations, 'ai-1').isEliminated = true;
     expect(getPirateMaritimeStage(state)).toBe(1);
+  });
+
+  it('resolves local pirate stage from nearby threatened civs rather than a distant Era 13 leader (#2333 F4)', () => {
+    const state = stateWithMap(mapWith([
+      [2, 2, 'plains'], [2, 1, 'coast'],
+      [30, 2, 'plains'], [30, 1, 'coast'],
+    ], 40, 10));
+    addCity(state, 'local-port', 'player', { q: 2, r: 2 });
+    addCity(state, 'distant-leader', 'ai-1', { q: 30, r: 2 });
+    owned(owned(state.civilizations, 'player'), 'techState').completed = ['galleys', 'navigation', 'triremes'];
+    owned(owned(state.civilizations, 'ai-1'), 'techState').completed = [
+      'galleys', 'navigation', 'triremes', 'frigate-construction', 'ironclad-warships',
+      'naval-armor', 'dreadnought-construction', 'carrier-warfare', 'ocean-robotics',
+    ];
+
+    expect(getPirateMaritimeStage(state)).toBe(9);
+    expect(getLocalPirateMaritimeStage(state, { q: 5, r: 2 })).toBe(3);
+    expect(getLocalPirateMaritimeStage(state, { q: 28, r: 2 })).toBe(9);
+    expect(getLocalPirateMaritimeStage(state, { q: 28, r: 2 }, 'player')).toBe(3);
   });
 
   it('does not activate pirates from an eliminated civilization holding galleys', () => {

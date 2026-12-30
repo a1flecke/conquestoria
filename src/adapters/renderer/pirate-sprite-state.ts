@@ -1,4 +1,4 @@
-import type { PirateBehavior } from '@/core/pirate-state';
+import type { PirateBehavior, PirateMaritimeStage } from '@/core/pirate-state';
 
 export type PirateSpriteState = 'idle' | 'walk' | 'attack' | 'hurt' | 'death' | 'work';
 export type PirateSpriteMode = 'patrol' | 'raid' | 'blockade' | 'relocating';
@@ -8,7 +8,7 @@ export interface PirateSpriteVisualState {
   mode: PirateSpriteMode;
   damage: 0 | 1 | 2 | 3;
   tier: 1 | 2 | 3;
-  stage: 1 | 2 | 3 | 4 | 5;
+  stage: PirateMaritimeStage;
   expiresAtMs?: number;
 }
 
