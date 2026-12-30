@@ -548,6 +548,50 @@ describe('enclave assault and canonical destruction', () => {
     expect(assaultGuards?.rebuildProgress).toBe(5 - PIRATE_REBUILD.enclaveAssaultPenalty);
     expect(assaultGuards?.rebuildPausedUntilRound).toBe(assaultState.turn + PIRATE_REBUILD.enclaveAssaultCooldownRounds);
   });
+
+  it('scales tribute, late-era contracts (stage 5-9), and bounties with civ economy (#2333 F6)', () => {
+    const poorState = stateFixture();
+    const richState = stateFixture();
+    owned(richState.civilizations, 'player').gold = 2000;
+    // Give richState several gold-producing coastal cities so grossGoldPerTurn exceeds the base floor.
+    for (let i = 0; i < 4; i++) {
+      const city = addCity(richState, `rich-${i}`, 'player', { q: i, r: 0 });
+      city.population = 12;
+      city.buildings = ['market', 'bank', 'stock_exchange'];
+    }
+
+    const poorFaction = addFaction(poorState, faction('raiding', undefined, 6));
+    poorFaction.demandByCiv.player = { demandedRound: 19, lastReminderRound: 19, quotedCost: 55 };
+    const richFaction = addFaction(richState, faction('raiding', undefined, 6));
+    richFaction.demandByCiv.player = { demandedRound: 19, lastReminderRound: 19, quotedCost: 55 };
+
+    const poorQuote = getPirateTributeQuote(poorState, poorFaction.id, 'player');
+    const richQuote = getPirateTributeQuote(richState, richFaction.id, 'player');
+    expect(poorQuote.cost).toBe(getPirateTributeCost('raiding', 6));
+    expect(richQuote.cost).toBeGreaterThan(poorQuote.cost);
+
+    const poorDestroyed = destroyPirateFaction(poorState, {
+      factionId: poorFaction.id, destroyedByOwnerId: 'player', reason: 'combat', position: { q: 5, r: 5 },
+    });
+    const richDestroyed = destroyPirateFaction(richState, {
+      factionId: richFaction.id, destroyedByOwnerId: 'player', reason: 'combat', position: { q: 5, r: 5 },
+    });
+    expect(richDestroyed.bountyAwarded).toBeGreaterThan(poorDestroyed.bountyAwarded);
+
+    // Stage 8 deep-sea flotilla is hireable and scales contract cost with employer economy.
+    const flotilla = addFaction(richState, {
+      ...faction('blockading', {
+        kind: 'deep-sea-flotilla', flagshipUnitId: 'flag-8', relocation: { planned: null, lastRelocatedRound: null },
+      }, 8),
+      id: 'pirate-8',
+    });
+    addUnit(richState, 'flag-8', 'pirate_mothership', flotilla.id, { q: 4, r: 4 });
+    revealKnownCoastalTarget(richState);
+    const contractQuote = getPirateContractQuote(richState, flotilla.id, 'player', 'ai-1');
+    expect(contractQuote.available).toBe(true);
+    expect(contractQuote.cost).toBeGreaterThan(getPirateTributeCost('blockading', 8) * 2);
+  });
 });
+
 
 

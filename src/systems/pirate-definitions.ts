@@ -167,16 +167,49 @@ export const PIRATE_ACTION_RULES = {
   },
 } as const;
 
+export const PIRATE_ECONOMY_SCALING = {
+  tributeGrossTurns: { patrolling: 1.5, raiding: 2.5, blockading: 3.5, besieging: 4.5 },
+  tributeMaxMultiplier: 6,
+  plunderGrossShare: 0.45,
+  plunderMaxMultiplier: 5,
+  bountyGrossTurns: { patrolling: 1.5, raiding: 2.5, blockading: 3.5, besieging: 4.5 },
+  bountyMaxMultiplier: 6,
+} as const;
+
 export function getPirateStageDefinition(stage: PirateMaritimeStage): PirateStageDefinition {
   return requireIndex(PIRATE_STAGE_DEFINITIONS, stage - 1);
 }
 
-export function getPirateTributeCost(behavior: PirateBehavior, stage: PirateMaritimeStage): number {
-  return PIRATE_TRIBUTE_BASE[behavior] + PIRATE_STAGE_SURCHARGE[stage];
+export function getPirateTributeCost(
+  behavior: PirateBehavior,
+  stage: PirateMaritimeStage,
+  grossGoldPerTurn = 0,
+): number {
+  const base = PIRATE_TRIBUTE_BASE[behavior] + PIRATE_STAGE_SURCHARGE[stage];
+  if (!Number.isFinite(grossGoldPerTurn) || grossGoldPerTurn <= 0) return base;
+  const scaled = Math.round(grossGoldPerTurn * PIRATE_ECONOMY_SCALING.tributeGrossTurns[behavior]);
+  return Math.min(base * PIRATE_ECONOMY_SCALING.tributeMaxMultiplier, Math.max(base, scaled));
 }
 
-export function getPirateBounty(behavior: PirateBehavior, stage: PirateMaritimeStage): number {
-  return PIRATE_BOUNTY_BASE[behavior] + stage * 5;
+export function getPiratePlunderCap(
+  stage: PirateMaritimeStage,
+  grossGoldPerTurn = 0,
+): number {
+  const base = PIRATE_PLUNDER_CAP[stage];
+  if (!Number.isFinite(grossGoldPerTurn) || grossGoldPerTurn <= 0) return base;
+  const scaled = Math.round(grossGoldPerTurn * PIRATE_ECONOMY_SCALING.plunderGrossShare);
+  return Math.min(base * PIRATE_ECONOMY_SCALING.plunderMaxMultiplier, Math.max(base, scaled));
+}
+
+export function getPirateBounty(
+  behavior: PirateBehavior,
+  stage: PirateMaritimeStage,
+  grossGoldPerTurn = 0,
+): number {
+  const base = PIRATE_BOUNTY_BASE[behavior] + stage * 5;
+  if (!Number.isFinite(grossGoldPerTurn) || grossGoldPerTurn <= 0) return base;
+  const scaled = Math.round(grossGoldPerTurn * PIRATE_ECONOMY_SCALING.bountyGrossTurns[behavior]);
+  return Math.min(base * PIRATE_ECONOMY_SCALING.bountyMaxMultiplier, Math.max(base, scaled));
 }
 
 function createPirateRng(seed: string): () => number {

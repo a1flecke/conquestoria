@@ -110,10 +110,18 @@ function activeTribute(faction: PirateFactionState, civId: string, round: number
   return Object.hasOwn(faction.tributeByCiv, civId) && isPirateTributeInForce(requireIndex(faction.tributeByCiv, civId), round);
 }
 
+function civGrossGold(state: GameState, civId: string | null | undefined): number {
+  if (!civId) return 0;
+  const civ = state.civilizations[civId];
+  if (!civ || civ.isEliminated) return 0;
+  const gross = calculateCivEconomy(state, civId).grossGoldPerTurn;
+  return Number.isFinite(gross) ? Math.max(0, gross) : 0;
+}
+
 export function getPirateTributeQuote(state: GameState, factionId: string, civId: string): PirateActionQuote {
   const faction = state.pirates?.factions[factionId];
   const civ = state.civilizations[civId];
-  const cost = faction ? getPirateTributeCost(faction.behavior, faction.maritimeStage) : 0;
+  const cost = faction ? getPirateTributeCost(faction.behavior, faction.maritimeStage, civGrossGold(state, civId)) : 0;
   if (!faction) return { available: false, reason: 'Pirate faction no longer exists.', cost };
   if (!Number.isFinite(state.turn)) return { available: false, reason: 'Invalid turn state.', cost };
   if (!civ || civ.isEliminated) return { available: false, reason: 'Civilization no longer exists.', cost };
@@ -244,12 +252,13 @@ export function refreshPirateTributeDemand(
     && state.turn - lastReminder < PIRATE_ACTION_RULES.demandReminderRounds) {
     return { state, created: false, reminderDue: false, reason: null };
   }
+  const quotedCost = getPirateTributeCost(faction.behavior, faction.maritimeStage, civGrossGold(state, civId));
   const record = existing
-    ? { ...existing, lastReminderRound: state.turn }
+    ? { ...existing, lastReminderRound: state.turn, quotedCost }
     : {
         demandedRound: state.turn,
         lastReminderRound: state.turn,
-        quotedCost: getPirateTributeCost(faction.behavior, faction.maritimeStage),
+        quotedCost,
       };
   return {
     state: {
@@ -298,13 +307,13 @@ export function getPirateContractQuote(
 ): PirateActionQuote {
   const faction = state.pirates?.factions[factionId];
   const cost = faction
-    ? getPirateTributeCost(faction.behavior, faction.maritimeStage) * PIRATE_ACTION_RULES.contractCostMultiplier
+    ? getPirateTributeCost(faction.behavior, faction.maritimeStage, civGrossGold(state, employerId)) * PIRATE_ACTION_RULES.contractCostMultiplier
     : 0;
   const unavailable = (reason: string): PirateActionQuote => ({ available: false, reason, cost, durationRounds: PIRATE_ACTION_RULES.contractDurationRounds });
   if (!faction) return unavailable('Pirate faction no longer exists.');
   if (!Number.isFinite(state.turn)) return unavailable('Invalid turn state.');
-  if (faction.maritimeStage !== 5 || faction.headquarters.kind !== 'deep-sea-flotilla') {
-    return unavailable('Only final-era deep-sea flotillas can be hired.');
+  if (faction.maritimeStage < 5 || faction.headquarters.kind !== 'deep-sea-flotilla') {
+    return unavailable('Only late-era deep-sea flotillas can be hired.');
   }
   if (faction.contract) return unavailable('This flotilla is already under contract.');
   if (Object.values(faction.tributeByCiv).some(record => isPirateTributeInForce(record, state.turn))) {
@@ -473,7 +482,7 @@ export function getEnclaveAssaultPreview(state: GameState, factionId: string, un
     attackerHealthAfter: unit.health - counterfireDamage > 0 || !unit.geneTherapyReady
       ? Math.max(0, unit.health - counterfireDamage)
       : 1,
-    bounty: getPirateBounty(faction.behavior, faction.maritimeStage),
+    bounty: getPirateBounty(faction.behavior, faction.maritimeStage, civGrossGold(state, unit.owner)),
   };
 }
 
@@ -493,7 +502,9 @@ export function destroyPirateFaction(state: GameState, input: DestroyPirateFacti
     && !destroyerCiv.isEliminated
     ? input.destroyedByOwnerId
     : null;
-  const bountyAwarded = majorDestroyer ? getPirateBounty(faction.behavior, faction.maritimeStage) : 0;
+  const bountyAwarded = majorDestroyer
+    ? getPirateBounty(faction.behavior, faction.maritimeStage, civGrossGold(state, majorDestroyer))
+    : 0;
   const historyId = `pirate-history-destroyed-${faction.id}`;
   const destroyedEntry: PirateHistoryEntry = {
     id: historyId,
