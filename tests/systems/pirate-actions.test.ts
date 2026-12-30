@@ -556,8 +556,7 @@ describe('enclave assault and canonical destruction', () => {
     // Give richState several gold-producing coastal cities so grossGoldPerTurn exceeds the base floor.
     for (let i = 0; i < 4; i++) {
       const city = addCity(richState, `rich-${i}`, 'player', { q: i, r: 0 });
-      city.population = 12;
-      city.buildings = ['market', 'bank', 'stock_exchange'];
+      richState.cities[city.id] = { ...city, population: 12, buildings: ['market', 'bank', 'stock_exchange'] };
     }
 
     const poorFaction = addFaction(poorState, faction('raiding', undefined, 6));
