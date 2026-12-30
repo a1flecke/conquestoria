@@ -12,7 +12,6 @@ import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import {
   canUnitOccupyCity,
 } from '@/systems/city-capture-system';
-import { foundCityInState } from '@/systems/city-founding-system';
 import { getVisibility, isUnitConcealedFrom, type MajorCivView } from '@/domain/visibility';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
@@ -35,6 +34,7 @@ import {
   dispatchEngineBombardCity,
   dispatchEngineDisembark,
   dispatchEngineEmbark,
+  dispatchEngineFoundCity,
   dispatchEngineMove,
 } from '@/engine/commands';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
@@ -317,16 +317,18 @@ export function executeAction(
         followUps: [],
       };
     }
-    case 'found-city':
-      try {
-        return {
-          state: foundCityInState(state, action.unitId, bus).state,
-          succeeded: true,
-          followUps: [],
-        };
-      } catch {
-        return { state, succeeded: false, followUps: [] };
-      }
+    case 'found-city': {
+      const founded = dispatchEngineFoundCity(state, {
+        actor: { kind: 'ai', civId },
+        settlerId: action.unitId,
+        bus,
+      });
+      return {
+        state: founded.ok ? founded.state : state,
+        succeeded: founded.ok,
+        followUps: [],
+      };
+    }
     case 'establish-outpost': {
       const result = performEstablishOutpost(state, { civId, unitId: action.unitId });
       return { state: result.state, succeeded: result.ok, followUps: [] };

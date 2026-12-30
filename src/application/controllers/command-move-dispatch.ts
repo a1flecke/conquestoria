@@ -5,11 +5,13 @@ import {
   createAttackTargetCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
+  createFoundCityCommand,
   createMoveUnitCommand,
   dispatchCommand,
   resolveAttackModeForAttacker,
   type AcceptedCommandRecord,
   type CommandRevision,
+  type EngineFoundCityResult,
 } from '@/engine/commands';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { CityBombardmentFailure, CityBombardmentResult } from '@/systems/city-bombardment-system';
@@ -56,6 +58,11 @@ export interface PlayerBombardCityDispatchInput {
   readonly cityId: string;
   readonly expectedRevision?: CommandRevision;
   readonly authorizeWarDeclaration?: boolean;
+}
+
+export interface PlayerFoundCityDispatchInput {
+  readonly settlerId: string;
+  readonly expectedRevision?: CommandRevision;
 }
 
 const CITY_BOMBARDMENT_FAILURE_REASONS: ReadonlySet<string> = new Set<CityBombardmentFailure>([
@@ -440,5 +447,51 @@ export function dispatchPlayerBombardCityCommand(
     attackerDied: outcome.attackerDied,
     ...(outcome.cityEvent !== undefined ? { cityEvent: outcome.cityEvent } : {}),
     ...(outcome.batteryEvent !== undefined ? { batteryEvent: outcome.batteryEvent } : {}),
+  };
+}
+
+export function dispatchPlayerFoundCityCommand(
+  deps: PlayerMoveDispatchDeps,
+  input: PlayerFoundCityDispatchInput,
+): EngineFoundCityResult {
+  const state = deps.session.getState();
+  const expectedRevision = input.expectedRevision ?? {
+    turn: state.turn,
+    commandSequence: state.commandSequence ?? 0,
+  };
+  const command = createFoundCityCommand({
+    actor: { kind: 'human', civId: state.currentPlayer },
+    expectedRevision,
+    settlerId: input.settlerId,
+  });
+
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.foundCityRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.foundCityRejection.reason,
+        message: result.foundCityRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'city:found') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for city:found`);
+  }
+
+  commitAcceptedCommand(deps, result, command);
+  return {
+    ok: true,
+    state: result.state,
+    cityId: result.outcome.cityId,
+    cityName: result.outcome.cityName,
+    contactsDiscovered: result.outcome.contactsDiscovered,
   };
 }

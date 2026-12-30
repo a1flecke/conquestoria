@@ -1,5 +1,5 @@
 import { hexKey } from '@/kernel/hex-utils';
-import { foundCityInState } from '@/systems/city-founding-system';
+import { dispatchEngineFoundCity } from '@/engine/commands';
 import { canFoundCityAt } from '@/domain/cities';
 import { getCivilizationLiveness } from '@/domain/civs';
 import { isFoundingSiteExposed, knownWarStrikers } from './ai-founding-safety';
@@ -54,7 +54,12 @@ export function foundCities(state: GameState, { civId, bus, prepared, units }: A
     // #2133: at war, not where an enemy in sight would strike the city before a defender stands in it.
     if (isFoundingSiteExposed(next, civId, settler.position, warStrikers)) continue;
     if (!settler.hasActed && settler.movementPointsLeft > 0) {
-      next = foundCityInState(next, settler.id, bus).state;
+      const founded = dispatchEngineFoundCity(next, {
+        actor: { kind: 'ai', civId },
+        settlerId: settler.id,
+        bus,
+      });
+      if (founded.ok) next = founded.state;
     } else {
       units.claim([settler.id], 'founding');
     }

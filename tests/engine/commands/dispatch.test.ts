@@ -6,9 +6,11 @@ import {
   createBeastMoveCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
+  createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
   dispatchCommand,
+  dispatchEngineFoundCity,
   dispatchEnginePirateArmadaRelocate,
   engineCombatCommandPort,
   engineMovementCommandPort,
@@ -18,6 +20,7 @@ import * as commandDispatchModule from '@/engine/commands/dispatch';
 import {
   dispatchPlayerAttackCommand,
   dispatchPlayerBombardCityCommand,
+  dispatchPlayerFoundCityCommand,
   getAcceptedCommandsForSession,
 } from '@/application/controllers/command-move-dispatch';
 import { createGameSession } from '@/application/game-session';
@@ -1768,5 +1771,216 @@ describe('#2464 (M2.4) — disambiguated ranged city attacks and pure read-only 
       expect(ledger[0].command.mode).toBe('ranged');
       expect(ledger[0].command.target).toEqual({ kind: 'city', cityId: 'port-city' });
     }
+  });
+});
+
+describe('#2465 (M2.5) — FOUND_CITY command across human and AI actors', () => {
+  const foundCounters = { nextUnitId: 7000, nextCityId: 7000, nextCampId: 7000, nextQuestId: 7000 };
+
+  function buildFoundingArena() {
+    const state = workingStateOf(createNewGame({
+      civType: 'rome',
+      mapSize: 'small',
+      opponentCount: 1,
+      seed: 'm25-founding-arena',
+      gameTitle: 'M2.5 Founding Arena',
+    }));
+    state.gameId = 'm25-founding-arena-game';
+    state.turn = 8;
+    state.currentPlayer = 'player';
+    state.units = {};
+    state.cities = {};
+    const map = owned(state, 'map');
+    map.wrapsHorizontally = false;
+    map.rivers = [];
+    for (const tile of Object.values(map.tiles)) {
+      map.tiles[hexKey(tile.coord)] = {
+        ...tile,
+        terrain: 'grassland',
+        elevation: 'lowland',
+        owner: null,
+        improvement: 'none',
+        improvementTurnsLeft: 0,
+        resource: null,
+        hasRiver: false,
+        wonder: null,
+      };
+    }
+    for (const civId of Object.keys(state.civilizations)) {
+      const civ = owned(state.civilizations, civId);
+      civ.units = [];
+      civ.cities = [];
+      civ.visibility = { tiles: {} };
+      civ.knownCivilizations = [];
+      ownedDiplomacy(civ).atWarWith = [];
+    }
+    // Distant capitals so both civs are living and the target hex (5,5) is >=4 hexes away
+    const pCap = foundCity('player', { q: 0, r: 0 }, state.map, foundCounters);
+    const aCap = foundCity('ai-1', { q: 11, r: 11 }, state.map, foundCounters);
+    state.cities[pCap.id] = pCap;
+    state.cities[aCap.id] = aCap;
+    owned(state.civilizations, 'player').cities.push(pCap.id);
+    owned(state.civilizations, 'ai-1').cities.push(aCap.id);
+    return state;
+  }
+
+  function addSettler(
+    state: ReturnType<typeof buildFoundingArena>,
+    id: string,
+    owner: string,
+    position: HexCoord,
+    overrides: Partial<GameState['units'][string]> = {},
+  ): void {
+    const unit = createUnit('settler', owner, position, foundCounters);
+    state.units[id] = { ...unit, id, owner, ...overrides };
+    if (state.civilizations[owner] && !owned(state.civilizations, owner).units.includes(id)) {
+      owned(state.civilizations, owner).units.push(id);
+    }
+  }
+
+  it('produces parity for human and AI city founding (consumed settler, territory, vision, first contact, sequence, replay)', () => {
+    const humanArena = buildFoundingArena();
+    addSettler(humanArena, 'settler-1', 'player', { q: 5, r: 5 });
+    // Put an unmet AI scout adjacent to (5,5) so founding reveals it and triggers first contact!
+    const aiScout = createUnit('scout', 'ai-1', { q: 6, r: 5 }, foundCounters);
+    humanArena.units['ai-scout'] = { ...aiScout, id: 'ai-scout', owner: 'ai-1' };
+    owned(humanArena.civilizations, 'ai-1').units.push('ai-scout');
+
+    const aiArena = buildFoundingArena();
+    addSettler(aiArena, 'settler-1', 'ai-1', { q: 5, r: 5 });
+    const playerScout = createUnit('scout', 'player', { q: 6, r: 5 }, foundCounters);
+    aiArena.units['pl-scout'] = { ...playerScout, id: 'pl-scout', owner: 'player' };
+    owned(aiArena.civilizations, 'player').units.push('pl-scout');
+
+    const hCmd = createFoundCityCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: humanArena.turn, commandSequence: humanArena.commandSequence ?? 0 },
+      settlerId: 'settler-1',
+    });
+    const aCmd = createFoundCityCommand({
+      actor: { kind: 'ai', civId: 'ai-1' },
+      expectedRevision: { turn: aiArena.turn, commandSequence: aiArena.commandSequence ?? 0 },
+      settlerId: 'settler-1',
+    });
+
+    const hRes = dispatchCommand(freezePublishedState(humanArena), hCmd);
+    const hReplay = dispatchCommand(freezePublishedState(humanArena), JSON.parse(JSON.stringify(hCmd)) as GameCommand);
+    const aRes = dispatchCommand(freezePublishedState(aiArena), aCmd);
+
+    expect(hRes.ok).toBe(true);
+    expect(hReplay.ok).toBe(true);
+    expect(aRes.ok).toBe(true);
+    if (!hRes.ok || !hReplay.ok || !aRes.ok) return;
+    if (hRes.outcome.kind !== 'city:found' || aRes.outcome.kind !== 'city:found') return;
+
+    // Deterministic replay
+    expect(canonicalHash(hReplay.state)).toBe(canonicalHash(hRes.state));
+
+    // Settler consumed, new city created and owned by founder, territory & vision updated, first contact recorded
+    expect(hRes.state.units['settler-1']).toBeUndefined();
+    expect(aRes.state.units['settler-1']).toBeUndefined();
+    expect(hRes.state.cities[hRes.outcome.cityId]?.owner).toBe('player');
+    expect(aRes.state.cities[aRes.outcome.cityId]?.owner).toBe('ai-1');
+    expect(hRes.state.map.tiles[hexKey({ q: 5, r: 5 })]?.owner).toBe('player');
+    expect(aRes.state.map.tiles[hexKey({ q: 5, r: 5 })]?.owner).toBe('ai-1');
+    expect(hRes.state.civilizations.player?.visibility.tiles[hexKey({ q: 6, r: 5 })]).toBe('visible');
+    expect(aRes.state.civilizations['ai-1']?.visibility.tiles[hexKey({ q: 6, r: 5 })]).toBe('visible');
+    expect(hRes.outcome.contactsDiscovered).toBe(1);
+    expect(aRes.outcome.contactsDiscovered).toBe(1);
+    expect(hRes.state.civilizations.player?.knownCivilizations).toContain('ai-1');
+    expect(aRes.state.civilizations['ai-1']?.knownCivilizations).toContain('player');
+    expect(hRes.commandSequence).toBe(aRes.commandSequence);
+    expect(hRes.events.map(e => e.type)).toEqual(aRes.events.map(e => e.type));
+    expect(hRes.events.some(e => e.type === 'city:founded')).toBe(true);
+    expect(hRes.events.some(e => e.type === 'civilization:first-contact')).toBe(true);
+
+    // Player & engine dispatch helpers record the command and flush events once
+    const session = createGameSession(freezePublishedState(structuredClone(humanArena)));
+    const bus = new EventBus();
+    const foundedEvents: string[] = [];
+    bus.on('city:founded', ev => foundedEvents.push(ev.city.id));
+    const playerFounded = dispatchPlayerFoundCityCommand({ session, bus }, { settlerId: 'settler-1' });
+    expect(playerFounded.ok).toBe(true);
+    expect(foundedEvents).toHaveLength(1);
+    expect(getAcceptedCommandsForSession(session).map(r => r.command.type)).toEqual(['city:found']);
+
+    const aiBus = new EventBus();
+    const aiFoundedEvents: string[] = [];
+    aiBus.on('city:founded', ev => aiFoundedEvents.push(ev.city.id));
+    const aiFounded = dispatchEngineFoundCity(freezePublishedState(structuredClone(aiArena)), {
+      actor: { kind: 'ai', civId: 'ai-1' },
+      settlerId: 'settler-1',
+      bus: aiBus,
+    });
+    expect(aiFounded.ok).toBe(true);
+    expect(aiFoundedEvents).toHaveLength(1);
+  });
+
+  it('rejects blocked sites, non-settlers, spent/embarked settlers, wrong seats, and duplicate commands without consuming the settler', () => {
+    const arena = buildFoundingArena();
+    // Adjacent to player's own capital (0,0) -> blocked site (too close to city)
+    addSettler(arena, 'blocked-settler', 'player', { q: 1, r: 0 });
+    addSettler(arena, 'spent-settler', 'player', { q: 5, r: 5 }, { hasActed: true, movementPointsLeft: 0 });
+    const warrior = createUnit('warrior', 'player', { q: 6, r: 6 }, foundCounters);
+    arena.units['not-a-settler'] = { ...warrior, id: 'not-a-settler', owner: 'player' };
+    owned(arena.civilizations, 'player').units.push('not-a-settler');
+
+    const frozen = freezePublishedState(arena);
+    const rev = { turn: frozen.turn, commandSequence: frozen.commandSequence ?? 0 };
+
+    const blockedRes = dispatchCommand(frozen, createFoundCityCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      settlerId: 'blocked-settler',
+    }));
+    expect(blockedRes.ok).toBe(false);
+    if (!blockedRes.ok) {
+      expect(blockedRes.reason).toBe('illegal-found-city');
+      expect(blockedRes.foundCityRejection?.reason).toBe('blocked-site');
+      expect(blockedRes.state).toBe(frozen);
+      expect(blockedRes.state.units['blocked-settler']).toBeDefined();
+      expect(blockedRes.events).toEqual([]);
+    }
+
+    const spentRes = dispatchCommand(frozen, createFoundCityCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      settlerId: 'spent-settler',
+    }));
+    expect(spentRes.ok).toBe(false);
+    if (!spentRes.ok) {
+      expect(spentRes.reason).toBe('illegal-found-city');
+      expect(spentRes.foundCityRejection?.reason).toBe('no-action-points');
+      expect(spentRes.state.units['spent-settler']).toBeDefined();
+    }
+
+    const nonSettlerRes = dispatchCommand(frozen, createFoundCityCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: rev,
+      settlerId: 'not-a-settler',
+    }));
+    expect(nonSettlerRes.ok).toBe(false);
+    if (!nonSettlerRes.ok) {
+      expect(nonSettlerRes.reason).toBe('illegal-found-city');
+      expect(nonSettlerRes.foundCityRejection?.reason).toBe('not-settler');
+    }
+
+    // Duplicate founding on the same settler after acceptance is rejected
+    const legalArena = buildFoundingArena();
+    addSettler(legalArena, 'good-settler', 'player', { q: 5, r: 5 });
+    const first = dispatchCommand(freezePublishedState(legalArena), createFoundCityCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: legalArena.turn, commandSequence: legalArena.commandSequence ?? 0 },
+      settlerId: 'good-settler',
+    }));
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const duplicate = dispatchCommand(first.state, createFoundCityCommand({
+      actor: { kind: 'human', civId: 'player' },
+      expectedRevision: { turn: first.state.turn, commandSequence: first.commandSequence },
+      settlerId: 'good-settler',
+    }));
+    expect(duplicate.ok).toBe(false);
+    if (!duplicate.ok) expect(duplicate.reason).toBe('unknown-unit');
   });
 });

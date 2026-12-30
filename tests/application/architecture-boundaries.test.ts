@@ -2279,6 +2279,34 @@ describe('#1219 — a unit-vs-unit exchange only starts through the canonical at
           .toContain('dispatchEngineBombardCity(');
       }
     });
+
+    it('restricts direct foundCityInState calls to the command reducer and its defining system (#2465)', () => {
+      const allowedFounders = new Set([
+        'src/systems/city-founding-system.ts',
+        'src/engine/commands/dispatch.ts',
+      ]);
+      const violators: string[] = [];
+      for (const file of collectTsFiles(srcRootDir)) {
+        const rel = file.slice(projectRoot.length + 1).replace(/\\/g, '/');
+        if (allowedFounders.has(rel)) continue;
+        const src = stripComments(readFileSync(file, 'utf8'));
+        if (/\bfoundCityInState\s*\(/.test(src)) {
+          violators.push(rel);
+        }
+      }
+      expect(violators).toEqual([]);
+
+      expect(readFileSync(resolve(srcRootDir, 'application/controllers/player-unit-actions.ts'), 'utf8'))
+        .toContain('dispatchPlayerFoundCityCommand(');
+      for (const rel of [
+        'engine/ai/ai-founding-turn.ts',
+        'engine/ai/ai-major-turn.ts',
+        'engine/ai/ai-resettlement.ts',
+      ]) {
+        expect(readFileSync(resolve(srcRootDir, rel), 'utf8'), `${rel} must route city founding through dispatchEngineFoundCity`)
+          .toContain('dispatchEngineFoundCity(');
+      }
+    });
   });
 });
 

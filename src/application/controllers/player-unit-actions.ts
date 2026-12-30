@@ -1,5 +1,4 @@
 import { announced, published } from '@/kernel/event-bus';
-import { requireIndex } from '@/kernel/record-entry';
 /**
  * Player unit actions (#1243), split out of `player-action-controller.ts`: unit turn flow,
  * worker action, preach, rest, war-state guard, upgrade and found-city. Bodies verbatim.
@@ -7,7 +6,7 @@ import { requireIndex } from '@/kernel/record-entry';
 import type { UnitType } from '@/core/types/unit-type';
 import type { WorkerActionType } from '@/core/types/resources';
 import { createUnitTurnFlow, type UnitTurnFlow } from './unit-turn-flow';
-import { applyRestOrder, applyWorkerAction, updateAndRefreshVisibility } from '@/domain/units';
+import { applyRestOrder, applyWorkerAction } from '@/domain/units';
 import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
@@ -16,11 +15,10 @@ import { emitMinorCivQuestTransitions } from '@/systems/quest-chain-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { resolveOpponentKind } from '@/systems/diplomacy-war';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
-import { foundCityInState } from '@/systems/city-founding-system';
-import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
-import { canInspectCityForViewer, withCivilizationContactsFromVisibility } from '@/domain/visibility';
+import { canInspectCityForViewer } from '@/domain/visibility';
 import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
+import { dispatchPlayerFoundCityCommand } from './command-move-dispatch';
 import type { PlayerActionController, PlayerActionControllerDeps } from './player-action-shared';
 
 export interface PlayerUnitActions {
@@ -193,39 +191,18 @@ export function createPlayerUnitActions(deps: PlayerActionControllerDeps): Playe
     const unit = deps.session.getState().units[selectedUnitId];
     if (!unit || unit.type !== 'settler') return;
 
-    const blockers = getCityFoundingBlockers(deps.session.getState(), unit.position);
-    if (blockers.length > 0) {
-      deps.showNotification(formatCityFoundingBlockerMessage(blockers), 'warning');
+    const founded = dispatchPlayerFoundCityCommand(
+      { session: deps.session, bus: deps.bus },
+      { settlerId: selectedUnitId },
+    );
+    if (!founded.ok) {
+      deps.showNotification(founded.message, 'warning');
       return;
     }
 
-    let result;
-    try {
-      result = foundCityInState(deps.session.getState(), selectedUnitId, deps.bus);
-    } catch (error) {
-      deps.showNotification(
-        error instanceof Error ? error.message : 'City cannot be founded here.',
-        'warning',
-      );
-      return;
-    }
-    // One publication, after the new city's visibility is recomputed.
-    deps.session.batch(() => {
-      deps.session.commit(result.state);
-
-      deps.selectionController.deselectUnit();
-      const foundedCity = requireIndex(deps.session.getState().cities, result.cityId);
-      deps.showNotification(`${foundedCity.name} has been founded!`, 'success');
-      deps.audio.playCue('foundCity');
-
-      // Update visibility
-      deps.session.commit(updateAndRefreshVisibility(deps.session.getState(), deps.session.getState().currentPlayer));
-      const synced = withCivilizationContactsFromVisibility(deps.session.getState(), deps.session.getState().currentPlayer);
-      if (synced.state !== deps.session.getState()) deps.session.commit(synced.state);
-      for (const contact of synced.contacts) {
-        deps.bus.emit('civilization:first-contact', contact);
-      }
-    });
+    deps.selectionController.deselectUnit();
+    deps.showNotification(`${founded.cityName} has been founded!`, 'success');
+    deps.audio.playCue('foundCity');
   }
 
   return { getUnitTurnFlow, performWorkerAction, performPreach, ensurePlayerWarState, restAction, executeUpgrade, foundCityAction };
