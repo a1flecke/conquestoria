@@ -11,6 +11,7 @@ import {
   canUnitOccupyCity,
 } from '@/systems/city-capture-system';
 import { getVisibility, isUnitConcealedFrom, type MajorCivView } from '@/domain/visibility';
+import { projectPlayerTile } from '@/engine/views';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
 import { conquestMinorCiv } from '@/systems/minor-civ-system';
@@ -545,9 +546,16 @@ function targetStillValid(
       return Boolean(state.units[plan.target.id]);
     case 'camp':
       return Boolean(state.barbarianCamps[plan.target.id]);
-    case 'resource':
-      return state.map.tiles[hexKey(plan.target.position)]?.resource === plan.target.resource
+    case 'resource': {
+      const tile = projectPlayerTile(state, plan.actorId, plan.target.position);
+      const observedResource = tile.visibility === 'visible'
+        ? tile.resource
+        : tile.visibility === 'fog' && tile.trusted && tile.observation
+          ? tile.observation.resource
+          : null;
+      return observedResource === plan.target.resource
         && !knownCampKeys(state, plan.actorId).has(hexKey(plan.target.position));
+    }
     case 'region':
       return Boolean(state.map.tiles[hexKey(plan.target.anchor)]);
   }

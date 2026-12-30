@@ -21,7 +21,6 @@ export {
   getRoundTerrainComponentsBucket,
   getRoundTerrainShapes,
   mapResourceOutpostKeys,
-  mapResourceTileKeys,
   mapTileCoordKeys,
   mapTileKeys,
   mapUnitsByHexKey,

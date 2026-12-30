@@ -48,7 +48,7 @@ import { estimateCombatEraForViewer } from '@/domain/research';
 import { canUnitBombardCity, isCityBombardmentCapable, previewUnitCityBombardment } from '@/systems/city-bombardment-system';
 import {
   carryKnownPathMaps, createOperationalRouting, getCachedUnitOccupancy, getKnownMoves, getKnownOperationalRange, getKnownPathMap,
-  getKnownPerceivedUnits, getOperationalRoute, getPickupShore, isKnownStructureBlocked, knownBlockedHexKeys,
+  getKnownPerceivedState, getKnownPerceivedUnits, getOperationalRoute, getPickupShore, isKnownStructureBlocked, knownBlockedHexKeys,
   liveBlockingEntityHexKeys, planTransportShips, withKnownMapSession, type AIOperationalRouting,
 } from './ai-operational-routing';
 import { buildKnownPathMap } from './ai-path-knowledge';
@@ -64,19 +64,25 @@ import { cityWorth, exchangeValue, PTE } from './ai-value-model';
 
 export type { RankedAITacticalAction } from './ai-tactics-ranking';
 
+function perceivedStateFor(context: AITacticalContext, routing = context.routing ?? createOperationalRouting()): GameState {
+  return hasExploredVisibility(context.state, context.actorId)
+    ? getKnownPerceivedState(context.state, context.actorId, routing)
+    : context.state;
+}
+
 function hostileOwners(state: GameState, actorId: string): Set<string> {
   const atWar = new Set(state.civilizations[actorId]?.diplomacy.atWarWith ?? []);
   for (const [otherId, other] of Object.entries(state.civilizations)) {
-    if (otherId !== actorId && !other.isEliminated && other.diplomacy.atWarWith.includes(actorId)) {
-      atWar.add(otherId);
-    }
+    if (otherId !== actorId && !other.isEliminated && other.diplomacy.atWarWith.includes(actorId)) atWar.add(otherId);
   }
   for (const [minorId, minor] of Object.entries(state.minorCivs)) {
-    if (!minor.isDestroyed && minor.diplomacy.atWarWith.includes(actorId)) {
-      atWar.add(minorId);
-    }
+    if (!minor.isDestroyed && minor.diplomacy.atWarWith.includes(actorId)) atWar.add(minorId);
   }
+  const hasFog = hasExploredVisibility(state, actorId);
+  const visibility = state.civilizations[actorId]?.visibility;
   for (const unit of Object.values(state.units)) {
+    if (unit.owner === actorId || unit.transportId || unit.airBase) continue;
+    if (hasFog && (getVisibility(visibility, unit.position) !== 'visible' || isUnitConcealedFrom(state, unit, actorId))) continue;
     if (isAIHostileOwner(state, actorId, unit.owner)) atWar.add(unit.owner);
   }
   return atWar;
@@ -137,14 +143,15 @@ function supportRemainsCohesive(
     // In a single-file lane the leader must vacate its tile before the slow
     // support can follow. Permit only that coordinated step, with a legal
     // same-turn follower move and no visible threat at the leader's destination.
+    const routing = context.routing ?? createOperationalRouting();
     return !support.hasActed && support.movementPointsLeft > 0
       && mapDistance(context.state.map, support.position, unit.position) <= movementPoints
       && mapDistance(context.state.map, unit.position, destination) <= movementPoints
       && threatsOf(context).isSafeScreeningHex(destination, unit)
-      && getMovementRangeDetails(context.state, support.id).reachable
+      && getMovementRangeDetails(perceivedStateFor(context, routing), support.id).reachable
         .some(coord => hexKey(coord) === hexKey(unit.position))
       && hexKey(getOperationalRoute(context.state, support, targetPosition(context.plan),
-        context.routing ?? createOperationalRouting())?.[1] ?? support.position) === hexKey(unit.position);
+        routing)?.[1] ?? support.position) === hexKey(unit.position);
   });
 }
 
@@ -1054,15 +1061,13 @@ function rankBlockadeReliefMoves(context: AITacticalContext, unit: Unit): Ranked
  * out for free: rankAttacks' own scoring is untouched, so a strong attack
  * naturally outranks this bonus's modest weight.
  */
-function submarineStealthPositioningBonus(
-  context: AITacticalContext,
-  unit: Unit,
-  destination: HexCoord,
-): number {
+function submarineStealthPositioningBonus(context: AITacticalContext, unit: Unit, destination: HexCoord): number {
   if (!SUBMARINE_TACTICAL_TYPES.has(unit.type)) return 0;
   const projected = { ...unit, position: destination };
+  // #2469 (M3.2): evaluate enemy ASW detectors only against what `actorId` observes.
+  const evalState = perceivedStateFor(context);
   const remainsConcealedFromEveryHostile = [...hostileOwners(context.state, context.actorId)]
-    .every(hostileCivId => isUnitConcealedFrom(context.state, projected, hostileCivId));
+    .every(hostileCivId => isUnitConcealedFrom(evalState, projected, hostileCivId));
   return remainsConcealedFromEveryHostile ? PTE.concealed : 0;
 }
 

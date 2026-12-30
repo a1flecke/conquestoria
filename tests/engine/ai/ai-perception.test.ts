@@ -413,7 +413,8 @@ describe('major-civilization perception', () => {
 
     expect(fixtureValue(capabilities).observedUnitTypes).toEqual(['rifleman']);
     expect(fixtureValue(capabilities).inferredEraMin).toBeGreaterThan(1);
-    expect(fixtureValue(capabilities).inferredEraMax).toBe(8);
+    // #2469 (M3.2): inferredEraMax is bounded by actor's own era and observed units, never global state.era (8).
+    expect(fixtureValue(capabilities).inferredEraMax).toBe(fixtureValue(capabilities).inferredEraMin);
     expect(JSON.stringify(capabilities)).not.toContain('cyber-warfare');
     expect(JSON.stringify(capabilities)).not.toContain('jet-aviation');
   });
@@ -504,12 +505,18 @@ describe('major-civilization perception', () => {
  */
 function referenceKnownResources(state: GameState, actorId: string) {
   const actor = state.civilizations[actorId]!;
-  const knownTypes = new Set<string>(RESOURCE_DEFINITIONS.map(definition => definition.id));
+  const completedTechs = new Set(actor.techState.completed);
+  const revealedResource = (resource: string | null): ResourceType | null => {
+    if (!resource) return null;
+    const def = RESOURCE_DEFINITIONS.find(definition => definition.id === resource);
+    return def && completedTechs.has(def.tech) ? def.id : null;
+  };
   const remembered = new Map<string, ReturnType<typeof buildMajorCivPerception>['knownResources'][number]>();
   for (const { key, snapshot } of getTrustedLastSeenSnapshots(state, actorId)) {
-    if (snapshot.resource !== null && knownTypes.has(snapshot.resource)) {
+    const revealed = revealedResource(snapshot.resource);
+    if (revealed) {
       remembered.set(key, {
-        resource: snapshot.resource as ResourceType,
+        resource: revealed,
         position: { q: snapshot.coord.q, r: snapshot.coord.r },
         owner: snapshot.owner,
         confidence: 'remembered',
@@ -519,11 +526,12 @@ function referenceKnownResources(state: GameState, actorId: string) {
   }
   const known = [...remembered.values()];
   for (const [key, tile] of Object.entries(state.map.tiles)) {
-    if (tile.resource === null || !knownTypes.has(tile.resource) || getVisibility(actor.visibility, tile.coord) !== 'visible') {
+    const revealed = revealedResource(tile.resource);
+    if (!revealed || getVisibility(actor.visibility, tile.coord) !== 'visible') {
       continue;
     }
     const visible = {
-      resource: tile.resource as ResourceType,
+      resource: revealed,
       position: { q: tile.coord.q, r: tile.coord.r },
       owner: tile.owner,
       confidence: 'visible' as const,
@@ -540,6 +548,9 @@ function referenceKnownResources(state: GameState, actorId: string) {
 describe('perception parts built on their own (#1934)', () => {
   it('knows the same resources as the scan it replaced: remembered, visible, and remembered then seen again', () => {
     const state = makePerceptionState();
+    owned(owned(state.civilizations, ACTOR), 'techState').completed = [
+      ...new Set(RESOURCE_DEFINITIONS.map(definition => definition.tech)),
+    ];
     const visibility = owned(owned(state.civilizations, ACTOR), 'visibility');
     const resourceKeys = Object.keys(state.map.tiles).filter(key => state.map.tiles[key]!.resource !== null).slice(0, 8);
     expect(resourceKeys.length).toBe(8);
@@ -570,13 +581,14 @@ describe('perception parts built on their own (#1934)', () => {
     expect(known).toEqual(referenceKnownResources(state, ACTOR));
   });
 
-  it('replaces a remembered resource exactly as the scan did when a tile key and its coordinate disagree', () => {
-    // Well-formed state never pairs a visible tile with a trusted memory (memories are only trusted on fog), so the
-    // scan's replacement only runs for a tile whose map key names another hex than its own coordinate.
+  it('supersedes a remembered resource when visible and never reads live map tiles under fog (#2469)', () => {
     const state = makePerceptionState();
+    owned(owned(state.civilizations, ACTOR), 'techState').completed = [
+      ...new Set(RESOURCE_DEFINITIONS.map(definition => definition.tech)),
+    ];
     const visibility = owned(owned(state.civilizations, ACTOR), 'visibility');
-    const [remembered, seen, alsoSeen] = Object.keys(state.map.tiles)
-      .filter(key => state.map.tiles[key]!.resource !== null).slice(0, 3);
+    const [remembered, seen] = Object.keys(state.map.tiles)
+      .filter(key => state.map.tiles[key]!.resource !== null).slice(0, 2);
     const rememberedTile = state.map.tiles[remembered!]!;
     visibility.tiles[remembered!] = 'fog';
     visibility.lastSeen![remembered!] = {
@@ -586,21 +598,37 @@ describe('perception parts built on their own (#1934)', () => {
       resource: rememberedTile.resource,
       improvement: rememberedTile.improvement,
       improvementTurnsLeft: rememberedTile.improvementTurnsLeft,
-      owner: rememberedTile.owner,
+      owner: null,
       hasRiver: rememberedTile.hasRiver,
       wonder: rememberedTile.wonder,
       observedTurn: state.turn - 1,
       source: 'observed',
     };
+    // Live fog tile changed owner out of sight: PlayerView must keep the frozen remembered snapshot, never live state.
+    owned(state, 'map').tiles[remembered!] = { ...draftOf(rememberedTile), owner: RIVAL };
     visibility.tiles[seen!] = 'visible';
-    visibility.tiles[alsoSeen!] = 'visible';
-    // The remembered hex's map entry now claims the coordinate of a visible hex.
-    owned(state, 'map').tiles[remembered!] = { ...draftOf(rememberedTile), coord: { ...state.map.tiles[seen!]!.coord } };
+    visibility.lastSeen![seen!] = {
+      coord: { ...state.map.tiles[seen!]!.coord },
+      terrain: state.map.tiles[seen!]!.terrain,
+      elevation: state.map.tiles[seen!]!.elevation,
+      resource: state.map.tiles[seen!]!.resource,
+      improvement: state.map.tiles[seen!]!.improvement,
+      improvementTurnsLeft: state.map.tiles[seen!]!.improvementTurnsLeft,
+      owner: RIVAL,
+      hasRiver: state.map.tiles[seen!]!.hasRiver,
+      wonder: state.map.tiles[seen!]!.wonder,
+      observedTurn: state.turn - 2,
+      source: 'observed',
+    };
 
     const known = buildMajorCivPerception(state, ACTOR).knownResources;
+    const rememberedEntry = known.find(entry => hexKey(entry.position) === remembered);
+    const seenEntry = known.find(entry => hexKey(entry.position) === seen);
 
-    expect(known.some(resource => resource.confidence === 'remembered')).toBe(false);
-    expect(known).toEqual(referenceKnownResources(state, ACTOR));
+    expect(rememberedEntry?.confidence).toBe('remembered');
+    expect(rememberedEntry?.owner).toBeNull();
+    expect(seenEntry?.confidence).toBe('visible');
+    expect(seenEntry?.observedTurn).toBe(state.turn);
   });
 
   it('builds exactly the full perception known cities without the rest of the perception', () => {

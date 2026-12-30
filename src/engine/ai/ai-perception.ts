@@ -1,9 +1,7 @@
-import { requireIndex } from '@/kernel/record-entry';
 import type {
   City,
   GameState,
   HexCoord,
-  ResourceType,
   Unit,
   UnitType,
   PersonalityTraits,
@@ -19,27 +17,17 @@ import {
   collectPerceivedCities,
   collectPerceivedUnits,
   getContactedCivIds,
-  getTrustedLastSeenSnapshots,
-  getVisibility,
   type MajorCivPerception,
   type MajorCivView,
   type PerceivedCity,
   type PerceivedUnit,
   refreshLastSeenPresentationsForCiv,
 } from '@/domain/visibility';
+import { buildPlayerView, type PlayerView } from '@/engine/views';
 import { hexKey, copyCoord } from '@/kernel/hex-utils';
-import { mapResourceTileKeys, withMapTileKeyCache } from '@/domain/world';
+import { withMapTileKeyCache } from '@/domain/world';
 export { withMapTileKeyCache };
-import { RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getOwnHuntFoeUnitIds, isAIHostileOwner } from './ai-hostility';
-
-const KNOWN_RESOURCE_TYPES = new Set<string>(
-  RESOURCE_DEFINITIONS.map(definition => definition.id),
-);
-
-function isKnownResourceType(resource: string | null): resource is ResourceType {
-  return resource !== null && KNOWN_RESOURCE_TYPES.has(resource);
-}
 
 function requiredEraForUnit(type: UnitType): number {
   // #1604: `TECH_TREE.find(tech => tech.unlocksUnits?.includes(type))` scanned all 400 technologies per perceived
@@ -47,6 +35,11 @@ function requiredEraForUnit(type: UnitType): number {
   return getUnitUnlockTech(type)?.era ?? 1;
 }
 
+/**
+ * Privileged intel-refresh command (#2469 / M3.2): updates `civId`'s persisted `lastSeen` memory from
+ * currently visible tiles. Separated from read-only perception (`buildMajorCivPerception` /
+ * `buildMajorCivPerceptionFromView`), which never mutates or refreshes `GameState`.
+ */
 export function refreshMajorCivIntel(state: GameState, civId: string): GameState {
   // #1330: `refreshLastSeenPresentationsForCiv` is pure -- it returns a new state
   // and never mutates its input (every other caller invokes it with no preceding
@@ -100,12 +93,18 @@ export function buildMajorCivKnownCities(state: GameState, actorId: string): Per
     .filter(city => classifyOwner(city.owner) !== 'minor');
 }
 
-export function buildMajorCivPerception(
+/**
+ * Projects a branded read-only `MajorCivView` from the evaluating seat's M3.1 `PlayerView` (#2469 / M3.2).
+ * Uses observed contacts, remembered confidence bands, the actor's own era (never global `state.era`),
+ * and tech-revealed resources on visible and remembered fogged tiles.
+ */
+export function buildMajorCivPerceptionFromView(
   state: GameState,
-  actorId: string,
+  playerView: PlayerView,
 ): MajorCivView {
+  const actorId = playerView.viewerId;
   const actor = state.civilizations[actorId];
-  if (!actor) {
+  if (!actor || !playerView.viewerExists || !playerView.viewer) {
     throw new Error(`Cannot build perception for missing civilization: ${actorId}`);
   }
 
@@ -130,92 +129,50 @@ export function buildMajorCivPerception(
     relevantOwner(ownerId) || knownCityStateIds.has(ownerId));
   const units = observedUnits.filter(unit => relevantOwner(unit.owner));
 
-  const rememberedResources = new Map<string, MajorCivView['knownResources'][number]>();
-  for (const { key, snapshot } of getTrustedLastSeenSnapshots(state, actorId)) {
-    if (isKnownResourceType(snapshot.resource)) {
-      rememberedResources.set(key, {
-        resource: snapshot.resource,
-        position: copyCoord(snapshot.coord),
-        owner: snapshot.owner,
-        confidence: 'remembered',
-        observedTurn: snapshot.observedTurn,
+  // #2469 (M3.2): consume M3.1 PlayerView knownResources (tech-revealed on visible and trusted fogged tiles),
+  // deduplicating by coordinate key with currently visible observations superseding remembered ones.
+  const resourcesByCoordKey = new Map<string, MajorCivView['knownResources'][number]>();
+  for (const entry of playerView.knownResources) {
+    const positionKey = hexKey(entry.position);
+    const existing = resourcesByCoordKey.get(positionKey);
+    if (!existing || (existing.confidence === 'remembered' && entry.confidence === 'visible')) {
+      resourcesByCoordKey.set(positionKey, {
+        resource: entry.resource,
+        position: copyCoord(entry.position),
+        owner: entry.owner,
+        confidence: entry.confidence,
+        observedTurn: entry.observedTurn,
       });
     }
   }
+  const sortedResources = [...resourcesByCoordKey.entries()]
+    .sort(([leftKey], [rightKey]) => leftKey.localeCompare(rightKey))
+    .map(([, resource]) => resource);
 
-  const knownResources = [...rememberedResources.values()];
-  // #1934: `positionKeys[i]` is `hexKey(knownResources[i].position)`, and `firstIndex` the first index holding each, so
-  // a visible tile finds the entry `knownResources.findIndex(resource => hexKey(resource.position) === key)` would
-  // find without scanning every remembered resource again.
-  const positionKeys = knownResources.map(resource => hexKey(resource.position));
-  const indexPositions = () => {
-    const first = new Map<string, number>();
-    positionKeys.forEach((positionKey, index) => {
-      if (!first.has(positionKey)) first.set(positionKey, index);
-    });
-    return first;
-  };
-  let firstIndex = indexPositions();
-  const tiles = state.map.tiles;
-  for (const key of mapResourceTileKeys(tiles)) {
-    const tile = requireIndex(tiles, key);
-    if (
-      !isKnownResourceType(tile.resource)
-      || getVisibility(actor.visibility, tile.coord) !== 'visible'
-    ) {
-      continue;
-    }
-    const visible = {
-      resource: tile.resource,
-      position: copyCoord(tile.coord),
-      owner: tile.owner,
-      confidence: 'visible' as const,
-      observedTurn: state.turn,
-    };
-    const visibleKey = hexKey(visible.position);
-    const index = firstIndex.get(key) ?? -1;
-    if (index >= 0) {
-      knownResources[index] = visible;
-      if (visibleKey !== key) {
-        positionKeys[index] = visibleKey;
-        firstIndex = indexPositions();
-      }
-    } else {
-      knownResources.push(visible);
-      positionKeys.push(visibleKey);
-      if (!firstIndex.has(visibleKey)) firstIndex.set(visibleKey, knownResources.length - 1);
-    }
-  }
-  // Sorted by `hexKey(position)` as before, with each key built once (a stable sort given the same comparisons).
-  const sortedResources = knownResources
-    .map((resource, index) => ({ resource, positionKey: requireIndex(positionKeys, index) }))
-    .sort((left, right) => left.positionKey.localeCompare(right.positionKey))
-    .map(entry => entry.resource);
-
+  // #2469 (M3.2): bound opponent capability inference by the actor's own era and observed rival units —
+  // never the global world era (`state.era`), which leaks unseen civilizations' tech progress.
+  const ownEra = playerView.viewer.era;
   const knownOpponentCapabilities: Record<string, MajorCivView['knownOpponentCapabilities'][string]> = {};
   for (const civId of contacted) {
     const observedUnitTypes = [...new Set(
       units.filter(unit => unit.owner === civId && unit.type !== null)
         .map(unit => unit.type!),
     )].sort();
+    const observedMaxEra = Math.max(1, ...observedUnitTypes.map(requiredEraForUnit));
     knownOpponentCapabilities[civId] = {
       observedUnitTypes,
-      inferredEraMin: Math.max(1, ...observedUnitTypes.map(requiredEraForUnit)),
-      inferredEraMax: Math.max(
-        1,
-        state.era,
-        ...observedUnitTypes.map(requiredEraForUnit),
-      ),
+      inferredEraMin: observedMaxEra,
+      inferredEraMax: Math.max(1, ownEra, observedMaxEra),
     };
   }
 
   const perception: MajorCivPerception = {
     actorId,
-    turn: state.turn,
+    turn: playerView.turn,
     ownCities,
     ownUnits,
     knownCamps: Object.values(state.barbarianCamps)
-      .filter(camp => getVisibility(actor.visibility, camp.position) !== 'unexplored'),
+      .filter(camp => Object.prototype.hasOwnProperty.call(playerView.tiles, hexKey(camp.position))),
     knownCities,
     units,
     cityStateIntel: {
@@ -227,4 +184,16 @@ export function buildMajorCivPerception(
     knownOpponentCapabilities,
   };
   return perception as MajorCivView;
+}
+
+export function buildMajorCivPerception(
+  state: GameState,
+  actorId: string,
+  playerView?: PlayerView,
+): MajorCivView {
+  if (!state.civilizations[actorId]) {
+    throw new Error(`Cannot build perception for missing civilization: ${actorId}`);
+  }
+  const view = playerView && playerView.viewerId === actorId ? playerView : buildPlayerView(state, actorId);
+  return buildMajorCivPerceptionFromView(state, view);
 }

@@ -1,6 +1,6 @@
 import type { KnownMap } from '@/domain/visibility/actor-perception.types';
 import { fullyKnown } from '../../helpers/known-map';
-import { draftOf, type Draft } from '@/kernel/immutability';
+import type { Draft } from '@/kernel/immutability';
 import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
@@ -8,40 +8,80 @@ import { buildKnownPathMap, findLandFrontier, findSeaFrontier, lastStepInSight, 
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameMap, GameState, HexCoord } from '@/core/types';
 import { getVisibility } from '@/domain/visibility/visibility-map.queries';
-import { hexKey, parseHexKey } from '@/kernel/hex-utils';
+import { hexKey } from '@/kernel/hex-utils';
 import { isTrustedObservedLastSeenTile } from '@/domain/visibility/last-seen.queries';
+import { RESOURCE_DEFINITIONS } from '@/domain/resources/resource-definitions.catalog';
 
 const AI = 'ai-1';
 
-/** `buildKnownPathMap` as it was before #1934 made it cheaper, kept verbatim as the reference. */
+/** Reference `buildKnownPathMap` matching M3.2 `PlayerView` rules (revealed resources, trusted fog, authorized passages). */
 function referenceKnownPathMap(state: Readonly<GameState>, civId: string): Draft<GameMap> {
   const actor = state.civilizations[civId];
   const knownMap: Draft<GameMap> = { ...owned(state, 'map'), tiles: {}, rivers: [] };
   if (!actor) return knownMap;
+  const completedTechs = new Set(actor.techState.completed);
+  const revealedResource = (resource: string | null) => {
+    if (!resource) return null;
+    const def = RESOURCE_DEFINITIONS.find(definition => definition.id === resource);
+    return def && completedTechs.has(def.tech) ? def.id : null;
+  };
   knownMap.rivers = state.map.rivers.filter(edge =>
     getVisibility(actor.visibility, edge.from) === 'visible'
     || getVisibility(actor.visibility, edge.to) === 'visible');
-  for (const [key, tile] of Object.entries(state.map.tiles)) {
-    const coord = tile.coord ?? parseHexKey(key);
-    const visibility = getVisibility(actor.visibility, coord);
+  const keys = Object.keys(actor.visibility.tiles).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  for (const key of keys) {
+    const tile = state.map.tiles[key];
+    if (!tile) continue;
+    const visibility = actor.visibility.tiles[key];
     if (visibility === 'visible') {
-      knownMap.tiles[key] = draftOf(structuredClone(tile));
+      const passage = tile.freightPassage;
+      const visiblePassage = passage
+        && (passage.ownerId === civId
+          || (Array.isArray(passage.allowedOperatorIds) && passage.allowedOperatorIds.includes(civId)))
+        && Array.isArray(passage.approaches)
+        && passage.approaches.length === 2
+        ? {
+            id: passage.id,
+            ownerId: passage.ownerId,
+            open: passage.open,
+            allowedOperatorIds: [...passage.allowedOperatorIds],
+            approaches: [
+              { q: passage.approaches[0].q, r: passage.approaches[0].r },
+              { q: passage.approaches[1].q, r: passage.approaches[1].r },
+            ] as [HexCoord, HexCoord],
+          }
+        : undefined;
+      knownMap.tiles[key] = {
+        coord: { q: tile.coord.q, r: tile.coord.r },
+        terrain: tile.terrain,
+        elevation: tile.elevation,
+        resource: revealedResource(tile.resource),
+        improvement: tile.improvement,
+        improvementTurnsLeft: tile.improvementTurnsLeft,
+        owner: tile.owner,
+        hasRiver: tile.hasRiver,
+        wonder: tile.wonder,
+        hasRoad: Boolean(tile.hasRoad),
+        ...(tile.roadTurnsLeft && tile.roadTurnsLeft > 0 ? { roadTurnsLeft: tile.roadTurnsLeft } : {}),
+        ...(tile.regionKey !== undefined ? { regionKey: tile.regionKey } : {}),
+        ...(visiblePassage ? { freightPassage: visiblePassage } : {}),
+      };
       continue;
     }
     const snapshot = actor.visibility.lastSeen?.[key];
     if (visibility !== 'fog' || !isTrustedObservedLastSeenTile(snapshot)) continue;
     knownMap.tiles[key] = {
-      coord: { ...snapshot.coord },
+      coord: { q: snapshot.coord.q, r: snapshot.coord.r },
       terrain: snapshot.terrain,
       elevation: snapshot.elevation,
-      resource: snapshot.resource,
+      resource: revealedResource(snapshot.resource),
       improvement: snapshot.improvement,
       improvementTurnsLeft: snapshot.improvementTurnsLeft,
       owner: snapshot.owner,
       hasRiver: snapshot.hasRiver,
       wonder: snapshot.wonder,
-      hasRoad: snapshot.hasRoad,
-      regionKey: tile.regionKey,
+      hasRoad: Boolean(snapshot.hasRoad),
+      ...(tile.regionKey !== undefined ? { regionKey: tile.regionKey } : {}),
     };
   }
   return knownMap;
@@ -70,18 +110,23 @@ function mixedKnowledgeState(): GameState {
     } else if (kind === 3) visibility.tiles[key] = 'fog';
     else delete visibility.tiles[key];
   });
-  // A visible tile with nested data and an own key holding `undefined`, which `structuredClone` keeps.
+  // A visible tile with an authorized freight passage and another with an unauthorized passage.
   const visibleKey = keys[0];
   owned(state, 'map').tiles[fixtureValue(visibleKey)] = {
     ...fixtureValue(state.map.tiles[fixtureValue(visibleKey)]),
-    roadOwner: undefined,
-    freightPassage: { kind: 'test', path: [{ q: 1, r: 2 }] } as never,
+    freightPassage: {
+      id: 'canal-1',
+      ownerId: AI,
+      open: true,
+      allowedOperatorIds: [AI],
+      approaches: [{ q: 1, r: 2 }, { q: 2, r: 2 }],
+    },
   };
   return state;
 }
 
-describe('buildKnownPathMap (#1934)', () => {
-  it('builds exactly what the reference builds, key order and `undefined` keys included', () => {
+describe('buildKnownPathMap (#1934 / #2469)', () => {
+  it('builds exactly what the PlayerView-backed reference builds', () => {
     const state = mixedKnowledgeState();
     const built = buildKnownPathMap(state, AI);
     const reference = referenceKnownPathMap(state, AI);
@@ -89,26 +134,27 @@ describe('buildKnownPathMap (#1934)', () => {
     expect(built).toStrictEqual(reference);
     expect(JSON.stringify(built)).toBe(JSON.stringify(reference));
     expect(Object.keys(built.tiles)).toEqual(Object.keys(reference.tiles));
-    for (const key of Object.keys(reference.tiles)) {
-      expect(Object.keys(fixtureValue(built.tiles[key]))).toEqual(Object.keys(fixtureValue(reference.tiles[key])));
-    }
     // The fixture really reaches every branch.
     const kinds = new Set(Object.keys(state.map.tiles).map(key => fixtureValue(state.civilizations[AI]).visibility.tiles[key] ?? 'unexplored'));
     expect([...kinds].sort()).toEqual(['fog', 'unexplored', 'visible']);
     expect(Object.keys(built.tiles).length).toBeLessThan(Object.keys(state.map.tiles).length);
   });
 
-  it('shares no object with the live map', () => {
+  it('shares no object with the live map and masks unrevealed resources', () => {
     const state = mixedKnowledgeState();
+    const visibleKey = Object.keys(state.map.tiles)[0]!;
+    fixtureValue(owned(state, 'map').tiles[visibleKey]).resource = 'uranium';
     const built = buildKnownPathMap(state, AI);
-    const visibleKey = Object.keys(state.map.tiles)[0];
-    const copy = built.tiles[fixtureValue(visibleKey)] as unknown as { coord: { q: number }; freightPassage: { path: { q: number }[] } };
+    const copy = built.tiles[visibleKey]!;
 
-    copy.coord.q = 999;
-    fixtureValue(copy.freightPassage.path[0]).q = 999;
+    // Era 1 AI has not researched nuclear physics -> uranium must be masked to null.
+    expect(copy.resource).toBeNull();
+    // Mutating the copied coord and freightPassage does not mutate the live map.
+    (copy.coord as { q: number }).q = 999;
+    (copy.freightPassage!.approaches[0] as { q: number }).q = 999;
 
-    expect(fixtureValue(state.map.tiles[fixtureValue(visibleKey)]).coord.q).not.toBe(999);
-    expect(fixtureValue((state.map.tiles[fixtureValue(visibleKey)] as unknown as typeof copy).freightPassage.path[0]).q).toBe(1);
+    expect(fixtureValue(state.map.tiles[visibleKey]).coord.q).not.toBe(999);
+    expect(fixtureValue(state.map.tiles[visibleKey]).freightPassage!.approaches[0].q).toBe(1);
   });
 
   it('knows nothing for a civilization that does not exist', () => {

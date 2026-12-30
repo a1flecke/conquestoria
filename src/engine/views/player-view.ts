@@ -9,6 +9,7 @@ import {
   optionalDiplomacy,
   optionalTechState,
   optionalVisibility,
+  projectPlayerTileView,
   projectPlayerViewState,
   type ViewCivState,
   type ViewGameState,
@@ -247,15 +248,16 @@ export function projectPlayerView(
 }
 
 /**
- * Builds (or reuses via cache) the immutable, serializable `PlayerView` for `viewerId` (#2468).
+ * Builds (or reuses via an explicit `cache`) the immutable, serializable `PlayerView` for `viewerId` (#2468).
+ * When no `cache` is provided, projects a fresh view without consulting shared module-level cache state.
  * Never falls back permissively for an unknown viewer.
  */
 export function buildPlayerView(
   state: ViewGameState,
   viewerId: string,
-  cache: PlayerViewCache = defaultPlayerViewCache,
+  cache?: PlayerViewCache,
 ): PlayerView {
-  return projectPlayerView(state, viewerId, cache).view;
+  return cache ? projectPlayerView(state, viewerId, cache).view : buildPlayerViewReference(state, viewerId);
 }
 
 /**
@@ -271,4 +273,9 @@ export function getPlayerViewTile(view: PlayerView, rawCoord: HexCoord): PlayerT
   const explored = entryOf(view.tiles, key);
   if (explored) return explored;
   return { visibility: 'unexplored', coord };
+}
+
+/** O(1) single-tile seat projection matching `getPlayerViewTile(buildPlayerView(state, viewerId), coord)` (#2469). */
+export function projectPlayerTile(state: ViewGameState, viewerId: string, rawCoord: HexCoord): PlayerTileView {
+  return projectPlayerTileView(state, viewerId, rawCoord);
 }

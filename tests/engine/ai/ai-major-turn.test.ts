@@ -1325,14 +1325,36 @@ describe('processMajorCivStrategicTurn', () => {
     expect(fixtureValue(result.state.civilizations[AI]).units).not.toContain('expedition');
   });
 
-  // #1934: no civ's unit may enter a camp's tile, so an expedition holding this plan was refused there every round.
-  it('drops a resource plan once it knows a camp stands on the resource, and not before', () => {
-    const phaseWithCamp = (visibility: 'fog' | 'unexplored') => {
+  // #1934 / #2469: no civ's unit may enter a camp's tile, so an expedition holding this plan was refused there every round.
+  it('drops a resource plan once it knows a camp stands on the resource, and keeps it when clear in trusted fog', () => {
+    const phaseWithCamp = (options: { visibility: 'fog' | 'unexplored'; hasCamp: boolean }) => {
       const state = makeState();
       owned(owned(state.civilizations, AI), 'techState').completed.push('bronze-working');
-      fixtureValue(owned(state, 'map').tiles['4,2']).resource = 'iron';
-      state.barbarianCamps['on-iron'] = { id: 'on-iron', position: { q: 4, r: 2 }, strength: 3, spawnCooldown: 5 };
-      owned(owned(state.civilizations, AI), 'visibility').tiles['4,2'] = visibility;
+      const ironTile = fixtureValue(owned(state, 'map').tiles['4,2']);
+      ironTile.resource = 'iron';
+      if (options.hasCamp) {
+        state.barbarianCamps['on-iron'] = { id: 'on-iron', position: { q: 4, r: 2 }, strength: 3, spawnCooldown: 5 };
+      }
+      const vis = owned(owned(state.civilizations, AI), 'visibility');
+      vis.tiles['4,2'] = options.visibility;
+      if (options.visibility === 'fog') {
+        vis.lastSeen = {
+          ...(vis.lastSeen ?? {}),
+          '4,2': {
+            coord: { q: 4, r: 2 },
+            terrain: ironTile.terrain,
+            elevation: ironTile.elevation,
+            resource: 'iron',
+            improvement: ironTile.improvement,
+            improvementTurnsLeft: ironTile.improvementTurnsLeft,
+            owner: ironTile.owner,
+            hasRiver: ironTile.hasRiver,
+            wonder: ironTile.wonder,
+            observedTurn: state.turn - 1,
+            source: 'observed',
+          },
+        };
+      }
       addUnit(state, 'expedition', 'expedition', AI, { q: 2, r: 2 });
       const plan = makePlan(
         { kind: 'resource', resource: 'iron', position: { q: 4, r: 2 } },
@@ -1343,8 +1365,10 @@ describe('processMajorCivStrategicTurn', () => {
       return result.state.opponentAI?.majorCivs[AI]?.primaryPlan?.phase;
     };
 
-    expect(phaseWithCamp('fog')).toBe('abandoned');
-    expect(phaseWithCamp('unexplored')).not.toBe('abandoned');
+    expect(phaseWithCamp({ visibility: 'fog', hasCamp: true })).toBe('abandoned');
+    expect(phaseWithCamp({ visibility: 'fog', hasCamp: false })).not.toBe('abandoned');
+    // An unexplored tile has no observed resource in PlayerView, so it cannot silently remain valid by reading live map tiles.
+    expect(phaseWithCamp({ visibility: 'unexplored', hasCamp: true })).toBe('abandoned');
   });
 
   it('loads a land unit through the canonical transport helper', () => {
