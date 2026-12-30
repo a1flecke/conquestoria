@@ -2,7 +2,7 @@
  * Legendary-beast awakening, slaying, hoard-choice, and sighting
  * notifications (#787 phase 7). Moved verbatim from `main.ts`.
  */
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster';
 import { getBeastTrophyGoldPerTurn, getHoardChoicePreview } from '@/systems/beast-system';
 import { getVisibility } from '@/domain/visibility';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';

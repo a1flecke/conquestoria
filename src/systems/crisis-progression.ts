@@ -13,18 +13,18 @@ import type { ActiveCrisis, BeastLair, City, GameState, HexCoord } from '@/core/
 import type { PendingEvent } from '@/kernel/event-bus';
 import { resolveCivDefinition, resolvePressureSeverityForCiv, resolveWorldPressureFlags, withMajorCiv, withUnit } from '@/domain/civs';
 import { pickBanditName } from './threat-pressure-system';
-import { getCrisisFlavor, getHuntBeastUnitIds, getHuntPirateUnitIds, type CrisisFlavor } from './crisis-flavor-definitions';
+import { getCrisisFlavor, getHuntBeastUnitIds, getHuntPirateUnitIds, type CrisisFlavor } from '@/domain/cities';
 import { spawnCorsairArmadaFaction } from './pirate-ecology';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance, mapHexesInRange } from '@/kernel/hex-utils';
 import { spawnBarbarianCamp } from './barbarian-camp-placement';
-import { BEAST_DEFINITIONS, type BeastDefinition } from './beast-definitions';
+import { BEAST_DEFINITIONS, type BeastDefinition } from '@/domain/roster';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { computeHuntBeastStrength, isTerrainPassableForBeast } from './beast-system';
 import { applyInteractionReputation, getCrisisInteractionDefinition } from './crisis-interaction-system';
 import { calculateProjectedCityYields } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
-import { cureImmunityWindow } from './crisis-effects';
+import { cureImmunityWindow } from '@/domain/cities';
 
 type CrisisTickResult = { crisis: ActiveCrisis | null; state: GameState; events: readonly PendingEvent[] };
 

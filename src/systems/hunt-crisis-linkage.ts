@@ -1,6 +1,6 @@
 import type { GameState } from '@/core/types';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
-import { getHuntBeastUnitIds } from './crisis-flavor-definitions';
+import { getHuntBeastUnitIds } from '@/domain/cities';
 
 // Shared by combat-reward-system.ts (beast/pirate kills) and barbarian-system.ts (camp
 // destruction) to record which civ actually slew a Hunt crisis's foe — "any civilization

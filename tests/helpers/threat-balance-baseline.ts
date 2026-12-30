@@ -8,7 +8,7 @@ import { UNIT_DEFINITIONS, type PirateHullType } from '@/domain/roster';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
-import { BEAST_DEFINITIONS, type BeastDefinition } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS, type BeastDefinition } from '@/domain/roster/beast-definitions.catalog';
 import { resolveCombat } from '@/systems/combat-system';
 import { getPirateStageDefinition, PIRATE_STAGE_DEFINITIONS } from '@/systems/pirate-definitions';
 

@@ -57,6 +57,10 @@ export interface PirateTributeRecord {
   readonly protectedUntilRound: number;
 }
 
+export function isPirateTributeInForce(record: Pick<PirateTributeRecord, 'protectedUntilRound'>, turn: number): boolean {
+  return Number.isFinite(record.protectedUntilRound) && Number.isFinite(turn) && record.protectedUntilRound > turn;
+}
+
 export interface PirateDemandRecord {
   readonly demandedRound: number;
   readonly lastReminderRound: number | null;

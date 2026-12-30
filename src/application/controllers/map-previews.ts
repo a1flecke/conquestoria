@@ -14,7 +14,7 @@ import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentati
 import { getAmphibiousAssaultMultiplier } from '@/systems/combat-context';
 import { estimateCombatOutcome } from '@/application/view-models/combat-forecast-estimate';
 import type { BattleForecastCardInput, EnemyUnitInfoView } from '@/application/panel-views-port';
-import { getBeastDefinitionByUnitType } from '@/systems/beast-definitions';
+import { getBeastDefinitionByUnitType } from '@/domain/roster';
 import { canUnitAttackTarget } from '@/systems/attack-targeting';
 import { getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 

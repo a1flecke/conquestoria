@@ -1,5 +1,6 @@
 export { BARBARIAN_ELIGIBILITY_BY_UNIT } from './barbarian-eligibility.catalog';
-export { BEAST_HABITATS, type BeastHabitat, type BeastUnitType, getBeastHabitat } from './beast-habitats.catalog';
+export { BEAST_DEFINITIONS, type BeastDefinition, getBeastDefinitionByUnitType, getBeastTrophyGoldPerTurn } from './beast-definitions.catalog';
+export { getBeastHabitat } from './beast-habitats.catalog';
 export { CLASS_COUNTERS, type ClassCounter, COMBAT_EXCHANGE_RULES } from './combat-counters.catalog';
 export {
   canPirateHullSail,

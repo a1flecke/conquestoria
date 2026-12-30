@@ -1,6 +1,6 @@
 import type { ActiveCrisis, GameState, HexCoord, CrisisArchetype } from '@/core/types';
 import { getVisibility } from '@/domain/visibility';
-import { getCrisisFlavor, getCrisisDisplayName } from './crisis-flavor-definitions';
+import { getCrisisFlavor, getCrisisDisplayName } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
 import { resolvePressureSeverityForCiv, resolveWorldPressureFlags } from '@/domain/civs';
 import { getStampedeStatusForViewer } from './stampede-system';

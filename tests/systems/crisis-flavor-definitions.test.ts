@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CRISIS_FLAVORS, getCrisisDisplayName, getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
+import { CRISIS_FLAVORS, getCrisisDisplayName, getCrisisFlavor } from '@/domain/cities/crisis-flavors.catalog';
 
 describe('CRISIS_FLAVORS table invariants', () => {
   it('has at least the plague flavor', () => {

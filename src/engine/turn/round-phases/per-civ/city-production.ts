@@ -33,7 +33,7 @@ import {
   getLegacyCityGrowthMultiplier,
   getLegacyTradeCityProductionMultiplier,
   getLegacyWonderProductionMultiplier,
-} from '@/systems/legacy-victory-rewards';
+} from '@/domain/civs';
 import { announceUnitProduction, completeUnitProduction } from '@/systems/unit-production-completion';
 import type { CivTurn, CivIncome } from './types';
 import { withCity } from '@/domain/civs';

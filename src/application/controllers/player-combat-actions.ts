@@ -14,7 +14,7 @@ import {
 import { hexKey, parseHexKey } from '@/kernel/hex-utils';
 import { canUnitAttackTarget, getEmbarkedAssaultTarget } from '@/systems/attack-targeting';
 import { getCaptureNotificationLabel } from '@/systems/combat-reward-system';
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster';
 import { describeFailedCityAssault, shouldPromptForPlayerCityCapture } from '@/application/city-assault-flow';
 import { canUnitOccupyCity, type MajorCityAssaultFailureReason } from '@/systems/city-capture-system';
 import {

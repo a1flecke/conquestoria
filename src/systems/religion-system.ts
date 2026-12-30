@@ -6,7 +6,7 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 import {
   NAME_CANDIDATES, NEUTRAL_NAME_CANDIDATES, CONVERSION_THRESHOLD,
   OWN_CITY_ACCRUAL, FOREIGN_ADJACENT_ACCRUAL, FOREIGN_ADJACENT_CAP,
-  TRADE_ROUTE_ACCRUAL, FERVOR_MULTIPLIER, TITHES_CAP, OCCUPATION_ACCRUAL,
+  TRADE_ROUTE_ACCRUAL, FERVOR_MULTIPLIER, OCCUPATION_ACCRUAL,
   CITY_CONVERSION_COOLDOWN_TURNS, PREACH_POINTS, PREACH_OCCUPIED_DOUBLE,
   MISSIONARY_ACTION_COOLDOWN_TURNS,
 } from './religion-definitions';
@@ -14,6 +14,8 @@ import { getCapitalCityId, withUnit } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasDiscoveredCity } from '@/domain/visibility';
 import { removeUnits } from '@/domain/units';
+import { getReligionTithesGold } from './economy-gold-sources';
+export { getReligionTithesGold };
 
 function pickReligionName(civType: string, rng: () => number): string {
   const pool = NAME_CANDIDATES[civType] ?? NEUTRAL_NAME_CANDIDATES;
@@ -63,24 +65,6 @@ export function chooseBoon(state: GameState, religionId: string, boon: ReligionB
   const owner = state.civilizations[religion.ownerCivId];
   if (!owner || owner.isEliminated) return state;
   return { ...state, religions: { ...state.religions, [religionId]: { ...religion, boon } } };
-}
-
-// #591 MR4: Tithes boon — +1 gold per FOREIGN city following the owner's own faith,
-// capped at TITHES_CAP. Own-civ follower cities never count (foreign-only, per boon
-// wording).
-export function getReligionTithesGold(state: GameState, civId: string): number {
-  if (state.civilizations[civId]?.isEliminated) return 0;
-  const religion = Object.values(state.religions ?? {}).find(r => r.ownerCivId === civId && r.boon === 'tithes');
-  if (!religion) return 0;
-  const foreignFollowerCount = Object.entries(state.cityFaith ?? {})
-    .filter(([cityId, faith]) => {
-      if (faith.religionId !== religion.id) return false;
-      const city = state.cities[cityId];
-      if (!city || city.owner === civId) return false;
-      return !state.civilizations[city.owner]?.isEliminated && !state.minorCivs[city.owner]?.isDestroyed;
-    })
-    .length;
-  return Math.min(TITHES_CAP, foreignFollowerCount);
 }
 
 // #591 MR4: deterministic AI boon choice — unhappy empire wants Serenity, an at-war

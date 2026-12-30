@@ -1,9 +1,10 @@
-import type {
-  PirateContractState,
-  PirateState,
-  PirateSuppressionRecord,
-  PirateTributeRecord,
+import {
+  isPirateTributeInForce,
+  type PirateContractState,
+  type PirateState,
+  type PirateSuppressionRecord,
 } from '@/core/pirate-state';
+export { isPirateTributeInForce };
 
 /**
  * #1985: whether each pirate record that lapses by turn is still in force at `turn`. The one rule for each, read by
@@ -12,10 +13,6 @@ import type {
  */
 export function isPirateContractInForce(contract: Pick<PirateContractState, 'expiresAfterRound'>, turn: number): boolean {
   return Number.isFinite(contract.expiresAfterRound) && Number.isFinite(turn) && contract.expiresAfterRound > turn;
-}
-
-export function isPirateTributeInForce(record: Pick<PirateTributeRecord, 'protectedUntilRound'>, turn: number): boolean {
-  return Number.isFinite(record.protectedUntilRound) && Number.isFinite(turn) && record.protectedUntilRound > turn;
 }
 
 export function isPirateSuppressionInForce(record: Pick<PirateSuppressionRecord, 'expiresAfterRound'>, turn: number): boolean {

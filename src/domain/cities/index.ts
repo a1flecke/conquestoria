@@ -27,6 +27,23 @@ export { getWorkableTilesForCity } from './city-work.queries';
 export { addCityStructureYields, calculateCityLandYields, calculateCityYields, getCityWorkedResourceEffects } from './city-yields.queries';
 export { processCity } from './city.turn';
 export { civHasCoastalCity, isCityCoastal, isPositionCoastal } from './coast.queries';
+export {
+  OUTBREAK_CURE_IMMUNITY_TURNS,
+  OUTBREAK_CURE_IMMUNITY_TURNS_EPIDEMIC_CONTROL,
+  cureImmunityWindow,
+  getCatastropheRecoveryMultiplier,
+  getCrisisYieldMultiplier,
+  getOutbreakSeverityMultiplier,
+  type CrisisYieldMultiplier,
+} from './crisis-effects.queries';
+export {
+  CRISIS_FLAVORS,
+  getCrisisDisplayName,
+  getCrisisFlavor,
+  getHuntBeastUnitIds,
+  getHuntPirateUnitIds,
+  type CrisisFlavor,
+} from './crisis-flavors.catalog';
 export { hasActiveHerdingInsight, hasActiveRecoveredHarnesses } from './discount-charges.queries';
 export { canFoundCityAt, getCityFoundingBlockers } from './founding-site.queries';
 export { formatCityFoundingBlockerMessage } from './founding-site.view';

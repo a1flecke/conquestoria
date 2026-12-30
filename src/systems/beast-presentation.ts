@@ -1,6 +1,6 @@
 import type { GameState, UnitType } from '@/core/types';
 import type { BeastId } from '@/core/types/world';
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 

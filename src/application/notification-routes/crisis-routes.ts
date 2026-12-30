@@ -3,7 +3,7 @@
 // world-pressure fan-out. Each router states its own recipient rule in its comment.
 import type { GameEvents, GameState } from '@/core/types';
 import type { NotificationEntry } from '@/core/notification-log';
-import { getCrisisFlavor, getCrisisDisplayName } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor, getCrisisDisplayName } from '@/domain/cities';
 import { resolveCivilizationEra } from '@/domain/research';
 import { resolveWorldPressureFlags } from '@/domain/civs';
 import { getWitnessCivIds } from '@/domain/diplomacy';

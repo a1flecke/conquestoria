@@ -40,7 +40,7 @@ import { tagLandmassRegions } from '@/domain/world';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
 import type { OpponentChallenge } from '@/core/types/ai';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor } from '@/domain/cities';
 import { createTechState } from '@/domain/research';
 import { normalizeNationalProjects } from '@/systems/national-project-lapse';
 import { ensureFuelStartupAllowance } from '@/domain/resources';

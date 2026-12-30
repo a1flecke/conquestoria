@@ -8,7 +8,7 @@ import * as planning from '@/domain/cities/production-queue.commands';
 import * as transport from '@/domain/units/transport.commands';
 import * as air from '@/systems/air-operations-system';
 import * as rush from '@/systems/rush-buy-system';
-import { BEAST_DEFINITIONS } from '@/systems/beast-definitions';
+import { BEAST_DEFINITIONS } from '@/domain/roster/beast-definitions.catalog';
 import { isTerrainPassableForBeast } from '@/systems/beast-system';
 import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';

@@ -14,7 +14,7 @@ import {
   withMajorCiv,
 } from '@/domain/civs';
 import { computeThreatScore, deriveActiveIndependentThreatIds } from './threat-pressure-system';
-import { CRISIS_FLAVORS } from './crisis-flavor-definitions';
+import { CRISIS_FLAVORS } from '@/domain/cities';
 import { weightedPick } from '@/kernel/weighted-pick';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';

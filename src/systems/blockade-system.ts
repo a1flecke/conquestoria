@@ -1,9 +1,9 @@
 import type { GameState, Unit } from '@/core/types';
-import { isAtWar, requireMajorCiv } from '@/domain/civs';
+import { isPirateTributeInForce, type PirateFactionId } from '@/core/pirate-state';
+import { canTurnIndependentThreatOn, isAtWar, requireMajorCiv } from '@/domain/civs';
 import { mapDistance } from '@/kernel/hex-utils';
 import { isCityCoastal } from '@/domain/cities';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { derivePirateBlockades } from './pirate-behavior';
 
 /**
  * Canonical naval-blockade facts (#1333).
@@ -89,6 +89,40 @@ export function deriveMajorCivBlockades(state: GameState): MajorCivBlockade[] {
 /** City ids blockaded by a hostile major civ, sorted and deduped. */
 export function getMajorCivBlockadeCityIds(state: GameState): string[] {
   return [...new Set(deriveMajorCivBlockades(state).map(blockade => blockade.cityId))].sort();
+}
+
+function isEligiblePirateBlockadeVictim(state: GameState, factionId: string, ownerId: string): boolean {
+  const civ = state.civilizations[ownerId];
+  const faction = state.pirates?.factions[factionId];
+  const tribute = faction?.tributeByCiv[ownerId];
+  const protectedByTribute = Boolean(tribute && isPirateTributeInForce(tribute, state.turn));
+  const contract = faction?.contract;
+  const contractAllows = !contract || contract.targetId === ownerId;
+  return Boolean(civ && !civ.isEliminated)
+    && !protectedByTribute
+    && contractAllows
+    && canTurnIndependentThreatOn(state, ownerId, `pirate:${factionId}`);
+}
+
+export interface PirateBlockade {
+  factionId: PirateFactionId;
+  cityId: string;
+  victimCivId: string;
+}
+
+export function derivePirateBlockades(state: GameState): PirateBlockade[] {
+  const blockades: PirateBlockade[] = [];
+  for (const faction of Object.values(state.pirates?.factions ?? {}).sort((a, b) => a.id.localeCompare(b.id))) {
+    if ((faction.behavior !== 'blockading' && faction.behavior !== 'besieging') || faction.maritimeStage < 2) continue;
+    const ships = faction.shipIds.map(id => state.units[id]).filter((unit): unit is Unit => Boolean(unit));
+    for (const candidate of Object.values(state.cities).sort((a, b) => a.id.localeCompare(b.id))) {
+      if (!isEligiblePirateBlockadeVictim(state, faction.id, candidate.owner) || !isCityCoastal(candidate, state.map)) continue;
+      const nearby = ships.filter(ship => mapDistance(state.map, ship.position, candidate.position) <= 2);
+      if (nearby.length < 2 || !nearby.some(ship => mapDistance(state.map, ship.position, candidate.position) === 1)) continue;
+      blockades.push({ factionId: faction.id, cityId: candidate.id, victimCivId: candidate.owner });
+    }
+  }
+  return blockades;
 }
 
 /**

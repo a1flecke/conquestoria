@@ -171,7 +171,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `sanitation` | 2 | medicine | KEEP | 2 | effect-valued | +1 food per 5 population in each city | domain/cities/maturity.queries |
 | `midwifery` | 2 | medicine | KEEP | 2 | effect-valued | +1 food in cities with a granary | - |
 | `surgery` | 3 | medicine | KEEP | 2 | effect-valued | +1 food and +1 production in cities with a barracks | domain/cities/maturity.queries |
-| `quarantine` | 3 | medicine | KEEP | 2 | effect-valued | +1 food in coastal cities | engine/ai/ai-crisis-response, systems/crisis-flavor-definitions |
+| `quarantine` | 3 | medicine | KEEP | 2 | effect-valued | +1 food in coastal cities | domain/cities/crisis-flavors.catalog, engine/ai/ai-crisis-response |
 | `apothecary` | 4 | medicine | KEEP | 2 | effect-valued | +1 food and +1 gold in cities with an herbalist | - |
 | `anatomy` | 4 | medicine | KEEP | 2 | effect-valued | +1 food per 4 population in each city | - |
 | `oral-tradition` | 1 | philosophy | KEEP | 0 | era-only | - | - |
@@ -282,7 +282,7 @@ Class/rating: rating 0 flavor, 1 unconditional number, 2 conditional but weak or
 | `improved-agriculture` | 6 | agriculture | KEEP | 3 | effect-valued | +1 food on worked grassland tiles; Granaries add +1 food | - |
 | `tobacco-trade` | 6 | agriculture | KEEP | 2 | effect-valued | +2 gold per plantation improvement | - |
 | `surgical-school` | 6 | medicine | KEEP | 3 | unlock+effect-valued | healing +2 (all units; always; inFriendlyCity) | - |
-| `epidemic-control` | 6 | medicine | KEEP | 3 | era-only | - | adapters/ui/city-panel-status-sections, systems/crisis-effects, systems/crisis-progression |
+| `epidemic-control` | 6 | medicine | KEEP | 3 | era-only | - | adapters/ui/city-panel-status-sections, domain/cities/crisis-effects.queries, systems/crisis-progression |
 | `enlightenment` | 6 | philosophy | KEEP | 2 | effect-valued | +1 science per two population in cities | - |
 | `social-contract` | 6 | philosophy | KEEP | 2 | effect-valued | +2 gold per city with a market | - |
 | `baroque-music` | 6 | arts | KEEP | 2 | unlock+effect-valued | +2 gold per concert hall | - |

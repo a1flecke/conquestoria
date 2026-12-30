@@ -1,5 +1,5 @@
 import type { ActiveCrisis, GameState } from '@/core/types';
-import { getCrisisFlavor } from '@/systems/crisis-flavor-definitions';
+import { getCrisisFlavor } from '@/domain/cities';
 import { normalizeCrisisForces } from '@/systems/crisis-force-system';
 import { normalizeStampedes } from '@/systems/stampede-system';
 import { normalizeRogueElephantHosts } from '@/systems/rogue-elephant-host-system';

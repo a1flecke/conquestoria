@@ -13,6 +13,17 @@ export { getRelationship, hasAllianceTreaty, hasTreatyBetween, isAtWar } from '.
 export { createEmptyMajorCivPlanPortfolio, createEmptyOpponentAIState } from './empty-opponent-ai-state.catalog';
 export { civilizationEraFromNumber, worldAgeFromNumber } from './era.queries';
 export type { CivilizationEra, WorldAge } from './era.types';
+export {
+  getLegacyAccordDefenseMultiplier,
+  getLegacyCityGrowthMultiplier,
+  getLegacyDiplomaticGainMultiplier,
+  getLegacyExtraTradeRouteCap,
+  getLegacyTradeCityProductionMultiplier,
+  getLegacyTradeGoldMultiplier,
+  getLegacyWonderProductionMultiplier,
+  getRecordedStage,
+  hasCompetitiveFoundingRecords,
+} from './legacy-victory-rewards.queries';
 export { updateMajorCiv, withMajorCiv } from './major-civ-record.commands';
 export { MINOR_CIV_DEFINITIONS } from './minor-civ-definitions.catalog';
 export { isMinorCivAtWar, isMinorCivHostileToOwner } from './minor-civ-hostility.queries';
@@ -35,5 +46,5 @@ export { isHostileOwnerTo } from './owner-hostility.queries';
 export { formatCityReference } from './player-facing-labels.view';
 export { getFreeStandingOwnedUnits, getOwnedUnitCount, getOwnedUnits } from './unit-ownership.queries';
 export { withUnit } from './unit-record.commands';
-export { getCrisisEligibleCivIds, isCrisisPressureEligible, isPiratePressureEligible } from './world-pressure-eligibility.queries';
+export { canTurnIndependentThreatOn, getCrisisEligibleCivIds, isCrisisPressureEligible, isPiratePressureEligible } from './world-pressure-eligibility.queries';
 export { resolveWorldPressureFlags } from './world-pressure-flags.queries';
