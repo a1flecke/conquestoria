@@ -89,17 +89,27 @@ function buildRoadBuilderScenario(): { state: GameState; civId: string; targetKe
     };
   }
 
+  const rivalTile = Object.values(base.map.tiles).find(tile => tile.coord.r >= 6) ?? fixtureValue(Object.values(base.map.tiles)[0]);
+  const rivalPos: HexCoord = { ...rivalTile.coord };
+  tiles[hexKey(rivalPos)] = {
+    coord: rivalPos, terrain: 'grassland', elevation: 'lowland', resource: null,
+    improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+  };
+  const rivalCity = makeCity('player-capital', 'player', rivalPos);
+
   const worker = createUnit('worker', civId, workerPos, base.idCounters);
 
   const state: GameState = {
     ...base,
-    cities: { [capital.id]: capital, [outpost.id]: outpost },
+    // Keep a distant living human capital so Domination does not set gameOver on round 1 (#2461).
+    cities: { [capital.id]: capital, [outpost.id]: outpost, [rivalCity.id]: rivalCity },
     // The fixture replaces every city, so the generated city-states (whose records name a city) go too (#1995).
     minorCivs: {},
     units: { [worker.id]: worker },
     map: { ...base.map, tiles },
     civilizations: {
       ...base.civilizations,
+      player: { ...fixtureValue(base.civilizations.player), cities: [rivalCity.id], units: [] },
       [civId]: {
         ...fixtureValue(base.civilizations[civId]),
         cities: [capital.id, outpost.id],

@@ -456,6 +456,14 @@ function buildRestorationScenario(challenge: 'veteran' | 'explorer'): { state: G
     };
   }
 
+  const rivalTile = Object.values(base.map.tiles).find(tile => tile.coord.r >= 6) ?? fixtureValue(Object.values(base.map.tiles)[0]);
+  const rivalPos: HexCoord = { ...rivalTile.coord };
+  tiles[hexKey(rivalPos)] = {
+    coord: rivalPos, terrain: 'grassland', elevation: 'lowland', resource: null,
+    improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+  };
+  const rivalCity = makeE2ECity('player-capital', 'player', rivalPos);
+
   const worker = createUnit('worker', civId, workerPos, base.idCounters);
 
   const crisis: ActiveCrisis = {
@@ -466,13 +474,15 @@ function buildRestorationScenario(challenge: 'veteran' | 'explorer'): { state: G
   const state: GameState = {
     ...base,
     opponentChallenge: challenge,
-    cities: { [city.id]: city },
+    // Keep a distant living human capital so Domination does not set gameOver on round 1 (#2461).
+    cities: { [city.id]: city, [rivalCity.id]: rivalCity },
     units: { [worker.id]: worker },
     // The fixture replaces every city, so the generated city-states (whose records name a city) go too (#1995).
     minorCivs: {},
     map: { ...base.map, tiles },
     civilizations: {
       ...base.civilizations,
+      player: { ...fixtureValue(base.civilizations.player), cities: [rivalCity.id], units: [] },
       [civId]: { ...fixtureValue(base.civilizations[civId]), cities: [city.id], units: [worker.id] },
     },
     activeCrises: { [crisis.id]: crisis },
