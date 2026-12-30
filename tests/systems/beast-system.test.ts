@@ -844,4 +844,28 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     } as unknown as Parameters<typeof isCivUnitInBeastTerritory>[0];
     expect(isCivUnitInBeastTerritory(elimState, 'player')).toBe(false);
   });
+
+  it('produces identical attack and move orders regardless of lair/unit insertion order across save-reload', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'plains',
+      '12,10': 'plains',
+    });
+    const wildLair = makeLair({ id: 'lair-1', beastId: 'dune_wurm', position: { q: 10, r: 10 }, status: 'awake', unitIds: ['wurm-1'] });
+    const huntLair = makeLair({ id: 'hunt-lair-crisis-1', beastId: 'dire_wolf', position: { q: 12, r: 10 }, status: 'awake', unitIds: ['wolf-1'] });
+    const wurm = makeUnit({ id: 'wurm-1', type: 'beast_wurm', owner: 'beasts', position: { q: 10, r: 10 }, movementPointsLeft: 2 });
+    const wolf = makeUnit({ id: 'wolf-1', type: 'beast_wolf', owner: 'beasts', position: { q: 12, r: 10 }, movementPointsLeft: 2 });
+    const intruder = makeUnit({ id: 'intruder-1', owner: 'player', position: { q: 11, r: 10 } });
+
+    const insertionOrder = processBeasts(
+      [wildLair, huntLair], map, [intruder], [wurm, wolf], 4, 'wild', 42, openNpcSenses(map), new Set(), [wurm, wolf, intruder],
+    );
+    const sortedReloadOrder = processBeasts(
+      [huntLair, wildLair], map, [intruder], [wolf, wurm], 4, 'wild', 42, openNpcSenses(map), new Set(), [wolf, wurm, intruder],
+    );
+
+    expect(insertionOrder.attackOrders).toStrictEqual(sortedReloadOrder.attackOrders);
+    expect(insertionOrder.moveOrders).toStrictEqual(sortedReloadOrder.moveOrders);
+    expect(insertionOrder.updatedLairs.map(l => l.id)).toEqual(sortedReloadOrder.updatedLairs.map(l => l.id));
+  });
 });
