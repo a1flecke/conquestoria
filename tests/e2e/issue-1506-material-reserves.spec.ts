@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { createNeutralCityProductionMaterials } from '@/core/types/commerce';
 import { createScenarioState, installAutosave } from './helpers/save-fixture';
-import { openPrimaryPanel, requestEndTurn } from './helpers/primary-action-bar';
+import { openPrimaryPanel, reloadAfterTurnSaved, requestEndTurn } from './helpers/primary-action-bar';
 import { owned, ownedFirst } from '../helpers/owned-state';
 
 /**
@@ -166,7 +166,7 @@ test('reserves and city material rows survive reorder, removal, a round and a re
 
   // End the turn so the autosave includes the edited queue, then load it back through the real path.
   await endTurn(page, firstTurn + 2);
-  await page.reload();
+  await reloadAfterTurnSaved(page);
   await continueCampaign(page);
   await openCityPanel(page);
   await expect(page.locator('#city-panel')).toContainText('Granary');

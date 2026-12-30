@@ -53,6 +53,8 @@ export async function openPrimaryPanel(
   return panel;
 }
 
+const busyEndTurn = (page: Page): Locator => page.locator('button[aria-label="End Turn"][aria-busy="true"]');
+
 /**
  * Requests one end turn and returns once its outcome is on screen. A resolved
  * Playwright click is not evidence that the game's callback ran.
@@ -63,7 +65,7 @@ export async function requestEndTurn(
   timeout = 30_000,
 ): Promise<void> {
   const button = page.getByRole('button', { name: 'End Turn', exact: true });
-  const busyButton = page.locator('button[aria-label="End Turn"][aria-busy="true"]');
+  const busyButton = busyEndTurn(page);
   const outcome = visibleOutcome.first();
 
   // The new turn is on screen before the previous End Turn has finished saving. A request made in that gap joins the
@@ -76,4 +78,13 @@ export async function requestEndTurn(
     await button.click({ timeout: 2_000 });
     await expect(outcome).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout });
+}
+
+/**
+ * Reloads once the turn on screen is the turn that is saved. The new turn shows while End Turn is still saving it, so
+ * a reload in that gap resumes the turn before.
+ */
+export async function reloadAfterTurnSaved(page: Page): Promise<void> {
+  await expect(busyEndTurn(page)).toHaveCount(0, { timeout: 30_000 });
+  await page.reload();
 }
