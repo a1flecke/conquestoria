@@ -2,7 +2,7 @@ import { entryOf } from '@/kernel/record-entry';
 import { compareCanonicalKey } from '@/kernel/canonical-serialization';
 import { draftOf } from '@/kernel/immutability';
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import { published, type EventBus } from '@/kernel/event-bus';
 import type { CombatResult, GameState, HexCoord, Unit } from '@/core/types';
 import type { PirateFactionState } from '@/core/pirate-state';
 import { isMajorCivOwner } from '@/kernel/owner-kind';
@@ -790,7 +790,7 @@ export function processPiratesForCompletedRound(
       })
       : undefined;
     if (battery) nextState = battery.state;
-    nextState = applyCitySiegeOutcome(nextState, siege.cityId, result, bus);
+    nextState = published(bus, applyCitySiegeOutcome(nextState, siege.cityId, result));
     if (battery?.event) bus.emit('city:coastal-battery-fired', battery.event);
 
     // One-time "under siege" alert ONLY on the transition from full HP into damage —

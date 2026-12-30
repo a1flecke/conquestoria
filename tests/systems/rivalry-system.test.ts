@@ -13,14 +13,12 @@ import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy.co
 import { signTreaty } from '@/domain/diplomacy/diplomacy-treaties.commands';
 import { resolveMajorCityCapture } from '@/systems/city-capture-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
-import { EventBus } from '@/kernel/event-bus';
 import { makeWarHistoryFixture } from './helpers/war-history-fixture';
 import type { GameState } from '@/core/types';
 
 function occupyDefenderCapital(state: GameState): GameState {
   const capitalId = fixtureValue(state.civilizations['defender']).cities[0]!;
-  const bus = new EventBus();
-  return resolveMajorCityCapture(state, capitalId, 'attacker', 'occupy', state.turn, bus).state;
+  return resolveMajorCityCapture(state, capitalId, 'attacker', 'occupy', state.turn).state;
 }
 
 describe('rivalry-system (#989)', () => {

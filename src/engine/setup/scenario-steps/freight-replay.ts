@@ -1,5 +1,4 @@
 import { requireIndex } from '@/kernel/record-entry';
-import { EventBus } from '@/kernel/event-bus';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey } from '@/kernel/hex-utils';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility';
@@ -142,7 +141,7 @@ export function configureFreightReplay(initial: ScenarioState, shortDetour: bool
 
   const expeditionOrder = enqueueCityProduction(state, WEST, 'expedition');
   if (!expeditionOrder.ok) throw new ScenarioError(expeditionOrder.reason);
-  const launch = rushBuyActiveProduction(expeditionOrder.state, BUYER, WEST, new EventBus());
+  const launch = rushBuyActiveProduction(expeditionOrder.state, BUYER, WEST);
   if (!launch.ok) throw new ScenarioError(launch.message);
   const expedition = Object.values(launch.state.units).find(unit => unit.type === 'expedition' && unit.owner === BUYER);
   if (!expedition) throw new ScenarioError('The freight replay needs a funded Expedition.');

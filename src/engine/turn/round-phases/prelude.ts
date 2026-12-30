@@ -1,6 +1,7 @@
+import { publish } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { normalizeOpponentAIState } from '@/engine/ai/opponent-ai-state';
-import { emitCivilizationLivenessTransitions, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
+import { civilizationLivenessTransitionEvents, reconcileCivilizationLiveness } from '@/systems/civilization-elimination-system';
 import { initializeLegendaryWonderProjectsForAllCities } from '@/domain/wonders';
 import type { RoundPhase, RoundPhaseContext } from './types';
 
@@ -12,7 +13,7 @@ function runPrelude(state: GameState, context: RoundPhaseContext): GameState {
   const { bus } = context;
   let newState = initializeLegendaryWonderProjectsForAllCities(state);
   const liveness = reconcileCivilizationLiveness(newState, newState);
-  emitCivilizationLivenessTransitions(liveness, bus);
+  publish(bus, civilizationLivenessTransitionEvents(liveness));
   newState = liveness.state;
   newState = normalizeOpponentAIState(newState);
 

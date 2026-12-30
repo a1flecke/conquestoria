@@ -1,7 +1,6 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState, HexCoord } from '@/core/types';
 import { getCapitalCityId } from '@/domain/civs/capital.queries';
@@ -73,7 +72,7 @@ describe('#997 founding keeps owner and roster in agreement', () => {
     const state = createNewGame(undefined, '997-founding', 'small');
     const settlerId = fixtureValue(state.civilizations.player).units
       .find(unitId => state.units[unitId]?.type === 'settler')!;
-    const { state: next, cityId } = foundCityInState(state, settlerId, new EventBus());
+    const { state: next, cityId } = foundCityInState(state, settlerId);
 
     expect(fixtureValue(next.cities[cityId]).owner).toBe('player');
     expect(fixtureValue(next.civilizations.player).cities.filter(id => id === cityId)).toHaveLength(1);
@@ -221,7 +220,7 @@ describe('#997 destruction and elimination keep owner and roster in agreement', 
     const { state, aiCityId } = twoCityState('997-siege');
     const next = applyCitySiegeOutcome(state, aiCityId, {
       hpLost: 100, newHp: 0, outcome: 'destroyed', goldLost: 0,
-    });
+    }).state;
 
     expect(next.cities[aiCityId]).toBeUndefined();
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(aiCityId);

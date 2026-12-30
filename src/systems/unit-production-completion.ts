@@ -1,7 +1,7 @@
 import type { Result } from '@/kernel/result';
 import { draftOf } from '@/kernel/immutability';
 import { getGrandContestCivBonus } from '@/domain/cities';
-import type { EventBus } from '@/kernel/event-bus';
+import type { PendingEvent } from '@/kernel/event-bus';
 import type { GameState, Spy, Unit, UnitType } from '@/core/types';
 import { baseNewAirUnit, canCompleteAirUnitProduction } from '@/systems/air-operations-system';
 import { requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@/domain/civs';
@@ -25,13 +25,16 @@ import { createUnit, findCityUnitSpawnTile, getTrainedMovementBonus } from '@/do
  * own version, and the buy path silently skipped almost all of it. Both now call this function, and
  * `tests/systems/unit-production-completion.test.ts` drives every `TRAINABLE_UNITS` entry through it.
  *
- * Pure: returns the new state plus what was made; events are announced by `announceUnitProduction` so the two
- * entry points cannot disagree about them either. Removal is the mirror image: `unit-removal.commands.ts`.
+ * Pure: returns the new state, what was made, and the events to announce so the two entry points cannot
+ * disagree about them either. Removal is the mirror image: `unit-removal.commands.ts`.
  *
  * #1724: a map-occupying unit is placed through `findCityUnitSpawnTile` (city centre, then a
  * legal neighbour). No legal tile returns `no-legal-city-spawn-tile` before an id is consumed.
  */
-export type UnitProductionCompletion = Result<{ state: GameState; unit: Unit; spy?: Spy }, string>;
+export type UnitProductionCompletion = Result<
+  { state: GameState; unit: Unit; spy?: Spy; events: readonly PendingEvent[] },
+  string
+>;
 
 export function completeUnitProduction(
   state: GameState,
@@ -113,17 +116,10 @@ export function completeUnitProduction(
     spy = created.spy;
     next = { ...next, espionage: { ...next.espionage, [civId]: created.state } };
   }
-  return { ok: true, state: next, unit: next.units[unit.id] ?? unit, spy };
-}
-
-/** The events of a completed unit, from the returned data. A real execution passes a bus. */
-export function announceUnitProduction(
-  bus: EventBus | undefined,
-  cityId: string,
-  civId: string,
-  completion: Extract<UnitProductionCompletion, { ok: true }>,
-): void {
-  if (!bus) return;
-  bus.emit('city:unit-trained', { cityId, unitType: completion.unit.type });
-  if (completion.spy) bus.emit('espionage:spy-recruited', { civId, spy: completion.spy });
+  const completedUnit = next.units[unit.id] ?? unit;
+  const events: PendingEvent[] = [
+    { type: 'city:unit-trained', data: { cityId, unitType: completedUnit.type } },
+  ];
+  if (spy) events.push({ type: 'espionage:spy-recruited', data: { civId, spy } });
+  return { ok: true, state: next, unit: completedUnit, spy, events };
 }

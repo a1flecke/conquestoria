@@ -31,7 +31,7 @@ function recordingBus(): { bus: EventBus; emitted: unknown[] } {
 function foundCapital(state: GameState, civId: string): GameState {
   const settlerId = state.civilizations[civId]!.units.find(id => state.units[id]?.type === 'settler');
   if (!settlerId) throw new Error(`${civId} has no settler`);
-  return foundCityInState(state, settlerId, new EventBus()).state;
+  return foundCityInState(state, settlerId).state;
 }
 
 /** The player is the overlord of ai-1, and a city-state coalition against the player declares war this turn. */

@@ -8,7 +8,6 @@ import { getProductionIconForItem, PRODUCTION_ICON_FALLBACK } from '@/domain/pro
 import { getUnpaintedBuildingId } from '../../helpers/unpainted-buildings';
 import { SESSION_SHOWN_TIPS } from '@/application/advisor-system';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { EventBus } from '@/kernel/event-bus';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/systems/economy-system';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
 import { processCity } from '@/domain/cities/city.turn';
@@ -2935,7 +2934,7 @@ describe('city-panel unrest recommendations — #919 MR3', () => {
     const panel = createCityPanel(container, city, state, {
       ...cb(),
       onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
-        const result = rushBuyActiveProduction(state, state.currentPlayer, cityId, new EventBus(), { expectedOccurrence });
+        const result = rushBuyActiveProduction(state, state.currentPlayer, cityId, { expectedOccurrence });
         return result.ok ? result.state : state;
       },
     });

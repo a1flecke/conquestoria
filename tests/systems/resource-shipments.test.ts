@@ -661,7 +661,7 @@ describe('#1125 engineering passage feasibility', () => {
     const moveOptions = { actor: 'player', civId: BUYER } as const;
     const expeditionOrder = enqueueCityProduction(scenario, BUYER_CITY, 'expedition');
     if (!expeditionOrder.ok) throw new Error(expeditionOrder.reason);
-    const launch = rushBuyActiveProduction(expeditionOrder.state, BUYER, BUYER_CITY, bus);
+    const launch = rushBuyActiveProduction(expeditionOrder.state, BUYER, BUYER_CITY);
     if (!launch.ok) throw new Error(launch.message);
     expect(launch.cost).toBe(expeditionBudget);
     expect(launch.state.civilizations[BUYER]!.gold).toBe(freightFunds + liquidGold);
@@ -686,7 +686,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(harborQuote).toMatchObject({ itemId: 'harbor', available: true, cost: 45 });
     expect(liquidGold - protectedGold).toBeGreaterThanOrEqual(passageCost);
 
-    const bought = rushBuyActiveProduction(start, BUYER, northernHomeId, bus);
+    const bought = rushBuyActiveProduction(start, BUYER, northernHomeId);
     if (!bought.ok) throw new Error(bought.message);
     // The panel for commissioning is a later slice. Apply its authored quote to the same
     // treasury here, then let both choices use the existing route and resource systems.
@@ -1114,7 +1114,7 @@ describe('#1125 engineering passage feasibility', () => {
     expect(route.manifest?.freightVoyage?.crossing?.crossed).toBe(true);
     route.cancelPending = true;
     route.returnHomeCityId = captured.id;
-    const returning = removeDestroyedCity(crossed, BUYER_CITY);
+    const returning = removeDestroyedCity(crossed, BUYER_CITY).state;
     const bus = new EventBus();
     const events: string[] = [];
     bus.on('trade:route-ended', event => events.push(event.routeId));
@@ -1355,7 +1355,7 @@ describe('#1509 MR12 — route manifests', () => {
     state.cities['seller-inland'] = city('seller-inland', SELLER, 6);
     owned(state.civilizations, SELLER).cities = [SELLER_CITY, 'seller-inland'];
     const loaded = completeRouteLeg(state, 'route-1', 'caravan-1');
-    const returning = workingStateOf(removeDestroyedCity(loaded, SELLER_CITY));
+    const returning = workingStateOf(removeDestroyedCity(loaded, SELLER_CITY).state);
 
     expect(routeOf(returning)).toMatchObject({ endpointLost: true, manifest: routeOf(loaded).manifest });
     expect(getIncomingQuantity(returning.materialReservesByCiv![BUYER]!, IRON)).toBe(6);

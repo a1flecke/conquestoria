@@ -3,7 +3,6 @@ import { fixtureValue } from '../../helpers/fixture-value';
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { createCityPanel } from '../../helpers/city-panel';
-import { EventBus } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
@@ -95,7 +94,7 @@ describe('city panel: rush-buy explanation (production-decision arc)', () => {
     const panel = createCityPanel(container, city, state, {
       ...cb(),
       onRushBuyActiveProduction: (cityId, expectedOccurrence) => {
-        const result = rushBuyActiveProduction(current, current.currentPlayer, cityId, new EventBus(), { expectedOccurrence });
+        const result = rushBuyActiveProduction(current, current.currentPlayer, cityId, { expectedOccurrence });
         if (result.ok) current = workingStateOf(result.state);
         return current;
       },

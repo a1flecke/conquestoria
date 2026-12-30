@@ -109,7 +109,7 @@ export function resolveStrategicStrike(
     challenge: resolveChallengeForCiv(state, targetCity.owner),
   });
 
-  let nextState = applyCitySiegeOutcome(state, targetCityId, cityResult);
+  let nextState = applyCitySiegeOutcome(state, targetCityId, cityResult).state;
 
   let garrison: { unitId: string; hpLost: number; observedByActor: boolean } | null = null;
   if (garrisonUnit) {

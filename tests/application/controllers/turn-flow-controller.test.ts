@@ -49,7 +49,7 @@ vi.mock('@/systems/supply-warning-system', async () => {
 
 vi.mock('@/systems/city-capture-system', async () => {
   const actual = await vi.importActual<typeof cityCaptureSystem>('@/systems/city-capture-system');
-  return { ...actual, emitMajorCityCaptureEvents: vi.fn(actual.emitMajorCityCaptureEvents) };
+  return { ...actual, majorCityCaptureEvents: vi.fn(actual.majorCityCaptureEvents) };
 });
 
 vi.mock('@/engine/turn/hotseat-outcome', async () => {
@@ -1198,7 +1198,7 @@ describe('createTurnFlowController', () => {
       const state = makeFixture();
       const deps = baseDeps(state);
       const turnFlow = createTurnFlowController(deps);
-      const emitter = vi.mocked(cityCaptureSystem.emitMajorCityCaptureEvents);
+      const emitter = vi.mocked(cityCaptureSystem.majorCityCaptureEvents);
       emitter.mockClear();
 
       const foreignCityId = Object.values(state.cities).find(city => city.owner !== 'player')!.id;
@@ -1225,7 +1225,7 @@ describe('createTurnFlowController', () => {
       const state = makeFixture();
       const deps = baseDeps(state);
       const turnFlow = createTurnFlowController(deps);
-      const emitter = vi.mocked(cityCaptureSystem.emitMajorCityCaptureEvents);
+      const emitter = vi.mocked(cityCaptureSystem.majorCityCaptureEvents);
       emitter.mockClear();
 
       const foreignCityId = Object.values(state.cities).find(city => city.owner !== 'player')!.id;

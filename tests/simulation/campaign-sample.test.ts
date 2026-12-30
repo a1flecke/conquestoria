@@ -1,6 +1,5 @@
 import { workingStateOf } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameState } from '@/core/types';
 import { foundCityInState } from '@/systems/city-founding-system';
@@ -22,14 +21,14 @@ describe('campaign sample: AI Quality Scorecard fields (#1934)', () => {
     const settler = unitOfType(state, 'player', 'settler');
     expect(sampleFor(state, 'player').settlerUnitIds).toEqual([settler.id]);
 
-    const founded = foundCityInState(state, settler.id, new EventBus()).state;
+    const founded = foundCityInState(state, settler.id).state;
     expect(sampleFor(founded, 'player').settlerUnitIds).toEqual([]);
   });
 
   it('marks a city undefended once its only land combat unit leaves the tile', () => {
     const start = createNewGame(undefined, 'scorecard-sample-defense', 'small');
     const settler = unitOfType(start, 'player', 'settler');
-    const { state, cityId } = foundCityInState(start, settler.id, new EventBus());
+    const { state, cityId } = foundCityInState(start, settler.id);
     const city = state.cities[cityId]!;
     const warrior = unitOfType(state, 'player', 'warrior');
 

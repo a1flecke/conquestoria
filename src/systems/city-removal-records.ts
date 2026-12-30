@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { published, type EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome } from '@/kernel/event-bus';
 import { resolveAirBaseLoss } from '@/domain/units';
 import { clearCityGovernorRecords } from './city-handover';
 import { releaseCityMaterialCommitment } from '@/domain/production';
@@ -16,9 +16,9 @@ import { markTradeRoutesWithLostDestination } from './trade-route-lifecycle';
  * together, then update trade routes, network plans, active crises and event chains against the remaining cities.
  * Attribution and territory belong to the action that caused the destruction.
  */
-export function removeDestroyedCity(state: GameState, cityId: string, bus?: EventBus): GameState {
+export function removeDestroyedCity(state: GameState, cityId: string): CommandOutcome<GameState> {
   const city = state.cities[cityId];
-  if (!city) return state;
+  if (!city) return { state, events: [] };
 
   const released = resolveAirBaseLoss(releaseCityRecords(state, cityId), { kind: 'city', cityId }, { kind: 'facility-removed' }).state;
   const { [cityId]: _removed, ...cities } = released.cities;
@@ -32,8 +32,12 @@ export function removeDestroyedCity(state: GameState, cityId: string, bus?: Even
     } : released.civilizations,
   }).state;
   const afterRoutes = markTradeRoutesWithLostDestination(afterRemoval, cityId);
-  const afterCrises = published(bus, handleCityLeftCiv(afterRoutes, cityId));
-  return published(bus, handleCityLeftForEventChains(afterCrises, cityId));
+  const afterCrises = handleCityLeftCiv(afterRoutes, cityId);
+  const afterEventChains = handleCityLeftForEventChains(afterCrises.state, cityId);
+  return {
+    state: afterEventChains.state,
+    events: [...afterCrises.events, ...afterEventChains.events],
+  };
 }
 
 function releaseCityRecords(state: GameState, cityId: string): GameState {

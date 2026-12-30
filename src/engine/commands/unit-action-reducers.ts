@@ -34,7 +34,7 @@ import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import {
   beginMajorCityAssault,
   canUnitOccupyCity,
-  emitMajorCityCaptureEvents,
+  majorCityCaptureEvents,
   recordCityCaptureCareerEvents,
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
@@ -588,7 +588,6 @@ export function reduceUnitAction(
       const begun = beginMajorCityAssault(working, action.attackerId, action.cityId, {
         actor: actor.kind === 'human' ? 'player' : 'ai',
         civId: actorCivId,
-        bus: eventBuffer,
         precedingCombat: action.precedingCombat,
         attackerMultiplier,
         movementPort,
@@ -603,6 +602,7 @@ export function reduceUnitAction(
         }
         return rejectUnitAction(state, 'begin-city-assault', begun.reason);
       }
+      eventBuffer.enqueue(begun.events);
       return accept(begun.state, { pendingCityCapture: begun.pending });
     }
 
@@ -619,8 +619,8 @@ export function reduceUnitAction(
         actorCivId,
         action.disposition,
         state.turn,
-        eventBuffer,
       );
+      eventBuffer.enqueue(resolved.events);
       let nextState = recordCityCaptureCareerEvents(
         resolved.state,
         action.pending.cityId,
@@ -628,7 +628,7 @@ export function reduceUnitAction(
         actorCivId,
         action.pending.attackerId,
       );
-      emitMajorCityCaptureEvents(state, { ...resolved, state: nextState }, action.pending.cityId, actorCivId, previousOwner, eventBuffer);
+      eventBuffer.enqueue(majorCityCaptureEvents(state, { ...resolved, state: nextState }, action.pending.cityId, actorCivId, previousOwner));
       if (resolved.outcome === 'occupied' && action.navalRaidingBonus) {
         nextState = withMajorCiv(nextState, actorCivId, current => ({
           ...current,

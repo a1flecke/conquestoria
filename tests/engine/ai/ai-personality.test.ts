@@ -267,7 +267,7 @@ describe('#2253 loveability & replayability feel contracts', () => {
     });
     const aiSettlerId = base.civilizations['ai-1']!.units.find(id => base.units[id]?.type === 'settler');
     if (aiSettlerId) {
-      const founded = foundCityInState(base, aiSettlerId, new EventBus());
+      const founded = foundCityInState(base, aiSettlerId);
       if (founded) base = workingStateOf(founded.state);
     }
     const baseCapital = base.cities[base.civilizations['ai-1']!.cities[0]!];

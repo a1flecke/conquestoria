@@ -1,15 +1,13 @@
-import { publish } from '@/kernel/event-bus';
-import { published } from '@/kernel/event-bus';
+import { announced, EventBus, publish, published } from '@/kernel/event-bus';
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { getCivilizationLiveness } from '@/domain/civs/civilization-liveness.queries';
-import { resolveMajorCityCapture, transferCapturedCityOwnership, emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
+import { resolveMajorCityCapture, transferCapturedCityOwnership, majorCityCaptureEvents } from '@/systems/city-capture-system';
 import { removeUnits } from '@/domain/units/unit-removal.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
@@ -124,7 +122,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     assertModel(checkpoint, SOVEREIGN_IDS, [[actor, defender]]);
     const third = actor === 'player-1' ? 'player-3' : 'player-1';
     const result = continuity(checkpoint, (s, bus) => {
-      let next = checked(foundCityInState(s, settlerId, bus).state, 'A resettle');
+      let next = checked(announced(bus, foundCityInState(s, settlerId)).state, 'A resettle');
       const replacement = getCapitalCityId(next, defender);
       expect(replacement).not.toBeNull();
       expect(fixtureValue(next.civilizations[defender]).nearDefeat).toBe(true);
@@ -132,7 +130,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       next = checked(declareMajorWar(next, defender, third).state, 'A second war');
       const secondCity = fixtureValue(next.civilizations[third]).cities[0];
       const capture = resolveMajorCityCapture(next, fixtureValue(secondCity), defender, 'occupy', next.turn);
-      emitMajorCityCaptureEvents(next, capture, fixtureValue(secondCity), defender, third, bus);
+      publish(bus, majorCityCaptureEvents(next, capture, fixtureValue(secondCity), defender, third));
       next = checked(capture.state, 'A second city');
       expect(fixtureValue(next.civilizations[defender]).nearDefeat).toBe(false);
       expect(getCapitalCityId(next, defender)).toBe(replacement);
@@ -171,7 +169,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
       expect(unloaded.ok).toBe(true);
       next = checked(unloaded.state, 'transport unload');
       next = checked(processTurn(next, bus), 'founding action reset');
-      next = checked(foundCityInState(next, settler.id, bus).state, 'transport resettle');
+      next = checked(announced(bus, foundCityInState(next, settler.id)).state, 'transport resettle');
       assertModel(next, SOVEREIGN_IDS, [[actor, defender]]);
       return next;
     });
@@ -261,7 +259,7 @@ describe.each(['player-1', 'player-3'] as const)('sovereignty campaign replay fo
     let state = makeSovereigntyFixture();
     state.currentPlayer = actor;
     state = workingStateOf(removeUnits(state, fixtureValue(state.civilizations[defender]).units, { reason: 'destroyed' }).state);
-    state = workingStateOf(checked(foundCityInState(state, addResettler(state, defender), new EventBus()).state, 'D second city'));
+    state = workingStateOf(checked(foundCityInState(state, addResettler(state, defender)).state, 'D second city'));
     owned(state.civilizations, defender).gold = 100;
     state = workingStateOf(checked(declareMajorWar(state, actor, defender).state, 'D war'));
     const capital = fixtureValue(state.civilizations[defender]).cities[0];
@@ -328,7 +326,7 @@ describe('civilization liveness save continuity', () => {
     for (const civId of ['player', 'ai-1']) {
       const settler = Object.values(source.units).find(unit => unit.owner === civId && unit.type === 'settler');
       if (!settler) throw new Error('fixture requires starting settler');
-      source = workingStateOf(foundCityInState(source, settler.id, new EventBus()).state);
+      source = workingStateOf(foundCityInState(source, settler.id).state);
     }
     const cityId = fixtureValue(source.civilizations['ai-1']).cities[0];
     owned(source.civilizations, 'ai-1').breakaway = {
@@ -358,7 +356,7 @@ describe('civilization liveness save continuity', () => {
     for (const civId of ['player', 'ai-1']) {
       const settler = Object.values(source.units).find(unit => unit.owner === civId && unit.type === 'settler');
       if (!settler) throw new Error('fixture requires starting settler');
-      source = workingStateOf(foundCityInState(source, settler.id, new EventBus()).state);
+      source = workingStateOf(foundCityInState(source, settler.id).state);
     }
     const cityId = fixtureValue(source.civilizations['ai-1']).cities[0];
     source = workingStateOf(removeUnits(source, fixtureValue(source.civilizations['ai-1']).units, { reason: 'destroyed' }).state);
@@ -380,7 +378,7 @@ describe('civilization liveness save continuity', () => {
       const bus = new EventBus();
       const events: string[] = [];
       bus.on('civ:resettled', ({ civId }) => events.push(civId));
-      const next = foundCityInState(state, survivor.id, bus).state;
+      const next = announced(bus, foundCityInState(state, survivor.id)).state;
       expect(events).toEqual(['ai-1']);
       expect(getCivilizationLiveness(next, 'ai-1')).toEqual({ living: true, reason: 'city' });
       expect(reconcileCivilizationLiveness(next, next).transitions).toEqual([]);
@@ -394,7 +392,7 @@ describe('civilization liveness save continuity', () => {
     let source = createNewGame(undefined, 'liveness-save-continuity', 'small');
     const playerSettler = Object.values(source.units).find(unit => unit.owner === 'player' && unit.type === 'settler');
     if (!playerSettler) throw new Error('fixture requires the initial player settler');
-    source = workingStateOf(foundCityInState(source, playerSettler.id, new EventBus()).state);
+    source = workingStateOf(foundCityInState(source, playerSettler.id).state);
     const civId = 'ai-1';
     const settler = Object.values(source.units).find(unit => unit.owner === civId && unit.type === 'settler');
     if (!settler) throw new Error('fixture requires an AI settler');

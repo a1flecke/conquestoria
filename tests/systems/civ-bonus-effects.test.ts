@@ -130,7 +130,7 @@ function sourceFiles(dir: string): string[] {
 function gameWithCapital(civType: string): { state: GameState; cityId: string } {
   const created = createNewGame(civType, `bonus-${civType}`, 'small');
   const settlerId = fixtureValue(created.civilizations.player).units.find(id => created.units[id]?.type === 'settler')!;
-  const founded = foundCityInState(created, settlerId, new EventBus());
+  const founded = foundCityInState(created, settlerId);
   return { state: founded.state, cityId: founded.cityId };
 }
 

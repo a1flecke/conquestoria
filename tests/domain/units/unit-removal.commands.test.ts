@@ -156,7 +156,7 @@ describe('removeUnits (#1198) — the one unit-removal transition', () => {
     const founded = fixture('removal-carrier');
     const { civId } = founded;
     const settler = Object.values(founded.state.units).find(unit => unit.owner === civId && unit.type === 'settler')!;
-    const { state, cityId } = withOwnedState(foundCityInState(founded.state, settler.id, new EventBus()));
+    const { state, cityId } = withOwnedState(foundCityInState(founded.state, settler.id));
     const city = state.cities[cityId]!;
     state.cities[cityId] = { ...city, buildings: [...city.buildings, 'airfield'] };
     const at = city.position;

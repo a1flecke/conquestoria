@@ -14,7 +14,6 @@ import {
 import { getProductionCostForCivItem } from '@/domain/cities/city-production-cost.queries';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import { rushBuyActiveProduction } from '@/systems/rush-buy-system';
-import { EventBus } from '@/kernel/event-bus';
 import { getFreeQuantity } from '@/domain/resources/reserve-ledger.queries';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { owned } from '../helpers/owned-state';
@@ -289,7 +288,6 @@ describe('#1507 MR10 — frozen active soft terms', () => {
       activated,
       'player',
       cityId,
-      new EventBus(),
       { expectedOccurrence: fixtureValue(activated.cities[cityId]).productionMaterials!.activeOccurrence },
     );
     expect(result.ok).toBe(true);

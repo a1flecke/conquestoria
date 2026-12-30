@@ -12,7 +12,6 @@ import { workingStateOf } from '@/core/working-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { declareMajorWar } from '@/domain/diplomacy/diplomacy.commands';
-import { EventBus } from '@/kernel/event-bus';
 import { mapNeighbors } from '@/kernel/hex-utils';
 import { owned } from '../helpers/owned-state';
 import {
@@ -663,7 +662,7 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
   it('reproduces Witness W1 (#2366): canUnitAttackTarget masks a garrisoned city as a unit target', () => {
     const base = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: 'm02-w1', gameTitle: 'm02-w1' });
     const settler = Object.values(base.units).find(u => u.owner === base.currentPlayer && u.type === 'settler')!;
-    const { state: withCity, cityId } = foundCityInState(base, settler.id, new EventBus());
+    const { state: withCity, cityId } = foundCityInState(base, settler.id);
     const aiId = Object.keys(withCity.civilizations).find(id => id !== withCity.currentPlayer)!;
     const atWar = declareMajorWar(withCity, withCity.currentPlayer, aiId).state;
     const state = workingStateOf(atWar);
@@ -697,7 +696,7 @@ describe('#2454 M0.2 baseline coupling report reconciliation and witnesses', () 
   it('reproduces Witness W2: previewUnitCityBombardment reads the execution counter-fire RNG key without mutating state', () => {
     const base = createNewGame({ civType: 'generic', mapSize: 'small', opponentCount: 1, seed: 'm02-w2', gameTitle: 'm02-w2' });
     const settler = Object.values(base.units).find(u => u.owner === base.currentPlayer && u.type === 'settler')!;
-    const { state: withCity, cityId } = foundCityInState(base, settler.id, new EventBus());
+    const { state: withCity, cityId } = foundCityInState(base, settler.id);
     const aiId = Object.keys(withCity.civilizations).find(id => id !== withCity.currentPlayer)!;
     const atWar = declareMajorWar(withCity, withCity.currentPlayer, aiId).state;
     const state = workingStateOf(atWar);

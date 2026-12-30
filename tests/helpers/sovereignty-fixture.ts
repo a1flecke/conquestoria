@@ -1,7 +1,6 @@
 import { workingStateOf } from '@/core/working-state';
 import { owned } from './owned-state';
 import { createHotSeatGame } from '@/engine/setup/game-state';
-import { EventBus } from '@/kernel/event-bus';
 import { foundCityInState } from '@/systems/city-founding-system';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertSaveStateInvariants } from './save-state-invariants';
@@ -20,7 +19,7 @@ export function makeSovereigntyFixture() {
   for (const id of SOVEREIGN_IDS) {
     const settler = Object.values(state.units).find(u => u.owner === id && u.type === 'settler');
     if (!settler) throw new Error(`missing starting settler: ${id}`);
-    state = workingStateOf(foundCityInState(state, settler.id, new EventBus()).state);
+    state = workingStateOf(foundCityInState(state, settler.id).state);
     owned(state.civilizations, id).knownCivilizations = SOVEREIGN_IDS.filter(other => other !== id);
   }
   state = workingStateOf(normalizeLoadedState(state));

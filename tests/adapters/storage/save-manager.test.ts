@@ -42,7 +42,6 @@ import { makeAutoExploreFixture } from '../../systems/helpers/auto-explore-fixtu
 import { dbGet, dbGetAllKeys, dbPut } from '@/adapters/storage/db';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCityInState } from '@/systems/city-founding-system';
-import { EventBus } from '@/kernel/event-bus';
 import { isUnitConcealedFrom } from '@/domain/visibility/concealment.queries';
 
 const customCiv: CustomCivDefinition = {
@@ -648,7 +647,7 @@ describe('save-manager autosave listing', () => {
     // trireme on open ocean and its `pirateFleets` record, which the hunt names by id.
     const game = createNewGame(undefined, 'hunt-fleet-reload', 'small');
     const settlerId = fixtureValue(game.civilizations[game.currentPlayer]).units.find(id => game.units[id]?.type === 'settler')!;
-    const founded = foundCityInState(game, settlerId, new EventBus());
+    const founded = foundCityInState(game, settlerId);
     const fresh = workingStateOf(founded.state);
     const targetCity = fresh.cities[founded.cityId]!;
     const ocean = Object.values(fresh.map.tiles).find(tile => tile.terrain === 'ocean')!;

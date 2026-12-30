@@ -43,7 +43,7 @@ import { recordBeastSlain, type BeastSlainPayload } from '@/systems/beast-system
 import { baseVeterancyExperience, generalProgressExperience } from '@/systems/combat-experience';
 import { appendLegendaryWonderMilitaryFacts } from '@/domain/wonders';
 import {
-  emitCivilizationLivenessTransitions,
+  civilizationLivenessTransitionEvents,
   reconcileCivilizationLiveness,
 } from '@/systems/civilization-elimination-system';
 import { surviveLethalHitWithGeneTherapy } from '@/systems/gene-therapy-system';
@@ -1043,7 +1043,7 @@ export function applyCombatOutcomeToState(
   // for every executor (#1198). A hypothetical fight (AI lookahead) passes no bus and stays silent.
   publish(bus, endedTradeRouteEvents(endedRoutes));
   if (bus && campDestroyed) bus.emit('barbarian:camp-destroyed', campDestroyed);
-  if (bus) emitCivilizationLivenessTransitions(liveness, bus);
+  publish(bus, civilizationLivenessTransitionEvents(liveness));
   // Same convention as the liveness events above: a bus means a real execution, so the
   // transition is announced here, once, for every executor (#1014). A hypothetical fight
   // (AI lookahead) passes no bus and stays silent.

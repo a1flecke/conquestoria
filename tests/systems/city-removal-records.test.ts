@@ -34,7 +34,7 @@ describe('removeDestroyedCity', () => {
   it('recalls every civ\'s spy working inside the city, so none targets a city that is gone', () => {
     const { state, cityId } = worldWithSpiesInCity();
 
-    const next = removeDestroyedCity(state, cityId);
+    const next = removeDestroyedCity(state, cityId).state;
 
     expect(next.cities[cityId]).toBeUndefined();
     expect(fixtureValue(next.civilizations['ai-1']).cities).not.toContain(cityId);
@@ -48,7 +48,9 @@ describe('removeDestroyedCity', () => {
 
   it('returns the original state when the city is absent', () => {
     const { state, cityId } = worldWithSpiesInCity();
-    expect(removeDestroyedCity(state, 'another-city')).toBe(state);
+    const outcome = removeDestroyedCity(state, 'another-city');
+    expect(outcome.state).toBe(state);
+    expect(outcome.events).toEqual([]);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-stationed']).targetCityId).toBe(cityId);
   });
 
@@ -57,7 +59,7 @@ describe('removeDestroyedCity', () => {
     owned(state.civilizations, 'ai-1').governorAssignments = { [cityId]: true };
     owned(state.civilizations, 'player').governorAssignmentChangedTurn = { [cityId]: state.turn };
 
-    const next = removeDestroyedCity(state, cityId);
+    const next = removeDestroyedCity(state, cityId).state;
 
     expect(next.civilizations['ai-1']?.governorAssignments?.[cityId]).toBeUndefined();
     expect(next.civilizations.player?.governorAssignmentChangedTurn?.[cityId]).toBeUndefined();

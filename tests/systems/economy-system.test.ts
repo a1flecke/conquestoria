@@ -1,8 +1,7 @@
-import { publish } from '@/kernel/event-bus';
+import { announced, EventBus, publish } from '@/kernel/event-bus';
 import type { WorkingState } from '@/core/working-state';
 import { draftOf, type Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { City, GameState, UnitType } from '@/core/types';
 import {
@@ -437,7 +436,7 @@ describe('rush buy', () => {
     const built = vi.fn();
     bus.on('city:national-project-built', built);
 
-    const result = rushBuyActiveProduction(state, 'player', 'capital', bus);
+    const result = announced(bus, rushBuyActiveProduction(state, 'player', 'capital'));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -458,7 +457,7 @@ describe('rush buy', () => {
     const buildingListener = vi.fn();
     bus.on('city:building-complete', buildingListener);
 
-    const result = rushBuyActiveProduction(state, 'player', 'capital', bus);
+    const result = announced(bus, rushBuyActiveProduction(state, 'player', 'capital'));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -479,7 +478,7 @@ describe('rush buy', () => {
     const unitListener = vi.fn();
     bus.on('city:unit-trained', unitListener);
 
-    const result = rushBuyActiveProduction(state, 'player', 'capital', bus);
+    const result = announced(bus, rushBuyActiveProduction(state, 'player', 'capital'));
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -500,7 +499,7 @@ describe('rush buy', () => {
     // A missionary trains from a temple; the turn drops one queued without it, so rush-buy refuses it too (#1934).
     city(state).buildings.push('temple');
 
-    const result = rushBuyActiveProduction(state, 'player', 'capital', new EventBus());
+    const result = rushBuyActiveProduction(state, 'player', 'capital');
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -515,7 +514,7 @@ describe('rush buy', () => {
     city(state).buildings = [...city(state).buildings, 'barracks'];
     city(state).productionQueue = ['warrior'];
 
-    const result = rushBuyActiveProduction(state, 'player', 'capital', new EventBus());
+    const result = rushBuyActiveProduction(state, 'player', 'capital');
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;

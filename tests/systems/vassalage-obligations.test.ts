@@ -1,10 +1,10 @@
 import { workingStateOf } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
-import { resolveMajorCityCapture, emitMajorCityCaptureEvents } from '@/systems/city-capture-system';
+import { resolveMajorCityCapture, majorCityCaptureEvents } from '@/systems/city-capture-system';
 import { applyCombatOutcomeToState } from '@/systems/combat-reward-system';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { describe, it, expect, vi } from 'vitest';
-import { EventBus, published, announced } from '@/kernel/event-bus';
+import { EventBus, publish, published, announced } from '@/kernel/event-bus';
 import { applyDiplomaticAction, acceptDiplomaticRequest, rejectDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
 import { enqueueTreatyProposal, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy/diplomacy-requests.commands';
 import { processVassalageTurn } from '@/domain/diplomacy/diplomacy-vassalage.commands';
@@ -173,7 +173,7 @@ it.each([true, false])('announces freedom at the shared capture/elimination sour
   const cityId = fixtureValue(state.civilizations.overlord).cities[0];
   const result = resolveMajorCityCapture(state, fixtureValue(cityId), 'third', 'occupy', state.turn);
   const bus = new EventBus(); const ended = vi.fn(); bus.on('diplomacy:vassalage-ended', ended);
-  emitMajorCityCaptureEvents(state, result, fixtureValue(cityId), 'third', 'overlord', bus);
+  publish(bus, majorCityCaptureEvents(state, result, fixtureValue(cityId), 'third', 'overlord'));
   expect(ended).toHaveBeenCalledExactlyOnceWith({vassalId: 'vassal', overlordId: 'overlord', reason: 'overlord_eliminated'});
   expect(fixtureValue(result.state.civilizations.vassal).diplomacy.vassalage.overlord).toBeNull();
 });

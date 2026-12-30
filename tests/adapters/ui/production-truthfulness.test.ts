@@ -127,7 +127,7 @@ describe('the panel only promises what the real turn delivers', () => {
     const panel = render(state);
 
     expect(panel.querySelector<HTMLButtonElement>('[data-rush-buy]')!.disabled).toBe(true);
-    const result = rushBuyActiveProduction(state, 'player', CITY, new EventBus());
+    const result = rushBuyActiveProduction(state, 'player', CITY);
     expect(result.ok).toBe(false);
     expect(panel.querySelector('[data-rush-note]')).toBeNull();
   });
@@ -135,7 +135,7 @@ describe('the panel only promises what the real turn delivers', () => {
   it('a purchase completes at once; the following turn then carries the whole output (no hidden second loss claim)', () => {
     const { state, city } = game('pt-buy');
     city.productionQueue = [slowItem(state), 'warrior'];
-    const bought = rushBuyActiveProduction(state, 'player', CITY, new EventBus());
+    const bought = rushBuyActiveProduction(state, 'player', CITY);
     expect(bought.ok).toBe(true);
     if (!bought.ok) return;
     expect(bought.state.cities[CITY]!.productionQueue).toEqual(['warrior']);

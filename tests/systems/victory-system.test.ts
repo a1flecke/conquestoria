@@ -34,7 +34,7 @@ describe('checkDominationVictory', () => {
     const aiSettler = Object.values(state.units).find(unit =>
       unit.owner === 'ai-1' && unit.type === 'settler');
     if (!aiSettler) throw new Error('Fixture requires an AI settler');
-    const founded = foundCityInState(state, aiSettler.id, new EventBus()).state;
+    const founded = foundCityInState(state, aiSettler.id).state;
 
     expect(checkDominationVictory(founded)).toBeNull();
   });
@@ -76,7 +76,7 @@ describe('checkDominationVictory', () => {
     const playerSettler = Object.values(created.units).find(unit =>
       unit.owner === 'player' && unit.type === 'settler');
     if (!playerSettler) throw new Error('Fixture requires player settler');
-    const playerFounded = foundCityInState(created, playerSettler.id, new EventBus()).state;
+    const playerFounded = foundCityInState(created, playerSettler.id).state;
     const withoutAiOne = withoutOwnedAssets(playerFounded, 'ai-1');
     const state = withoutOwnedAssets(withoutAiOne, 'ai-2');
 
