@@ -93,6 +93,8 @@ function isStructurallyValidCommand(value: unknown): value is GameCommand {
       }
       if (value.worldRule === 'stampede-trample' && !isNonEmptyString(value.stampedeTargetCivId)) return false;
       return true;
+    case 'city:found':
+      return value.actor.kind !== 'world' && isNonEmptyString(value.settlerId);
     default:
       return false;
   }
@@ -243,6 +245,15 @@ export function validateGameCommand(state: GameState, rawCommand: unknown): Comm
         return { ok: false, reason: 'unknown-unit', detail: `Target unit ${rawCommand.target.unitId} does not exist.` };
       }
       const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.attackerId, attacker.owner, true);
+      if (!auth.ok) return auth;
+      return { ok: true, command: rawCommand };
+    }
+    case 'city:found': {
+      const settler = state.units[rawCommand.settlerId];
+      if (!settler) {
+        return { ok: false, reason: 'unknown-unit', detail: `Settler ${rawCommand.settlerId} does not exist.` };
+      }
+      const auth = validateUnitActorAuthority(state, rawCommand.actor, rawCommand.settlerId, settler.owner, false);
       if (!auth.ok) return auth;
       return { ok: true, command: rawCommand };
     }

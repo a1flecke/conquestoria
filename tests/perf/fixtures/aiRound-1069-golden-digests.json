@@ -1,7 +1,7 @@
 {
   "e1": {
     "state": {
-      "__whole": "4b537a3101b7",
+      "__whole": "7656661f470b",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "53034a8b8535",
@@ -9,8 +9,8 @@
       "borderConfrontations": "4f53cda18c2b",
       "cities": "198eeea484dd",
       "cityFaith": "44136fa355b3",
-      "civilizations": "d470f3c92877",
-      "commandSequence": "b4944c6ff08d",
+      "civilizations": "d0245dfcf266",
+      "commandSequence": "bdd2d3af3a5a",
       "commerceMarket": "d2218c3ddb57",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
@@ -28,9 +28,9 @@
       "generatedGenerals": "44136fa355b3",
       "hotSeat": "36ca84e10393",
       "idCounters": "6485249ab975",
-      "legendaryWonderHistory": "5299a064bc27",
+      "legendaryWonderHistory": "ef0b059db455",
       "legendaryWonderIntel": "44136fa355b3",
-      "legendaryWonderProjects": "b6e046231fc0",
+      "legendaryWonderProjects": "c7048f1590a3",
       "legendaryWonderTacticalEffects": "47b45e76467c",
       "map": "402e6653f8a0",
       "mapScript": "da8d666f962e",
@@ -64,30 +64,30 @@
       "units": "5a42d8e4dac8",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
-      "wonderDiscoverers": "48fe6cc7ddb1"
+      "wonderDiscoverers": "bc1b2502d026"
     },
     "traces": "31227b775c49"
   },
   "e2": {
     "state": {
-      "__whole": "ae80e07f58c0",
+      "__whole": "af46d2b21644",
       "autonomyByCiv": "95313c912b48",
       "barbarianCampPressure": "44136fa355b3",
       "barbarianCamps": "0e2690ee254c",
       "beasts": "4d23f95a7a7f",
       "borderConfrontations": "4f53cda18c2b",
-      "cities": "65ed34527926",
+      "cities": "56d5d6d8ae26",
       "cityFaith": "44136fa355b3",
-      "civilizations": "7c14228b48ab",
-      "commandSequence": "734d0759cdb4",
-      "commerceMarket": "756ead2e0e5a",
+      "civilizations": "3d81a60c8f15",
+      "commandSequence": "4a8596a7790b",
+      "commerceMarket": "4885a5f01485",
       "commercePermissions": "b053f8ba4051",
       "crisisForces": "44136fa355b3",
       "currentPlayer": "f4fd498bf9ac",
       "defensiveLeagues": "4f53cda18c2b",
-      "discoveredWonders": "1b1b95acb7a6",
+      "discoveredWonders": "8a416dde3ee5",
       "dominationIntel": "44136fa355b3",
-      "economyStatusByCiv": "7fd70c05f050",
+      "economyStatusByCiv": "0547a400c343",
       "embargoes": "4f53cda18c2b",
       "era": "6b86b273ff34",
       "espionage": "5b5a2bb386e8",
@@ -96,10 +96,10 @@
       "gameTitle": "bc0b5d37a7a4",
       "generatedGenerals": "44136fa355b3",
       "hotSeat": "36ca84e10393",
-      "idCounters": "13ea3db25a4d",
-      "legendaryWonderHistory": "40c2cc2c5696",
+      "idCounters": "8c0ca7f670bd",
+      "legendaryWonderHistory": "10a6ac923b28",
       "legendaryWonderIntel": "44136fa355b3",
-      "legendaryWonderProjects": "48e2489f0591",
+      "legendaryWonderProjects": "97f0256122cd",
       "legendaryWonderTacticalEffects": "47b45e76467c",
       "map": "f8551b01cd04",
       "mapScript": "da8d666f962e",
@@ -130,11 +130,11 @@
       "tribalVillages": "993de2aedf43",
       "turn": "6b86b273ff34",
       "tutorial": "8036676ee8e5",
-      "units": "655961bc0fd3",
+      "units": "b43482450b50",
       "wars": "77b5821c1dcf",
       "winner": "74234e98afe7",
-      "wonderDiscoverers": "28c561f24664"
+      "wonderDiscoverers": "500066aabf3b"
     },
-    "traces": "4d4b10cc32e5"
+    "traces": "293d5df50e6c"
   }
 }

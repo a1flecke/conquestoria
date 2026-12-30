@@ -1,14 +1,13 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { EventBus } from '@/kernel/event-bus';
 import type { GameMap, GameState, HexCoord, Unit } from '@/core/types';
-import { foundCityInState } from '@/systems/city-founding-system';
 import { canFoundCityAt } from '@/domain/cities';
 import { isCityCenterTerrain } from '@/domain/world';
 import { getVisibility } from '@/domain/visibility';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { findPath, getDeniedTerritoryOwners, getUnloadDestinations } from '@/domain/units';
 import { createOperationalRouting, knownBlockedHexKeys } from './ai-operational-routing';
-import { dispatchEngineDisembark, dispatchEngineMove } from '@/engine/commands';
+import { dispatchEngineDisembark, dispatchEngineFoundCity, dispatchEngineMove } from '@/engine/commands';
 import { getCivilizationLiveness, requireMajorCiv } from '@/domain/civs';
 import { sameCoord } from '@/kernel/compare';
 
@@ -98,7 +97,12 @@ export function processAIResettlement(
 
   if (settler.transportId) return processEmbarkedSettler(state, civId, settler, bus);
   if (canFoundCityAt(state, settler.position)) {
-    return foundCityInState(state, settler.id, bus).state;
+    const founded = dispatchEngineFoundCity(state, {
+      actor: { kind: 'ai', civId },
+      settlerId: settler.id,
+      bus,
+    });
+    return founded.ok ? founded.state : state;
   }
 
   const map = planningMap(state, civId, settler);
@@ -129,7 +133,12 @@ export function processAIResettlement(
   const movedState = movement.state;
   const movedSettler = movedState.units[settler.id];
   if (movedSettler && !movedSettler.hasActed && movedSettler.movementPointsLeft > 0 && canFoundCityAt(movedState, movedSettler.position)) {
-    return foundCityInState(movedState, movedSettler.id, bus).state;
+    const founded = dispatchEngineFoundCity(movedState, {
+      actor: { kind: 'ai', civId },
+      settlerId: movedSettler.id,
+      bus,
+    });
+    return founded.ok ? founded.state : movedState;
   }
   return movedState;
 }

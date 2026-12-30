@@ -8,17 +8,20 @@ import type { CombatCommandPort, WorldCombatRule } from '@/systems/combat-comman
 import type { ExecuteUnitMoveResult, MovementCommandPort, TransportActionResult } from '@/domain/units';
 import type { PirateMutationResult } from '@/systems/pirate-behavior';
 import type { UnitAttackExecutionFailure, UnitAttackExecutionResult } from '@/systems/unit-attack-execution';
+import type { Result } from '@/kernel/result';
 import { dispatchCommand } from './dispatch';
 import {
   createAttackTargetCommand,
   createBeastMoveCommand,
   createDisembarkUnitCommand,
   createEmbarkUnitCommand,
+  createFoundCityCommand,
   createMoveUnitCommand,
   createPirateArmadaRelocateCommand,
   type AttackTargetMode,
   type CommandActor,
   type CommandResult,
+  type FoundCityFailureReason,
 } from './types';
 
 type EngineGameState = Parameters<typeof dispatchCommand>[0];
@@ -391,6 +394,60 @@ export function dispatchEngineBombardCity(
     attackerDied: outcome.attackerDied,
     ...(outcome.cityEvent !== undefined ? { cityEvent: outcome.cityEvent } : {}),
     ...(outcome.batteryEvent !== undefined ? { batteryEvent: outcome.batteryEvent } : {}),
+  };
+}
+
+export type EngineFoundCityResult = Result<
+  {
+    readonly state: EngineGameState;
+    readonly cityId: string;
+    readonly cityName: string;
+    readonly contactsDiscovered: number;
+  },
+  FoundCityFailureReason | 'unauthorized',
+  { readonly state: EngineGameState; readonly message: string }
+>;
+
+export function dispatchEngineFoundCity(
+  state: EngineGameState,
+  params: {
+    readonly actor: CommandActor;
+    readonly settlerId: string;
+    readonly bus?: EventBus;
+  },
+): EngineFoundCityResult {
+  const command = createFoundCityCommand({
+    actor: params.actor,
+    expectedRevision: currentRevision(state),
+    settlerId: params.settlerId,
+  });
+  const result = dispatchCommand(state, command);
+  if (!result.ok) {
+    if (result.foundCityRejection) {
+      return {
+        ok: false,
+        state,
+        reason: result.foundCityRejection.reason,
+        message: result.foundCityRejection.message,
+      };
+    }
+    return {
+      ok: false,
+      state,
+      reason: 'unauthorized',
+      message: result.detail ?? result.reason,
+    };
+  }
+  if (result.outcome.kind !== 'city:found') {
+    throw new Error(`Unexpected command outcome ${result.outcome.kind} for city:found`);
+  }
+  flushEvents(params.bus, result.events);
+  return {
+    ok: true,
+    state: result.state,
+    cityId: result.outcome.cityId,
+    cityName: result.outcome.cityName,
+    contactsDiscovered: result.outcome.contactsDiscovered,
   };
 }
 

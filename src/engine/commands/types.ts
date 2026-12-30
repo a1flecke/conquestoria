@@ -101,13 +101,21 @@ export interface AttackTargetCommand {
   readonly stampedeTargetCivId?: string;
 }
 
+export interface FoundCityCommand {
+  readonly type: 'city:found';
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly settlerId: string;
+}
+
 export type GameCommand =
   | MoveUnitCommand
   | EmbarkUnitCommand
   | DisembarkUnitCommand
   | BeastMoveCommand
   | PirateArmadaRelocateCommand
-  | AttackTargetCommand;
+  | AttackTargetCommand
+  | FoundCityCommand;
 
 export interface MoveUnitOutcome {
   readonly kind: 'unit:move';
@@ -197,13 +205,23 @@ export interface CityBombardTargetOutcome {
 
 export type AttackTargetOutcome = UnitAttackTargetOutcome | CityBombardTargetOutcome;
 
+export interface FoundCityOutcome {
+  readonly kind: 'city:found';
+  readonly settlerId: string;
+  readonly cityId: string;
+  readonly cityName: string;
+  readonly position: Readonly<HexCoord>;
+  readonly contactsDiscovered: number;
+}
+
 export type CommandOutcome =
   | MoveUnitOutcome
   | EmbarkUnitOutcome
   | DisembarkUnitOutcome
   | BeastMoveOutcome
   | PirateArmadaRelocateOutcome
-  | AttackTargetOutcome;
+  | AttackTargetOutcome
+  | FoundCityOutcome;
 
 export type CommandRejectionReason =
   | 'malformed-command'
@@ -219,7 +237,8 @@ export type CommandRejectionReason =
   | 'illegal-disembark'
   | 'illegal-beast-move'
   | 'illegal-armada-relocation'
-  | 'illegal-attack';
+  | 'illegal-attack'
+  | 'illegal-found-city';
 
 export interface TransportCommandRejection {
   readonly reason: TransportFailureReason;
@@ -228,6 +247,19 @@ export interface TransportCommandRejection {
 
 export interface AttackCommandRejection {
   readonly reason: UnitAttackExecutionFailure | CityBombardmentFailure;
+  readonly message: string;
+}
+
+export type FoundCityFailureReason =
+  | 'not-settler'
+  | 'not-living'
+  | 'no-action-points'
+  | 'embarked'
+  | 'air-based'
+  | 'blocked-site';
+
+export interface FoundCityCommandRejection {
+  readonly reason: FoundCityFailureReason;
   readonly message: string;
 }
 
@@ -246,6 +278,7 @@ export interface CommandRejectedPayload {
   readonly movementRejection?: MovementRejection;
   readonly transportRejection?: TransportCommandRejection;
   readonly attackRejection?: AttackCommandRejection;
+  readonly foundCityRejection?: FoundCityCommandRejection;
 }
 
 export type CommandResult<TOutcome = CommandOutcome> = Result<
@@ -424,5 +457,18 @@ export function createAttackTargetCommand(params: CreateAttackTargetCommandParam
     ...(params.embarkedAssault === true ? { embarkedAssault: true } : {}),
     ...(params.worldRule !== undefined ? { worldRule: params.worldRule } : {}),
     ...(params.stampedeTargetCivId !== undefined ? { stampedeTargetCivId: params.stampedeTargetCivId } : {}),
+  };
+}
+
+export function createFoundCityCommand(params: {
+  readonly actor: CommandActor;
+  readonly expectedRevision: CommandRevision;
+  readonly settlerId: string;
+}): FoundCityCommand {
+  return {
+    type: 'city:found',
+    actor: cloneActor(params.actor),
+    expectedRevision: cloneRevision(params.expectedRevision),
+    settlerId: params.settlerId,
   };
 }

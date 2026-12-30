@@ -1,5 +1,7 @@
 import type { GameState } from '@/core/types';
-import { isMinorCivAtWar, withUnit } from '@/domain/civs';
+import { formatCityFoundingBlockerMessage, getCityFoundingBlockers } from '@/domain/cities';
+import { getCivilizationLiveness, isMinorCivAtWar, withUnit } from '@/domain/civs';
+import { withCivilizationContactsFromVisibility } from '@/domain/visibility';
 import { GameEventBuffer } from '@/engine/turn/game-event-buffer';
 import type { Result } from '@/kernel/result';
 import { published } from '@/kernel/event-bus';
@@ -7,6 +9,7 @@ import { canonicalMapCoord, hexKey } from '@/kernel/hex-utils';
 import { classifyOwner, isMajorCivOwner } from '@/kernel/owner-kind';
 import { getUnitAttackProfile } from '@/systems/attack-targeting';
 import { resolveUnitCityBombardment } from '@/systems/city-bombardment-system';
+import { foundCityInState } from '@/systems/city-founding-system';
 import { applyOpportunisticWarPenaltyIfCrisisStruck } from '@/systems/crisis-interaction-system';
 import { declareMajorWar } from '@/systems/diplomacy-system';
 import { resolveOpponentKind } from '@/systems/diplomacy-war';
@@ -24,6 +27,7 @@ import {
   getUnitIdsAtCoord,
   loadUnitOntoTransport,
   unloadUnitFromTransport,
+  updateAndRefreshVisibility,
   validateUnitMove,
 } from '@/domain/units';
 import {
@@ -45,6 +49,9 @@ import type {
   DisembarkUnitOutcome,
   EmbarkUnitCommand,
   EmbarkUnitOutcome,
+  FoundCityCommand,
+  FoundCityCommandRejection,
+  FoundCityOutcome,
   GameCommand,
   MoveUnitCommand,
   MoveUnitOutcome,
@@ -62,6 +69,7 @@ function rejectCommand(
     readonly movementRejection?: Extract<CommandResult, { ok: false }>['movementRejection'];
     readonly transportRejection?: TransportCommandRejection;
     readonly attackRejection?: AttackCommandRejection;
+    readonly foundCityRejection?: FoundCityCommandRejection;
   },
 ): Extract<CommandResult, { ok: false }> {
   return {
@@ -74,6 +82,7 @@ function rejectCommand(
     ...(extras?.movementRejection !== undefined ? { movementRejection: extras.movementRejection } : {}),
     ...(extras?.transportRejection !== undefined ? { transportRejection: extras.transportRejection } : {}),
     ...(extras?.attackRejection !== undefined ? { attackRejection: extras.attackRejection } : {}),
+    ...(extras?.foundCityRejection !== undefined ? { foundCityRejection: extras.foundCityRejection } : {}),
   };
 }
 
@@ -565,6 +574,110 @@ function reduceAttackTarget(state: GameState, command: AttackTargetCommand): Com
   };
 }
 
+function reduceFoundCity(state: GameState, command: FoundCityCommand): CommandResult<FoundCityOutcome> {
+  const settler = state.units[command.settlerId];
+  if (!settler) {
+    return rejectCommand(state, 'unknown-unit', { detail: `Settler ${command.settlerId} does not exist.` });
+  }
+  if (settler.type !== 'settler') {
+    const message = 'Unit cannot found a city.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'not-settler', message },
+    });
+  }
+  if (typeof settler.health === 'number' && (!Number.isFinite(settler.health) || settler.health <= 0)) {
+    const message = 'Settler is not alive.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'not-living', message },
+    });
+  }
+  if (settler.airBase) {
+    const message = 'Settler cannot found a city while air-based.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'air-based', message },
+    });
+  }
+  if (settler.transportId) {
+    const message = 'Settler cannot found a city while aboard a transport.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'embarked', message },
+    });
+  }
+  if (settler.hasActed || !Number.isFinite(settler.movementPointsLeft) || settler.movementPointsLeft <= 0) {
+    const message = settler.hasActed ? 'Settler has already acted.' : 'Settler has no movement remaining.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'no-action-points', message },
+    });
+  }
+  if (!getCivilizationLiveness(state, settler.owner).living) {
+    const message = 'Settler owner is not living.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'not-living', message },
+    });
+  }
+  const blockers = getCityFoundingBlockers(state, settler.position);
+  if (blockers.length > 0) {
+    const message = formatCityFoundingBlockerMessage(blockers);
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'blocked-site', message },
+    });
+  }
+
+  const eventBuffer = new GameEventBuffer();
+  let founded;
+  try {
+    founded = foundCityInState(state, command.settlerId, eventBuffer);
+  } catch (error) {
+    eventBuffer.discard();
+    const message = error instanceof Error ? error.message : 'City cannot be founded here.';
+    return rejectCommand(state, 'illegal-found-city', {
+      detail: message,
+      foundCityRejection: { reason: 'blocked-site', message },
+    });
+  }
+
+  // Refresh the founding civilization's vision and first-contact records atomically inside
+  // the same command transaction so human and AI city founding share identical vision/contact
+  // consequences (#2465 M2.5).
+  const founderId = settler.owner;
+  let nextState = updateAndRefreshVisibility(founded.state, founderId);
+  const synced = withCivilizationContactsFromVisibility(nextState, founderId);
+  nextState = synced.state;
+  for (const contact of synced.contacts) {
+    eventBuffer.emit('civilization:first-contact', contact);
+  }
+
+  const nextSequence = (state.commandSequence ?? 0) + 1;
+  nextState = {
+    ...nextState,
+    commandSequence: nextSequence,
+  };
+  const foundedCity = nextState.cities[founded.cityId];
+  const position = foundedCity?.position ?? settler.position;
+
+  return {
+    ok: true,
+    state: nextState,
+    commandSequence: nextSequence,
+    events: eventBuffer.drain(),
+    outcome: {
+      kind: 'city:found',
+      settlerId: command.settlerId,
+      cityId: founded.cityId,
+      cityName: foundedCity?.name ?? founded.cityId,
+      position: { q: position.q, r: position.r },
+      contactsDiscovered: synced.contacts.length,
+    },
+  };
+}
+
 const COMMAND_HANDLERS: {
   readonly [K in GameCommand['type']]: (
     state: GameState,
@@ -577,6 +690,7 @@ const COMMAND_HANDLERS: {
   'unit:beast-move': reduceBeastMove,
   'unit:pirate-armada-relocate': reducePirateArmadaRelocate,
   'unit:attack-target': reduceAttackTarget,
+  'city:found': reduceFoundCity,
 };
 
 /**
@@ -607,5 +721,7 @@ export function dispatchCommand(state: GameState, command: GameCommand): Command
       return COMMAND_HANDLERS['unit:pirate-armada-relocate'](state, validated.command);
     case 'unit:attack-target':
       return COMMAND_HANDLERS['unit:attack-target'](state, validated.command);
+    case 'city:found':
+      return COMMAND_HANDLERS['city:found'](state, validated.command);
   }
 }
