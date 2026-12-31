@@ -1,6 +1,6 @@
 // src/systems/detection-system.ts
 import type { GameState, Unit } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import { isSpyUnitType, UNIT_DEFINITIONS } from '@/domain/roster';
 import { mapDistance } from '@/kernel/hex-utils';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -10,12 +10,13 @@ export function getPassiveDetectionChance(cityPopulation: number): number {
   return Math.min(0.20, 0.033 + population * 0.017);
 }
 
-export function processDetection(state: GameState, bus: EventBus): GameState {
+export function processDetection(state: GameState): CommandOutcome<GameState> {
   const rng = createSimulationRng(state, {
     domain: 'spy-detection',
     eventId: 'detection-turn',
   });
   let nextState = state;
+  const events: PendingEvent[] = [];
 
   for (const [spyUnitId, spyUnit] of Object.entries(state.units)) {
     if (!isSpyUnitType(spyUnit.type)) continue;
@@ -30,7 +31,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
       if (state.civilizations[detectingCivId]?.isEliminated) return;
       if (detectedByCivIds.has(detectingCivId)) return;
       detectedByCivIds.add(detectingCivId);
-      nextState = registerDetection(nextState, detectingCivId, spyUnit, wasDisguised, bus);
+      nextState = registerDetection(nextState, detectingCivId, spyUnit, wasDisguised, events);
     };
 
     // 1. Scout Hound detection
@@ -59,7 +60,7 @@ export function processDetection(state: GameState, bus: EventBus): GameState {
     }
   }
 
-  return nextState;
+  return { state: nextState, events };
 }
 
 function registerDetection(
@@ -67,17 +68,20 @@ function registerDetection(
   detectingCivId: string,
   spyUnit: Unit,
   wasDisguised: boolean,
-  bus: EventBus,
+  events: PendingEvent[],
 ): GameState {
   const civEsp = state.espionage?.[detectingCivId];
   if (!civEsp || !Number.isFinite(state.turn)) return state;
 
-  bus.emit('espionage:spy-detected-traveling', {
-    detectingCivId,
-    spyOwner: spyUnit.owner,
-    spyUnitId: spyUnit.id,
-    position: spyUnit.position,
-    wasDisguised,
+  events.push({
+    type: 'espionage:spy-detected-traveling',
+    data: {
+      detectingCivId,
+      spyOwner: spyUnit.owner,
+      spyUnitId: spyUnit.id,
+      position: spyUnit.position,
+      wasDisguised,
+    },
   });
 
   const detection = {

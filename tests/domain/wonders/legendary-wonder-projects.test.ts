@@ -1318,7 +1318,7 @@ describe('legendary-wonder-system', () => {
     for (let turn = 40; turn < 80; turn++) {
       const attempt = workingStateOf(state);
       attempt.turn = turn;
-      const result = processEspionageTurn(attempt, new EventBus());
+      const result = processEspionageTurn(attempt).state;
       if (fixtureValue(result.cities['city-river']).productionProgress < 40) {
         sabotagedState = workingStateOf(result);
         sabotageSucceeded = true;

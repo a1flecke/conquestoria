@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { ActiveCrisis, GameState } from '@/core/types';
 import { getAvailableMissions, resolveMissionResult, processEspionageTurn } from '@/systems/espionage-system';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
@@ -145,7 +145,7 @@ function findSabotageOutcomeTurn(wantDiscovered: boolean): { turn: number; next:
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('espionage:sabotage-relief-discovered', e => events.push(e));
-    const next = processEspionageTurn(state, bus);
+    const next = published(bus, processEspionageTurn(state));
     const sabotage = fixtureValue(next.activeCrises!['crisis-1']).sabotage;
     if (sabotage && sabotage.discovered === wantDiscovered) {
       return { turn, next, events };

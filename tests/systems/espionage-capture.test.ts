@@ -8,7 +8,6 @@ import {
   embedSpy, unembedSpy, attemptSweep, processEspionageTurn,
 } from '@/systems/espionage-system';
 import { recallSpiesFromRemovedCity, withdrawOwnSpiesFromCity } from '@/systems/spy-city-transitions';
-import { EventBus } from '@/kernel/event-bus';
 import type { GameState, Spy } from '@/core/types';
 import { completeCivs } from '../helpers/complete-civs';
 
@@ -447,19 +446,19 @@ describe('processEspionageTurn embedded spy cleanup', () => {
 
   it('keeps embedded spy when own city still exists and is owned by same civ', () => {
     const state = makeEmbedCleanupState(true, 'player');
-    const result = processEspionageTurn(state, new EventBus());
+    const result = processEspionageTurn(state).state;
     expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('embedded');
   });
 
   it('moves embedded spy to cooldown when target city is destroyed', () => {
     const state = makeEmbedCleanupState(false, 'player');
-    const result = processEspionageTurn(state, new EventBus());
+    const result = processEspionageTurn(state).state;
     expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('cooldown');
   });
 
   it('moves embedded spy to cooldown when target city is captured by enemy', () => {
     const state = makeEmbedCleanupState(true, 'enemy');
-    const result = processEspionageTurn(state, new EventBus());
+    const result = processEspionageTurn(state).state;
     expect(fixtureValue(fixtureValue(result.espionage!['player']).spies['spy-1']).status).toBe('cooldown');
   });
 });

@@ -6,7 +6,7 @@ import { createProductionCostContext } from '@/domain/production/production-cost
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { applyBuildingCI, createEspionageCivState, processEspionageTurn } from '@/systems/espionage-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState, Spy } from '@/core/types';
 
 describe('espionage building definitions', () => {
@@ -289,7 +289,7 @@ describe('security bureau — protects its own side\'s spies from being turned (
     const bus = new EventBus();
     const emitted: string[] = [];
     bus.on('espionage:spy-detected', () => emitted.push('detected'));
-    return { result: processEspionageTurn(state, bus), emitted };
+    return { result: published(bus, processEspionageTurn(state)), emitted };
   }
 
   it('the spy owner\'s bureau makes a capture resist turning when the draw falls under 0.5', () => {
@@ -309,8 +309,7 @@ describe('security bureau — protects its own side\'s spies from being turned (
   it('a capture that resisted is not re-rolled on a later turn', () => {
     const first = run(resistTurn, 'attacker').result;
     const later = { ...first, turn: allowTurn };
-    const bus = new EventBus();
-    const after = processEspionageTurn(later, bus);
+    const after = processEspionageTurn(later).state;
     expect(fixtureValue(fixtureValue(after.espionage!['attacker']).spies['spy1']).status).toBe('captured');
     expect(fixtureValue(fixtureValue(after.espionage!['attacker']).spies['spy1']).turnedBy).toBeUndefined();
   });
