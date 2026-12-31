@@ -2,6 +2,7 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { buildScenario } from '@/engine/setup/scenario-builder';
+import { buildDevScenario } from '@/engine/setup/dev-scenario-builder';
 import { ScenarioError, type ScenarioDefinition, type ScenarioStep } from '@/engine/setup/scenario-types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/domain/units/movement-legality.queries';
@@ -42,7 +43,7 @@ describe('buildScenario', () => {
     const site = getCoastStudySite(coast satisfies FreightCoast);
     const definition = SCENARIOS[name];
     expect(definition, 'the named coast is playable through the scenario loader').toBeDefined();
-    const state = buildScenario(fixtureValue(definition));
+    const state = buildDevScenario(fixtureValue(definition));
     const viewer = state.currentPlayer;
     const project = state.freightProject!;
     const trader = Object.values(state.units).find(unit => unit.owner === viewer && unit.type === 'naval_trader')!;
@@ -90,7 +91,7 @@ describe('buildScenario', () => {
   }, simTimeout(2500));
 
   it('shows why a moved Naval Trader blocks the first passage offer and how to find it', () => {
-    const state = buildScenario(SCENARIOS['freight-coast-01']!);
+    const state = buildDevScenario(SCENARIOS['freight-coast-01']!);
     const site = getCoastStudySite('01');
     const viewer = state.currentPlayer;
     expect(getCapitalComparison(state, viewer, site)?.passage).toBeDefined();
@@ -103,7 +104,7 @@ describe('buildScenario', () => {
   });
 
   it('charts the coast detour for a naval route with no coal order', () => {
-    const state = buildScenario(SCENARIOS['freight-coast-08']!);
+    const state = buildDevScenario(SCENARIOS['freight-coast-08']!);
     const site = getCoastStudySite('08');
     const viewer = state.currentPlayer;
     const result = establishTradeRoute(state, {
@@ -118,7 +119,7 @@ describe('buildScenario', () => {
   });
 
   it.each(['freight-strait-a', 'freight-strait-b'])('charts the known coal course on %s', name => {
-    const state = buildScenario(SCENARIOS[name]!);
+    const state = buildDevScenario(SCENARIOS[name]!);
     const viewer = state.currentPlayer;
     const closed = getFreightCourseForViewer(state, viewer)?.points.map(hexKey);
     const offer = getCapitalComparison(state, viewer)?.passage;
@@ -513,5 +514,31 @@ describe('hot-seat base', () => {
     const scout = Object.values(state.units).find(u => u.type === 'scout' && u.owner === 'player-1');
     expect(scout).toBeDefined();
     expect(fixtureValue(state.civilizations['player-1']).visibility.tiles[hexKey({ q: 0, r: 0 })]).toBe('visible');
+  });
+});
+
+describe('buildDevScenario (#2332 S2)', () => {
+  it('delegates generic steps to the shared production builder with identical output', () => {
+    const definition: ScenarioDefinition = {
+      name: 'shared-engine-parity',
+      description: 'Verify dev builder delegates core steps identically to buildScenario.',
+      seed: 'scenario-shared-engine-parity',
+      base: soloBase,
+      steps: [
+        { kind: 'terrain', position: { q: 2, r: 2 }, terrain: 'plains' },
+        { kind: 'unit', civId: 'player', type: 'scout', position: { q: 2, r: 2 } },
+        { kind: 'gold', civId: 'player', amount: 250 },
+      ],
+    };
+
+    const prodState = buildScenario(definition);
+    const devState = buildDevScenario(definition);
+
+    expect(withoutPlaythroughId(devState)).toEqual(withoutPlaythroughId(prodState));
+  });
+
+  it('builds dev-only freight scenarios through buildDevScenario', () => {
+    const state = buildDevScenario(fixtureValue(SCENARIOS['freight-strait-a']));
+    expect(state.freightProject?.homeCityId).toBe('strait-west');
   });
 });

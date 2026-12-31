@@ -16,8 +16,6 @@ import { applyCampStep } from '@/engine/setup/scenario-steps/camp-step';
 import { applyTechStep } from '@/engine/setup/scenario-steps/tech-step';
 import { applyDiplomacyStep } from '@/engine/setup/scenario-steps/diplomacy-step';
 import { applyGoldStep } from '@/engine/setup/scenario-steps/gold-step';
-import { configureFreightReplay } from '@/engine/setup/scenario-steps/freight-replay';
-import { configureFreightCoast } from '@/engine/setup/scenario-steps/freight-coast';
 
 function applyTerrainStep(state: GameState, step: Extract<ScenarioStep, { kind: 'terrain' }>): GameState {
   const key = hexKey(step.position);
@@ -26,7 +24,7 @@ function applyTerrainStep(state: GameState, step: Extract<ScenarioStep, { kind: 
   return { ...state, map: { ...state.map, tiles: { ...state.map.tiles, [key]: { ...tile, terrain: step.terrain } } } };
 }
 
-function applyStep(state: GameState, step: ScenarioStep): GameState {
+export function applyCoreScenarioStep(state: GameState, step: ScenarioStep): GameState {
   switch (step.kind) {
     case 'terrain': return applyTerrainStep(state, step);
     case 'unit': return applyUnitStep(state, step);
@@ -35,8 +33,6 @@ function applyStep(state: GameState, step: ScenarioStep): GameState {
     case 'tech': return applyTechStep(state, step);
     case 'diplomacy': return applyDiplomacyStep(state, step);
     case 'gold': return applyGoldStep(state, step);
-    case 'freight-coast': return configureFreightCoast(state, step.coast);
-    case 'freight-replay': return configureFreightReplay(state, step.shortDetour);
   }
 }
 
@@ -60,14 +56,17 @@ function refreshVisibilityAndContacts(state: GameState): GameState {
   return state;
 }
 
-export function buildScenario(definition: ScenarioDefinition): GameState {
+export function buildScenarioWithStepRunner<TStep extends { readonly kind: string }>(
+  definition: ScenarioDefinition<TStep>,
+  runStep: (state: GameState, step: TStep) => GameState,
+): GameState {
   let state: GameState = definition.base.kind === 'solo'
     ? createNewGame({ ...definition.base.config, seed: definition.seed })
     : createHotSeatGame(definition.base.config, definition.seed);
 
   definition.steps.forEach((step, index) => {
     try {
-      state = applyStep(state, step);
+      state = runStep(state, step);
     } catch (error) {
       if (error instanceof ScenarioError) throw error;
       const reason = error instanceof Error ? error.message : String(error);
@@ -76,4 +75,8 @@ export function buildScenario(definition: ScenarioDefinition): GameState {
   });
 
   return refreshVisibilityAndContacts(state);
+}
+
+export function buildScenario(definition: ScenarioDefinition): GameState {
+  return buildScenarioWithStepRunner(definition, applyCoreScenarioStep);
 }

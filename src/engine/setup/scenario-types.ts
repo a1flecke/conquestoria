@@ -5,7 +5,6 @@
  * 2026-08-16-issue-846-scenario-infrastructure-design.md for the full design.
  */
 import type { City, GameState, HexCoord, HexTile, HotSeatConfig, SoloSetupConfig, Unit, UnitType } from '@/core/types';
-import type { FreightCoast } from './scenario-steps/freight-study-sites';
 
 export type ScenarioState = GameState;
 
@@ -16,7 +15,7 @@ export class ScenarioError extends Error {
   }
 }
 
-interface TerrainStep {
+export interface TerrainStep {
   readonly kind: 'terrain';
   readonly position: HexCoord;
   readonly terrain: HexTile['terrain'];
@@ -73,18 +72,16 @@ export type ScenarioStep =
   | CampStep
   | TechStep
   | DiplomacyStep
-  | GoldStep
-  | { readonly kind: 'freight-coast'; readonly coast: FreightCoast }
-  | { readonly kind: 'freight-replay'; readonly shortDetour: boolean };
+  | GoldStep;
 
-type ScenarioBase =
+export type ScenarioBase =
   | { readonly kind: 'solo'; readonly config: SoloSetupConfig }
   | { readonly kind: 'hotSeat'; readonly config: HotSeatConfig };
 
-export interface ScenarioDefinition {
+export interface ScenarioDefinition<TStep extends { readonly kind: string } = ScenarioStep> {
   readonly name: string;
   readonly description: string;
   readonly seed: string;
   readonly base: ScenarioBase;
-  readonly steps: readonly ScenarioStep[];
+  readonly steps: readonly TStep[];
 }

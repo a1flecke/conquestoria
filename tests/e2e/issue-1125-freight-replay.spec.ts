@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { auditWithAxe, findPointerOnlyControls, focusIsWithin } from './helpers/a11y-audit';
 import { clickVisibleHex } from './helpers/canvas-interaction';
 import { openPrimaryPanel, reloadAfterTurnSaved, requestEndTurn, revealPrimaryTask } from './helpers/primary-action-bar';
-import { buildScenario } from '../../src/engine/setup/scenario-builder';
+import { buildDevScenario as buildScenario } from '../../src/engine/setup/dev-scenario-builder';
 import { SCENARIOS } from '../../src/engine/setup/scenarios';
 import { buildSelectedUnitHighlights } from '../../src/application/map-intents/selected-unit-highlights';
 import { mapDistance } from '../../src/kernel/hex-utils';

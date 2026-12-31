@@ -8,7 +8,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { CURRENT_SAVE_SCHEMA_VERSION } from '@/engine/persistence/save-migrations';
 import type { GameState, HotSeatConfig } from '@/core/types';
-import { buildScenario } from '@/engine/setup/scenario-builder';
+import { buildDevScenario as buildScenario } from '@/engine/setup/dev-scenario-builder';
 import { SCENARIOS } from '@/engine/setup/scenarios';
 
 /**

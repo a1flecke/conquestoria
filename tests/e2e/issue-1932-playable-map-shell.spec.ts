@@ -7,7 +7,7 @@ import { getTechById } from '@/domain/research/tech.queries';
 import { mapDistance } from '../../src/kernel/hex-utils';
 import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';
-import { buildScenario } from '../../src/engine/setup/scenario-builder';
+import { buildDevScenario as buildScenario } from '../../src/engine/setup/dev-scenario-builder';
 import { SCENARIOS } from '../../src/engine/setup/scenarios';
 
 test.use({ hasTouch: true });
