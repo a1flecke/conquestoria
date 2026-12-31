@@ -1,4 +1,4 @@
-import { published } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { Result } from '@/kernel/result';
 import { returnSpyHome, withEspionageCiv } from '@/systems/espionage-record';
 import { draftOf } from '@/kernel/immutability';
@@ -15,7 +15,6 @@ import type {
   SpyPromotion,
 } from '@/core/types';
 import type { AdvisorType } from '@/core/types/council';
-import type { EventBus } from '@/kernel/event-bus';
 import { createRng } from '@/kernel/deterministic-rng';
 import { mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { applySatelliteSurveillance, seeTilesWithOtherEyes } from '@/domain/visibility';
@@ -54,8 +53,8 @@ import { createSimulationRng } from '@/kernel/simulation-rng';
 /**
  * Espionage turn orchestration (#1009): the per-civ spy tick (`processSpyTurn`)
  * and the full state-level `processEspionageTurn`. This is the only espionage
- * module that mutates `GameState` and emits bus events; the phase order, RNG
- * seeds and draw order are byte-identical to the pre-split implementation.
+ * module that updates `GameState` and returns espionage turn events; the phase order,
+ * RNG seeds and draw order are byte-identical to the pre-split implementation.
  */
 // --- Turn events (returned from processSpyTurn for bus emission) ---
 
@@ -176,7 +175,7 @@ function pruneDetectedThreats(
  * is told once. A Security Bureau anywhere in the *spy owner's* empire makes each capture 50% likely to resist,
  * decided once per capture so later turns cannot re-roll it.
  */
-function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, bus: EventBus): GameState {
+function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, outEvents: PendingEvent[]): GameState {
   const ownerHasSecurityBureau = (state.civilizations[civId]?.cities ?? [])
     .some(cityId => state.cities[cityId]?.owner === civId && state.cities[cityId].buildings.includes('security-bureau'));
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
@@ -192,11 +191,14 @@ function turnEligibleCapturedSpiesForCiv(state: GameState, civId: string, bus: E
       continue;
     }
     state = { ...state, espionage: turnCapturedSpy(state.espionage!, { captorId, spyOwner: civId, spyId: spy.id, turn: state.turn }) };
-    bus.emit('espionage:spy-detected', {
-      detectingCivId: captorId,
-      spyOwner: civId,
-      spyId: spy.id,
-      cityId: spy.targetCityId ?? '',
+    outEvents.push({
+      type: 'espionage:spy-detected',
+      data: {
+        detectingCivId: captorId,
+        spyOwner: civId,
+        spyId: spy.id,
+        cityId: spy.targetCityId ?? '',
+      },
     });
   }
   return state;
@@ -212,26 +214,29 @@ function withSpy(state: GameState, civId: string, spy: Spy): GameState {
  * double agent was exposed, or that the debrief found nothing (which is not proof the spy is clean). The captor
  * learns its agent was burned.
  */
-function resolveDueDebriefsForCiv(state: GameState, civId: string, bus: EventBus): GameState {
+function resolveDueDebriefsForCiv(state: GameState, civId: string, outEvents: PendingEvent[]): GameState {
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if (spy.debriefUntilTurn === undefined || spy.debriefUntilTurn > state.turn) continue;
     const roll = createSimulationRng(state, { domain: 'spy-debrief', actorId: spy.id })();
     const outcome = finishDebrief(requireIndex(state.espionage!, civId), spy.id, state.turn, roll);
     state = { ...state, espionage: { ...state.espionage, [civId]: outcome.state } };
     if (outcome.exposed) {
-      bus.emit('espionage:double-agent-exposed', {
-        ownerCivId: civId, captorCivId: outcome.exposed.captorCivId, spyId: spy.id, spyName: spy.name,
-        falseReportCount: outcome.exposed.falseReportCount, turnsTurned: outcome.exposed.turnsTurned,
+      outEvents.push({
+        type: 'espionage:double-agent-exposed',
+        data: {
+          ownerCivId: civId, captorCivId: outcome.exposed.captorCivId, spyId: spy.id, spyName: spy.name,
+          falseReportCount: outcome.exposed.falseReportCount, turnsTurned: outcome.exposed.turnsTurned,
+        },
       });
     } else {
-      bus.emit('espionage:debrief-clean', { civId, spyId: spy.id, spyName: spy.name });
+      outEvents.push({ type: 'espionage:debrief-clean', data: { civId, spyId: spy.id, spyName: spy.name } });
     }
   }
   return state;
 }
 
 /**
- * Apply every `processSpyTurn` event for one civilization: bus emission, state
+ * Apply every `processSpyTurn` event for one civilization: event collection, state
  * mutation, bilateral diplomacy and earned-intel persistence. Returns the
  * possibly-reassigned `state` and the civ's final `EspionageCivState`.
  */
@@ -241,7 +246,7 @@ function applySpyTurnEvents(
   civEspBefore: EspionageCivState,
   initialEsp: EspionageCivState,
   events: SpyTurnEvent[],
-  bus: EventBus,
+  outEvents: PendingEvent[],
   consequences: EspionageConsequence[],
 ): { state: GameState; espionageCiv: EspionageCivState } {
   let state = initialState;
@@ -263,9 +268,12 @@ function applySpyTurnEvents(
           state = withEspionageCiv(state, civId, updatedEsp);
         };
 
-        bus.emit('espionage:mission-succeeded', {
-          civId, spyId: evt.spyId, missionType,
-          result: result as Record<string, unknown>,
+        outEvents.push({
+          type: 'espionage:mission-succeeded',
+          data: {
+            civId, spyId: evt.spyId, missionType,
+            result: result as Record<string, unknown>,
+          },
         });
 
         // Apply scout_area results — reveal tiles for spying civ
@@ -282,7 +290,7 @@ function applySpyTurnEvents(
             state = withMajorCiv(state, civId, current => ({
               ...current, techState: { ...current.techState, completed: [...current.techState.completed, stolenId] },
             }));
-            bus.emit('tech:completed', { civId, techId: stolenId });
+            outEvents.push({ type: 'tech:completed', data: { civId, techId: stolenId } });
             completedStolenTech = true;
           }
           const thisSpy = updatedEsp.spies[evt.spyId];
@@ -304,7 +312,9 @@ function applySpyTurnEvents(
             state = withEspionageCiv(state, civId, updatedEsp);
           }
           if (completedStolenTech) {
-            state = published(bus, applyResearchCompletionConsequences(state, civId, stolenId));
+            const researchOutcome = applyResearchCompletionConsequences(state, civId, stolenId);
+            state = researchOutcome.state;
+            outEvents.push(...researchOutcome.events);
           }
         }
 
@@ -366,7 +376,7 @@ function applySpyTurnEvents(
               state = applyInteractionReputation(
                 state, civId, targetCivId, getCrisisInteractionDefinition('sabotage_relief')!,
               );
-              bus.emit('espionage:sabotage-relief-discovered', { crisisId, actorCivId: civId, targetCivId });
+              outEvents.push({ type: 'espionage:sabotage-relief-discovered', data: { crisisId, actorCivId: civId, targetCivId } });
             }
           }
         }
@@ -417,10 +427,13 @@ function applySpyTurnEvents(
             },
           }));
           if (disabled) {
-            bus.emit('espionage:advisor-assassinated', {
-              targetCivId,
-              advisorType: result.assassinatedAdvisor as AdvisorType,
-              disabledUntilTurn: result.disabledUntilTurn as number,
+            outEvents.push({
+              type: 'espionage:advisor-assassinated',
+              data: {
+                targetCivId,
+                advisorType: result.assassinatedAdvisor as AdvisorType,
+                disabledUntilTurn: result.disabledUntilTurn as number,
+              },
             });
           }
         }
@@ -440,9 +453,7 @@ function applySpyTurnEvents(
               ...current, diplomacy: modifyRelationship(current.diplomacy, civA, penalty),
             }));
           }
-          bus.emit('espionage:documents-forged', {
-            civA, civB, relationshipPenalty: penalty,
-          });
+          outEvents.push({ type: 'espionage:documents-forged', data: { civA, civB, relationshipPenalty: penalty } });
         }
 
         // flip_loyalty (#524 MR2a): record the authoritative transfer as an explicit
@@ -482,7 +493,7 @@ function applySpyTurnEvents(
             const idCounters = draftOf(state.idCounters);
             const hostileUnit = createUnit(ARMS_SMUGGLING_SPAWN.unitType, ARMS_SMUGGLING_SPAWN.ownerId, pos, idCounters);
             state = { ...withUnit(state, hostileUnit), idCounters };
-            bus.emit('unit:created', { unit: hostileUnit });
+            outEvents.push({ type: 'unit:created', data: { unit: hostileUnit } });
           }
         }
 
@@ -525,7 +536,7 @@ function applySpyTurnEvents(
                 },
               },
             };
-            bus.emit('espionage:official-bribed', { civId, targetCivId, amount });
+            outEvents.push({ type: 'espionage:official-bribed', data: { civId, targetCivId, amount } });
           }
         }
 
@@ -553,7 +564,7 @@ function applySpyTurnEvents(
                 },
               };
             }
-            bus.emit('espionage:scandal-exposed', { civId, targetCivId, partnerCivIds: partners });
+            outEvents.push({ type: 'espionage:scandal-exposed', data: { civId, targetCivId, partnerCivIds: partners } });
           }
         }
 
@@ -592,9 +603,7 @@ function applySpyTurnEvents(
           };
           state = withEspionageCiv(state, civId, updatedEsp);
           noteFalseReport('troops', targetCityId);
-          bus.emit('espionage:intel-report-acquired', {
-            civId, spyId: evt.spyId, missionType, targetCivId,
-          });
+          outEvents.push({ type: 'espionage:intel-report-acquired', data: { civId, spyId: evt.spyId, missionType, targetCivId } });
         }
 
         if (missionType === 'gather_intel' && result.techProgress) {
@@ -622,9 +631,7 @@ function applySpyTurnEvents(
           state = withEspionageCiv(state, civId, updatedEsp);
           noteFalseReport('intel', targetCivId);
           state = recordDominationPoliticalReport(state, civId, targetCivId);
-          bus.emit('espionage:intel-report-acquired', {
-            civId, spyId: evt.spyId, missionType, targetCivId,
-          });
+          outEvents.push({ type: 'espionage:intel-report-acquired', data: { civId, spyId: evt.spyId, missionType, targetCivId } });
         }
 
         if (missionType === 'identify_resources' && result.resources) {
@@ -637,9 +644,7 @@ function applySpyTurnEvents(
           };
           state = withEspionageCiv(state, civId, updatedEsp);
           noteFalseReport('resources', targetCityId);
-          bus.emit('espionage:intel-report-acquired', {
-            civId, spyId: evt.spyId, missionType, targetCivId,
-          });
+          outEvents.push({ type: 'espionage:intel-report-acquired', data: { civId, spyId: evt.spyId, missionType, targetCivId } });
         }
 
         if (missionType === 'monitor_diplomacy' && result.relationships) {
@@ -656,9 +661,7 @@ function applySpyTurnEvents(
           };
           state = withEspionageCiv(state, civId, updatedEsp);
           noteFalseReport('diplomacy', targetCivId);
-          bus.emit('espionage:intel-report-acquired', {
-            civId, spyId: evt.spyId, missionType, targetCivId,
-          });
+          outEvents.push({ type: 'espionage:intel-report-acquired', data: { civId, spyId: evt.spyId, missionType, targetCivId } });
         }
 
         // Hostile operations (#419): announce a disruption that actually changed something, once, after its effect is applied
@@ -672,7 +675,7 @@ function applySpyTurnEvents(
             };
             // #419 PR 2: the victim's own ledger remembers it, so later evidence can reveal the actor.
             state = recordOperationIncident(state, landed);
-            bus.emit('espionage:operation-landed', landed);
+            outEvents.push({ type: 'espionage:operation-landed', data: landed });
           }
         }
 
@@ -709,20 +712,21 @@ function applySpyTurnEvents(
             }));
           }
         }
-        bus.emit('espionage:spy-expelled', {
-          civId,
-          spyId: evt.spyId,
-          spyName: spy?.name ?? 'Your spy',
-          fromCivId: targetCivId,
-          cooldownTurns: spy?.cooldownTurns ?? 0,
+        outEvents.push({
+          type: 'espionage:spy-expelled',
+          data: {
+            civId,
+            spyId: evt.spyId,
+            spyName: spy?.name ?? 'Your spy',
+            fromCivId: targetCivId,
+            cooldownTurns: spy?.cooldownTurns ?? 0,
+          },
         });
         break;
       }
 
       case 'spy_promoted':
-        bus.emit('espionage:spy-promoted', {
-          civId, spyId: evt.spyId, promotion: evt.promotion,
-        });
+        outEvents.push({ type: 'espionage:spy-promoted', data: { civId, spyId: evt.spyId, promotion: evt.promotion } });
         break;
 
       case 'spy_captured': {
@@ -745,9 +749,7 @@ function applySpyTurnEvents(
           updatedEsp = { ...updatedEsp, spies: { ...updatedEsp.spies, [evt.spyId]: { ...requireIndex(updatedEsp.spies, evt.spyId), capturedOnTurn: state.turn } } };
           state = withEspionageCiv(state, civId, updatedEsp);
         }
-        bus.emit('espionage:spy-captured', {
-          capturingCivId: targetCivId, spyOwner: civId, spyId: evt.spyId,
-        });
+        outEvents.push({ type: 'espionage:spy-captured', data: { capturingCivId: targetCivId, spyOwner: civId, spyId: evt.spyId } });
         break;
       }
     }
@@ -762,15 +764,13 @@ function replaceSpy(state: GameState, civId: string, spy: Spy): GameState {
 }
 
 /** Recall spies whose target city is gone, and embedded spies whose own city fell. */
-function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventBus): GameState {
+function recallSpiesFromLostTargets(state: GameState, civId: string, outEvents: PendingEvent[]): GameState {
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if ((spy.status === 'stationed' || spy.status === 'on_mission') && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity) {
         state = replaceSpy(state, civId, returnSpyHome(spy));
-        bus.emit('espionage:spy-recalled', {
-          civId, spyId: spy.id, reason: 'city_destroyed',
-        });
+        outEvents.push({ type: 'espionage:spy-recalled', data: { civId, spyId: spy.id, reason: 'city_destroyed' } });
       }
     }
     // Clean up embedded spies when their own city is destroyed or captured
@@ -784,9 +784,7 @@ function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventB
           targetCityId: null,
           position: null,
         });
-        bus.emit('espionage:spy-recalled', {
-          civId, spyId: spy.id, reason: 'city_destroyed',
-        });
+        outEvents.push({ type: 'espionage:spy-recalled', data: { civId, spyId: spy.id, reason: 'city_destroyed' } });
       }
     }
   }
@@ -794,7 +792,7 @@ function recallSpiesFromLostTargets(state: GameState, civId: string, bus: EventB
 }
 
 /** Auto-exfiltrate spies whose infiltration city changed hands or was destroyed. */
-function autoExfiltrateDisplacedSpies(state: GameState, civId: string, bus: EventBus): GameState {
+function autoExfiltrateDisplacedSpies(state: GameState, civId: string, outEvents: PendingEvent[]): GameState {
   const toAutoExfil: Array<{ spyId: string; cityId: string }> = [];
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if ((spy.status === 'stationed' || spy.status === 'on_mission') && spy.infiltrationCityId) {
@@ -809,13 +807,13 @@ function autoExfiltrateDisplacedSpies(state: GameState, civId: string, bus: Even
     const spy = requireIndex(state.espionage!, civId).spies[spyId];
     if (!spy) continue;
     state = replaceSpy(state, civId, returnSpyHome(spy, 5));
-    bus.emit('espionage:spy-auto-exfiltrated', { civId, spyId, cityId });
+    outEvents.push({ type: 'espionage:spy-auto-exfiltrated', data: { civId, spyId, cityId } });
   }
   return state;
 }
 
 /** Passive capture risk for cooldown spies still embedded in a foreign city. */
-function applyPassiveCaptureDetection(state: GameState, civId: string, bus: EventBus): GameState {
+function applyPassiveCaptureDetection(state: GameState, civId: string, outEvents: PendingEvent[]): GameState {
   const passiveRng = createSimulationRng(state, {
     domain: 'spy-passive-detect',
     actorId: civId,
@@ -858,22 +856,20 @@ function applyPassiveCaptureDetection(state: GameState, civId: string, bus: Even
         }));
       }
     }
-    bus.emit('espionage:spy-captured', { capturingCivId: capturedById ?? '', spyOwner: civId, spyId });
+    outEvents.push({ type: 'espionage:spy-captured', data: { capturingCivId: capturedById ?? '', spyOwner: civId, spyId } });
   }
   return state;
 }
 
 /** Stationed spies passively reveal fog around their target and report nearby troops. */
-function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus: EventBus): GameState {
+function applyStationedSpyPassiveAbilities(state: GameState, civId: string, outEvents: PendingEvent[]): GameState {
   for (const spy of Object.values(requireIndex(state.espionage!, civId).spies)) {
     if (spy.status === 'stationed' && spy.targetCivId && spy.targetCityId) {
       const targetCity = state.cities[spy.targetCityId];
       if (!targetCity) {
         // City was destroyed/captured — recall spy to idle
         state = replaceSpy(state, civId, returnSpyHome(spy));
-        bus.emit('espionage:spy-recalled', {
-          civId, spyId: spy.id, reason: 'city_destroyed',
-        });
+        outEvents.push({ type: 'espionage:spy-recalled', data: { civId, spyId: spy.id, reason: 'city_destroyed' } });
         continue;
       }
 
@@ -894,9 +890,12 @@ function applyStationedSpyPassiveAbilities(state: GameState, civId: string, bus:
         }
       }
       if (nearbyUnits.length > 0) {
-        bus.emit('espionage:mission-succeeded', {
-          civId, spyId: spy.id, missionType: 'monitor_troops',
-          result: { nearbyUnits, passive: true } as Record<string, unknown>,
+        outEvents.push({
+          type: 'espionage:mission-succeeded',
+          data: {
+            civId, spyId: spy.id, missionType: 'monitor_troops',
+            result: { nearbyUnits, passive: true } as Record<string, unknown>,
+          },
         });
       }
     }
@@ -943,7 +942,7 @@ function decaySpyUnrest(state: GameState): GameState {
 function applyEspionageConsequences(
   state: GameState,
   consequences: EspionageConsequence[],
-  bus: EventBus,
+  outEvents: PendingEvent[],
 ): GameState {
   for (const consequence of consequences) {
     switch (consequence.kind) {
@@ -951,14 +950,16 @@ function applyEspionageConsequences(
         const { cityId, civId, victimCivId } = consequence.event;
         if (state.cities[cityId]?.owner === victimCivId) {
           state = transferCapturedCityOwnership(state, cityId, civId, state.turn);
-          bus.emit('espionage:city-flipped', consequence.event);
+          outEvents.push({ type: 'espionage:city-flipped', data: consequence.event });
         }
         break;
       }
       case 'remove-trade-route': {
         if (state.marketplace?.tradeRoutes.some(r => r.id === consequence.event.routeId)) {
-          state = published(bus, removeRouteById(state, consequence.event.routeId, 'espionage'));
-          bus.emit('espionage:courier-intercepted', consequence.event);
+          const removed = removeRouteById(state, consequence.event.routeId, 'espionage');
+          state = removed.state;
+          outEvents.push(...removed.events);
+          outEvents.push({ type: 'espionage:courier-intercepted', data: consequence.event });
         }
         break;
       }
@@ -976,18 +977,19 @@ function applyEspionageConsequences(
  * in the exact pre-split order. It owns no rule of its own -- it sequences the
  * domain transitions above.
  */
-export function processEspionageTurn(state: GameState, bus: EventBus): GameState {
-  if (!state.espionage) return state;
+export function processEspionageTurn(state: GameState): CommandOutcome<GameState> {
+  if (!state.espionage) return { state, events: [] };
 
   const turnSeed = `esp-turn-${state.gameId ?? 'legacy'}-${state.turn}`;
   // #1201: authoritative mission consequences are collected during the per-civ loop
   // and applied here, by the turn itself, after `decaySpyUnrest` (where turn-manager.ts
   // used to apply them from the emitted events).
   const consequences: EspionageConsequence[] = [];
+  const emitted: PendingEvent[] = [];
 
   for (const civId of Object.keys(state.espionage!)) {
-    state = turnEligibleCapturedSpiesForCiv(state, civId, bus);
-    state = resolveDueDebriefsForCiv(state, civId, bus);
+    state = turnEligibleCapturedSpiesForCiv(state, civId, emitted);
+    state = resolveDueDebriefsForCiv(state, civId, emitted);
 
     state = withEspionageCiv(state, civId, pruneDetectedThreats(requireIndex(state.espionage!, civId), state.turn));
     const civEspBefore: EspionageCivState = requireIndex(state.espionage!, civId);
@@ -997,19 +999,19 @@ export function processEspionageTurn(state: GameState, bus: EventBus): GameState
     const events = spyTurnResult.events;
     state = withEspionageCiv(state, civId, spyTurnResult.state);
 
-    const eventOutcome = applySpyTurnEvents(state, civId, civEspBefore, spyTurnResult.state, events, bus, consequences);
+    const eventOutcome = applySpyTurnEvents(state, civId, civEspBefore, spyTurnResult.state, events, emitted, consequences);
     state = eventOutcome.state;
     state = withEspionageCiv(state, civId, eventOutcome.espionageCiv);
 
-    state = recallSpiesFromLostTargets(state, civId, bus);
-    state = autoExfiltrateDisplacedSpies(state, civId, bus);
-    state = applyPassiveCaptureDetection(state, civId, bus);
-    state = applyStationedSpyPassiveAbilities(state, civId, bus);
+    state = recallSpiesFromLostTargets(state, civId, emitted);
+    state = autoExfiltrateDisplacedSpies(state, civId, emitted);
+    state = applyPassiveCaptureDetection(state, civId, emitted);
+    state = applyStationedSpyPassiveAbilities(state, civId, emitted);
     state = refreshMaxSpies(state, civId);
   }
 
   state = decaySpyUnrest(state);
-  state = applyEspionageConsequences(state, consequences, bus);
+  state = applyEspionageConsequences(state, consequences, emitted);
 
   // #419 PR 2: evidence that arrived this turn (a captured spy, a detected threat) reveals the actor of an earlier
   // operation exactly once. The notice goes to the victim only. A human victim's forced Go-public response is
@@ -1017,15 +1019,15 @@ export function processEspionageTurn(state: GameState, bus: EventBus): GameState
   for (const victimId of Object.keys(state.espionage ?? {})) {
     const outcome = traceOperationIncidents(state, victimId);
     state = outcome.state;
-    for (const traced of outcome.traced) bus.emit('espionage:incident-traced', traced);
+    for (const traced of outcome.traced) emitted.push({ type: 'espionage:incident-traced', data: traced });
     const victim = state.civilizations[victimId];
     if (victim?.isHuman && !victim.isEliminated) {
       const auto = autoExposeConfirmedIncidents(state, victimId);
       state = auto.state;
-      for (const exposure of auto.exposures) bus.emit('espionage:went-public', exposure);
+      for (const exposure of auto.exposures) emitted.push({ type: 'espionage:went-public', data: exposure });
     }
   }
-  return state;
+  return { state, events: emitted };
 }
 
 export type SweepDenialReason = 'no-spy' | 'not-embedded' | 'already-swept';
@@ -1036,7 +1038,7 @@ export const SWEEP_DENIAL_MESSAGES: Record<SweepDenialReason, string> = {
   'already-swept': 'This spy has already run a sweep this turn.',
 };
 
-export type SweepResult = Result<{ state: GameState; expelledSpyIds: string[] }, SweepDenialReason>;
+export type SweepResult = Result<{ state: GameState; expelledSpyIds: string[]; events: readonly PendingEvent[] }, SweepDenialReason>;
 
 /**
  * A counter-intelligence sweep by a spy guarding one of the sweeper's cities, for the player's panel and
@@ -1049,7 +1051,6 @@ export function runCounterIntelSweep(
   state: GameState,
   sweeperCivId: string,
   spyId: string,
-  bus?: EventBus,
 ): SweepResult {
   const sweeperEsp = state.espionage?.[sweeperCivId];
   const spy = sweeperEsp?.spies[spyId];
@@ -1060,6 +1061,7 @@ export function runCounterIntelSweep(
   const swept = attemptSweep(sweeperEsp, spyId, `sweep-${state.gameId ?? 'legacy'}-${spyId}-${state.turn}`, state);
   let next: GameState = { ...state, espionage: { ...state.espionage, [sweeperCivId]: swept.state } };
   const expelledSpyIds: string[] = [];
+  const events: PendingEvent[] = [];
   for (const [ownerId, ownerEsp] of Object.entries(state.espionage ?? {}).sort(([a], [b]) => a.localeCompare(b))) {
     if (ownerId === sweeperCivId) continue;
     for (const caughtId of swept.detectedSpyIds.filter(id => ownerEsp.spies[id]).sort()) {
@@ -1078,10 +1080,13 @@ export function runCounterIntelSweep(
         };
       }
       expelledSpyIds.push(caughtId);
-      bus?.emit('espionage:spy-expelled', {
-        civId: ownerId, spyId: caughtId, spyName: caught.name, fromCivId: sweeperCivId, cooldownTurns: EXPULSION_COOLDOWN,
+      events.push({
+        type: 'espionage:spy-expelled',
+        data: {
+          civId: ownerId, spyId: caughtId, spyName: caught.name, fromCivId: sweeperCivId, cooldownTurns: EXPULSION_COOLDOWN,
+        },
       });
     }
   }
-  return { ok: true, state: next, expelledSpyIds };
+  return { ok: true, state: next, expelledSpyIds, events };
 }

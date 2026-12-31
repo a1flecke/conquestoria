@@ -1,7 +1,7 @@
 import type { WorkingState } from '@/core/working-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState, HexCoord, TerrainType as Terrain } from '@/core/types';
 import { processEspionageTurn } from '@/systems/espionage-system';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
@@ -93,7 +93,7 @@ function succeededTurns(neighbours: Record<string, Terrain>): Array<{ turn: numb
     const bus = new EventBus();
     let succeeded = false;
     bus.on('espionage:mission-succeeded', () => { succeeded = true; });
-    const next = processEspionageTurn(state, bus);
+    const next = published(bus, processEspionageTurn(state));
     if (succeeded) runs.push({ turn, next });
   }
   return runs;

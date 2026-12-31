@@ -1,7 +1,7 @@
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { GameEvents, GameState, Spy, SpyMissionType } from '@/core/types';
 import { foundCity } from '@/domain/cities/city-founding.commands';
@@ -55,7 +55,7 @@ function succeed(base: GameState, missionType: SpyMissionType): GameState {
     const bus = new EventBus();
     let acquired = false;
     bus.on('espionage:intel-report-acquired', () => { acquired = true; });
-    const result = processEspionageTurn(state, bus);
+    const result = published(bus, processEspionageTurn(state));
     if (acquired) return result;
   }
   throw new Error(`${missionType} never succeeded`);
@@ -160,7 +160,7 @@ describe('debriefing a stationed spy', () => {
       let clean = 0;
       bus.on('espionage:double-agent-exposed', e => exposed.push(e));
       bus.on('espionage:debrief-clean', () => { clean += 1; });
-      const result = processEspionageTurn(due, bus);
+      const result = published(bus, processEspionageTurn(due));
       expect(exposed.length + clean).toBe(1);
       expect(fixtureValue(fixtureValue(result.espionage!.player).spies['spy-1']).debriefUntilTurn).toBeUndefined();
       if (exposed.length) {
@@ -199,7 +199,7 @@ describe('capture and turning', () => {
       let turnedNotices = 0;
       bus.on('espionage:spy-captured', () => { captured = true; });
       bus.on('espionage:spy-detected', () => { turnedNotices += 1; });
-      const after = processEspionageTurn({ ...base, turn, espionage: { ...base.espionage!, player: started } }, bus);
+      const after = published(bus, processEspionageTurn({ ...base, turn, espionage: { ...base.espionage!, player: started } }));
       if (!captured) continue;
 
       const caught = fixtureValue(after.espionage!.player).spies['spy-1'];
@@ -211,7 +211,7 @@ describe('capture and turning', () => {
       const nextBus = new EventBus();
       let nextNotices = 0;
       nextBus.on('espionage:spy-detected', () => { nextNotices += 1; });
-      const next = processEspionageTurn({ ...after, turn: turn + 1 }, nextBus);
+      const next = published(nextBus, processEspionageTurn({ ...after, turn: turn + 1 }));
       expect(fixtureValue(next.espionage!.player).spies['spy-1']).toMatchObject({ status: 'stationed', turnedBy: targetCivId, turnedOnTurn: turn + 1 });
       expect(nextNotices).toBe(1);
       return;
@@ -255,7 +255,7 @@ describe('capture and turning', () => {
     const bus = new EventBus();
     let detectedCount = 0;
     bus.on('espionage:spy-detected', () => { detectedCount += 1; });
-    const next = processEspionageTurn(eliminatedCaptorState, bus);
+    const next = published(bus, processEspionageTurn(eliminatedCaptorState));
     expect(fixtureValue(fixtureValue(next.espionage!.player).spies['spy-1']).turnedBy).toBeUndefined();
     expect(detectedCount).toBe(0);
   });

@@ -3,7 +3,7 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type { GameState, Spy, EspionageCivState } from '@/core/types';
 import {
   createEspionageCivState,
@@ -242,7 +242,7 @@ describe('auto-exfiltrate on city capture', () => {
     });
     state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
-    state = workingStateOf(processEspionageTurn(state, bus));
+    state = workingStateOf(published(bus, processEspionageTurn(state)));
     expect(events).toHaveLength(1);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).status).toBe('cooldown');
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).infiltrationCityId).toBeNull();
@@ -262,7 +262,7 @@ describe('auto-exfiltrate on city capture', () => {
     });
     state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
-    state = workingStateOf(processEspionageTurn(state, bus));
+    state = workingStateOf(published(bus, processEspionageTurn(state)));
     expect(events).toHaveLength(0);
     expect(fixtureValue(fixtureValue(state.espionage!.player).spies['spy-1']).status).toBe('stationed');
   });
@@ -292,9 +292,9 @@ describe('auto-exfiltrate on city capture', () => {
     });
     state.espionage!.player = { ...fixtureValue(state.espionage!.player), spies: { 'spy-1': spy } };
 
-    state = workingStateOf(processEspionageTurn(state, bus)); // turn 1: capture detected → fires once
-    state = workingStateOf(processEspionageTurn(state, bus)); // turn 2: spy now cooldown, no city inside → no re-fire
-    state = workingStateOf(processEspionageTurn(state, bus)); // turn 3: same
+    state = workingStateOf(published(bus, processEspionageTurn(state))); // turn 1: capture detected → fires once
+    state = workingStateOf(published(bus, processEspionageTurn(state))); // turn 2: spy now cooldown, no city inside → no re-fire
+    state = workingStateOf(published(bus, processEspionageTurn(state))); // turn 3: same
 
     expect(events).toHaveLength(1);
   });
@@ -456,7 +456,7 @@ describe('cooldown-mode toggle and passive detection', () => {
     owned(s.espionage, 'ai-egypt').counterIntelligence = { 'city-egypt-1': 0 };
     for (let i = 0; i < 50; i++) {
       s = { ...s, turn: s.turn + 1 };
-      s = processEspionageTurn(s, bus);
+      s = published(bus, processEspionageTurn(s));
     }
     expect(captures).toBeLessThanOrEqual(2);
   });
@@ -472,7 +472,7 @@ describe('cooldown-mode toggle and passive detection', () => {
     owned(s.espionage, 'ai-egypt').counterIntelligence = { 'city-egypt-1': 80 };
     for (let i = 0; i < 50; i++) {
       s = { ...s, turn: s.turn + 1 };
-      s = processEspionageTurn(s, bus);
+      s = published(bus, processEspionageTurn(s));
     }
     expect(captures).toBeGreaterThanOrEqual(1);
   });
@@ -480,7 +480,6 @@ describe('cooldown-mode toggle and passive detection', () => {
 
 describe('AI parity — steal-tech dedup', () => {
   it('processEspionageTurn records stolenTechFrom when steal_tech mission completes', () => {
-    const bus = new EventBus();
     const state = makeStationedSpyState();
     const civEsp = owned(state.espionage, 'player');
     civEsp.spies['spy-1'] = {
@@ -497,7 +496,7 @@ describe('AI parity — steal-tech dedup', () => {
     // Run many turns to find one where mission succeeds
     for (let seed = 0; seed < 30; seed++) {
       const s = { ...state, turn: 20 + seed };
-      const next = processEspionageTurn(s, bus);
+      const next = processEspionageTurn(s).state;
       const myCompleted = fixtureValue(next.civilizations['player']).techState.completed;
       const playerBaseTechs = new Set(['writing', 'espionage-scouting', 'espionage-informants']);
       const newlyLearned = myCompleted.filter(t => !playerBaseTechs.has(t));

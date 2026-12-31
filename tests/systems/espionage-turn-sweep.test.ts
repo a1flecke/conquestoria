@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, publish } from '@/kernel/event-bus';
 import type { GameEvents, GameState } from '@/core/types';
 import { createSpyFromUnit, embedSpy } from '@/systems/espionage-system';
 import { runCounterIntelSweep, SWEEP_DENIAL_MESSAGES } from '@/systems/espionage-turn';
@@ -74,7 +74,8 @@ describe('runCounterIntelSweep', () => {
     const seen: GameEvents['espionage:spy-expelled'][] = [];
     bus.on('espionage:spy-expelled', event => seen.push(event));
 
-    runCounterIntelSweep(state, 'player', 'spy-own', bus);
+    const swept = runCounterIntelSweep(state, 'player', 'spy-own');
+    if (swept.ok) publish(bus, swept.events);
 
     expect(seen).toEqual([expect.objectContaining({ civId: 'ai-1', spyId: 'spy-enemy', fromCivId: 'player', cooldownTurns: 5 })]);
   });
@@ -156,7 +157,6 @@ describe('runCounterIntelSweep', () => {
 
   it('sanitizes non-finite civ gold during bribe_official gold transfer', async () => {
     const { processEspionageTurn } = await import('@/systems/espionage-turn');
-    const { EventBus } = await import('@/kernel/event-bus');
     const { state } = sweepFixture('bribe-nan-gold');
     const playerEsp = fixtureValue(state.espionage!.player);
     const spy = fixtureValue(playerEsp.spies['spy-own']);
@@ -191,7 +191,7 @@ describe('runCounterIntelSweep', () => {
         },
       },
     };
-    const processed = processEspionageTurn(nextState, new EventBus());
+    const processed = processEspionageTurn(nextState).state;
     expect(processed.civilizations.player?.id).toBe('player');
     expect(processed.civilizations['ai-1']?.id).toBe('ai-1');
 
@@ -212,7 +212,7 @@ describe('runCounterIntelSweep', () => {
         },
       },
     };
-    const afterPrune = processEspionageTurn(withNanThreat, new EventBus());
+    const afterPrune = processEspionageTurn(withNanThreat).state;
     expect(afterPrune.espionage?.player?.detectedThreats ?? {}).toEqual({});
   });
 });

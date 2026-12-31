@@ -18,7 +18,6 @@ import { fixtureValue } from '../helpers/fixture-value';
  *    reproduces the same subsequent draw, since every input is a persisted field
  */
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { computeCyberDrainRoll } from '@/systems/cyber-warfare-system';
@@ -275,7 +274,7 @@ describe('#982 — determinism matrix for converted call sites', () => {
       const outcomes = new Set<number>();
       for (let i = 0; i < 30; i++) {
         const variant = { ...base, gameId: `campaign-detect-${i}` };
-        const next = processDetection(variant, new EventBus());
+        const next = processDetection(variant).state;
         outcomes.add(fixtureValue(next.espionage!['ai-1']).recentDetections?.length ?? 0);
       }
       expect(outcomes.size).toBe(2);

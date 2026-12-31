@@ -24,8 +24,8 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
   // #1201: processEspionageTurn owns flip_loyalty's city transfer and
   // intercept_courier's route removal (through the canonical city/trade transitions),
   // so no caller-side event glue is required here.
-  newState = processEspionageTurn(newState, bus);
-  newState = processDetection(newState, bus);
+  newState = published(bus, processEspionageTurn(newState));
+  newState = published(bus, processDetection(newState));
 
   // Process active interrogations and apply extracted intel to game state
   for (const [captorId, captorEsp] of Object.entries(newState.espionage ?? {})) {

@@ -349,10 +349,11 @@ export function reduceEspionageAction(
     }
 
     case 'sweep': {
-      const result = runCounterIntelSweep(state, actorCivId, action.spyId, eventBuffer);
+      const result = runCounterIntelSweep(state, actorCivId, action.spyId);
       if (!result.ok) {
         return rejectEspionageAction(state, 'sweep', result.reason);
       }
+      eventBuffer.enqueue(result.events);
       return accept(result.state, { expelledSpyIds: result.expelledSpyIds });
     }
 

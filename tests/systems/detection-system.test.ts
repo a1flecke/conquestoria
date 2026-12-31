@@ -3,7 +3,7 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/detection-system.test.ts
 import { describe, it, expect } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import {
   getPassiveDetectionChance,
   processDetection,
@@ -126,8 +126,7 @@ describe('passive baseline detection', () => {
     for (let i = 0; i < 100; i++) {
       const s = buildDetectionState(`seed-passive-${i}`);
       s.turn = i + 1;
-      const bus = new EventBus();
-      const next = processDetection(s, bus);
+      const next = processDetection(s).state;
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
         detections++;
       }
@@ -141,16 +140,14 @@ describe('passive baseline detection', () => {
     const state = buildDetectionState('seed-far');
     // Move spy far away (q=5) — beyond adjacency range of enemy city at (0,0)
     owned(state.units, 'unit-spy-1').position = { q: 5, r: 0 };
-    const bus = new EventBus();
-    const next = processDetection(state, bus);
+    const next = processDetection(state).state;
     expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toHaveLength(0);
   });
 
   it('does not detect a spy that is stationed (not idle)', () => {
     const state = buildDetectionState('seed-stationed');
     fixtureValue(owned(state.espionage, 'player').spies['unit-spy-1']).status = 'stationed';
-    const bus = new EventBus();
-    const next = processDetection(state, bus);
+    const next = processDetection(state).state;
     expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toHaveLength(0);
   });
 
@@ -161,7 +158,7 @@ describe('passive baseline detection', () => {
       s.turn = i + 1;
       const bus = new EventBus();
       bus.on('espionage:spy-detected-traveling', () => { eventFired = true; });
-      processDetection(s, bus);
+      published(bus, processDetection(s));
       if (eventFired) break;
     }
     expect(eventFired).toBe(true);
@@ -184,7 +181,7 @@ describe('scout_hound detection', () => {
       const bus = new EventBus();
       bus.on('espionage:spy-detected-traveling', event => events.push(event));
 
-      const next = processDetection(state, bus);
+      const next = published(bus, processDetection(state));
       const detections = next.espionage?.['ai-egypt']?.recentDetections ?? [];
       observedDetection ||= detections.length > 0;
       expect(detections.length).toBeLessThanOrEqual(1);
@@ -213,8 +210,7 @@ describe('scout_hound detection', () => {
         id: 'unit-greek-hound',
         owner: 'ai-greece',
       } as any;
-      const bus = new EventBus();
-      const next = processDetection(state, bus);
+      const next = processDetection(state).state;
       const egypt = next.espionage?.['ai-egypt']?.recentDetections ?? [];
       const greece = next.espionage?.['ai-greece']?.recentDetections ?? [];
 
@@ -233,7 +229,7 @@ describe('scout_hound detection', () => {
       state.turn = i + 1;
       owned(state.units, 'unit-hound-1').transportId = 'transport-1';
       owned(state.cities, 'city-enemy').position = { q: 8, r: 0 };
-      const next = processDetection(state, new EventBus());
+      const next = processDetection(state).state;
       detections += next.espionage?.['ai-egypt']?.recentDetections?.length ?? 0;
     }
     expect(detections).toBe(0);
@@ -246,7 +242,7 @@ describe('scout_hound detection', () => {
       state.turn = i + 1;
       owned(state.units, 'unit-hound-1').health = Number.NaN;
       owned(state.cities, 'city-enemy').position = { q: 8, r: 0 };
-      const next = processDetection(state, new EventBus());
+      const next = processDetection(state).state;
       detections += next.espionage?.['ai-egypt']?.recentDetections?.length ?? 0;
     }
     expect(detections).toBe(0);
@@ -259,8 +255,7 @@ describe('scout_hound detection', () => {
       s.turn = i + 1;
       // Move enemy city far away so only the scout_hound path can trigger detection
       owned(s.cities, 'city-enemy').position = { q: 8, r: 0 };
-      const bus = new EventBus();
-      const next = processDetection(s, bus);
+      const next = processDetection(s).state;
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
         detections++;
       }
@@ -281,8 +276,7 @@ describe('scout_hound detection', () => {
       const s = buildDetectionState(`seed-hound-far-${i}`, { scoutHound: true });
       owned(s.units, 'unit-spy-1').position = { q: 4, r: 1 };
       fixtureValue(owned(s.espionage, 'player').spies['unit-spy-1']).status = 'idle';
-      const b = new EventBus();
-      const next = processDetection(s, b);
+      const next = processDetection(s).state;
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
         detections++;
       }
@@ -341,8 +335,7 @@ describe('unique detection unit detection rates', () => {
       const s = buildDetectionState(`seed-warden-${i}`, { detectionUnit: 'shadow_warden' });
       s.turn = i + 1;
       owned(s.cities, 'city-enemy').position = { q: 8, r: 0 };
-      const bus = new EventBus();
-      const next = processDetection(s, bus);
+      const next = processDetection(s).state;
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
         detections++;
       }
@@ -358,8 +351,7 @@ describe('unique detection unit detection rates', () => {
       const s = buildDetectionState(`seed-warhound-${i}`, { detectionUnit: 'war_hound' });
       s.turn = i + 1;
       owned(s.cities, 'city-enemy').position = { q: 8, r: 0 };
-      const bus = new EventBus();
-      const next = processDetection(s, bus);
+      const next = processDetection(s).state;
       if ((next.espionage?.['ai-egypt']?.recentDetections ?? []).length > 0) {
         detections++;
       }
@@ -375,13 +367,13 @@ describe('unique detection unit detection rates', () => {
       embarkedState.turn = i + 1;
       const spyId = Object.values(embarkedState.units).find(u => u.owner === 'player')!.id;
       owned(embarkedState.units, spyId).transportId = 'transport-1';
-      const nextEmbarked = processDetection(embarkedState, new EventBus());
+      const nextEmbarked = processDetection(embarkedState).state;
       expect(nextEmbarked.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
 
       const elimState = buildDetectionState(`seed-elim-detect-${i}`, { detectionUnit: 'shadow_warden' });
       elimState.turn = i + 1;
       owned(elimState.civilizations, 'ai-egypt').isEliminated = true;
-      const nextElim = processDetection(elimState, new EventBus());
+      const nextElim = processDetection(elimState).state;
       expect(nextElim.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });
@@ -391,7 +383,7 @@ describe('unique detection unit detection rates', () => {
       const state = buildDetectionState(`seed-elim-spy-owner-${i}`, { detectionUnit: 'shadow_warden' });
       state.turn = i + 1;
       owned(state.civilizations, 'player').isEliminated = true;
-      const next = processDetection(state, new EventBus());
+      const next = processDetection(state).state;
       expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });
@@ -401,14 +393,14 @@ describe('unique detection unit detection rates', () => {
       const deadSpyState = buildDetectionState(`seed-dead-spy-${i}`, { detectionUnit: 'shadow_warden' });
       deadSpyState.turn = i + 1;
       owned(deadSpyState.units, 'unit-spy-1').health = 0;
-      const nextDeadSpy = processDetection(deadSpyState, new EventBus());
+      const nextDeadSpy = processDetection(deadSpyState).state;
       expect(nextDeadSpy.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
 
       const deadDetectorState = buildDetectionState(`seed-dead-det-${i}`, { detectionUnit: 'shadow_warden' });
       deadDetectorState.turn = i + 1;
       owned(deadDetectorState.cities, 'city-enemy').position = { q: 8, r: 0 };
       owned(deadDetectorState.units, 'unit-hound-1').health = 0;
-      const nextDeadDetector = processDetection(deadDetectorState, new EventBus());
+      const nextDeadDetector = processDetection(deadDetectorState).state;
       expect(nextDeadDetector.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });
@@ -423,7 +415,7 @@ describe('unique detection unit detection rates', () => {
     for (let i = 0; i < 20; i++) {
       const state = buildDetectionState(`seed-nan-turn-${i}`, { detectionUnit: 'shadow_warden' });
       state.turn = Number.NaN;
-      const next = processDetection(state, new EventBus());
+      const next = processDetection(state).state;
       expect(next.espionage?.['ai-egypt']?.recentDetections ?? []).toEqual([]);
     }
   });

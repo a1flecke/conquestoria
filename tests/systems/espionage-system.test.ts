@@ -3,7 +3,7 @@ import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 // tests/systems/espionage-system.test.ts
 import { describe, it, expect, beforeEach } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import type {
   Spy, SpyMission, SpyMissionType,
   EspionageCivState, GameState,
@@ -203,7 +203,7 @@ describe('maxSpies progression via per-turn update', () => {
           },
         },
       };
-      state = workingStateOf(processEspionageTurn(state, bus));
+      state = workingStateOf(published(bus, processEspionageTurn(state)));
       expect(fixtureValue(state.espionage!.player).maxSpies).toBe(expectedMax);
     }
   });
@@ -1039,7 +1039,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
       const bus = new EventBus();
       const pendingFlips: Array<{ civId: string; victimCivId: string; cityId: string }> = [];
       bus.on('espionage:city-flipped', evt => pendingFlips.push(evt));
-      let result = processEspionageTurn(state, bus);
+      let result = published(bus, processEspionageTurn(state));
       for (const flip of pendingFlips) {
         if (result.cities[flip.cityId]?.owner === flip.victimCivId) {
           result = transferCapturedCityOwnership(result, flip.cityId, flip.civId, result.turn);
@@ -1083,7 +1083,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
       const bus = new EventBus();
       const pendingFlips: Array<{ civId: string; victimCivId: string; cityId: string }> = [];
       bus.on('espionage:city-flipped', evt => pendingFlips.push(evt));
-      const result = processEspionageTurn(state, bus);
+      const result = published(bus, processEspionageTurn(state));
       expect(pendingFlips).toHaveLength(0);
       expect(fixtureValue(result.cities[capitalId]).owner).not.toBe('player');
     }
@@ -1113,7 +1113,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
 
       // Deliberately no caller-applied transferCapturedCityOwnership: the espionage
       // turn must own the authoritative state transition.
-      const result = processEspionageTurn(state, new EventBus());
+      const result = processEspionageTurn(state).state;
       if (fixtureValue(result.cities[nonCapitalId]).owner === 'player') flippedByTurn = true;
     }
     expect(flippedByTurn).toBe(true);
@@ -1269,7 +1269,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
         const bus = new EventBus();
         const pendingIntercepts: Array<{ civId: string; targetCivId: string; routeId: string }> = [];
         bus.on('espionage:courier-intercepted', evt => pendingIntercepts.push(evt));
-        let result = processEspionageTurn(state, bus);
+        let result = published(bus, processEspionageTurn(state));
         // Mirrors turn-manager.ts's removeRouteById glue (same import-cycle reason as
         // flip_loyalty's transferCapturedCityOwnership above).
         for (const intercept of pendingIntercepts) {
@@ -1313,7 +1313,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
         fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         // No caller-applied removeRouteById here: the espionage turn owns the removal.
-        const result = processEspionageTurn(state, new EventBus());
+        const result = processEspionageTurn(state).state;
         if (!result.marketplace!.tradeRoutes.some(r => r.id === 'route-only')) removedByTurn = true;
       }
       expect(removedByTurn).toBe(true);
@@ -1369,7 +1369,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
         fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         const bus = new EventBus();
-        const result = processEspionageTurn(state, bus);
+        const result = published(bus, processEspionageTurn(state));
 
         if (fixtureValue(result.civilizations.player).gold > 0) {
           succeeded = true;
@@ -1564,7 +1564,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
         const bus = new EventBus();
         const pendingExposures: Array<{ civId: string; targetCivId: string; partnerCivIds: string[] }> = [];
         bus.on('espionage:scandal-exposed', evt => pendingExposures.push(evt));
-        const result = processEspionageTurn(state, bus);
+        const result = published(bus, processEspionageTurn(state));
 
         if (pendingExposures.length > 0) {
           succeeded = true;
@@ -1638,7 +1638,7 @@ describe('era 8-9 missions — expose_scandal and signals_intercept (#442 MR2)',
         fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
         const bus = new EventBus();
-        const result = processEspionageTurn(state, bus);
+        const result = published(bus, processEspionageTurn(state));
         const snapshot = fixtureValue(result.espionage!.player).signalsIntelligence?.[targetCivId];
 
         if (snapshot) {
@@ -1752,7 +1752,7 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
       bus.on('espionage:intel-report-acquired', evt => acquired.push(evt));
       bus.on('espionage:spy-captured', () => { failed = true; });
       bus.on('espionage:spy-expelled', () => { failed = true; });
-      const result = processEspionageTurn(state, bus);
+      const result = published(bus, processEspionageTurn(state));
       if (wants(acquired, failed)) return { state: result, acquired, failed };
     }
     return null;
@@ -1862,7 +1862,7 @@ describe('informational mission report persistence (post-#442 audit fix)', () =>
           },
         };
         fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
-        const result = processEspionageTurn(state, new EventBus());
+        const result = processEspionageTurn(state).state;
         const report = fixtureValue(result.espionage!.player)[reportField as keyof EspionageCivState] as Record<string, unknown> | undefined;
         if (report && Object.keys(report).length > 0) found = report;
       }
@@ -2119,8 +2119,8 @@ describe('espionage diplomatic consequences', () => {
       const wakandaState = makeEspionageFixture('wakanda');
       baselineState.turn = turn;
       wakandaState.turn = turn;
-      const baselineAttempt = processEspionageTurn(baselineState, new EventBus());
-      const wakandaAttempt = processEspionageTurn(wakandaState, new EventBus());
+      const baselineAttempt = processEspionageTurn(baselineState).state;
+      const wakandaAttempt = processEspionageTurn(wakandaState).state;
       const baselineSpy = fixtureValue(baselineAttempt.espionage?.player).spies['spy-1'];
       const wakandaSpy = fixtureValue(wakandaAttempt.espionage?.player).spies['spy-1'];
       if (baselineSpy?.status === 'stationed' && wakandaSpy?.status === 'stationed') {
@@ -2234,7 +2234,7 @@ function runUntilLanded(fixture: Fixture, mission: SpyMissionType) {
     const bus = new EventBus();
     const landed: OperationLandedEvent[] = [];
     bus.on('espionage:operation-landed', e => landed.push(e));
-    const state = processEspionageTurn(withMission(fixture, mission, turn), bus);
+    const state = published(bus, processEspionageTurn(withMission(fixture, mission, turn)));
     if (landed.length > 0) return { state, landed, turn };
   }
   return null;
@@ -2299,7 +2299,7 @@ describe('hostile operation notices (#419)', () => {
     const bus = new EventBus();
     const landed: unknown[] = [];
     bus.on('espionage:operation-landed', e => landed.push(e));
-    for (let turn = 1; turn <= 120; turn++) processEspionageTurn(withMission(fixture, 'sabotage_production', turn), bus);
+    for (let turn = 1; turn <= 120; turn++) published(bus, processEspionageTurn(withMission(fixture, 'sabotage_production', turn)));
     expect(landed).toEqual([]);
   });
 
@@ -2310,7 +2310,7 @@ describe('hostile operation notices (#419)', () => {
       const bus = new EventBus();
       const landed: unknown[] = [];
       bus.on('espionage:operation-landed', e => landed.push(e));
-      const result = processEspionageTurn(withMission(fixture, 'cyber_attack', turn), bus);
+      const result = published(bus, processEspionageTurn(withMission(fixture, 'cyber_attack', turn)));
       // A failed mission ends in capture or expulsion; the spy is no longer simply 'stationed'.
       const status = fixtureValue(result.espionage![fixture.attackerId]).spies['spy-1']?.status;
       if (status === 'captured' || status === 'cooldown') { sawFailure = true; expect(landed).toEqual([]); }
@@ -2321,10 +2321,10 @@ describe('hostile operation notices (#419)', () => {
   it('adds no state: the notice is an event only, so the resulting game state is identical with or without a listener (no save change)', () => {
     const fixture = makeFixture('incident-no-state');
     for (let turn = 1; turn <= 60; turn++) {
-      const quiet = processEspionageTurn(withMission(fixture, 'cyber_attack', turn), new EventBus());
+      const quiet = processEspionageTurn(withMission(fixture, 'cyber_attack', turn)).state;
       const heard = new EventBus();
       heard.on('espionage:operation-landed', () => {});
-      const listened = processEspionageTurn(withMission(fixture, 'cyber_attack', turn), heard);
+      const listened = published(heard, processEspionageTurn(withMission(fixture, 'cyber_attack', turn)));
       assertSimulationEquivalent(listened, quiet);
     }
   });
@@ -2627,7 +2627,7 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const events: Array<{ civId: string; culpritCivId: string }> = [];
     bus.on('espionage:went-public', event => events.push(event));
 
-    const after = processEspionageTurn(state, bus);
+    const after = published(bus, processEspionageTurn(state));
     const incident = Object.values(fixtureValue(after.espionage![w.targetId]).attributedIncidents!)[0];
 
     expect(fixtureValue(incident).tracedTurn).toBe(after.turn);
@@ -2647,7 +2647,7 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const events: unknown[] = [];
     bus.on('espionage:went-public', event => events.push(event));
 
-    const after = processEspionageTurn(state, bus);
+    const after = published(bus, processEspionageTurn(state));
     const incident = Object.values(fixtureValue(after.espionage![w.targetId]).attributedIncidents!)[0];
 
     expect(fixtureValue(incident).tracedTurn).toBe(after.turn);
@@ -2669,7 +2669,7 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const events: unknown[] = [];
     bus.on('espionage:went-public', event => events.push(event));
 
-    const after = processEspionageTurn(state, bus);
+    const after = published(bus, processEspionageTurn(state));
     const incident = Object.values(fixtureValue(after.espionage![w.targetId]).attributedIncidents!)[0];
 
     expect(fixtureValue(incident).tracedTurn).toBe(after.turn);
@@ -2697,7 +2697,7 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
     const events: Array<{ missionType: string }> = [];
     bus.on('espionage:went-public', event => events.push(event));
 
-    const after = processEspionageTurn({ ...seeded, turn: seeded.turn + 1 }, bus);
+    const after = published(bus, processEspionageTurn({ ...seeded, turn: seeded.turn + 1 }));
     const incident = Object.values(fixtureValue(after.espionage![w.targetId]).attributedIncidents!)
       .find(i => i.missionType === 'misinformation_campaign');
 
@@ -2918,7 +2918,7 @@ describe('Caught in the Act: reveal and Go public (#419 PR 2)', () => {
   it('a save from before the field loads and plays a turn unchanged (additive, no migration)', () => {
     const fixture = makeFixture('go-public-old-save');
     expect(fixtureValue(fixture.base.espionage![fixture.targetId]).attributedIncidents).toBeUndefined();
-    const next = processEspionageTurn({ ...fixture.base, turn: 3 }, new EventBus());
+    const next = processEspionageTurn({ ...fixture.base, turn: 3 }).state;
     expect(fixtureValue(next.espionage![fixture.targetId]).attributedIncidents).toBeUndefined();
   });
 
