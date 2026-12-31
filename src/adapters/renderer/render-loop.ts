@@ -1,7 +1,7 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
 import type { CurtainView } from '@/engine/views';
-import { getVisibility, type ViewerCombatPresentation, type VisibilityMap } from '@/domain/visibility';
+import { getVisibility, type ViewerCombatPresentation } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
@@ -20,14 +20,11 @@ import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type Paint
 import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/application/view-models/tile-presentation';
-import { createMovementAnimation, getMovementAnimationPosition, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
-import { resolveUnitVisual } from './unit-visual-resolver';
-import { drawUnitGlyph } from './unit-renderer';
-import { spriteCache } from './sprites/sprite-loader';
-import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
+import { createMovementAnimation, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
+import { drawUnitMovementAnimations, paintMovementAccent, selectMovementAccent, type MovementTerrainAccent } from './unit-movement-renderer';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
-import { buildUnitMapPresentations, getDamage } from './unit-map-presentation';
+import { buildUnitMapPresentations } from './unit-map-presentation';
 import { CIVTYPE_TO_FACTION, civTypeToFaction } from './civilization-visual-family';
 import { buildTerrainLabelSuppressionSet } from './terrain-label-presentation';
 import { buildPirateHeadquartersMapPresentation, buildPirateHeadquartersSpriteEntities, drawPirateHeadquartersMapPresentation } from './pirate-headquarters-presentation';
@@ -134,6 +131,7 @@ export class RenderLoop implements MapRenderer {
     onComplete?: () => void;
     detachedFromState?: boolean;
   }> = [];
+  private movementAccent?: MovementTerrainAccent;
   private spriteOverlay: SpriteOverlay | null = null;
   private touchHandlerRef: { isPinching: boolean } | null = null;
   private pinchUnsubscribe: (() => void) | null = null;
@@ -212,7 +210,8 @@ export class RenderLoop implements MapRenderer {
     this.airDefenseOverlayProviders = []; this.supplyOverlayPresentation = { tiles: [], sources: [] };
     this.borderTensionPresentation = EMPTY_BORDER_TENSION_PRESENTATION;
     this.unitDeathSnapshots.clear(); this.pirateLandmarkDeathSnapshots.clear(); this.pirateSpriteState.clear();
-    this.timeline.clear(); this.unitMovementAnimations = []; this.camera.vx = 0; this.camera.vy = 0;
+    this.timeline.clear(); this.unitMovementAnimations = []; this.movementAccent = undefined;
+    this.camera.vx = 0; this.camera.vy = 0;
     this.spriteOverlay?.clear();
     const { width, height } = this.canvas.getBoundingClientRect();
     this.ctx.clearRect(0, 0, width, height);
@@ -239,7 +238,10 @@ export class RenderLoop implements MapRenderer {
     if (this.disposed) return;
     this.pinchUnsubscribe?.();
     this.touchHandlerRef = th;
-    this.pinchUnsubscribe = th.onPinchChange?.(() => this.invalidate()) ?? null;
+    this.pinchUnsubscribe = th.onPinchChange?.(() => {
+      if (th.isPinching) this.movementAccent = undefined;
+      this.invalidate();
+    }) ?? null;
     this.invalidate();
   }
 
@@ -363,6 +365,7 @@ export class RenderLoop implements MapRenderer {
 
   private queueUnitMovement(unit: Unit, path: HexCoord[], onComplete: (() => void) | undefined, detachedFromState: boolean): void {
     if (this.disposed || this.curtainView) return;
+    this.movementAccent = undefined;
     const superseded = this.unitMovementAnimations.filter(a => a.unit.id === unit.id).flatMap(a => (a.onComplete ? [a.onComplete] : []));
     this.unitMovementAnimations = this.unitMovementAnimations.filter(a => a.unit.id !== unit.id);
     if (!this.state || path.length < 2) {
@@ -371,9 +374,20 @@ export class RenderLoop implements MapRenderer {
       onComplete?.();
       return;
     }
-    this.unitMovementAnimations.push({ ...createMovementAnimation(unit, path, this.state.map), startTime: performance.now(), onComplete, detachedFromState });
+    const animation = { ...createMovementAnimation(unit, path, this.state.map), startTime: performance.now(), onComplete, detachedFromState };
+    this.unitMovementAnimations.push(animation);
+    if (!detachedFromState && unit.owner === this.state.currentPlayer && unit.type === 'scout' && !this.suppressMovementAccent()) {
+      this.movementAccent = selectMovementAccent(this.state, this.camera, animation);
+    }
     this.invalidate();
     for (const cb of superseded) { try { cb(); } catch (error) { console.error('[render-loop] superseded movement callback failed:', error); } }
+  }
+
+  private suppressMovementAccent(): boolean {
+    return this.camera.zoom < 0.8 || this.camera.isMoving() || this.touchHandlerRef?.isPinching === true
+      || this.highlights.length > 0 || this.strategicLaunchPreview !== null
+      || this.isSupplyOverlayEnabled() || this.isAirDefenseOverlayEnabled()
+      || prefersReducedMotion() || (typeof document !== 'undefined' && document.hidden);
   }
 
   /**
@@ -457,6 +471,7 @@ export class RenderLoop implements MapRenderer {
     this.timeline.clear();
     this.pirateSpriteState.clear();
     this.unitMovementAnimations = [];
+    this.movementAccent = undefined;
     this.unitDeathSnapshots.clear();
     this.pirateLandmarkDeathSnapshots.clear();
     this.spriteOverlay?.dispose();
@@ -480,11 +495,17 @@ export class RenderLoop implements MapRenderer {
     this.ctx = canvas.getContext('2d')!;
     this.camera = new Camera();
     this.unsubscribers.push(
-      this.camera.onChange(() => this.invalidate()),
+      this.camera.onChange(() => {
+        this.movementAccent = undefined;
+        this.invalidate();
+      }),
       onCanvasAssetReady(() => this.invalidate()),
       // #1439: a runtime reduced-motion change alters canvas and DOM-sprite presentation, so it must
       // wake an idle loop. The paint reads the live preference, so one bounded repaint is enough.
-      observeMediaQuery(REDUCED_MOTION_QUERY, () => this.invalidate()),
+      observeMediaQuery(REDUCED_MOTION_QUERY, () => {
+        if (prefersReducedMotion()) this.movementAccent = undefined;
+        this.invalidate();
+      }),
     );
     this.timeline = new AnimationSystem();
     this.resizeCanvas();
@@ -494,6 +515,11 @@ export class RenderLoop implements MapRenderer {
     if (typeof document !== 'undefined') {
       const mountPoint = canvas.parentElement ?? document.body;
       this.spriteOverlay = new SpriteOverlay(mountPoint);
+      const abandonHiddenAccent = () => {
+        if (document.hidden) this.movementAccent = undefined;
+      };
+      document.addEventListener('visibilitychange', abandonHiddenAccent);
+      this.unsubscribers.push(() => document.removeEventListener('visibilitychange', abandonHiddenAccent));
     }
   }
 
@@ -584,6 +610,7 @@ export class RenderLoop implements MapRenderer {
     }
     if (this.curtainView || (this.state && this.state.currentPlayer !== state.currentPlayer) || (prevKey !== null && nextKey !== null && prevKey !== nextKey)) {
       this.seatRevision++;
+      this.movementAccent = undefined;
     }
     this.curtainView = null;
     const wrapWidth = state.map.wrapsHorizontally ? state.map.width : 0;
@@ -792,7 +819,8 @@ export class RenderLoop implements MapRenderer {
     if (!this.state) return;
     // Read before advancing: a completion callback that invalidates must force the next sync.
     const generationAtPaint = this.generation;
-    this.advance(performance.now());
+    const now = performance.now();
+    this.advance(now);
     const viewerId = this.state.currentPlayer;
     const viewerVisibility = this.state.civilizations[viewerId]?.visibility;
     const viewerTechs = new Set<string>(
@@ -875,6 +903,9 @@ export class RenderLoop implements MapRenderer {
       this.coastalEdges,
       this.terrainVariants,
     );
+    if (this.movementAccent && (this.suppressMovementAccent() || !paintMovementAccent(
+      this.ctx, this.state, this.camera.hexSize * this.camera.zoom, viewerVisibility, this.movementAccent, now,
+    ))) this.movementAccent = undefined;
 
     // Draw rivers
     drawRivers(this.ctx, this.state.map, this.camera, viewerVisibility);
@@ -1088,11 +1119,9 @@ export class RenderLoop implements MapRenderer {
         colorLookup,
         this.spriteOverlay?.getActiveIds() ?? new Set(),
       );
-      this.drawUnitMovementAnimations(
-        nowMs,
-        colorLookup,
-        viewerVisibility,
-        this.spriteOverlay?.getActiveIds() ?? new Set(),
+      drawUnitMovementAnimations(
+        this.ctx, this.state, this.camera, this.unitMovementAnimations, nowMs,
+        colorLookup, viewerVisibility, this.spriteOverlay?.getActiveIds() ?? new Set(),
       );
     } else {
       this.spriteOverlay?.sync(
@@ -1175,6 +1204,7 @@ export class RenderLoop implements MapRenderer {
       // A finished animation must still fire its completion callback even when it was never
       // drawn (unexplored destination) -- several callers `await` it or advance focus from it.
       if (orphaned || nowMs - animation.startTime >= animation.duration) {
+        if (this.movementAccent?.animation === animation) this.movementAccent = undefined;
         if (animation.onComplete) completedCallbacks.push(animation.onComplete);
       } else {
         remaining.push(animation);
@@ -1184,43 +1214,6 @@ export class RenderLoop implements MapRenderer {
     for (const cb of completedCallbacks) {
       if (this.disposed) break;
       try { cb(); } catch (error) { console.error('[render-loop] movement completion callback failed:', error); }
-    }
-  }
-
-  private drawUnitMovementAnimations(
-    now: number,
-    colorLookup: Record<string, string>,
-    viewerVisibility: VisibilityMap,
-    overlayActiveIds: ReadonlySet<string>,
-  ): void {
-    if (!this.state) return;
-    for (const animation of this.unitMovementAnimations) {
-      const elapsed = now - animation.startTime;
-      const progress = animation.duration <= 0
-        ? 1
-        : Math.min(1, Math.max(0, elapsed / animation.duration));
-      const frame = getMovementAnimationPosition(animation, progress);
-      if (getVisibility(viewerVisibility, animation.to) === 'unexplored') continue;
-      const renderCoords = this.state.map.wrapsHorizontally
-        ? getHorizontalWrapRenderCoords(frame.coord, this.state.map.width, this.camera)
-        : [frame.coord];
-      const visual = resolveUnitVisual(this.state, animation.unit, colorLookup, frame.motion);
-      const useSprites = this.camera.zoom >= LOD_SPRITE_ZOOM_THRESHOLD;
-      const sprite = useSprites
-        ? spriteCache.getUnitMotion(animation.unit.type, visual.spriteOwnerId, frame.motion, getDamage(animation.unit))
-        : null;
-      for (const renderCoord of overlayActiveIds.has(animation.unit.id) ? [] : renderCoords) {
-        if (!this.camera.isHexVisible(renderCoord)) continue;
-        const pixel = hexToPixel(renderCoord, this.camera.hexSize);
-        const screen = this.camera.worldToScreen(pixel.x, pixel.y);
-        drawUnitGlyph(this.ctx, this.state, animation.unit, screen.x, screen.y, this.camera.hexSize * this.camera.zoom, colorLookup, {
-          stackSize: 1,
-          stackIndex: 0,
-          motion: frame.motion,
-          useSprites,
-          spriteOverride: sprite,
-        });
-      }
     }
   }
 

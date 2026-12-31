@@ -267,6 +267,35 @@ function roadSegmentMayTouchAmbientRegions(
   );
 }
 
+/** A pair of rooted tufts briefly bending as the scout moves through the meadow. */
+export function drawMeadowGust(
+  ctx: CanvasRenderingContext2D, x: number, y: number, size: number, progress: number,
+): void {
+  ctx.save();
+  const alpha = ctx.globalAlpha;
+  for (let tuft = 0; tuft < 2; tuft++) {
+    const phase = (progress - 0.12 - tuft * 0.23) / 0.56;
+    if (phase <= 0 || phase >= 1) continue;
+    const bend = Math.sin(Math.PI * phase);
+    const rootX = x + (-0.22 + tuft * 0.39) * size;
+    const rootY = y + (0.40 + tuft * 0.10) * size;
+    ctx.globalAlpha = alpha * bend * 0.82;
+    for (let blade = 0; blade < 3; blade++) {
+      const base = rootX + (blade - 1) * 0.04 * size;
+      const height = (blade === 1 ? 0.23 : 0.16) * size;
+      const lean = (bend * 0.12 + (blade - 1) * 0.05) * size;
+      const halfWidth = (blade === 1 ? 0.022 : 0.018) * size;
+      ctx.fillStyle = blade === 1 ? '#9ca967' : '#53683e';
+      ctx.beginPath();
+      ctx.moveTo(base - halfWidth, rootY);
+      ctx.quadraticCurveTo(base - halfWidth, rootY - height * 0.62, base + lean, rootY - height);
+      ctx.quadraticCurveTo(base + halfWidth + lean * 0.35, rootY - height * 0.34, base + halfWidth, rootY);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 export function drawHexMap(
   ctx: CanvasRenderingContext2D,
   map: GameMap,
