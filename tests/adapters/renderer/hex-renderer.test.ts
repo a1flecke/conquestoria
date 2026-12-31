@@ -1,4 +1,5 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
+import type { HexCoord } from '@/kernel/hex';
 import { hexKey, hexToPixel } from '@/kernel/hex-utils';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -47,7 +48,7 @@ class MockCanvasContext {
   save(): void {}
   restore(): void {}
   translate(): void {}
-  transform(): void {}
+  transform(_a: number, _b: number, _c: number, _d: number, _x: number, _y: number): void {}
   rotate(): void {}
   beginPath(): void {}
   moveTo(_x: number, _y: number): void {}
@@ -216,6 +217,72 @@ describe('adjacent river crossings', () => {
     drawRivers(context as unknown as CanvasRenderingContext2D, map, makeCamera(), visibility);
 
     expect(context.strokeCalls).toEqual([]);
+  });
+});
+
+describe('long geographic river records', () => {
+  it('paints only the charted river-bearing endpoints and leaves the intervening hexes clear', () => {
+    const map = makeMap();
+    const tile = fixtureValue(map.tiles['0,0']);
+    map.width = 5;
+    for (let q = 0; q < map.width; q++) {
+      map.tiles[`${q},0`] = { ...tile, coord: { q, r: 0 }, hasRiver: q === 0 || q === 4 };
+    }
+    const from = { q: 0, r: 0 };
+    const to = { q: 4, r: 0 };
+    map.rivers = [{ from, to }, { from: to, to: from }];
+    const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '4,0': 'fog' } };
+    const end = fixtureValue(map.tiles['4,0']);
+    const camera = makeCamera();
+    const paint = (intel: VisibilityMap, sources: HexCoord[]) => {
+      const context = new MockCanvasContext();
+      const transforms = vi.spyOn(context, 'transform');
+      drawRivers(context as unknown as CanvasRenderingContext2D, map, camera, intel);
+
+      expect(context.strokeCalls).toEqual([]);
+      expect(context.fillCalls).toHaveLength(2 * sources.length);
+      const placed = transforms.mock.calls.filter(([a, b]) => Math.hypot(a, b) > 1);
+      const touched = placed.map(([, , , , x, y]) => {
+        const endpoint = sources.find(coord => {
+          const center = hexToPixel(coord, camera.hexSize);
+          return Math.hypot(x - center.x, y - center.y) < 0.01;
+        });
+        return hexKey(fixtureValue(endpoint));
+      });
+      expect(touched.sort()).toEqual(sources.map(hexKey).sort());
+      return context.fillCalls.length;
+    };
+
+    const visible = paint(visibility, [from]);
+    expect(paint({ ...visibility, lastSeen: { '4,0': { ...end, hasRiver: false } } }, [from])).toBe(visible);
+    expect(paint({ ...visibility, lastSeen: { '4,0': end } }, [from, to])).toBe(2 * visible);
+    map.rivers = [{ from, to }];
+    expect(paint(visibility, [from])).toBe(visible);
+  });
+
+  it('uses the same charted endpoint for a wrapped copy', () => {
+    const map = makeMap();
+    map.width = 5;
+    map.wrapsHorizontally = true;
+    const from = { q: 0, r: 0 };
+    const to = { q: 2, r: 0 };
+    const tile = fixtureValue(map.tiles['0,0']);
+    tile.hasRiver = true;
+    map.tiles['2,0'] = { ...tile, coord: to };
+    map.rivers = [{ from, to }];
+    const camera = makeCamera();
+    camera.isHexVisible = ({ q }) => q >= 5 && q <= 7;
+    const ctx = new MockCanvasContext();
+    const transforms = vi.spyOn(ctx, 'transform');
+    drawRivers(ctx as unknown as CanvasRenderingContext2D, map, camera, {
+      tiles: { '0,0': 'visible', '2,0': 'fog' },
+    });
+
+    const center = hexToPixel({ q: 5, r: 0 }, camera.hexSize);
+    expect(ctx.fillCalls).toHaveLength(2);
+    expect(transforms.mock.calls.filter(([a, b]) => Math.hypot(a, b) > 1)
+      .map(([, , , , x, y]) => [x, y])).toEqual([[center.x, center.y]]);
+    expect(ctx.strokeCalls).toEqual([]);
   });
 });
 

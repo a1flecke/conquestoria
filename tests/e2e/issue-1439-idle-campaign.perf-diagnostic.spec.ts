@@ -69,11 +69,16 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   if (trace && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save Chromium traces');
   if (trace && directory) mkdirSync(directory, { recursive: true });
   const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
-  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing'] as const)
+  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river'] as const)
     .filter(fixture => !requested || fixture === requested);
   const isolateShelf = process.env.CONQUESTORIA_TERRAIN_ISOLATE_SHELF === '1';
   if (isolateShelf && (control !== candidate || requested !== 'new-world-shore' || !trace)) {
     throw new Error('Shelf isolation requires the same candidate URL on both arms, the coastal fixture and tracing');
+  }
+
+  const isolateRivers = process.env.CONQUESTORIA_TERRAIN_ISOLATE_RIVERS === '1';
+  if (isolateRivers && (control !== candidate || requested !== 'geographic-river')) {
+    throw new Error('River isolation requires the same candidate URL on both arms and the geographic river fixture');
   }
 
   const gpuSession = await browser.newBrowserCDPSession();
@@ -114,8 +119,10 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
             const page = await context.newPage();
             const tracePath = trace && directory ? join(directory, `${build}-${fixture}-${cache}-${i + 1}-trace.json`) : undefined;
             const shelfFill = isolateShelf ? (build === 'control' ? 'skip' : 'draw') : undefined;
+            const riverFill = isolateRivers ? (build === 'control' ? 'skip' : 'draw') : undefined;
             const result = {
-              build, cache, sample: i + 1, ...await measureTerrainMotion(page, appUrl, fixture, { tracePath, shelfFill }),
+              build, cache, sample: i + 1,
+              ...await measureTerrainMotion(page, appUrl, fixture, { tracePath, shelfFill, riverFill }),
             };
             results.push(result);
             console.log(`[terrain-motion] ${JSON.stringify(result)}`);
@@ -141,7 +148,7 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
     mkdirSync(directory, { recursive: true });
     writeFileSync(join(directory, 'terrain-motion.json'), JSON.stringify({
       host: { arch: arch(), release: release(), browser: browser.version(), graphics },
-      isolateShelf,
+      isolateShelf, isolateRivers,
       viewport: { width: 1280, height: 800, dpr: 2 },
       results,
     }, null, 2));
@@ -159,7 +166,7 @@ test('#2378 captures the live terrain on desktop and phone', async ({ browser, b
   const atlas = process.env.CONQUESTORIA_TERRAIN_CAPTURE_ATLAS ?? 'all';
   expect(['all', 'overview', 'fallback', 'cold']).toContain(atlas);
   for (const [device, width, height, dpr] of [['desktop', 1280, 800, 1], ['phone', 390, 844, 3]] as const) {
-    for (const fixture of ['wrapped', 'regional', 'crossing', 'new-world-shore'] as const) {
+    for (const fixture of ['wrapped', 'regional', 'crossing', 'new-world-shore', 'geographic-river'] as const) {
       if (requested && requested !== fixture) continue;
       for (const [build, url] of builds) {
         const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr, hasTouch: device === 'phone',
@@ -185,6 +192,67 @@ test('#2378 captures the live terrain on desktop and phone', async ({ browser, b
           await page.close();
         }
       }
+    }
+  }
+});
+
+test('#2381 captures river endpoints across geographic maps and sizes', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  test.setTimeout(180_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['before', control], ['after', candidate]] as const : [['', candidate]] as const;
+  for (const script of ['earth', 'old-world', 'new-world'] as const) {
+    for (const size of ['small', 'medium', 'large'] as const) {
+      for (const [build, url] of builds) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 },
+          reducedMotion: 'reduce', serviceWorkers: 'block' });
+        try {
+          await reviewTerrainFixture(page, url, 'geographic-river',
+            { directory: join(directory!, build), name: `${script}-${size}` }, undefined, { script, size });
+        } finally {
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+test('#2381 surveys all six Large New World long rivers', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  test.setTimeout(90_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['before', control], ['after', candidate]] as const : [['', candidate]] as const;
+  for (const survey of ['north', 'south'] as const) {
+    for (const [build, url] of builds) {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 },
+        reducedMotion: 'reduce', serviceWorkers: 'block' });
+      try {
+        await reviewTerrainFixture(page, url, 'geographic-river',
+          { directory: join(directory!, build), name: `large-new-world-${survey}` }, undefined,
+          { script: 'new-world', size: 'large', survey });
+      } finally {
+        await page.close();
+      }
+    }
+  }
+});
+
+test('#2381 checks actual movement and battle forecasts at a long river midpoint', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  for (const situation of ['fog', 'move', 'battle', 'adjacent-battle'] as const) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 },
+      reducedMotion: 'reduce', serviceWorkers: 'block' });
+    try {
+      await reviewTerrainFixture(page, baseURL!, 'geographic-river',
+        directory ? { directory, name: situation } : undefined, situation === 'move' ? 1 : undefined,
+        { script: 'new-world', size: 'large', situation });
+    } finally {
+      await page.close();
     }
   }
 });

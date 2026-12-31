@@ -18,7 +18,7 @@ import { getOutpostMarkerImage } from './improvements/resource-outpost-marker';
 import { getRailSegmentImage } from './improvements/rail-segment-loader';
 import { getTerrainTileImage } from './terrain/terrain-tile-loader';
 import { getTerrainAtlasTile, terrainAtlasVariant, usesLegacyTerrainArtwork, type TerrainAtlasTier } from './terrain/terrain-atlas';
-import { drawCrossingEdges, riverLinework } from './terrain/river-crossings';
+import { drawCrossingEdges, drawRiverEndpoints, riverLinework } from './terrain/river-crossings';
 import { drawCoastalShelf } from './terrain/coastal-shelf';
 import type { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawImprovementTreatment } from './improvements/improvement-treatment';
@@ -362,7 +362,7 @@ function isNearHorizontalWrapEdge(coord: HexCoord, mapWidth: number): boolean {
   return coord.q >= mapWidth - 3 || coord.q < 3;
 }
 
-function getHorizontalWrapOffsetsForRiver(
+function getHorizontalWrapOffsetsForRoad(
   from: HexCoord,
   to: HexCoord,
   mapWidth: number,
@@ -374,29 +374,6 @@ function getHorizontalWrapOffsetsForRiver(
   return [mapWidth, -mapWidth];
 }
 
-function drawWrapGhostRivers(
-  ctx: CanvasRenderingContext2D,
-  map: GameMap,
-  camera: Camera,
-  rivers: GameMap['rivers'],
-  viewerVisibility?: VisibilityMap,
-): void {
-  for (const river of rivers) {
-    if (
-      !canRenderRiverEndpoint(map, viewerVisibility, river.from)
-      && !canRenderRiverEndpoint(map, viewerVisibility, river.to)
-    ) {
-      continue;
-    }
-    for (const offset of getHorizontalWrapOffsetsForRiver(river.from, river.to, map.width)) {
-      const ghostFrom: HexCoord = { q: river.from.q + offset, r: river.from.r };
-      const ghostTo: HexCoord = { q: river.to.q + offset, r: river.to.r };
-      if (!camera.isHexVisible(ghostFrom) && !camera.isHexVisible(ghostTo)) continue;
-      drawRiverSegment(ctx, camera, ghostFrom, ghostTo);
-    }
-  }
-}
-
 export function drawRivers(
   ctx: CanvasRenderingContext2D,
   map: GameMap,
@@ -404,41 +381,12 @@ export function drawRivers(
   viewerVisibility?: VisibilityMap,
 ): void {
   const linework = riverLinework(map);
-  drawLegacyRivers(ctx, map, camera, linework.longRecords, viewerVisibility);
-  drawCrossingEdges(ctx, camera, linework, coord => canRenderRiverEndpoint(map, viewerVisibility, coord));
-}
-
-function drawLegacyRivers(
-  ctx: CanvasRenderingContext2D,
-  map: GameMap,
-  camera: Camera,
-  rivers: GameMap['rivers'],
-  viewerVisibility?: VisibilityMap,
-): void {
-  if (rivers.length === 0) return;
-  ctx.strokeStyle = '#4a8faf';
-  ctx.lineWidth = 3 * camera.zoom;
-  ctx.lineCap = 'round';
-
-  for (const river of rivers) {
-    if (
-      !canRenderRiverEndpoint(map, viewerVisibility, river.from)
-      && !canRenderRiverEndpoint(map, viewerVisibility, river.to)
-    ) {
-      continue;
-    }
-    if (!camera.isHexVisible(river.from) && !camera.isHexVisible(river.to)) continue;
-    drawRiverSegment(ctx, camera, river.from, river.to);
-  }
-
-  if (map.wrapsHorizontally) {
-    drawWrapGhostRivers(ctx, map, camera, rivers, viewerVisibility);
-  }
-}
-
-function canRenderRiverEndpoint(map: GameMap, visibility: VisibilityMap | undefined, coord: HexCoord): boolean {
-  const presentation = resolveTilePresentationForViewer(map, visibility, coord);
-  return presentation.kind === 'live' || presentation.kind === 'last-seen';
+  const chartedTile = (coord: HexCoord) => {
+    const presentation = resolveTilePresentationForViewer(map, viewerVisibility, coord);
+    return presentation.kind === 'live' || presentation.kind === 'last-seen' ? presentation.tile : undefined;
+  };
+  drawRiverEndpoints(ctx, camera, linework, chartedTile);
+  drawCrossingEdges(ctx, camera, linework, coord => chartedTile(coord) !== undefined);
 }
 
 // --- Roads (programmatic line, like rivers) and rail (directional sprite once
@@ -593,7 +541,7 @@ export function drawRoads(
     }
     if (!map.wrapsHorizontally) return;
 
-    for (const offset of getHorizontalWrapOffsetsForRiver(from, to, map.width)) {
+    for (const offset of getHorizontalWrapOffsetsForRoad(from, to, map.width)) {
       const ghostFrom: HexCoord = { q: from.q + offset, r: from.r };
       const ghostTo: HexCoord = { q: to.q + offset, r: to.r };
       if (!camera.isHexVisible(ghostFrom) && !camera.isHexVisible(ghostTo)) continue;
@@ -611,34 +559,6 @@ export function drawRoads(
     drawRoadOrRailSegment(ctx, map, camera, viewerVisibility, completedTechsByCiv, from, to);
   }
 }
-
-function drawRiverSegment(
-  ctx: CanvasRenderingContext2D,
-  camera: Camera,
-  from: HexCoord,
-  to: HexCoord,
-): void {
-  const fromPixel = hexToPixel(from, camera.hexSize);
-  const toPixel = hexToPixel(to, camera.hexSize);
-  const fromScreen = camera.worldToScreen(fromPixel.x, fromPixel.y);
-  const toScreen = camera.worldToScreen(toPixel.x, toPixel.y);
-
-  const midX = (fromScreen.x + toScreen.x) / 2;
-  const midY = (fromScreen.y + toScreen.y) / 2;
-  const dx = toScreen.x - fromScreen.x;
-  const dy = toScreen.y - fromScreen.y;
-  const len = Math.sqrt(dx * dx + dy * dy);
-  if (len === 0) return;
-
-  const perpX = (-dy / len) * camera.hexSize * camera.zoom * 0.3;
-  const perpY = (dx / len) * camera.hexSize * camera.zoom * 0.3;
-
-  ctx.beginPath();
-  ctx.moveTo(midX - perpX, midY - perpY);
-  ctx.lineTo(midX + perpX, midY + perpY);
-  ctx.stroke();
-}
-
 
 const TERRAIN_EDGE_STYLES: Record<Exclude<TerrainTransitionKind, 'shore'>, { color: string; feather?: boolean }> = {
   canopy: { color: 'rgba(40, 74, 46, 0.24)' },
