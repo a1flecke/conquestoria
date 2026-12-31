@@ -29,7 +29,7 @@ interface PaintSample {
   inputToPaint?: number;
 }
 
-export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley' | 'worked-landscape';
+export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley' | 'worked-landscape' | 'meadow';
 type GeographicReview = {
   script: GeographicMapScript;
   size: 'small' | 'medium' | 'large';
@@ -108,6 +108,37 @@ function positionReviewUnit(state: ReturnType<typeof createNewGame>, type: 'scou
   state.units[reserveSettler.id] = reserveSettler;
   viewer.units = [startingUnit.id, reserveSettler.id];
   return { viewer, startingUnit };
+}
+
+async function buildMeadowReview(withWonder = false): Promise<MovementFixture> {
+  await preloadGeoMapData('old-world');
+  const state = createNewGame({
+    civType: 'rome', seed: 'terrain-meadow-2385', mapSize: 'large', mapScript: 'old-world',
+    opponentCount: 2, gameTitle: 'Terrain diagnostic: meadow gust',
+  });
+  const { map } = state;
+  const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+  for (const tile of Object.values(map.tiles)) {
+    const start = tile.coord;
+    const targets = [1, 2].map(offset => ({ q: start.q + offset, r: start.r }));
+    const meadow = [start, ...targets].every(coord => {
+      const entry = map.tiles[hexKey(coord)];
+      return entry?.terrain === 'grassland' && !entry.hasRiver && !entry.wonder && !entry.owner
+        && !occupied.has(hexKey(coord));
+    });
+    if (!meadow || start.q < 6 || start.q > map.width - 7 || start.r < 6 || start.r > map.height - 7) continue;
+    const { viewer, startingUnit } = positionReviewUnit(state, 'scout', start);
+    if (withWonder) {
+      const landmark = owned(owned(state, 'map').tiles, hexKey({ q: start.q - 1, r: start.r }));
+      landmark.terrain = 'volcanic';
+      landmark.wonder = 'great_volcano';
+    }
+    viewer.visibility = { tiles: { ...updateVisibility(createVisibilityMap(), [startingUnit], map).visibility.tiles } };
+    delete state.opponentChallenge;
+    delete state.saveSchemaVersion;
+    return { save: JSON.stringify(state), id: startingUnit.id, start, targets, landmarks: targets, wrapWidth: 0 };
+  }
+  throw new Error('No open three-tile meadow in Large Old World');
 }
 
 async function buildGeographicReview({ script, size, situation, survey }: GeographicReview): Promise<MovementFixture> {
@@ -296,6 +327,7 @@ async function buildWorksReview(scene: WorksScene): Promise<MovementFixture> {
 }
 
 async function terrainMovementFixture(fixture: TerrainFixture, geographic?: GeographicReview) {
+  if (fixture === 'meadow') return buildMeadowReview();
   if (fixture === 'worked-landscape') return buildWorksReview('completed');
   if (fixture === 'valley') return buildValleyReview(false);
   if (fixture === 'geographic-river') return buildGeographicReview(geographic ?? { script: 'new-world', size: 'large' });
@@ -731,6 +763,82 @@ async function installPaintSamples(page: Page, tracePaints = false): Promise<voi
   }, tracePaints);
 }
 
+export async function reviewMeadowMovement(
+  page: Page, appUrl: string, steps: 1 | 2,
+  capture?: { directory: string; name: string; close: boolean; wonder: boolean },
+) {
+  const fixture = await buildMeadowReview(capture?.wonder);
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save });
+  await installPaintSamples(page);
+  await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
+  await verifyMovementStartInFrame(page, fixture);
+  await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+  if (capture?.close) {
+    const focus = await workScreenPoint(page, fixture.start);
+    await page.mouse.move(focus.x, focus.y);
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
+    await verifyMovementStartInFrame(page, fixture);
+  }
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  const target = fixture.targets[steps - 1]!;
+  // Production previews have no E2E map-coordinate hook. Use the game's keyboard
+  // map controls in both desktop and phone-sized captures.
+  const cursor = page.locator('#keyboard-cursor-status');
+  await page.keyboard.press('ArrowRight');
+  await expect(cursor).toContainText('your Scout');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeVisible();
+  for (let step = 0; step < steps; step++) await page.keyboard.press('ArrowRight');
+  await expect(cursor).not.toContainText('Scout');
+  await page.waitForTimeout(350); // Let selection and cursor paints settle before sampling the move.
+  if (capture) {
+    await page.screenshot({ path: join(capture.directory, `${capture.name}-range.png`), scale: 'css' });
+    await page.evaluate(() => {
+      // A single readback in visual runs only. Capture the actual canvas after a
+      // movement paint near the middle of the first 220 ms segment.
+      const schedule = window.requestAnimationFrame.bind(window);
+      let firstPaint: number | undefined;
+      let saved = false;
+      window.requestAnimationFrame = callback => schedule(timestamp => {
+        const paints = window.__issue1439RendererRedraws?.count;
+        callback(timestamp);
+        if (saved || window.__issue1439RendererRedraws?.count === paints) return;
+        firstPaint ??= timestamp;
+        if (timestamp - firstPaint < 105) return;
+        saved = true;
+        window.requestAnimationFrame = schedule;
+        const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
+        Reflect.set(window, '__meadowFrame', canvas?.toDataURL());
+      });
+    });
+  }
+  const before = await readPaintCounts(page);
+  await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
+  await page.keyboard.press('Enter');
+  await expectMovementArrival(page, fixture, target);
+  if (capture) {
+    const frame = await page.evaluate(() => Reflect.get(window, '__meadowFrame') as string | undefined);
+    if (!frame) throw new Error('No movement paint was captured');
+    writeFileSync(join(capture.directory, `${capture.name}-during.png`),
+      Buffer.from(frame.slice('data:image/png;base64,'.length), 'base64'));
+    await page.screenshot({ path: join(capture.directory, `${capture.name}-arrival.png`), scale: 'css' });
+  }
+  await page.waitForTimeout(900); // Cover the move's terminal paint and selection-controller follow-up.
+  const after = await readPaintCounts(page);
+  const timings = await page.evaluate(() => Reflect.get(window, '__terrainMotionSamples') as PaintSample[]);
+  await page.waitForTimeout(500);
+  const idle = await readPaintCounts(page);
+  const idlePaints = idle.count - after.count;
+  return {
+    steps, start: fixture.start, target, paints: after.count - before.count, raf: after.raf - before.raf,
+    idlePaints, idleRaf: idle.raf - after.raf, idleAmbient: idle.ambient - after.ambient,
+    p95PaintMs: p95(timings.map(sample => sample.duration)),
+    paintOffsetsMs: timings.map(sample => sample.timestamp - (timings[0]?.timestamp ?? 0)),
+  };
+}
+
 export async function reviewTerrainFixture(
   page: Page, appUrl: string, fixture: TerrainFixture, capture?: { directory: string; name: string },
   steps?: 1 | 2, geographic?: GeographicReview,
@@ -758,6 +866,15 @@ export async function reviewTerrainFixture(
   const before = await readPaintCounts(page);
   const target = movement.targets[steps - 1]!;
   await clickVisibleHex(page, target);
+  await expectMovementArrival(page, movement, target);
+  await page.waitForTimeout(900); // cover the whole movement window, including the terminal paint
+  const after = await readPaintCounts(page);
+  if (capture) await page.screenshot({ path: join(capture.directory, `${capture.name}-arrived.png`), scale: 'css' });
+  return { fixture, start: movement.start, target, steps, paints: after.count - before.count, ambient: after.ambient - before.ambient };
+}
+
+async function expectMovementArrival(page: Page, movement: MovementFixture, target: HexCoord): Promise<void> {
+  const sprite = page.locator(`#unit-sprites > [data-entity-id="${movement.id}"]`).first();
   const { hexSize } = new Camera();
   const expected = hexToPixel(target, hexSize);
   const wrapSpan = hexToPixel({ q: movement.wrapWidth, r: 0 }, hexSize).x;
@@ -771,8 +888,4 @@ export async function reviewTerrainFixture(
     const wrappedDx = wrapSpan > 0 ? dx - Math.round(dx / wrapSpan) * wrapSpan : dx;
     return Math.hypot(wrappedDx, position.y - expected.y);
   }, { message: `Expected the movement unit to arrive at ${hexKey(target)}` }).toBeLessThan(2);
-  await page.waitForTimeout(900); // cover the whole movement window, including the terminal paint
-  const after = await readPaintCounts(page);
-  if (capture) await page.screenshot({ path: join(capture.directory, `${capture.name}-arrived.png`), scale: 'css' });
-  return { fixture, start: movement.start, target, steps, paints: after.count - before.count, ambient: after.ambient - before.ambient };
 }

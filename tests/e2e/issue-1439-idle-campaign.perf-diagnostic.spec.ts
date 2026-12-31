@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
 import { TERRAIN_TILES } from '../../src/adapters/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { captureTerrain, captureValley, captureWorks, captureRegionalTerrain, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
+import { captureTerrain, captureValley, captureWorks, captureRegionalTerrain, measureTerrainMotion, reviewMeadowMovement, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -69,8 +69,8 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   if (trace && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save Chromium traces');
   if (trace && directory) mkdirSync(directory, { recursive: true });
   const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
-  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley', 'worked-landscape'] as const)
-    .filter(fixture => requested ? fixture === requested : fixture !== 'valley' && fixture !== 'worked-landscape');
+  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley', 'worked-landscape', 'meadow'] as const)
+    .filter(fixture => requested ? fixture === requested : fixture !== 'valley' && fixture !== 'worked-landscape' && fixture !== 'meadow');
   const isolateShelf = process.env.CONQUESTORIA_TERRAIN_ISOLATE_SHELF === '1';
   if (isolateShelf && (control !== candidate || requested !== 'new-world-shore' || !trace)) {
     throw new Error('Shelf isolation requires the same candidate URL on both arms, the coastal fixture and tracing');
@@ -267,6 +267,52 @@ test('#2384 captures three campaigns on the same coast and ridge', async ({ brow
         }
       }
     }
+  }
+});
+
+test('#2385 measures actual meadow movement frames', async ({ browser, baseURL }) => {
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
+  const repetitions = Number(process.env.CONQUESTORIA_TERRAIN_SAMPLES ?? 5);
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  const record = process.env.CONQUESTORIA_MEADOW_VIDEO === '1';
+  if (record && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save movement video');
+  if (directory) mkdirSync(directory, { recursive: true });
+  test.setTimeout(25_000 * repetitions * builds.length);
+  const rows = [];
+  for (let sample = 0; sample < repetitions; sample++) {
+    for (const [build, url] of sample % 2 === 0 ? builds : [...builds].reverse()) {
+      for (const steps of [1, 2] as const) {
+        const phone = process.env.CONQUESTORIA_MEADOW_PHONE === '1';
+        const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
+        const page = await browser.newPage({
+          viewport, deviceScaleFactor: phone ? 3 : 2, hasTouch: phone, reducedMotion: 'no-preference',
+          serviceWorkers: 'block', recordVideo: record ? { dir: directory!, size: viewport } : undefined,
+        });
+        try {
+          const capture = record ? { directory: directory!, name: `${build}-${sample}-${steps}`,
+            close: process.env.CONQUESTORIA_MEADOW_CLOSE === '1', wonder: process.env.CONQUESTORIA_MEADOW_WONDER === '1' } : undefined;
+          const row = { build, sample, ...await reviewMeadowMovement(page, url, steps, capture) };
+          expect(row.paints).toBeGreaterThan(0);
+          if (capture?.wonder) {
+            expect(row.idleAmbient).toBeGreaterThan(0);
+            expect(row.idlePaints).toBe(row.idleAmbient);
+          } else {
+            expect([row.idlePaints, row.idleRaf]).toEqual([0, 0]);
+          }
+          rows.push(row);
+          console.log(`[meadow-motion] ${JSON.stringify(row)}`);
+        } finally {
+          const video = page.video();
+          await page.close();
+          if (video) await video.saveAs(join(directory!, `${build}-${sample}-${steps}.webm`));
+        }
+      }
+    }
+  }
+  if (directory) {
+    writeFileSync(join(directory, 'meadow-motion.json'), JSON.stringify(rows, null, 2));
   }
 });
 

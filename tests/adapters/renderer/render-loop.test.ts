@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 
 const rendererMocks = vi.hoisted(() => ({
   drawHexMap: vi.fn(),
+  drawMeadowGust: vi.fn(),
   drawRivers: vi.fn(),
   drawHexHighlight: vi.fn(),
   drawKeyboardCursor: vi.fn(),
@@ -18,6 +19,7 @@ vi.mock('@/adapters/renderer/hex-renderer', async (importOriginal) => {
   return {
     ...actual,
     drawHexMap: rendererMocks.drawHexMap,
+    drawMeadowGust: rendererMocks.drawMeadowGust,
     drawRivers: rendererMocks.drawRivers,
     drawHexHighlight: rendererMocks.drawHexHighlight,
     drawKeyboardCursor: rendererMocks.drawKeyboardCursor,
@@ -27,7 +29,10 @@ vi.mock('@/adapters/renderer/hex-renderer', async (importOriginal) => {
 
 vi.mock('@/adapters/renderer/fog-renderer', () => ({ drawFogOfWar: vi.fn() }));
 
-vi.mock('@/adapters/renderer/city-renderer', () => ({ drawCities: vi.fn() }));
+vi.mock('@/adapters/renderer/city-renderer', async (importOriginal) => ({
+  ...await importOriginal<typeof import('@/adapters/renderer/city-renderer')>(),
+  drawCities: vi.fn(),
+}));
 
 vi.mock('@/adapters/renderer/unit-renderer', () => ({
   drawUnits: vi.fn(),
@@ -60,6 +65,7 @@ import { AnimationSystem } from '@/adapters/renderer/animation-system';
 import { spriteCache } from '@/adapters/renderer/sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-system';
 import { drawCities } from '@/adapters/renderer/city-renderer';
+import { markTimeVaryingPaint, withAmbientBounds } from '@/adapters/renderer/paint-clock';
 import type { GameState, Unit } from '@/core/types';
 import { completeCivs } from '../../helpers/complete-civs';
 
@@ -81,6 +87,8 @@ function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
     lineTo: vi.fn(),
     stroke: vi.fn(),
     arc: vi.fn(),
+    rect: vi.fn(),
+    clip: vi.fn(),
     fill: vi.fn(),
     fillText: vi.fn(),
   };
@@ -145,6 +153,7 @@ beforeEach(() => {
 afterEach(() => {
   delete globals.requestAnimationFrame;
   delete globals.cancelAnimationFrame;
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -428,6 +437,76 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     expect(loop.hasMovingUnit('u1')).toBe(false);
     nowSpy.mockRestore();
   });
+
+  it.each([
+    'finish', 'pan', 'pinch', 'target', 'overlay', 'fog', 'handoff', 'supersede',
+    'reduced motion', 'hidden tab', 'long move', 'bounded ambient motion',
+  ] as const)(
+    'retires the scout meadow gust on %s without extending the movement frame chain',
+    (event) => {
+      const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+      const media = createMediaQueryController();
+      (globals.window as { matchMedia?: unknown }).matchMedia = media.matchMedia;
+      const ambient = event === 'bounded ambient motion';
+      const long = event === 'long move';
+      if (ambient) rendererMocks.drawHexMap.mockImplementation(() => withAmbientBounds(10, 10, 5, markTimeVaryingPaint));
+      const loop = new RenderLoop(createCanvas());
+      const from = { q: 0, r: 0 };
+      const meadow = { q: 1, r: 0 };
+      const nextMeadow = { q: 2, r: 0 };
+      const path = long ? [from, meadow, nextMeadow] : [from, meadow];
+      const scout = { id: 'scout', type: 'scout', owner: 'player', position: path.at(-1)! } as Unit;
+      const base = minimalState({ units: { scout } });
+      const tile = { coord: meadow, terrain: 'grassland', improvement: 'none' } as GameState['map']['tiles'][string];
+      const civ = base.civilizations.player!;
+      const state = {
+        ...base,
+        map: { ...base.map, tiles: { '1,0': tile, '2,0': { ...tile, coord: nextMeadow } } },
+        civilizations: { player: { ...civ, visibility: { tiles: { ...civ.visibility.tiles, '2,0': 'visible' as const } } } },
+      };
+      loop.setGameState(state);
+      loop.camera.centerOn(from);
+      loop.start();
+      loop.animateUnitMove(scout, path);
+      now.mockReturnValue(110);
+      runNextFrame();
+      expect(rendererMocks.drawMeadowGust).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(), expect.any(Number), expect.any(Number), expect.any(Number), 0.5,
+      );
+      rendererMocks.drawMeadowGust.mockClear();
+
+      if (event === 'pan') loop.camera.centerOn(meadow);
+      if (event === 'pinch') loop.setTouchHandler({ isPinching: true });
+      if (event === 'target') loop.setHighlights([{ coord: meadow, type: 'move' }]);
+      if (event === 'overlay') loop.toggleAirDefenseOverlay();
+      if (event === 'fog') {
+        loop.setGameState({ ...state, civilizations: { player: { ...civ, visibility: { tiles: {} } } } });
+      }
+      if (event === 'handoff') loop.setGameState({ ...state, currentPlayer: 'other' });
+      if (event === 'supersede') loop.animateUnitMove(scout, [meadow]);
+      if (event === 'hidden tab') vi.stubGlobal('document', { hidden: true });
+      if (event === 'reduced motion') {
+        media.setMatches('prefers-reduced-motion', true);
+        media.emit('prefers-reduced-motion');
+      }
+      const fullBeforeFinish = loop.paintCounts.full;
+      now.mockReturnValue(long ? 330 : event === 'finish' || ambient ? 220 : 165);
+      runNextFrame();
+      expect(rendererMocks.drawMeadowGust).not.toHaveBeenCalled();
+
+      now.mockReturnValue(long ? 440 : 221);
+      runNextFrame();
+      if (ambient) {
+        expect(loop.paintCounts).toEqual({ full: fullBeforeFinish + 1, ambient: 1 });
+        expect(rendererMocks.drawMeadowGust).not.toHaveBeenCalled();
+      } else {
+        expect(scheduledFrames).toHaveLength(0);
+      }
+      if (event === 'finish') expect(rafSpy).toHaveBeenCalledTimes(2);
+      if (long) expect(rafSpy).toHaveBeenCalledTimes(3);
+      loop.dispose();
+    },
+  );
 
   it('fires a movement callback synchronously when no state is published yet', () => {
     const loop = new RenderLoop(createCanvas());
