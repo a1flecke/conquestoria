@@ -1,8 +1,6 @@
-import { published } from '@/kernel/event-bus';
 import type { PendingEvent, CommandOutcome } from '@/kernel/event-bus';
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState } from '@/core/types';
-import type { EventBus } from '@/kernel/event-bus';
 import { isDiplomaticRequestLive } from '@/domain/diplomacy';
 import { canPetitionIndependence } from '@/domain/diplomacy';
 import { evaluateDominationFacts, type DominationProgress } from './domination-rules';
@@ -87,11 +85,13 @@ export function finalizeScienceVictory(state: GameState): CommandOutcome<GameSta
  * and Stage-2 rival alerts) and resolves Stage-3 Legacy Victories (solo or Legacy Pact
  * co-winners) at the shared end-of-round checkpoint right after Domination and Science.
  */
-export function finalizeLegacyVictory(state: GameState, bus: EventBus): GameState {
-  if (state.gameOver) return state;
-  const withMilestones = published(bus, updateLegacyMilestones(state));
+export function finalizeLegacyVictory(state: GameState): CommandOutcome<GameState> {
+  if (state.gameOver) return { state, events: [] };
+  const milestones = updateLegacyMilestones(state);
+  const events: PendingEvent[] = [...milestones.events];
+  const withMilestones = milestones.state;
   const resolved = checkLegacyVictory(withMilestones);
-  if (!resolved) return withMilestones;
+  if (!resolved) return { state: withMilestones, events };
   const winners = resolved.winners.length > 1 ? [...resolved.winners] : undefined;
   const finished: GameState = {
     ...withMilestones,
@@ -100,11 +100,14 @@ export function finalizeLegacyVictory(state: GameState, bus: EventBus): GameStat
     ...(winners ? { winners } : {}),
     gameOverReason: resolved.pathId,
   };
-  bus.emit('victory:resolved', {
-    winnerId: resolved.winnerId,
-    ...(winners ? { winners } : {}),
-    reason: resolved.pathId,
-    turn: withMilestones.turn,
+  events.push({
+    type: 'victory:resolved',
+    data: {
+      winnerId: resolved.winnerId,
+      ...(winners ? { winners } : {}),
+      reason: resolved.pathId,
+      turn: withMilestones.turn,
+    },
   });
-  return finished;
+  return { state: finished, events };
 }

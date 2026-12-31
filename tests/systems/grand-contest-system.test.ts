@@ -1,6 +1,6 @@
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { calculateCivEconomy } from '@/domain/economy/economy.queries';
 import { donateToContest } from '@/systems/grand-contest-actions';
 import { getGrandContestPrizeStrength } from '@/domain/cities/grand-contest-prizes.queries';
@@ -32,7 +32,7 @@ describe('Grand Contest round phase (#1693)', () => {
       treasury: 700, projectedNetGold: projection.netGoldPerTurn, grossGoldPerTurn: projection.grossGoldPerTurn,
       turnsRemaining: 6,
     });
-    const next = processGrandContestsTurn(state, new EventBus());
+    const next = processGrandContestsTurn(state).state;
     expect(next.grandContests!.active[KEY]!.entrants[p2!]).toEqual({
       civId: p2, wealth: expected, donated: 0, joinedTurn: state.turn, lastDonationTurn: null,
     });
@@ -44,7 +44,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const [p1] = majorIds(state);
     exhibitionWith(state, state.turn + 6, [p1!, 2000, 0]);
     setGold(state, p1!, 99999);
-    expect(processGrandContestsTurn(state, new EventBus()).grandContests!.active[KEY]!.entrants[p1!]!.wealth).toBe(2000);
+    expect(processGrandContestsTurn(state).state.grandContests!.active[KEY]!.entrants[p1!]!.wealth).toBe(2000);
   });
 
   it('published updates only in the phase, not on donation', () => {
@@ -55,7 +55,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const donated = donateToContest(state, p1!, 600);
     if (!donated.ok) throw new Error(donated.reason);
     expect(donated.state.grandContests!.active[KEY]!.published[p1!]).toBeUndefined();
-    const next = processGrandContestsTurn(donated.state, new EventBus());
+    const next = processGrandContestsTurn(donated.state).state;
     expect(next.grandContests!.active[KEY]!.published[p1!]).toEqual({ share: 0.3, medal: 'silver' });
   });
 
@@ -69,7 +69,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const seenAt: number[] = [];
     bus.on('grand-contest:closing-soon', () => seenAt.push(state.turn));
     for (let i = 0; i < 6; i++) {
-      state = workingStateOf(processGrandContestsTurn(state, bus));
+      state = workingStateOf(published(bus, processGrandContestsTurn(state)));
       state = { ...state, turn: state.turn + 1 };
     }
     expect(seenAt).toEqual([closesAfterTurn - 3]);
@@ -84,7 +84,7 @@ describe('Grand Contest round phase (#1693)', () => {
     exhibitionWith(state, state.turn, [p1!, 2000, 1000], [p2!, 2000, 300], [p3!, 2000, 0]);
     const bus = new EventBus();
     const events = recordContestEvents(bus);
-    const next = processGrandContestsTurn(state, bus);
+    const next = published(bus, processGrandContestsTurn(state));
     const gc = next.grandContests!;
     expect(gc.active).toEqual({});
     expect(gc.history).toEqual({ 'grand-exhibition': { lastEdition: 1, lastClosedTurn: state.turn } });
@@ -115,7 +115,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const state = createContestGame();
     const [p1] = majorIds(state);
     exhibitionWith(state, state.turn, [p1!, 2000, 1000]);
-    const award = processGrandContestsTurn(state, new EventBus()).grandContests!.awards[0]!;
+    const award = processGrandContestsTurn(state).state.grandContests!.awards[0]!;
     expect(award.champion).toBe(true);
     expect(award).not.toHaveProperty('landmarkCityId');
   });
@@ -135,7 +135,7 @@ describe('Grand Contest round phase (#1693)', () => {
     };
     const start = state.turn;
     for (let i = 0; i < 5; i++) {
-      state = workingStateOf({ ...processGrandContestsTurn(state, new EventBus()), turn: state.turn + 1 });
+      state = workingStateOf({ ...processGrandContestsTurn(state).state, turn: state.turn + 1 });
       expect(state.grandContests!.awards[0]!.halfwayTurn).toBe(start + 100);
     }
   });
@@ -155,7 +155,7 @@ describe('Grand Contest round phase (#1693)', () => {
       nextOpenAfterTurn: 50,
     };
     // Reopening now waits for nextOpenAfterTurn (50); halfway from turn 10 is turn 30.
-    expect(processGrandContestsTurn(state, new EventBus()).grandContests!.awards[0]!.halfwayTurn).toBe(30);
+    expect(processGrandContestsTurn(state).state.grandContests!.awards[0]!.halfwayTurn).toBe(30);
   });
 
   it('tells the winner once when its prize drops to half and once when it ends (#2045)', () => {
@@ -175,7 +175,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const bus = new EventBus();
     const faded: Array<{ round: number; payload: unknown }> = [];
     bus.on('grand-contest:prize-faded', payload => faded.push({ round: state.turn, payload }));
-    for (let i = 0; i < 15; i++) state = workingStateOf({ ...processGrandContestsTurn(state, bus), turn: state.turn + 1 });
+    for (let i = 0; i < 15; i++) state = workingStateOf({ ...published(bus, processGrandContestsTurn(state)), turn: state.turn + 1 });
 
     // Announced in the round before the turn it takes effect: half from turn start+3, gone once edition 2 opens.
     expect(faded).toEqual([
@@ -199,7 +199,7 @@ describe('Grand Contest round phase (#1693)', () => {
       nextOpenAfterTurn: 90,
     };
     // Reopening now waits for turn 90, which alone would put halfway at turn 60.
-    const next = processGrandContestsTurn(state, new EventBus());
+    const next = processGrandContestsTurn(state).state;
     const award = next.grandContests!.awards[0]!;
     expect(getGrandContestPrizeStrength({ ...next, turn: 36 }, award)).toBe(0.5);
   });
@@ -211,7 +211,7 @@ describe('Grand Contest round phase (#1693)', () => {
     state.settings = { ...state.settings, grandContests: 'off' };
     const bus = new EventBus();
     const events = recordContestEvents(bus);
-    expect(processGrandContestsTurn(state, bus)).toBe(state);
+    expect(published(bus, processGrandContestsTurn(state))).toBe(state);
     expect(events).toEqual([]);
   });
 
@@ -253,7 +253,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const bus = new EventBus();
     const faded: Array<{ civId: string }> = [];
     bus.on('grand-contest:prize-faded', payload => faded.push({ civId: payload.civId }));
-    const next = processGrandContestsTurn(state, bus);
+    const next = published(bus, processGrandContestsTurn(state));
 
     const newAwards = next.grandContests!.awards.filter(a => a.contestId === 'grand-exhibition');
     expect(newAwards).toHaveLength(1);
@@ -282,7 +282,7 @@ describe('Grand Contest round phase (#1693)', () => {
         },
       },
     };
-    const next = processGrandContestsTurn(state, new EventBus());
+    const next = processGrandContestsTurn(state).state;
     expect(next.grandContests!.active['grand-exhibition']).toBeUndefined();
   });
 
@@ -291,7 +291,7 @@ describe('Grand Contest round phase (#1693)', () => {
     const [p1] = majorIds(state);
     setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
     state.turn = Number.NaN;
-    const next = processGrandContestsTurn(state, new EventBus());
+    const next = processGrandContestsTurn(state).state;
     expect(next.grandContests!.active).toEqual({});
 
     state.grandContests = {
@@ -308,7 +308,7 @@ describe('Grand Contest round phase (#1693)', () => {
         },
       },
     };
-    const afterCloseAttempt = processGrandContestsTurn(state, new EventBus());
+    const afterCloseAttempt = processGrandContestsTurn(state).state;
     expect(afterCloseAttempt.grandContests!.awards).toEqual([]);
     expect(afterCloseAttempt.grandContests!.history['grand-exhibition']).toBeUndefined();
   });

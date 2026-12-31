@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState } from '@/core/types';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import {
   hasCompletedWorldRaceComponent,
   getWorldRaceLaunchStatus,
@@ -175,12 +175,12 @@ describe('processWorldRacesTurn', () => {
         p1: makeCiv('p1', { techState: { completed: [UNLOCK_TECH], currentResearch: null, researchProgress: 0, researchQueue: [], trackPriorities: {} } as never }),
       },
     });
-    const afterTurn1 = processWorldRacesTurn(state, bus);
+    const afterTurn1 = published(bus, processWorldRacesTurn(state));
     expect(events.filter(e => e.type === 'worldrace:unlocked')).toHaveLength(1);
     expect(afterTurn1.worldRaces?.['first-satellite']?.announcedUnlocked).toBe(true);
 
     events.length = 0;
-    processWorldRacesTurn({ ...afterTurn1, turn: 2 }, bus);
+    published(bus, processWorldRacesTurn({ ...afterTurn1, turn: 2 }));
     expect(events.filter(e => e.type === 'worldrace:unlocked')).toHaveLength(0);
   });
 
@@ -190,11 +190,11 @@ describe('processWorldRacesTurn', () => {
       civilizations: { p1: makeCiv('p1', { cities: ['c1'] }) },
       cities: { c1: makeCity('c1', 'p1', { productionQueue: [LAUNCH_BUILDING], productionProgress: 5 }) },
     });
-    const afterTurn1 = processWorldRacesTurn(state, bus);
+    const afterTurn1 = published(bus, processWorldRacesTurn(state));
     expect(events.filter(e => e.type === 'worldrace:launch-begun')).toHaveLength(1);
 
     events.length = 0;
-    processWorldRacesTurn({ ...afterTurn1, turn: 2 }, bus);
+    published(bus, processWorldRacesTurn({ ...afterTurn1, turn: 2 }));
     expect(events.filter(e => e.type === 'worldrace:launch-begun')).toHaveLength(0);
   });
 
@@ -215,7 +215,7 @@ describe('processWorldRacesTurn', () => {
       },
     });
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = published(bus, processWorldRacesTurn(state));
 
     expect(result.worldRaces?.['first-satellite']?.winnerCivId).toBe('a-civ');
     const completed = events.find(e => e.type === 'worldrace:completed');
@@ -242,7 +242,7 @@ describe('processWorldRacesTurn', () => {
       },
     });
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = published(bus, processWorldRacesTurn(state));
 
     // The loser (z-civ) never keeps the physical building or its national-project record.
     expect(fixtureValue(result.cities['c-z']).buildings).not.toContain(LAUNCH_BUILDING);
@@ -271,7 +271,7 @@ describe('processWorldRacesTurn', () => {
       },
     });
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = published(bus, processWorldRacesTurn(state));
 
     expect(fixtureValue(result.cities['c-b']).productionQueue).not.toContain(LAUNCH_BUILDING);
     expect(fixtureValue(result.cities['c-b']).productionQueue).toEqual(['warrior']);
@@ -287,14 +287,13 @@ describe('processWorldRacesTurn', () => {
       cities: { 'c-a': makeCity('c-a', 'a-civ', { buildings: [LAUNCH_BUILDING] }) },
       builtNationalProjects: { [`a-civ:${LAUNCH_BUILDING}`]: { civId: 'a-civ', cityId: 'c-a', eraBuilt: 11 } },
     });
-    const afterTurn1 = processWorldRacesTurn(state, bus);
+    const afterTurn1 = published(bus, processWorldRacesTurn(state));
     events.length = 0;
-    processWorldRacesTurn({ ...afterTurn1, turn: 2 }, bus);
+    published(bus, processWorldRacesTurn({ ...afterTurn1, turn: 2 }));
     expect(events.filter(e => e.type === 'worldrace:completed')).toHaveLength(0);
   });
 
   it('excludes an eliminated civ from winning the race', () => {
-    const { bus } = withBus();
     const state = makeState({
       civilizations: {
         'a-civ': makeCiv('a-civ', { cities: ['c-a'], gold: 0, isEliminated: true }),
@@ -309,7 +308,7 @@ describe('processWorldRacesTurn', () => {
         [`b-civ:${LAUNCH_BUILDING}`]: { civId: 'b-civ', cityId: 'c-b', eraBuilt: 11 },
       },
     });
-    const result = processWorldRacesTurn(state, bus);
+    const result = processWorldRacesTurn(state).state;
     expect(result.worldRaces?.['first-satellite']?.winnerCivId).toBe('b-civ');
     expect(hasCompletedWorldRaceComponent(state, 'ghost-civ', 'first-satellite')).toBe(false);
     expect(buildWorldRaceIntelSnapshot(state, 'ghost-civ')).toBeUndefined();
@@ -319,7 +318,7 @@ describe('processWorldRacesTurn', () => {
       cities: { 'c-b': makeCity('c-b', 'b-civ', { buildings: [LAUNCH_BUILDING] }) },
       builtNationalProjects: { [`b-civ:${LAUNCH_BUILDING}`]: { civId: 'b-civ', cityId: 'c-b', eraBuilt: 11 } },
     });
-    const nanWinnerResult = processWorldRacesTurn(nanWinnerState, bus);
+    const nanWinnerResult = processWorldRacesTurn(nanWinnerState).state;
     expect(Number.isFinite(fixtureValue(nanWinnerResult.civilizations['b-civ']).gold)).toBe(true);
     expect(fixtureValue(nanWinnerResult.civilizations['b-civ']).gold).toBeGreaterThan(0);
   });
@@ -341,14 +340,13 @@ describe('processWorldRacesTurn', () => {
         },
       });
     }
-    const resultA = processWorldRacesTurn(fixture(), new EventBus());
-    const resultB = processWorldRacesTurn(fixture(), new EventBus());
+    const resultA = processWorldRacesTurn(fixture()).state;
+    const resultB = processWorldRacesTurn(fixture()).state;
     expect(resultA.worldRaces).toEqual(resultB.worldRaces);
     expect(resultA.civilizations).toEqual(resultB.civilizations);
   });
 
   it('advances material occurrence when dequeueing a mooted rival launch head on a turn after the race was already won', () => {
-    const { bus } = withBus();
     const state = makeState({
       turn: 5,
       worldRaces: {
@@ -382,14 +380,13 @@ describe('processWorldRacesTurn', () => {
       },
     });
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = processWorldRacesTurn(state).state;
     expect(fixtureValue(result.cities['c-b']).productionQueue).toEqual(['warrior']);
     expect(fixtureValue(result.cities['c-b']).productionMaterials?.activeOccurrence).toBe(2);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(20);
   });
 
   it('ignores stale foreign city IDs in civ.cities and eliminated civs in getWorldRaceLaunchStatus and processWorldRacesTurn', () => {
-    const { bus } = withBus();
     const state = makeState({
       turn: 5,
       worldRaces: {
@@ -418,13 +415,12 @@ describe('processWorldRacesTurn', () => {
     expect(getWorldRaceLaunchStatus(state, 'b-civ', 'first-satellite').queued).toBe(false);
     expect(getWorldRaceLaunchStatus(state, 'dead-civ', 'first-satellite').queued).toBe(false);
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = processWorldRacesTurn(state).state;
     expect(fixtureValue(result.cities['c-a']).productionQueue).toEqual([LAUNCH_BUILDING]);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(0);
   });
 
   it('omits eliminated civs from buildWorldRaceIntelSnapshot and never strips a conquered city launch building', () => {
-    const { bus } = withBus();
     const state = makeState({
       turn: 5,
       worldRaces: {
@@ -455,14 +451,13 @@ describe('processWorldRacesTurn', () => {
     expect(buildWorldRaceIntelSnapshot(state, 'dead-civ')).toBeUndefined();
     expect(hasCompletedWorldRaceComponent(state, 'dead-civ', 'first-satellite')).toBe(false);
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = processWorldRacesTurn(state).state;
     expect(fixtureValue(result.cities['c-a']).buildings).toContain(LAUNCH_BUILDING);
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(0);
     expect(result.builtNationalProjects?.[`b-civ:${LAUNCH_BUILDING}`]).toBeUndefined();
   });
 
   it('clamps non-finite or negative productionProgress to zero when refunding a mooted rival launch', () => {
-    const { bus } = withBus();
     const state = makeState({
       civilizations: {
         'a-civ': makeCiv('a-civ', { cities: ['c-a'], gold: 0 }),
@@ -482,12 +477,12 @@ describe('processWorldRacesTurn', () => {
     expect(getWorldRaceLaunchStatus(state, 'b-civ', 'first-satellite').progress).toBe(0);
     expect(getWorldRaceLaunchStatus(state, 'c-civ', 'first-satellite').progress).toBe(0);
 
-    const result = processWorldRacesTurn(state, bus);
+    const result = processWorldRacesTurn(state).state;
     expect(fixtureValue(result.civilizations['b-civ']).gold).toBe(50);
     expect(fixtureValue(result.civilizations['c-civ']).gold).toBe(50);
 
     const nanTurnState = { ...state, turn: Number.NaN };
-    expect(processWorldRacesTurn(nanTurnState, bus)).toBe(nanTurnState);
+    expect(processWorldRacesTurn(nanTurnState).state).toBe(nanTurnState);
   });
 });
 

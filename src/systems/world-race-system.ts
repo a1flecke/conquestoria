@@ -10,7 +10,7 @@ import { requireIndex } from '@/kernel/record-entry';
 //
 // Everything else is derived live from canonical state, never snapshotted
 // here — see `ActiveWorldRace`'s own doc comment in core/types.ts for why.
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { City, GameState } from '@/core/types';
 import type { WorldRaceKind } from '@/core/types/world';
 import { beginCityMaterialOccurrence } from '@/domain/production';
@@ -118,7 +118,8 @@ function refundAndDequeue(city: City, buildingId: string): { city: City; goldRef
   };
 }
 
-function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): GameState {
+function processRace(state: GameState, kind: WorldRaceKind): CommandOutcome<GameState> {
+  const events: PendingEvent[] = [];
   const definition = getWorldRaceDefinition(kind);
   const existing = state.worldRaces?.[kind];
   let race = existing ?? { kind };
@@ -129,7 +130,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
   if (!race.announcedUnlocked && isWorldRaceUnlocked(state, kind)) {
     race = { ...race, announcedUnlocked: true };
     changed = true;
-    bus.emit('worldrace:unlocked', { kind, turn: state.turn });
+    events.push({ type: 'worldrace:unlocked', data: { kind, turn: state.turn } });
   }
 
   const safeTurn = Number.isFinite(state.turn) ? state.turn : 0;
@@ -137,7 +138,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
   if (!race.announcedLaunchBegun && anyLivingCivHasLaunchQueued(state, kind)) {
     race = { ...race, announcedLaunchBegun: true };
     changed = true;
-    bus.emit('worldrace:launch-begun', { kind, turn: safeTurn });
+    events.push({ type: 'worldrace:launch-begun', data: { kind, turn: safeTurn } });
   }
 
   if (!race.winnerCivId) {
@@ -150,7 +151,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
       const winnerCiv = requireMajorCiv(nextState.civilizations, winnerCivId, 'processRace');
       const safeWinnerGold = Number.isFinite(winnerCiv.gold) ? winnerCiv.gold : 0;
       nextState = withMajorCiv(nextState, winnerCivId, current => ({ ...current, gold: safeWinnerGold + definition.winnerReward.goldBonus }));
-      bus.emit('worldrace:completed', { kind, winnerCivId, hostCityId: record.cityId, turn: safeTurn });
+      events.push({ type: 'worldrace:completed', data: { kind, winnerCivId, hostCityId: record.cityId, turn: safeTurn } });
     }
   }
 
@@ -190,7 +191,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
             [builtCity.id]: { ...builtCity, buildings: builtCity.buildings.filter(id => id !== definition.launchBuildingId) },
           };
           refundGold(civId, goldRefund);
-          bus.emit('worldrace:entry-mooted', { kind, civId, cityId: builtCity.id, goldRefund });
+          events.push({ type: 'worldrace:entry-mooted', data: { kind, civId, cityId: builtCity.id, goldRefund } });
         }
       }
 
@@ -203,7 +204,7 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
         // its head — not only the first city found.
         if (wasHead) materialTransitionCityIds.add(cityId);
         refundGold(civId, goldRefund);
-        bus.emit('worldrace:entry-mooted', { kind, civId, cityId, goldRefund });
+        events.push({ type: 'worldrace:entry-mooted', data: { kind, civId, cityId, goldRefund } });
       }
     }
     nextState = { ...nextState, cities, builtNationalProjects };
@@ -218,14 +219,17 @@ function processRace(state: GameState, bus: EventBus, kind: WorldRaceKind): Game
   for (const cityId of materialTransitionCityIds) {
     result = beginCityMaterialOccurrence(result, cityId);
   }
-  return result;
+  return { state: result, events };
 }
 
-export function processWorldRacesTurn(state: GameState, bus: EventBus): GameState {
-  if (!Number.isFinite(state.turn)) return state;
+export function processWorldRacesTurn(state: GameState): CommandOutcome<GameState> {
+  if (!Number.isFinite(state.turn)) return { state, events: [] };
+  const events: PendingEvent[] = [];
   let nextState = state;
   for (const kind of getAllWorldRaceKinds()) {
-    nextState = processRace(nextState, bus, kind);
+    const outcome = processRace(nextState, kind);
+    nextState = outcome.state;
+    events.push(...outcome.events);
   }
-  return nextState;
+  return { state: nextState, events };
 }

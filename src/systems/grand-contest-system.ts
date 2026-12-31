@@ -1,5 +1,5 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { EventBus } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import type { ActiveGrandContest, GrandContestAward, GrandContestState } from '@/core/types/grand-contests';
 import { getCapitalCityId, requireMajorCiv } from '@/domain/civs';
@@ -10,7 +10,7 @@ import {
 import { getGrandContestPrizeStrength, GRAND_CONTEST_RULES, isGrandContestsEnabled } from '@/domain/cities';
 import { getGrandContestEligibility } from './grand-contest-eligibility';
 import { computeContestWealth, rankContestEntrants } from './grand-contest-scoring';
-import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
+import { runStagedLifecycleTurnOutcome, type StagedLifecycleAccessor } from './staged-lifecycle-engine';
 
 /**
  * #1693 Grand Contests, once per completed round (the `grand-contests` round phase, after the economy has settled
@@ -29,14 +29,19 @@ import { runStagedLifecycleTurn, type StagedLifecycleAccessor } from './staged-l
  * later seat would see the earlier seat's gift. With one round-end snapshot no seat has an edge, and the final round
  * of a window is a sealed bid.
  */
-export function processGrandContestsTurn(state: GameState, bus: EventBus): GameState {
-  if (!isGrandContestsEnabled(state.settings)) return state;
+export function processGrandContestsTurn(state: GameState): CommandOutcome<GameState> {
+  if (!isGrandContestsEnabled(state.settings)) return { state, events: [] };
+  const events: PendingEvent[] = [];
   let next: GameState = state.grandContests ? state : { ...state, grandContests: emptyGrandContestState() };
-  next = runStagedLifecycleTurn(next, bus, ACTIVE_CONTESTS, tickContest);
+  const ticked = runStagedLifecycleTurnOutcome(next, ACTIVE_CONTESTS, tickContest);
+  next = ticked.state;
+  events.push(...ticked.events);
   next = pushFadesLater(next);
-  next = openNextContest(next, bus);
-  emitPrizeFades(state, next, bus);
-  return next;
+  const opened = openNextContest(next);
+  next = opened.state;
+  events.push(...opened.events);
+  collectPrizeFades(state, next, events);
+  return { state: next, events };
 }
 
 /**
@@ -45,15 +50,18 @@ export function processGrandContestsTurn(state: GameState, bus: EventBus): GameS
  * index; one made this round is announced by the close instead. A strength never rises again (`pushFadesLater`), so
  * each change is announced once.
  */
-function emitPrizeFades(before: GameState, after: GameState, bus: EventBus): void {
+function collectPrizeFades(before: GameState, after: GameState, events: PendingEvent[]): void {
   const comingTurn = { ...after, turn: after.turn + 1 };
   (before.grandContests?.awards ?? []).forEach((award, index) => {
     if (after.civilizations[award.civId]?.isEliminated) return;
     const was = getGrandContestPrizeStrength(before, award);
     const now = getGrandContestPrizeStrength(comingTurn, requireIndex(after.grandContests!.awards, index));
     if (now >= was) return;
-    bus.emit('grand-contest:prize-faded', {
-      civId: award.civId, contestId: award.contestId, edition: award.edition, strength: now === 0 ? 0 : 0.5,
+    events.push({
+      type: 'grand-contest:prize-faded',
+      data: {
+        civId: award.civId, contestId: award.contestId, edition: award.edition, strength: now === 0 ? 0 : 0.5,
+      },
     });
   });
 }
@@ -101,21 +109,26 @@ function publishStandings(contest: ActiveGrandContest): ActiveGrandContest {
 function tickContest(
   state: GameState,
   record: ActiveGrandContest,
-  bus: EventBus,
-): { record: ActiveGrandContest | null; state: GameState } {
+): { record: ActiveGrandContest | null; state: GameState; events: readonly PendingEvent[] } {
+  const events: PendingEvent[] = [];
   const contest = publishStandings(enrolEligibleCivs(state, record));
   const turnsLeft = Number.isFinite(contest.closesAfterTurn) && Number.isFinite(state.turn)
     ? contest.closesAfterTurn - state.turn
     : 0;
   if (turnsLeft === GRAND_CONTEST_RULES.closingSoonTurns) {
-    bus.emit('grand-contest:closing-soon', { contestId: contest.contestId, edition: contest.edition, turnsLeft });
+    events.push({
+      type: 'grand-contest:closing-soon',
+      data: { contestId: contest.contestId, edition: contest.edition, turnsLeft },
+    });
   }
-  if (turnsLeft > 0) return { record: contest, state };
-  return { record: null, state: closeContest(state, contest, bus) };
+  if (turnsLeft > 0) return { record: contest, state, events };
+  const closed = closeContest(state, contest);
+  events.push(...closed.events);
+  return { record: null, state: closed.state, events };
 }
 
-function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventBus): GameState {
-  if (!Number.isFinite(state.turn)) return state;
+function closeContest(state: GameState, contest: ActiveGrandContest): CommandOutcome<GameState> {
+  if (!Number.isFinite(state.turn)) return { state, events: [] };
   const gc = state.grandContests!;
   const livingEntrants = Object.fromEntries(
     Object.entries(contest.entrants).filter(([civId]) => {
@@ -142,17 +155,20 @@ function closeContest(state: GameState, contest: ActiveGrandContest, bus: EventB
     return capitalId ? { ...award, landmarkCityId: capitalId } : award;
   });
   const landmarkByCiv = new Map(awards.filter(a => a.landmarkCityId).map(a => [a.civId, a.landmarkCityId!]));
-  bus.emit('grand-contest:closed', {
-    contestId: contest.contestId,
-    edition: contest.edition,
-    results: ranked.map(r => {
-      const landmarkCityId = landmarkByCiv.get(r.civId);
-      return landmarkCityId
-        ? { civId: r.civId, medal: r.medal, champion: r.champion, landmarkCityId }
-        : { civId: r.civId, medal: r.medal, champion: r.champion };
-    }),
-  });
-  return withGrandContests(closedState, { awards: [...gc.awards, ...awards] });
+  const events: PendingEvent[] = [{
+    type: 'grand-contest:closed',
+    data: {
+      contestId: contest.contestId,
+      edition: contest.edition,
+      results: ranked.map(r => {
+        const landmarkCityId = landmarkByCiv.get(r.civId);
+        return landmarkCityId
+          ? { civId: r.civId, medal: r.medal, champion: r.champion, landmarkCityId }
+          : { civId: r.civId, medal: r.medal, champion: r.champion };
+      }),
+    },
+  }];
+  return { state: withGrandContests(closedState, { awards: [...gc.awards, ...awards] }), events };
 }
 
 function pushFadesLater(state: GameState): GameState {
@@ -173,19 +189,22 @@ function pushFadesLater(state: GameState): GameState {
   return changed ? withGrandContests(state, { awards }) : state;
 }
 
-function openNextContest(state: GameState, bus: EventBus): GameState {
-  if (!Number.isFinite(state.turn)) return state;
+function openNextContest(state: GameState): CommandOutcome<GameState> {
+  if (!Number.isFinite(state.turn)) return { state, events: [] };
   const gc = state.grandContests!;
   const nextOpenAfterTurn = Number.isFinite(gc.nextOpenAfterTurn) ? gc.nextOpenAfterTurn : 0;
-  if (Object.keys(gc.active).length > 0 || state.turn < nextOpenAfterTurn) return state;
+  if (Object.keys(gc.active).length > 0 || state.turn < nextOpenAfterTurn) return { state, events: [] };
   const contestId = selectNextContest(state);
-  if (!contestId) return state;
+  if (!contestId) return { state, events: [] };
   const edition = (gc.history[contestId]?.lastEdition ?? 0) + 1;
   const opened: ActiveGrandContest = {
     id: `${contestId}#${edition}`, contestId, edition, openedTurn: state.turn,
     closesAfterTurn: state.turn + GRAND_CONTEST_RULES.windowTurns, entrants: {}, published: {},
   };
   const contest = publishStandings(enrolEligibleCivs(state, opened));
-  bus.emit('grand-contest:opened', { contestId, edition, closesAfterTurn: contest.closesAfterTurn });
-  return withGrandContests(state, { active: { [contest.id]: contest } });
+  const events: PendingEvent[] = [{
+    type: 'grand-contest:opened',
+    data: { contestId, edition, closesAfterTurn: contest.closesAfterTurn },
+  }];
+  return { state: withGrandContests(state, { active: { [contest.id]: contest } }), events };
 }

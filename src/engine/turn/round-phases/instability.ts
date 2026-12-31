@@ -21,7 +21,7 @@ function runInstability(state: GameState, context: RoundPhaseContext): GameState
   newState = published(bus, processBreakawayTurn(newState));
   newState = published(bus, processCrisisTurn(newState));
   newState = published(bus, processEventChainTurn(newState));
-  newState = processWorldRacesTurn(newState, bus);
+  newState = published(bus, processWorldRacesTurn(newState));
   newState = published(bus, processReligionTurn(newState));
   newState = published(bus, processLoyaltyTurn(newState));
   return newState;

@@ -50,7 +50,7 @@ function runFinalization(state: GameState, context: RoundPhaseContext): GameStat
   if (pirates !== newState.pirates) newState = { ...newState, pirates };
   newState = published(bus, finalizeDominationVictory(newState));
   newState = published(bus, finalizeScienceVictory(newState));
-  newState = finalizeLegacyVictory(newState, bus);
+  newState = published(bus, finalizeLegacyVictory(newState));
   newState = finalizeSoloDefeat(newState);
   bus.emit('turn:start', { turn: newState.turn, playerId: newState.currentPlayer });
   return newState;

@@ -29,7 +29,7 @@ import { setTileVisibility } from './viewer-knowledge-fixtures';
 // Keep the real treasuries, enrolment, calendar and round-end publication.
 export function contestVariant(snapshot: GameState): GameState {
   const state = researchEraVariant(snapshot, GRAND_CONTEST_RULES.minEra + 1);
-  return processGrandContestsTurn({ ...state, settings: { ...state.settings, grandContests: 'on' } }, new EventBus());
+  return processGrandContestsTurn({ ...state, settings: { ...state.settings, grandContests: 'on' } }).state;
 }
 
 export const donations: CorpusActionFamily = {

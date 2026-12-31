@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EventBus } from '@/kernel/event-bus';
+import { EventBus, published } from '@/kernel/event-bus';
 import { getEarliestReopenTurn, selectNextContest } from '@/systems/grand-contest-calendar';
 import { processGrandContestsTurn } from '@/systems/grand-contest-system';
 import { getGrandContestEligibility } from '@/systems/grand-contest-eligibility';
@@ -22,7 +22,7 @@ describe('Grand Contest calendar (#1693)', () => {
     setTechs(state, p1!, EXHIBITION_ONLY_TECHS);
     const bus = new EventBus();
     const events = recordContestEvents(bus);
-    const next = processGrandContestsTurn(state, bus);
+    const next = published(bus, processGrandContestsTurn(state));
     const active = Object.values(next.grandContests!.active);
     expect(active).toHaveLength(1);
     expect(active[0]).toMatchObject({
@@ -39,7 +39,7 @@ describe('Grand Contest calendar (#1693)', () => {
     const state = createContestGame();
     const bus = new EventBus();
     const events = recordContestEvents(bus);
-    expect(processGrandContestsTurn(state, bus).grandContests!.active).toEqual({});
+    expect(published(bus, processGrandContestsTurn(state)).grandContests!.active).toEqual({});
     expect(events).toEqual([]);
   });
 
@@ -47,9 +47,9 @@ describe('Grand Contest calendar (#1693)', () => {
     const state = createContestGame();
     setTechs(state, majorIds(state)[0]!, EXHIBITION_ONLY_TECHS);
     state.grandContests = { ...state.grandContests!, nextOpenAfterTurn: state.turn + 1 };
-    expect(processGrandContestsTurn(state, new EventBus()).grandContests!.active).toEqual({});
+    expect(processGrandContestsTurn(state).state.grandContests!.active).toEqual({});
     state.turn += 1;
-    expect(Object.keys(processGrandContestsTurn(state, new EventBus()).grandContests!.active)).toEqual(['grand-exhibition#1']);
+    expect(Object.keys(processGrandContestsTurn(state).state.grandContests!.active)).toEqual(['grand-exhibition#1']);
   });
 
   it('never opens a second contest while one is active', () => {
@@ -57,7 +57,7 @@ describe('Grand Contest calendar (#1693)', () => {
     const [p1] = majorIds(state);
     setTechs(state, p1!, ERA_8_TECHS);
     setActiveContest(state, 'harvest-fair', { closesAfterTurn: state.turn + 5, entrants: [entrant(p1!, 1000, 0)] });
-    expect(Object.keys(processGrandContestsTurn(state, new EventBus()).grandContests!.active)).toEqual(['harvest-fair#1']);
+    expect(Object.keys(processGrandContestsTurn(state).state.grandContests!.active)).toEqual(['harvest-fair#1']);
   });
 
   it('a lone unlocked contest waits out the 30-turn cooldown before edition 2', () => {
@@ -70,10 +70,10 @@ describe('Grand Contest calendar (#1693)', () => {
       nextOpenAfterTurn: 34,
     };
     expect(selectNextContest(state)).toBeNull();
-    expect(processGrandContestsTurn(state, new EventBus()).grandContests!.active).toEqual({});
+    expect(processGrandContestsTurn(state).state.grandContests!.active).toEqual({});
     state.turn = 61;
     expect(selectNextContest(state)).toBe('grand-exhibition');
-    const opened = Object.values(processGrandContestsTurn(state, new EventBus()).grandContests!.active);
+    const opened = Object.values(processGrandContestsTurn(state).state.grandContests!.active);
     expect(opened.map(c => c.id)).toEqual(['grand-exhibition#2']);
   });
 

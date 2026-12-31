@@ -130,7 +130,7 @@ describe('Legacy Victory System (#1125)', () => {
     const bus = new EventBus();
     const events: unknown[] = [];
     bus.on('legacy:stage-reached', e => events.push(e));
-    const finished = finalizeLegacyVictory(state, bus);
+    const finished = published(bus, finalizeLegacyVictory(state));
     expect(finished.gameOver).toBe(true);
     expect(finished.winner).toBe(playerId);
     expect(finished.gameOverReason).toBe('economic');
@@ -283,8 +283,7 @@ describe('Legacy Victory System (#1125)', () => {
     const coWinResult = checkLegacyVictory(paired);
     expect(coWinResult?.winners).toEqual([playerId, allyId]);
 
-    const bus = new EventBus();
-    const finished = finalizeLegacyVictory(paired, bus);
+    const finished = finalizeLegacyVictory(paired).state;
     expect(finished.gameOver).toBe(true);
     expect(finished.winners).toEqual([playerId, allyId]);
     expect(finished.gameOverReason).toBe('cultural');
