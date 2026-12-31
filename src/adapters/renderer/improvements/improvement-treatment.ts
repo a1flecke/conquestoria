@@ -28,23 +28,84 @@ export function getImprovementTreatmentFamily(improvement: string): ImprovementT
   return TREATMENT_FAMILIES[improvement] ?? null;
 }
 
-function drawRows(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  color: string,
-  count: number,
-): void {
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1, size * 0.035);
-  for (let row = 0; row < count; row++) {
-    const y = cy + size * (0.02 + row * 0.1);
-    ctx.beginPath();
-    ctx.moveTo(cx - size * 0.4, y + size * 0.05);
-    ctx.lineTo(cx + size * 0.4, y - size * 0.05);
-    ctx.stroke();
+function drawFarm(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+  // The open headlands sit inside the hex, with enough terrain left around them to retain the biome.
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.62, cy + size * 0.35);
+  ctx.lineTo(cx - size * 0.48, cy - size * 0.03);
+  ctx.lineTo(cx - size * 0.17, cy - size * 0.09);
+  ctx.lineTo(cx + size * 0.52, cy - size * 0.17);
+  ctx.lineTo(cx + size * 0.65, cy + size * 0.24);
+  ctx.lineTo(cx + size * 0.49, cy + size * 0.47);
+  ctx.lineTo(cx - size * 0.35, cy + size * 0.59);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(128,106,60,0.78)';
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(218,193,121,0.94)';
+  ctx.lineWidth = Math.max(1, size * 0.061);
+  ctx.beginPath();
+  for (let row = 0; row < 4; row++) {
+    const y = cy + size * (0.09 + row * 0.117);
+    ctx.moveTo(cx - size * (0.44 + row * 0.015), y + size * 0.024);
+    ctx.lineTo(cx - size * 0.06, y - size * 0.026);
+    ctx.lineTo(cx + size * (0.42 + row * 0.016), y - size * 0.12);
   }
+  ctx.stroke();
+}
+
+function drawWatermill(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+  // The apron quiets the canopy under the mill and leaves the tile centre open for roads.
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.62, cy + size * 0.39);
+  ctx.lineTo(cx - size * 0.43, cy + size * 0.18);
+  ctx.lineTo(cx - size * 0.06, cy + size * 0.22);
+  ctx.lineTo(cx + size * 0.26, cy + size * 0.50);
+  ctx.lineTo(cx + size * 0.17, cy + size * 0.78);
+  ctx.lineTo(cx - size * 0.28, cy + size * 0.68);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(130,125,81,0.86)';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.47, cy + size * 0.33);
+  ctx.lineTo(cx + size * 0.09, cy + size * 0.41);
+  ctx.lineTo(cx + size * 0.09, cy + size * 0.59);
+  ctx.lineTo(cx - size * 0.47, cy + size * 0.55);
+  ctx.closePath();
+  ctx.fillStyle = '#c4af83';
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.53, cy + size * 0.36);
+  ctx.lineTo(cx - size * 0.34, cy + size * 0.17);
+  ctx.lineTo(cx + size * 0.01, cy + size * 0.23);
+  ctx.lineTo(cx + size * 0.15, cy + size * 0.44);
+  ctx.lineTo(cx - size * 0.27, cy + size * 0.42);
+  ctx.closePath();
+  ctx.fillStyle = '#70473a';
+  ctx.fill();
+  ctx.strokeStyle = '#ad7956';
+  ctx.lineWidth = Math.max(1, size * 0.026);
+  ctx.beginPath();
+  ctx.moveTo(cx - size * 0.34, cy + size * 0.18);
+  ctx.lineTo(cx - size * 0.26, cy + size * 0.40);
+  ctx.stroke();
+
+  const wheelX = cx + size * 0.12;
+  const wheelY = cy + size * 0.62;
+  const radius = size * 0.15;
+  ctx.beginPath();
+  ctx.arc(wheelX, wheelY, radius, 0, Math.PI * 2);
+  ctx.fillStyle = '#4c3c31';
+  ctx.fill();
+  ctx.moveTo(wheelX - radius, wheelY);
+  ctx.lineTo(wheelX + radius, wheelY);
+  ctx.moveTo(wheelX, wheelY - radius);
+  ctx.lineTo(wheelX, wheelY + radius);
+  ctx.strokeStyle = '#be9a60';
+  ctx.lineWidth = Math.max(1, size * 0.041);
+  ctx.stroke();
 }
 
 function drawRock(
@@ -80,7 +141,7 @@ export function drawImprovementTreatment(
 
   switch (improvement) {
     case 'farm':
-      drawRows(ctx, cx, cy, size, 'rgba(223,202,91,0.78)', 4);
+      drawFarm(ctx, cx, cy, size);
       break;
     case 'mine':
       drawRock(ctx, cx - size * 0.2, cy + size * 0.18, size * 0.15, 'rgba(91,82,72,0.86)');
@@ -122,25 +183,7 @@ export function drawImprovementTreatment(
       ctx.fill();
       break;
     case 'watermill':
-      ctx.strokeStyle = 'rgba(83,151,190,0.78)';
-      ctx.lineWidth = Math.max(2, size * 0.05);
-      ctx.beginPath();
-      ctx.moveTo(cx - size * 0.42, cy + size * 0.28);
-      ctx.lineTo(cx + size * 0.42, cy + size * 0.22);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(cx + size * 0.16, cy + size * 0.12, size * 0.19, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(105,72,42,0.9)';
-      ctx.stroke();
-      for (let spoke = 0; spoke < 4; spoke++) {
-        const angle = (Math.PI / 4) * spoke;
-        const spokeX = Math.cos(angle) * size * 0.18;
-        const spokeY = Math.sin(angle) * size * 0.18;
-        ctx.beginPath();
-        ctx.moveTo(cx + size * 0.16 - spokeX, cy + size * 0.12 - spokeY);
-        ctx.lineTo(cx + size * 0.16 + spokeX, cy + size * 0.12 + spokeY);
-        ctx.stroke();
-      }
+      drawWatermill(ctx, cx, cy, size);
       break;
     case 'plantation':
       for (let row = 0; row < 3; row++) {

@@ -57,10 +57,10 @@ test('a visible animated wonder keeps animating through ambient-region paints on
   await settledToAmbient(page);
 });
 
-test('an ambient-region paint with roads and rivers is pixel-identical to a full paint at the same instant', async ({ page }) => {
+test('an ambient-region paint with roads, rivers and a watermill is pixel-identical to a full paint at the same instant', async ({ page }) => {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // The animated volcano has a visible shared river edge with a road crossing it.
+  // The animated volcano has a visible shared river edge with a road crossing it and a watermill at the bank.
   await installIdleCampaignFixture(page, { injectLinework: true });
   await page.addInitScript(() => {
     const real = performance.now.bind(performance);
@@ -87,13 +87,24 @@ test('an ambient-region paint with roads and rivers is pixel-identical to a full
     await page.evaluate(() => window.dispatchEvent(new Event('resize')));
     await expect.poll(async () => (await paints(page)).full).toBeGreaterThan(before.full);
   };
+  const recordTreatments = () => page.locator('#game-canvas').evaluate((element) => {
+    const ctx = (element as HTMLCanvasElement).getContext('2d')!;
+    Object.assign(ctx, { operations: [] });
+  });
+  const recordedTreatments = () => page.locator('#game-canvas').evaluate((element) => {
+    const ctx = (element as HTMLCanvasElement).getContext('2d')! as CanvasRenderingContext2D & { operations: string[] };
+    return ctx.operations;
+  });
+
   const t0 = await page.evaluate(() => performance.now());
   await freeze(t0);
   await forceFullPaint();
   await waitForAmbientPaints(3);
   // Move the animation phase a long way (several distinct pulse phases), then let ambient paints draw it.
   await freeze(t0 + 1_900);
+  await recordTreatments();
   await waitForAmbientPaints(3);
+  expect(await recordedTreatments()).toContain('improvement-treatment:watermill');
   await snapshot('ambient');
 
   await forceFullPaint(); // the same frozen instant, painted whole

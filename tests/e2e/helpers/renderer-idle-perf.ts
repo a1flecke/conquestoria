@@ -77,13 +77,13 @@ function metricDelta(before: Record<string, number>, after: Record<string, numbe
  */
 export async function installIdleCampaignFixture(
   page: Page,
-  options: { injectLinework?: boolean; fixtureText?: string } = {},
+  options: { injectLinework?: boolean; fixtureText?: string; seedOnce?: boolean } = {},
 ): Promise<void> {
-  await page.addInitScript((args: { fixtureText: string; injectLinework: boolean }) => {
+  await page.addInitScript((args: { fixtureText: string; injectLinework: boolean; seedOnce: boolean }) => {
     const withInjectedLinework = (text: string): string => {
       const save = JSON.parse(text) as {
         map: {
-          tiles: Record<string, { terrain: string; hasRoad?: boolean; hasRiver?: boolean }>;
+          tiles: Record<string, { terrain: string; hasRoad?: boolean; hasRiver?: boolean; improvement?: string; improvementTurnsLeft?: number }>;
           rivers: Array<{ from: { q: number; r: number }; to: { q: number; r: number } }>;
         };
       };
@@ -93,14 +93,17 @@ export async function installIdleCampaignFixture(
       const from = { q: 18, r: 6 }; // Great Volcano, visible from the campaign's initial camera
       const to = { q: 17, r: 6 };
       save.map.tiles['18,6']!.hasRiver = true;
-      save.map.tiles['17,6']!.hasRiver = true;
+      Object.assign(save.map.tiles['17,6']!, { hasRiver: true, improvement: 'watermill', improvementTurnsLeft: 0 });
       save.map.rivers.push({ from, to });
       return JSON.stringify(save);
     };
-    localStorage.setItem(
-      'conquestoria-autosave',
-      args.injectLinework ? withInjectedLinework(args.fixtureText) : args.fixtureText,
-    );
+    if (!args.seedOnce || !sessionStorage.getItem('conquestoria-e2e-campaign-seeded')) {
+      localStorage.setItem(
+        'conquestoria-autosave',
+        args.injectLinework ? withInjectedLinework(args.fixtureText) : args.fixtureText,
+      );
+      if (args.seedOnce) sessionStorage.setItem('conquestoria-e2e-campaign-seeded', 'yes');
+    }
     const counter = { count: 0, ambient: 0 };
     (window as typeof window & { __issue1439RendererRedraws?: { count: number; ambient: number } }).__issue1439RendererRedraws = counter;
     // Sprite images load through a bounded queue (#1439 phase 4), so a quiet canvas does not yet mean
@@ -133,7 +136,8 @@ export async function installIdleCampaignFixture(
       }
       return originalClearRect.call(this, x, y, w, h);
     };
-  }, { fixtureText: options.fixtureText ?? FIXTURE_TEXT, injectLinework: options.injectLinework ?? false });
+  }, { fixtureText: options.fixtureText ?? FIXTURE_TEXT, injectLinework: options.injectLinework ?? false,
+    seedOnce: options.seedOnce ?? false });
 }
 
 /** The existing Continue Campaign workflow from the start surface into a live

@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
 import { TERRAIN_TILES } from '../../src/adapters/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { captureTerrain, captureValley, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
+import { captureTerrain, captureValley, captureWorks, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -69,8 +69,8 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   if (trace && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save Chromium traces');
   if (trace && directory) mkdirSync(directory, { recursive: true });
   const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
-  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley'] as const)
-    .filter(fixture => requested ? fixture === requested : fixture !== 'valley');
+  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley', 'worked-landscape'] as const)
+    .filter(fixture => requested ? fixture === requested : fixture !== 'valley' && fixture !== 'worked-landscape');
   const isolateShelf = process.env.CONQUESTORIA_TERRAIN_ISOLATE_SHELF === '1';
   if (isolateShelf && (control !== candidate || requested !== 'new-world-shore' || !trace)) {
     throw new Error('Shelf isolation requires the same candidate URL on both arms, the coastal fixture and tracing');
@@ -216,6 +216,33 @@ test('#2382 captures the coastal valley with normal and grayscale views', async 
         } finally {
           await page.close();
         }
+      }
+    }
+  }
+});
+
+test('#2383 captures the worked river valley', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  test.setTimeout(240_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['before', control], ['after', candidate]] as const : [['', candidate]] as const;
+  for (const [build, url] of builds) {
+    for (const [device, width, height, dpr] of [['desktop', 1280, 800, 1], ['phone', 390, 844, 3]] as const) {
+      for (const scene of ['wild', 'completed', 'fogged', 'hidden-change', 'revisited'] as const) {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr,
+          hasTouch: device === 'phone', reducedMotion: 'reduce', serviceWorkers: 'block' });
+        try {
+          await captureWorks(page, url, join(directory!, build), `${device}-${scene}`, scene);
+        } finally {
+          await page.close();
+        }
+      }
+      for (const zoom of ['normal', 'close', 'overview']) {
+        const remembered = readFileSync(join(directory!, build, `${device}-fogged-${zoom}.png`));
+        const hiddenChange = readFileSync(join(directory!, build, `${device}-hidden-change-${zoom}.png`));
+        expect(hiddenChange.equals(remembered), `${device} ${zoom}: hidden change affects remembered pixels`).toBe(true);
       }
     }
   }
