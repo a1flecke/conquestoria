@@ -510,4 +510,29 @@ export const MODULE_RULES = [
     to: 'src/engine/views/observer-view',
     why: 'ObserverView is an explicitly separate headless debug/replay projection and must never be imported by UI, renderer, application, or AI runtime code (#2468).',
   },
+  {
+    id: 'production-scenario-engine-excludes-dev-and-freight',
+    kind: 'forbidden-import',
+    from: ['src/engine/setup/scenario-builder', 'src/engine/setup/scenario-types'],
+    to: [
+      'src/engine/setup/dev-scenario-builder',
+      'src/engine/setup/scenarios',
+      'src/engine/setup/scenario-steps/freight-*',
+    ],
+    why: 'The shared production scenario engine (#2332 S2) must never import dev-only scenario definitions or freight playtest steps so player-facing scenarios keep dev/freight code out of production bundles.',
+  },
+  {
+    id: 'dev-scenarios-stay-behind-dev-loader',
+    kind: 'only-imported-by',
+    target: 'src/engine/setup/scenarios',
+    importers: ['src/application/scenario-loader'],
+    why: 'The dev/debug scenario registry is reachable only through the DEV-gated scenario loader so production bundles exclude dev and freight scenarios (#2332 S2).',
+  },
+  {
+    id: 'dev-scenario-builder-stays-behind-dev-loader',
+    kind: 'only-imported-by',
+    target: 'src/engine/setup/dev-scenario-builder',
+    importers: ['src/application/scenario-loader', 'src/engine/setup/scenarios'],
+    why: 'The dev scenario builder (including freight playtest steps) is reachable only through the DEV-gated scenario loader and dev registry (#2332 S2).',
+  },
 ];

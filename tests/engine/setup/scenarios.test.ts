@@ -3,7 +3,7 @@ import { owned } from '../../helpers/owned-state';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 import { SCENARIOS } from '@/engine/setup/scenarios';
-import { buildScenario } from '@/engine/setup/scenario-builder';
+import { buildDevScenario as buildScenario } from '@/engine/setup/dev-scenario-builder';
 import { hexKey } from '@/kernel/hex-utils';
 import { getBlockingMapEntityAt } from '@/domain/units/movement-legality.queries';
 import { getMovementRangeDetails } from '@/domain/units/movement-range.queries';

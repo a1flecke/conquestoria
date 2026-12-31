@@ -1,7 +1,7 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { SCENARIOS } from '@/engine/setup/scenarios';
-import { buildScenario } from '@/engine/setup/scenario-builder';
+import { buildDevScenario } from '@/engine/setup/dev-scenario-builder';
 
 // This test does not spin up the full GameSessionController (that needs a
 // DOM, canvas, audio system, etc. -- out of scope here). It instead proves
@@ -19,7 +19,7 @@ describe('scenario loader contract', () => {
 
   it('every registered scenario builds without throwing', () => {
     for (const name of Object.keys(SCENARIOS)) {
-      expect(() => buildScenario(fixtureValue(SCENARIOS[name])), `scenario "${name}"`).not.toThrow();
+      expect(() => buildDevScenario(fixtureValue(SCENARIOS[name])), `scenario "${name}"`).not.toThrow();
     }
   });
 

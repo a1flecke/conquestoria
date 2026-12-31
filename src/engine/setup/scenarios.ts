@@ -3,10 +3,10 @@
  * `?scenario=` browser loader (game-session-controller.ts) build from this
  * exact registry via buildScenario -- no duplicate construction path.
  */
-import type { ScenarioDefinition } from '@/engine/setup/scenario-types';
+import type { DevScenarioDefinition } from '@/engine/setup/dev-scenario-builder';
 import type { FreightCoast } from './scenario-steps/freight-study-sites';
 
-function freightCoast(coast: FreightCoast): ScenarioDefinition {
+function freightCoast(coast: FreightCoast): DevScenarioDefinition {
   return {
     name: `freight-coast-${coast}`,
     description: 'A generated midgame coast with a coal supplier and a surveyed passage.',
@@ -19,7 +19,7 @@ function freightCoast(coast: FreightCoast): ScenarioDefinition {
   };
 }
 
-function freightReplay(name: string, shortDetour: boolean): ScenarioDefinition {
+function freightReplay(name: string, shortDetour: boolean): DevScenarioDefinition {
   return {
     name,
     description: 'A port system with a known freight prospect and an active resource Expedition.',
@@ -32,7 +32,7 @@ function freightReplay(name: string, shortDetour: boolean): ScenarioDefinition {
   };
 }
 
-export const SCENARIOS: Record<string, ScenarioDefinition> = {
+export const SCENARIOS: Record<string, DevScenarioDefinition> = {
   'freight-coast-01': freightCoast('01'),
   'freight-coast-08': freightCoast('08'),
   'freight-strait-a': freightReplay('freight-strait-a', false),

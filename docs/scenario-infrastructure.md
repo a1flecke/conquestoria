@@ -8,12 +8,17 @@ without playing dozens of turns. See the design rationale in
 
 A `ScenarioDefinition` (`src/engine/setup/scenario-types.ts`) names a `base` config
 (everything `createNewGame`/`createHotSeatGame` needs: civ, map size, seed) plus a list
-of typed `steps` (`terrain`, `unit`, `city`, `camp`, `tech`, `diplomacy`, `gold`).
+of typed generic `steps` (`terrain`, `unit`, `city`, `camp`, `tech`, `diplomacy`, `gold`).
 `buildScenario()` (`src/engine/setup/scenario-builder.ts`) folds a definition into a real
 `GameState` by calling the same canonical system helpers gameplay itself uses
 (`createUnit`, `foundCity`, `declareWar`, ...) -- never a hand-built partial state.
 
-## Creating a scenario
+Both production scenarios (#2332) and dev/debug scenarios share this single builder engine.
+Dev-only and freight-playtest steps (`freight-coast`, `freight-replay`) live in
+`src/engine/setup/dev-scenario-builder.ts` (`buildDevScenario()`), which delegates all generic
+steps to `applyCoreScenarioStep()` / `buildScenarioWithStepRunner()` in `scenario-builder.ts`.
+
+## Creating a dev/debug scenario
 
 Add an entry to `SCENARIOS` in `src/engine/setup/scenarios.ts`:
 
@@ -30,7 +35,7 @@ Add an entry to `SCENARIOS` in `src/engine/setup/scenarios.ts`:
 },
 ```
 
-Available step kinds: `terrain` (guarantee a tile's terrain, e.g. so a hand-picked
+Available generic step kinds: `terrain` (guarantee a tile's terrain, e.g. so a hand-picked
 coordinate is land regardless of what the seed's procedural generation produced there),
 `unit` (via `createUnit` + optional `overrides`), `city` (via `foundCity` + territory
 recalculation), `camp` (a barbarian camp at an exact position), `tech` (mark techs
@@ -39,10 +44,10 @@ completed for a civ), `diplomacy` (war/peace/alliance, applied bilaterally), and
 ## Running one manually
 
 ```bash
-bash scripts/run-with-mise.sh yarn dev
+./scripts/dev-server.sh start
 ```
 
-Then open `http://localhost:5173/conquestoria/?scenario=my-new-scenario`. This only
+Then open `http://localhost:<port>/conquestoria/?scenario=my-new-scenario`. This only
 works in dev mode (`import.meta.env.DEV`) -- see "Production isolation" below. An
 unknown scenario name throws a clear error naming the known scenarios, instead of
 silently doing nothing.
@@ -51,14 +56,15 @@ silently doing nothing.
 
 ```ts
 import { SCENARIOS } from '@/engine/setup/scenarios';
-import { buildScenario } from '@/engine/setup/scenario-builder';
+import { buildDevScenario } from '@/engine/setup/dev-scenario-builder';
 
-const state = buildScenario(SCENARIOS['undefended-enemy-city']);
+const state = buildDevScenario(SCENARIOS['undefended-enemy-city']);
 // state is a real GameState -- pass it directly to whatever system you're testing.
 ```
 
-This is the same function and the same named definition the dev-mode browser loader
-uses -- there is no separate test-only construction path.
+For inline generic definitions without dev/freight steps, call `buildScenario()` from
+`@/engine/setup/scenario-builder` directly. Both entry points share the exact same
+canonical construction pipeline -- there is no separate test-only construction path.
 
 ## What NOT to represent directly
 
@@ -85,10 +91,16 @@ IDs for regular units and cities come from the built state's own `idCounters`.
 
 ## Production/debug isolation guarantees
 
-- The browser loader is gated on `import.meta.env.DEV`, a Vite compile-time constant --
-  `false` for `vite build` (production), so the branch and its dynamic imports are
-  eliminated from the production bundle, not merely hidden behind a runtime check.
-- The loader only accepts a name that must match a key in the closed `SCENARIOS`
+- **Shared production engine (#2332 S2):** `src/engine/setup/scenario-builder.ts` and
+  `src/engine/setup/scenario-types.ts` are production-safe and contain only generic
+  canonical steps. `architecture/module-rules.mjs` forbids them from importing
+  `dev-scenario-builder`, `scenarios`, or `scenario-steps/freight-*`.
+- **Dev & freight exclusion:** `src/engine/setup/scenarios.ts`,
+  `src/engine/setup/dev-scenario-builder.ts`, and `src/engine/setup/scenario-steps/freight-*`
+  remain reachable only through the `import.meta.env.DEV`-gated `?scenario=` loader
+  (`src/application/scenario-loader.ts`), so Vite eliminates all dev/debug and freight
+  playtest scenarios from production bundles (`vite build`).
+- The dev `?scenario=` loader only accepts a name matching a key in the closed `SCENARIOS`
   registry -- an unknown name throws, it never falls through to arbitrary behavior.
 - Building a scenario never mutates a live `GameSession` -- `buildScenario` is a pure
   function; the only thing that touches `GameSession` is the same
