@@ -48,9 +48,11 @@ import {
   resolveOpponentChallenge,
 } from '@/domain/civs';
 import { resolveSuperweaponsFlag } from '@/domain/superweapons';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
+import type { RenderAssetDemand } from '@/application/view-models/map-render-view.types';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
-export type GameSessionRenderer = Pick<MapRenderer, 'setGameState' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {
+export type GameSessionRenderer = Pick<MapRenderer, 'setRenderView' | 'setTouchHandler' | 'start' | 'resizeCanvas' | 'toggleSupplyOverlay' | 'isSupplyOverlayEnabled' | 'setKeyboardCursor' | 'visibleHexCopies' | 'cityBadgeSlots'> & {
   readonly camera: MapRenderer['camera'];
 };
 
@@ -103,8 +105,10 @@ export interface GameSessionControllerDeps {
   readonly saves: SaveRepository;
   readonly selection: SelectionStore;
   readonly renderLoop: GameSessionRenderer;
-  /** #2056 B4: starts loading the map art a campaign needs (the renderer's `warmCampaignAssets`, from `main.ts`). */
-  readonly warmMapAssets: (state: GameState) => Promise<void>;
+  /** #2056 B4 / #2472: starts loading viewer-authorized map art (`warmCampaignAssets`, from `main.ts`). */
+  readonly warmMapAssets: (demand: RenderAssetDemand) => Promise<void>;
+  /** Optional shared-cache projector for warmup demand; falls back to `projectMapRenderView`. */
+  readonly projectRenderAssetDemand?: (state: GameState) => RenderAssetDemand;
   /** #2056 B4: touch, mouse and keyboard on the map, from `main.ts`. */
   readonly inputDevices: MapInputDevices;
   readonly panelViews: Pick<PanelViews, 'shell'>;
@@ -395,8 +399,12 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     deps.ceremonies.clearForNewGame();
     deps.hud.ensureDrawerMounted();
 
-    // Warm the map's art without blocking: the map draws emoji and flat colours while it loads.
-    const spritesReady = deps.warmMapAssets(deps.session.getState());
+    // Warm viewer-authorized map art without blocking: the map draws emoji and flat colours while it loads.
+    const liveState = deps.session.getState();
+    const assetDemand = deps.projectRenderAssetDemand
+      ? deps.projectRenderAssetDemand(liveState)
+      : projectMapRenderView(liveState).assetDemand;
+    const spritesReady = deps.warmMapAssets(assetDemand);
 
     // Set the wrapping zoom floor before centering. A bounded map has no repeated copies.
     const { map } = deps.session.getState();

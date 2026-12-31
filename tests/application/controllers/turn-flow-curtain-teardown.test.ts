@@ -19,6 +19,7 @@ import { createUnit } from '@/domain/units/unit-creation.commands';
 import { eliminateCivilization } from '@/systems/civilization-elimination-system';
 import { createHotSeatGame } from '@/engine/setup/game-state';
 import { buildCurtainView } from '@/engine/views';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { baseDeps, clearRequiredChoices, idCounters } from '../../helpers/turn-flow-harness';
 import { createModuleBackedSaveRepository } from '../../helpers/module-backed-save-repository';
 import { owned } from '../../helpers/owned-state';
@@ -124,7 +125,7 @@ describe('hot-seat curtain teardown (#2471 / M3.4)', () => {
 
     const { canvas, clearRect } = createMockCanvas(root);
     const renderLoop = new RenderLoop(canvas);
-    renderLoop.setGameState(state);
+    renderLoop.setRenderView(projectMapRenderView(state));
     renderLoop.setSelectedUnitId(unitA.id);
     renderLoop.setHighlights([{ coord: { q: 0, r: 1 }, type: 'move' }]);
     renderLoop.setJourneyPath([{ q: 0, r: 1 }, { q: 1, r: 1 }]);
@@ -206,7 +207,7 @@ describe('hot-seat curtain teardown (#2471 / M3.4)', () => {
       getElementById: id => document.getElementById(id),
       updateHUD: () => hud.update(),
     });
-    sessionHandle.subscribe(next => renderLoop.setGameState(next));
+    sessionHandle.subscribe(next => renderLoop.setRenderView(projectMapRenderView(next)));
     sessionHandle.subscribe(() => hud.update());
 
     const seatRevBefore = renderLoop.getSeatRevision();

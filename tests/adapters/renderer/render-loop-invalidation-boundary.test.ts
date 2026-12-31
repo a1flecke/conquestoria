@@ -14,11 +14,10 @@ const RENDER_LOOP = 'src/adapters/renderer/render-loop.ts';
 // also calls this.invalidate(). Methods listed in EXEMPT retire time-bound work instead of
 // accepting an input: the scheduler's wake timer and generation-based repaint already cover them.
 const CANVAS_INPUT_FIELDS = new Set([
-  'state', 'worldPressurePresentation', 'herdRoutePresentation', 'loyaltyPressurePresentation',
-  'religionBadgePresentation', 'airDefenseOverlayProviders', 'supplyOverlayPresentation',
-  'airDefenseOverlayEnabledByViewer', 'supplyOverlayEnabledByViewer', 'highlights', 'journeyPath',
-  'selectedUnitId', 'selectedPirateFactionId', 'strategicLaunchPreview', 'touchHandlerRef',
-  'unitMovementAnimations', 'unitDeathSnapshots', 'pirateLandmarkDeathSnapshots',
+  'renderView', 'curtainView', 'airDefenseOverlayEnabledByViewer', 'supplyOverlayEnabledByViewer',
+  'highlights', 'journeyPath', 'keyboardCursor', 'selectedUnitId', 'selectedPirateFactionId',
+  'strategicLaunchPreview', 'touchHandlerRef', 'unitMovementAnimations', 'unitDeathSnapshots',
+  'pirateLandmarkDeathSnapshots',
 ]);
 const EXEMPT_METHODS = new Map<string, string>([
   ['advance', 'retires expired death snapshots; the wake timer and overlayStale cover the repaint'],

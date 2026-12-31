@@ -6,7 +6,7 @@ const rendererMocks = vi.hoisted(() => ({
   drawRivers: vi.fn(),
   drawHexHighlight: vi.fn(),
   drawKeyboardCursor: vi.fn(),
-  drawMinorCivTerritory: vi.fn(),
+  drawMinorCivTerritories: vi.fn(),
   drawUnitGlyph: vi.fn(),
   drawPirateHeadquarters: vi.fn(),
   drawStrategicLaunchPreviewOverlay: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock('@/adapters/renderer/hex-renderer', async (importOriginal) => {
     drawRivers: rendererMocks.drawRivers,
     drawHexHighlight: rendererMocks.drawHexHighlight,
     drawKeyboardCursor: rendererMocks.drawKeyboardCursor,
-    drawMinorCivTerritory: rendererMocks.drawMinorCivTerritory,
+    drawMinorCivTerritories: rendererMocks.drawMinorCivTerritories,
   };
 });
 
@@ -61,6 +61,7 @@ vi.mock('@/adapters/renderer/air-defense-overlay', () => ({
 }));
 
 import { RenderLoop } from '@/adapters/renderer/render-loop';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { AnimationSystem } from '@/adapters/renderer/animation-system';
 import { spriteCache } from '@/adapters/renderer/sprites/sprite-loader';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-system';
@@ -109,13 +110,22 @@ function minimalState(overrides: Record<string, unknown> = {}): GameState {
   return completeCivs({
     turn: 1,
     currentPlayer: 'player',
-    map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
+    map: {
+      width: 5,
+      height: 3,
+      wrapsHorizontally: false,
+      tiles: {
+        '0,0': { coord: { q: 0, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
+        '1,0': { coord: { q: 1, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
+      },
+      rivers: [],
+    },
     tribalVillages: {},
     minorCivs: {},
     cities: {},
     units: {},
     civilizations: {
-      player: { color: '#4a90d9', visibility: { tiles: { '1,0': 'visible' } } },
+      player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' } } },
     },
     ...overrides,
   } as unknown as GameState);
@@ -172,7 +182,7 @@ function runNextFrame(): void {
 describe('render-loop lifecycle (#1439 characterization)', () => {
   it('start() paints the first frame immediately, goes idle, and repaints on the next invalidation', () => {
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
 
     loop.start();
 
@@ -192,7 +202,7 @@ describe('render-loop lifecycle (#1439 characterization)', () => {
 
   it('start() is idempotent while the loop is already running', () => {
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
 
     loop.start();
     loop.start();
@@ -205,7 +215,7 @@ describe('render-loop lifecycle (#1439 characterization)', () => {
 
   it('stop() cancels the pending frame so a queued callback paints nothing', () => {
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
 
     loop.start();
     loop.setSelectedUnitId('u1');
@@ -221,7 +231,7 @@ describe('render-loop lifecycle (#1439 characterization)', () => {
 
   it('applies camera inertia before each scheduled paint', () => {
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.camera.vx = 500;
     loop.camera.vy = 0;
     const startX = loop.camera.x;
@@ -243,7 +253,7 @@ describe('render-loop lifecycle (#1439 characterization)', () => {
 
   it('resume after stop() schedules a fresh frame', () => {
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
 
     loop.start();
     loop.stop();
@@ -258,25 +268,17 @@ describe('render-loop lifecycle (#1439 characterization)', () => {
 });
 
 describe('render-loop state publication (#1439 characterization)', () => {
-  it('renders from the latest published state after setGameState', () => {
+  it('renders from the latest published view after setRenderView', () => {
     const loop = new RenderLoop(createCanvas());
     const first = minimalState();
-    loop.setGameState(first);
+    const firstView = projectMapRenderView(first);
+    loop.setRenderView(firstView);
     renderOnce(loop);
 
-    // drawHexMap(ctx, map, camera, villagePositions, beastLairGlyphs, viewerId,
-    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion, visibleTiles, tier, coastalEdges, terrainVariants, fish)
     expect(rendererMocks.drawHexMap).toHaveBeenLastCalledWith(
       expect.anything(),
-      first.map,
+      firstView,
       expect.anything(),
-      expect.anything(),
-      undefined, // no beasts in this fixture state
-      'player',
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      first.turn,
       expect.anything(),
       undefined, // a full paint offers no ambient cull region (#1439 phase 6)
       expect.any(Array),
@@ -285,23 +287,17 @@ describe('render-loop state publication (#1439 characterization)', () => {
       expect.any(Function),
       undefined,
     );
-    const terrainVariants = rendererMocks.drawHexMap.mock.lastCall?.[15];
+    const terrainVariants = rendererMocks.drawHexMap.mock.lastCall?.[8];
 
     const second = minimalState({ turn: 42 });
-    loop.setGameState(second);
+    const secondView = projectMapRenderView(second);
+    loop.setRenderView(secondView);
     renderOnce(loop);
 
     expect(rendererMocks.drawHexMap).toHaveBeenLastCalledWith(
       expect.anything(),
-      second.map,
+      secondView,
       expect.anything(),
-      expect.anything(),
-      undefined, // no beasts in this fixture state
-      'player',
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      42,
       expect.anything(),
       undefined, // a full paint offers no ambient cull region (#1439 phase 6)
       expect.any(Array),
@@ -311,9 +307,9 @@ describe('render-loop state publication (#1439 characterization)', () => {
       undefined,
     );
 
-    loop.setGameState({ ...second, gameId: 'new-campaign' });
+    loop.setRenderView(projectMapRenderView({ ...second, gameId: 'new-campaign' }));
     renderOnce(loop);
-    expect(rendererMocks.drawHexMap.mock.lastCall?.[15]).not.toBe(terrainVariants);
+    expect(rendererMocks.drawHexMap.mock.lastCall?.[8]).not.toBe(terrainVariants);
   });
 
   it('resizeCanvas propagates the new viewport into the camera and resets the DPR transform', () => {
@@ -332,7 +328,7 @@ describe('render-loop state publication (#1439 characterization)', () => {
 describe('render-loop presentation setters (#1439 characterization)', () => {
   it('draws the strategic-launch preview overlay only while a preview is set', () => {
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
 
     renderOnce(loop);
     expect(rendererMocks.drawStrategicLaunchPreviewOverlay).not.toHaveBeenCalled();
@@ -358,7 +354,7 @@ describe('render-loop presentation setters (#1439 characterization)', () => {
       onchange: null,
     });
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     const add = vi.spyOn(AnimationSystem.prototype, 'add');
 
     loop.animateUnitAppear({ q: 1, r: 0 });
@@ -378,7 +374,7 @@ describe('render-loop presentation setters (#1439 characterization)', () => {
       onchange: null,
     });
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     const add = vi.spyOn(AnimationSystem.prototype, 'add');
 
     loop.animateUnitAppear({ q: 1, r: 0 });
@@ -391,7 +387,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
   it('fires a timed effect callback exactly once after its duration elapses', () => {
     const nowSpy = vi.spyOn(performance, 'now').mockReturnValue(1_000);
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.camera.isHexVisible = () => true;
     const onComplete = vi.fn();
 
@@ -409,7 +405,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
   it('does not fire a timed effect callback before its duration elapses', () => {
     const nowSpy = vi.spyOn(performance, 'now').mockReturnValue(1_000);
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.camera.isHexVisible = () => true;
     const onComplete = vi.fn();
 
@@ -430,7 +426,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false,
       hasActed: false, isResting: false,
     } as Unit;
-    loop.setGameState(minimalState({ units: { u1: unit } }));
+    loop.setRenderView(projectMapRenderView(minimalState({ units: { u1: unit } })));
     loop.camera.isHexVisible = () => true;
     const onComplete = vi.fn();
 
@@ -467,7 +463,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     const to = { q: wraps ? 0 : 1, r: 0 };
     const bank = shore ? { q: 0, r: 1 } : to;
     const riverEnd = scene === 'long river endpoint' ? { q: 3, r: 0 } : to;
-    const unit = { id: 'mover', type: shore ? 'galley' : 'scout', owner: 'player', position: to } as Unit;
+    const unit = { id: 'mover', type: shore ? 'galley' : 'scout', owner: 'player', position: to, health: 100 } as Unit;
     const base = minimalState({ units: { mover: unit } });
     const tile = (coord: Unit['position'], terrain: 'plains' | 'coast') =>
       ({ coord, terrain, improvement: 'none', hasRiver: !shore, hasRoad: scene === 'road crossing' } as GameState['map']['tiles'][string]);
@@ -481,7 +477,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
         [key(from)]: 'visible', [key(to)]: 'visible', [key(bank)]: scene.includes('remembered') ? 'fog' : 'visible',
       } } } },
     };
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.centerOn(from);
     loop.start();
     if (scene === 'reduced motion') {
@@ -495,9 +491,9 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     if (scene === 'superseded shore') loop.animateUnitMove(unit, [to]);
     if (scene === 'shore lost to fog') {
       const player = state.civilizations.player!;
-      loop.setGameState({ ...state, civilizations: { player: {
+      loop.setRenderView(projectMapRenderView({ ...state, civilizations: { player: {
         ...player, visibility: { tiles: { ...player.visibility.tiles, [key(bank)]: 'fog' } },
-      } } });
+      } } }));
       now.mockReturnValue(165);
       runNextFrame();
       expect(curve).toHaveBeenCalledTimes(1);
@@ -532,7 +528,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     const canvas = createCanvas();
     const fish = canvas.getContext('2d')!.ellipse;
     rendererMocks.drawHexMap.mockImplementation((...args: Parameters<typeof drawHexMap>) => {
-      const frame = args[16];
+      const frame = args[9];
       if (frame) drawWaterMovementAccent(args[0], frame.x, frame.y,
         args[2].hexSize * args[2].zoom, frame.water, frame.progress);
     });
@@ -543,7 +539,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     const bank = { q: from.q, r: 0 };
     const landmark = { q: from.q, r: 2 };
     const key = ({ q, r }: Unit['position']) => `${q},${r}`;
-    const unit = { id: 'mover', type: 'galley', owner: 'player', position: path.at(-1)! } as Unit;
+    const unit = { id: 'mover', type: 'galley', owner: 'player', position: path.at(-1)!, health: 100 } as Unit;
     const base = minimalState({ units: { mover: unit } });
     const coast = (coord: Unit['position']) => ({ coord, terrain: 'coast', improvement: 'none' } as const);
     const visibility = Object.fromEntries([...path, bank, landmark].map(coord => [key(coord), 'visible' as const]));
@@ -558,7 +554,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
         ...visibility, ...(scene === 'fog' ? { [key(path[1]!)]: 'fog' } : {}),
       } } } },
     };
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.centerOn(from);
     loop.start();
     if (scene === 'reduced motion') {
@@ -608,7 +604,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     const trees = { q: 4, r: 0 };
     const secondClearing = { q: 2, r: 2 };
     const secondWoodland = { q: 1, r: 2 };
-    const scout = { id: 'scout', type: 'scout', owner: 'player', position: path[3]! } as Unit;
+    const scout = { id: 'scout', type: 'scout', owner: 'player', position: path[3]!, health: 100 } as Unit;
     const units = scene === 'occupied' || scene === 'second clearing' || scene === 'meadow fallback'
       ? { scout, guard: { ...scout, id: 'guard', health: 100, position: clearing } } : { scout };
     const base = minimalState({ units });
@@ -622,6 +618,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     const state: GameState = {
       ...base,
       map: { ...base.map, tiles: {
+        '3,1': { ...clearingTile, coord: path[3]!, resource: null, improvement: 'none' },
         '3,0': clearingTile,
         '4,0': { ...clearingTile, coord: trees, terrain: 'forest', resource: null, improvement: 'none' },
         ...(scene === 'second clearing' ? {
@@ -644,7 +641,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
         ...(scene === 'second clearing' ? { '2,2': 'visible' as const, '1,2': 'visible' as const } : {}),
       } } } },
     };
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.centerOn(path[1]!);
     loop.start();
     if (scene === 'reduced motion') {
@@ -664,7 +661,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     expect(deer).toHaveBeenCalledTimes(Number(eligible));
 
     if (scene === 'pan') loop.camera.centerOn(clearing);
-    if (scene === 'handoff') loop.setGameState({ ...state, currentPlayer: 'other' });
+    if (scene === 'handoff') loop.setRenderView(projectMapRenderView({ ...state, currentPlayer: 'other' }));
     if (scene === 'cancel') loop.animateUnitMove(scout, [path[3]!]);
     if (scene === 'pan' || scene === 'handoff' || scene === 'cancel') {
       now.mockReturnValue(320);
@@ -700,7 +697,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       const meadow = { q: 1, r: 0 };
       const nextMeadow = { q: 2, r: 0 };
       const path = long ? [from, meadow, nextMeadow] : [from, meadow];
-      const scout = { id: 'scout', type: 'scout', owner: 'player', position: path.at(-1)! } as Unit;
+      const scout = { id: 'scout', type: 'scout', owner: 'player', position: path.at(-1)!, health: 100 } as Unit;
       const base = minimalState({ units: { scout } });
       const tile = { coord: meadow, terrain: 'grassland', improvement: 'none' } as GameState['map']['tiles'][string];
       const civ = base.civilizations.player!;
@@ -709,7 +706,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
         map: { ...base.map, tiles: { '1,0': tile, '2,0': { ...tile, coord: nextMeadow } } },
         civilizations: { player: { ...civ, visibility: { tiles: { ...civ.visibility.tiles, '2,0': 'visible' as const } } } },
       };
-      loop.setGameState(state);
+      loop.setRenderView(projectMapRenderView(state));
       loop.camera.centerOn(from);
       loop.start();
       loop.animateUnitMove(scout, path);
@@ -725,9 +722,9 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       if (event === 'target') loop.setHighlights([{ coord: meadow, type: 'move' }]);
       if (event === 'overlay') loop.toggleAirDefenseOverlay();
       if (event === 'fog') {
-        loop.setGameState({ ...state, civilizations: { player: { ...civ, visibility: { tiles: {} } } } });
+        loop.setRenderView(projectMapRenderView({ ...state, civilizations: { player: { ...civ, visibility: { tiles: {} } } } }));
       }
-      if (event === 'handoff') loop.setGameState({ ...state, currentPlayer: 'other' });
+      if (event === 'handoff') loop.setRenderView(projectMapRenderView({ ...state, currentPlayer: 'other' }));
       if (event === 'supersede') loop.animateUnitMove(scout, [meadow]);
       if (event === 'hidden tab') vi.stubGlobal('document', { hidden: true });
       if (event === 'reduced motion') {
@@ -776,7 +773,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       movementPointsLeft: 1, health: 100, experience: 0, hasMoved: false,
       hasActed: false, isResting: false,
     } as Unit;
-    loop.setGameState(minimalState({ units: { u1: unit } }));
+    loop.setRenderView(projectMapRenderView(minimalState({ units: { u1: unit } })));
     loop.camera.isHexVisible = () => true;
     loop.camera.zoom = LOD_SPRITE_ZOOM_THRESHOLD + 0.1;
 
@@ -786,7 +783,6 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     renderOnce(loop);
 
     expect(rendererMocks.drawUnitGlyph).toHaveBeenLastCalledWith(
-      expect.anything(),
       expect.anything(),
       expect.anything(),
       expect.any(Number),
@@ -806,7 +802,6 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     renderOnce(loop);
 
     expect(rendererMocks.drawUnitGlyph).toHaveBeenLastCalledWith(
-      expect.anything(),
       expect.anything(),
       expect.anything(),
       expect.any(Number),
@@ -896,7 +891,7 @@ describe('render-loop runtime observers (#1439)', () => {
     const media = createMediaQueryController();
     (globals.window as { matchMedia?: unknown }).matchMedia = media.matchMedia;
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     expect(scheduledFrames).toHaveLength(0); // idle: nothing is changing
 
@@ -910,7 +905,6 @@ describe('render-loop runtime observers (#1439)', () => {
       expect.anything(),
       expect.anything(),
       expect.anything(),
-      'player',
       expect.objectContaining({ reducedMotion: true }),
     );
     loop.stop();
@@ -945,7 +939,7 @@ describe('render-loop runtime observers (#1439)', () => {
     const rect = { width: 320, height: 240 };
     const canvas = createCanvas(rect);
     const loop = new RenderLoop(canvas);
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     expect(FakeResizeObserver.instances).toHaveLength(1);
     expect(FakeResizeObserver.instances[0]!.targets).toContain(canvas);
@@ -971,7 +965,7 @@ describe('render-loop runtime observers (#1439)', () => {
     (globals.window as { removeEventListener?: unknown }).removeEventListener = vi.fn();
     const canvas = createCanvas(rect);
     const loop = new RenderLoop(canvas);
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     expect(resizeListeners).toHaveLength(1);
 
@@ -985,7 +979,7 @@ describe('render-loop runtime observers (#1439)', () => {
   it('does not repaint for repeated canvas-size notifications with unchanged dimensions', () => {
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     const loop = new RenderLoop(createCanvas({ width: 320, height: 240 }));
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     const before = loop.renderGeneration;
 
@@ -1030,7 +1024,7 @@ describe('render-loop runtime observers (#1439)', () => {
     const canvas = createCanvas({ width: 320, height: 240 });
     const loop = new RenderLoop(canvas);
     expect(media.matchMedia).toHaveBeenCalledWith('(resolution: 1dppx)');
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     expect(scheduledFrames).toHaveLength(0);
 
@@ -1052,7 +1046,7 @@ describe('render-loop runtime observers (#1439)', () => {
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     const rect = { width: 320, height: 240 };
     const loop = new RenderLoop(createCanvas(rect));
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     const before = loop.renderGeneration;
 
@@ -1074,7 +1068,7 @@ describe('render-loop runtime observers (#1439)', () => {
     (globals.window as { matchMedia?: unknown }).matchMedia = media.matchMedia;
     (globalThis as Record<string, unknown>).ResizeObserver = FakeResizeObserver;
     const loop = new RenderLoop(createCanvas());
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.start();
     loop.stop();
     loop.start();
@@ -1087,7 +1081,7 @@ describe('render-loop runtime observers (#1439)', () => {
   it('never draws highlights whose coordinates lie outside the map bounds', () => {
     rendererMocks.drawHexHighlight.mockClear();
     const loop = new RenderLoop(createCanvas({ width: 800, height: 600 }));
-    loop.setGameState(minimalState());
+    loop.setRenderView(projectMapRenderView(minimalState()));
     loop.camera.centerOn({ q: 2, r: 0 });
     loop.setHighlights([
       { coord: { q: 2, r: 0 }, type: 'supply-projected' },
@@ -1127,7 +1121,7 @@ describe('render-loop runtime observers (#1439)', () => {
       playthroughId: 'campaign-b',
       units: {},
     };
-    loop.setGameState(campaignA);
+    loop.setRenderView(projectMapRenderView(campaignA));
     loop.setSelectedUnitId('u-1');
     loop.setKeyboardCursor({ q: 1, r: 1 });
 
@@ -1138,7 +1132,7 @@ describe('render-loop runtime observers (#1439)', () => {
     expect(firstComplete).toHaveBeenCalledTimes(1);
     expect(secondComplete).not.toHaveBeenCalled();
 
-    loop.setGameState(campaignB);
+    loop.setRenderView(projectMapRenderView(campaignB));
     expect(secondComplete).toHaveBeenCalledTimes(1);
 
     rendererMocks.drawKeyboardCursor.mockClear();
@@ -1164,7 +1158,7 @@ describe('render-loop runtime observers (#1439)', () => {
       health: 100, movementLeft: 2, maxMovement: 2, strength: 20, hasAttacked: false, fortified: false,
     } as unknown as GameState['units'][string];
     const base = minimalState();
-    loop.setGameState({ ...base, units: { 'u-a': unitA, 'u-b': unitB } });
+    loop.setRenderView(projectMapRenderView({ ...base, units: { 'u-a': unitA, 'u-b': unitB } }));
 
     const secondCallback = vi.fn();
     loop.animateUnitMove(unitA, [{ q: 1, r: 1 }, { q: 1, r: 2 }], () => {
@@ -1175,7 +1169,7 @@ describe('render-loop runtime observers (#1439)', () => {
     expect(loop.hasMovingUnit('u-b')).toBe(true);
 
     // Trigger both movements to complete by removing both units from state and rendering.
-    loop.setGameState({ ...base, units: {} });
+    loop.setRenderView(projectMapRenderView({ ...base, units: {} }));
     renderOnce(loop);
 
     expect(secondCallback).not.toHaveBeenCalled();

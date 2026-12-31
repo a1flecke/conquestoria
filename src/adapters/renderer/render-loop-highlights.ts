@@ -1,4 +1,4 @@
-import type { HexTile } from './unit-map-presentation';
+import type { TerrainType } from '@/domain/world';
 import type { HexHighlight } from '@/application/view-models/hex-highlight';
 
 export type { HexHighlight };
@@ -75,7 +75,7 @@ export interface HexHighlightStyle {
  */
 export function getHexHighlightStyle(
   type: HexHighlight['type'],
-  terrain?: HexTile['terrain'],
+  terrain?: TerrainType,
 ): HexHighlightStyle {
   if (type === 'move' && (terrain === 'coast' || terrain === 'ocean')) {
     return WATER_MOVE_HIGHLIGHT_STYLE;

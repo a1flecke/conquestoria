@@ -1,10 +1,9 @@
 import { owned } from '../../helpers/owned-state';
-import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it, vi } from 'vitest';
 
 const rendererMocks = vi.hoisted(() => ({
   drawHexHighlight: vi.fn(),
-  drawMinorCivTerritory: vi.fn(),
+  drawMinorCivTerritories: vi.fn(),
   drawUnitGlyph: vi.fn(),
   drawPirateHeadquarters: vi.fn(),
 }));
@@ -16,7 +15,7 @@ vi.mock('@/adapters/renderer/hex-renderer', async (importOriginal) => {
     drawHexMap: vi.fn(),
     drawRivers: vi.fn(),
     drawHexHighlight: rendererMocks.drawHexHighlight,
-    drawMinorCivTerritory: rendererMocks.drawMinorCivTerritory,
+    drawMinorCivTerritories: rendererMocks.drawMinorCivTerritories,
   };
 });
 
@@ -47,6 +46,7 @@ import {
   buildMovingUnitEntities,
   positionMovingPirateHeadquarters,
 } from '@/adapters/renderer/render-loop';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import type { PirateHeadquartersMapEntity } from '@/adapters/renderer/pirate-headquarters-presentation';
 import type { GameState, Unit } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
@@ -127,7 +127,7 @@ describe('render-loop wrap parity', () => {
     const loop = new RenderLoop(createCanvas());
     const state = createNewGame(undefined, 'frame-movement', 'small');
     owned(state, 'map').wrapsHorizontally = true;
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     const from = { q: state.map.width - 1, r: 1 };
     const frame = vi.spyOn(loop.camera, 'frameHexPair');
     loop.frameMovement(from, { q: 0, r: 1 }, 60);
@@ -150,7 +150,7 @@ describe('render-loop wrap parity', () => {
       },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.setHighlights([{ coord: { q: 0, r: 0 }, type: 'water-recovery' }]);
     loop.camera.isHexVisible = () => true;
 
@@ -202,20 +202,20 @@ describe('render-loop wrap parity', () => {
       },
     } as unknown as GameState);
 
-    loop.setGameState(state);
-    const cachedProviders = (loop as unknown as { airDefenseOverlayProviders: unknown[] }).airDefenseOverlayProviders;
+    loop.setRenderView(projectMapRenderView(state));
+    const cachedProviders = (loop as unknown as { renderView: { airDefenseProviders: unknown[] } }).renderView.airDefenseProviders;
     expect(cachedProviders)
       .toHaveLength(1);
     expect(loop.toggleAirDefenseOverlay()).toBe(true);
     (loop as unknown as { render(): void }).render();
     (loop as unknown as { render(): void }).render();
-    expect((loop as unknown as { airDefenseOverlayProviders: unknown[] }).airDefenseOverlayProviders)
+    expect((loop as unknown as { renderView: { airDefenseProviders: unknown[] } }).renderView.airDefenseProviders)
       .toBe(cachedProviders);
 
-    loop.setGameState({ ...state, currentPlayer: 'human-b' });
+    loop.setRenderView(projectMapRenderView({ ...state, currentPlayer: 'human-b' }));
 
     expect(loop.isAirDefenseOverlayEnabled('human-b')).toBe(false);
-    expect((loop as unknown as { airDefenseOverlayProviders: unknown[] }).airDefenseOverlayProviders)
+    expect((loop as unknown as { renderView: { airDefenseProviders: unknown[] } }).renderView.airDefenseProviders)
       .toHaveLength(0);
   });
 
@@ -248,32 +248,29 @@ describe('render-loop wrap parity', () => {
       },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    let activeState = state;
+    loop.setSupplyOverlayChangeHandler((viewerId, enabled) => {
+      loop.setRenderView(projectMapRenderView(activeState, undefined, { viewerId, includeSupplyOverlay: enabled }));
+    });
+    loop.setRenderView(projectMapRenderView(activeState));
     expect(loop.toggleSupplyOverlay()).toBe(true);
     expect(loop.isSupplyOverlayEnabled('human-a')).toBe(true);
-    // SupplyOverlaySource has no owner field (src/systems/supply-overlay-presentation.ts:16-18)
-    // -- the presentation function itself already guarantees viewer-only sources
-    // (tests/systems/supply-overlay-presentation.test.ts covers that). This
-    // RenderLoop-level test's job is narrower: prove the *coordinate* set
-    // reflects human-a's own city, not a stale/hardcoded viewer.
     const presentationForA = (loop as unknown as {
-      supplyOverlayPresentation: { sources: Array<{ coord: { q: number; r: number } }> };
-    }).supplyOverlayPresentation;
+      renderView: { supplyOverlay: { sources: Array<{ coord: { q: number; r: number } }> } };
+    }).renderView.supplyOverlay;
     expect(presentationForA.sources.some(s => s.coord.q === 1 && s.coord.r === 1)).toBe(true);
     expect(presentationForA.sources.some(s => s.coord.q === 3 && s.coord.r === 1)).toBe(false);
 
-    loop.setGameState({ ...state, currentPlayer: 'human-b' });
+    activeState = { ...state, currentPlayer: 'human-b' };
+    loop.setRenderView(projectMapRenderView(activeState));
 
     // human-b never toggled the overlay on -- their own per-viewer flag must
     // start disabled, not inherit human-a's enabled state.
     expect(loop.isSupplyOverlayEnabled('human-b')).toBe(false);
-    // setGameState only recomputes supplyOverlayPresentation when the *current*
-    // viewer has it enabled (render-loop.ts:521) -- human-b doesn't, so the
-    // stale human-a presentation must not still be attached as human-b's view.
     expect(loop.toggleSupplyOverlay()).toBe(true);
     const presentationForB = (loop as unknown as {
-      supplyOverlayPresentation: { sources: Array<{ coord: { q: number; r: number } }> };
-    }).supplyOverlayPresentation;
+      renderView: { supplyOverlay: { sources: Array<{ coord: { q: number; r: number } }> } };
+    }).renderView.supplyOverlay;
     expect(presentationForB.sources.some(s => s.coord.q === 3 && s.coord.r === 1)).toBe(true);
     expect(presentationForB.sources.some(s => s.coord.q === 1 && s.coord.r === 1)).toBe(false);
   });
@@ -292,7 +289,7 @@ describe('render-loop wrap parity', () => {
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.setHighlights([
       { coord: { q: 0, r: 0 }, type: 'air-strike' },
       { coord: { q: 1, r: 0 }, type: 'air-recon' },
@@ -328,7 +325,7 @@ describe('render-loop wrap parity', () => {
       },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.setHighlights([{ coord: { q: 0, r: 0 }, type: 'move' }]);
     loop.camera.isHexVisible = (coord) => coord.q === 0 || coord.q === 5;
 
@@ -338,7 +335,7 @@ describe('render-loop wrap parity', () => {
   });
 
   it('mirrors minor-civ territory through the horizontal seam', () => {
-    rendererMocks.drawMinorCivTerritory.mockReset();
+    rendererMocks.drawMinorCivTerritories.mockReset();
     const loop = new RenderLoop(createCanvas());
     const state = completeCivs({
       turn: 1,
@@ -356,6 +353,10 @@ describe('render-loop wrap parity', () => {
       cities: {
         'city-1': {
           id: 'city-1',
+          name: 'Sparta',
+          owner: 'mc-sparta',
+          population: 2,
+          buildings: [],
           position: { q: 0, r: 0 },
         },
       },
@@ -363,25 +364,21 @@ describe('render-loop wrap parity', () => {
       civilizations: {
         player: {
           color: '#4a90d9',
-          visibility: { tiles: {} },
+          visibility: { tiles: { '0,0': 'visible' } },
         },
       },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     (loop as unknown as { render: () => void }).render();
 
-    expect(rendererMocks.drawMinorCivTerritory).toHaveBeenCalledWith(
+    expect(rendererMocks.drawMinorCivTerritories).toHaveBeenCalledWith(
       expect.anything(),
-      { q: 0, r: 0 },
-      expect.any(String),
+      expect.arrayContaining([
+        expect.objectContaining({ minorCivId: 'mc-sparta', coords: expect.arrayContaining([{ q: 0, r: 0 }]) }),
+      ]),
+      { width: 5, height: 3, wrapsHorizontally: true },
       expect.anything(),
-      5,
-      true,
-      fixtureValue(state.civilizations.player).visibility,
-      'player',
-      'mc-sparta',
-      3,
     );
   });
 
@@ -397,16 +394,17 @@ describe('render-loop wrap parity', () => {
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.setSelectedPirateFactionId('pirate-1');
     (loop as unknown as { render: () => void }).render();
 
+    const expectedMapMeta = { width: 5, height: 3, wrapsHorizontally: false };
     expect(rendererMocks.drawPirateHeadquarters).toHaveBeenNthCalledWith(
       1,
       expect.anything(),
       expect.objectContaining({ entities: expect.any(Array), regions: [] }),
       expect.anything(),
-      state.map,
+      expectedMapMeta,
       expect.any(Set),
     );
     expect(rendererMocks.drawPirateHeadquarters).toHaveBeenNthCalledWith(
@@ -414,7 +412,7 @@ describe('render-loop wrap parity', () => {
       expect.anything(),
       expect.objectContaining({ entities: [], regions: expect.any(Array) }),
       expect.anything(),
-      state.map,
+      expectedMapMeta,
     );
   });
 
@@ -429,7 +427,7 @@ describe('render-loop wrap parity', () => {
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.setJourneyPath([{ q: 4, r: 1 }, { q: 0, r: 1 }]);
     loop.camera.centerOn({ q: 4.5, r: 1 });
 
@@ -454,7 +452,7 @@ describe('render-loop wrap parity', () => {
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: {} } } },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.setJourneyPath([{ q: 0, r: 1 }, { q: 1, r: 1 }]);
     loop.camera.centerOn({ q: 5, r: 1 });
 
@@ -489,7 +487,7 @@ describe('render-loop wrap parity', () => {
       },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.centerOn({ q: 4.5, r: 1 });
 
     (loop as unknown as { render: () => void }).render();
@@ -534,7 +532,7 @@ describe('render-loop wrap parity', () => {
     } as unknown as GameState);
     let callbackSawMoving = true;
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.isHexVisible = () => true;
     loop.animateUnitMove(unit as Unit, [{ q: 0, r: 0 }, { q: 1, r: 0 }], () => {
       callbackSawMoving = loop.hasMovingUnit('u1');
@@ -566,7 +564,7 @@ describe('render-loop wrap parity', () => {
     } as unknown as GameState);
     let completed = false;
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.isHexVisible = () => true;
     loop.animateUnitMove(unit, [{ q: 0, r: 0 }, { q: 1, r: 0 }], () => { completed = true; });
     nowSpy.mockReturnValue(1000); // past the animation duration
@@ -596,7 +594,7 @@ describe('render-loop wrap parity', () => {
     } as unknown as GameState);
     let completed = false;
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.isHexVisible = () => true;
     loop.animateUnitMove(unit, [{ q: 0, r: 0 }, { q: 1, r: 0 }], () => { completed = true; });
     nowSpy.mockReturnValue(100);
@@ -620,12 +618,20 @@ describe('render-loop wrap parity', () => {
     const state = completeCivs({
       turn: 1,
       currentPlayer: 'player',
-      map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
+      map: {
+        width: 5,
+        height: 3,
+        wrapsHorizontally: false,
+        tiles: {
+          '1,0': { coord: { q: 1, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
+        },
+        rivers: [],
+      },
       tribalVillages: {}, minorCivs: {}, cities: {}, units: {},
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '1,0': 'visible' } } } },
     } as unknown as GameState);
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.isHexVisible = () => true;
     loop.animateUnitSlide(unit, { q: 1, r: 0 });
     nowSpy.mockReturnValue(100);
@@ -637,12 +643,30 @@ describe('render-loop wrap parity', () => {
 
   it('builds one interpolated DOM entity for a moving pirate without a stale endpoint duplicate', () => {
     const pirate = {
-      id: 'pirate-ship', owner: 'pirate-1', type: 'pirate_corsair', position: { q: 0, r: 0 },
+      id: 'pirate-ship', owner: 'pirate-1', type: 'pirate_corsair', position: { q: 5, r: 0 },
       movementPointsLeft: 2, health: 60, experience: 0, hasMoved: true,
       hasActed: false, isResting: false,
     } as Unit;
-    const map = { width: 6, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] } as GameState['map'];
-    const state = completeCivs({ map, units: { [pirate.id]: pirate }, civilizations: {} } as unknown as GameState);
+    const map = {
+      width: 6,
+      height: 3,
+      wrapsHorizontally: true,
+      tiles: {
+        '5,0': { coord: { q: 5, r: 0 }, terrain: 'ocean', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
+      },
+      rivers: [],
+    } as unknown as GameState['map'];
+    const state = completeCivs({
+      turn: 1,
+      currentPlayer: 'player',
+      map,
+      cities: {},
+      minorCivs: {},
+      tribalVillages: {},
+      units: { [pirate.id]: pirate },
+      civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '5,0': 'visible' }, lastSeen: {} } } },
+    } as unknown as GameState);
+    const view = projectMapRenderView(state);
     const animation = {
       unit: pirate,
       path: [{ q: 0, r: 0 }, { q: 5, r: 0 }],
@@ -651,11 +675,9 @@ describe('render-loop wrap parity', () => {
     };
 
     const entities = buildMovingUnitEntities(
-      state,
+      { ...view, colorLookup: { ...view.colorLookup, 'pirate-1': '#8b2635' } },
       [animation],
       110,
-      { 'pirate-1': '#8b2635' },
-      { tiles: { '5,0': 'visible' }, lastSeen: {} },
     );
 
     expect(entities).toHaveLength(1);
@@ -671,7 +693,16 @@ describe('render-loop wrap parity', () => {
       hasActed: false, isResting: false,
     } as Unit;
     const map = { width: 6, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] } as GameState['map'];
-    const state = completeCivs({ map, units: { [pirate.id]: pirate }, civilizations: {} } as unknown as GameState);
+    const state = completeCivs({
+      turn: 1,
+      currentPlayer: 'player',
+      map,
+      cities: {},
+      minorCivs: {},
+      tribalVillages: {},
+      units: { [pirate.id]: pirate },
+      civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '1,0': 'fog' }, lastSeen: {} } } },
+    } as unknown as GameState);
     const animation = {
       unit: { ...pirate, position: { q: 0, r: 0 } },
       path: [{ q: 0, r: 0 }, { q: 1, r: 0 }], renderPath: [{ q: 0, r: 0 }, { q: 1, r: 0 }],
@@ -679,11 +710,9 @@ describe('render-loop wrap parity', () => {
     };
 
     expect(buildMovingUnitEntities(
-      state,
+      projectMapRenderView(state),
       [animation],
       110,
-      {},
-      { tiles: { '1,0': 'fog' }, lastSeen: {} },
     )).toEqual([]);
   });
 
@@ -693,15 +722,10 @@ describe('render-loop wrap parity', () => {
       movementPointsLeft: 0, health: 100, experience: 0, hasMoved: true,
       hasActed: true, isResting: false,
     } as Unit;
-    const map = { width: 6, height: 3, wrapsHorizontally: true, tiles: {}, rivers: [] } as GameState['map'];
-    const state = completeCivs({
-      map, units: { flagship: pirate }, civilizations: {},
-      pirates: { factions: { 'pirate-1': { headquarters: { kind: 'deep-sea-flotilla', flagshipUnitId: 'flagship' } } } },
-    } as unknown as GameState);
     const entity = {
       id: 'pirate-headquarters-pirate-1', factionId: 'pirate-1', subtype: 'deep-sea-flotilla',
       coord: { q: 5, r: 0 }, stage: 5, tier: 3, mode: 'current', behaviorMode: 'blockade',
-      damage: 0, selected: false, label: 'headquarters',
+      damage: 0, selected: false, label: 'headquarters', flagshipUnitId: 'flagship',
     } satisfies PirateHeadquartersMapEntity;
     const animation = {
       unit: { ...pirate, position: { q: 0, r: 0 } },
@@ -709,7 +733,7 @@ describe('render-loop wrap parity', () => {
       from: { q: 0, r: 0 }, to: { q: 5, r: 0 }, duration: 220, startTime: 0,
     };
 
-    expect(positionMovingPirateHeadquarters(state, [entity], [animation], 110)[0]).toMatchObject({
+    expect(positionMovingPirateHeadquarters([entity], [animation], 110)[0]).toMatchObject({
       coord: { q: -0.5, r: 0 }, behaviorMode: 'relocating',
     });
   });

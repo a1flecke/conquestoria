@@ -1,43 +1,20 @@
-import type { GameMap, GameState, HexCoord } from '@/core/types';
-import type { PirateMaritimeStage } from '@/core/pirate-state';
-import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
+import type {
+  PirateHeadquartersMapEntity,
+  PirateHeadquartersMapPresentation,
+  RenderMapMeta,
+} from '@/application/view-models/map-render-view.types';
 import { hexToPixel } from '@/kernel/hex-utils';
 import { getHorizontalWrapRenderCoords } from '@/adapters/renderer/wrap-rendering';
 import type { Camera } from '@/application/view-models/camera';
 import { spriteCache } from '@/adapters/renderer/sprites/sprite-loader';
 import type { PirateHeadquartersSpriteId } from '@/adapters/renderer/sprites/sprite-catalog';
 import type { SpriteEntity } from '@/adapters/renderer/sprite-overlay';
-import type { PirateSpriteMode, PirateSpriteStateController } from '@/adapters/renderer/pirate-sprite-state';
+import type { PirateSpriteStateController } from '@/adapters/renderer/pirate-sprite-state';
 
-export type PirateBehaviorTierNumber = 1 | 2 | 3;
-export type PirateVisualMode = 'current' | 'last-seen';
-
-export interface PirateHeadquartersMapEntity {
-  id: string;
-  factionId: string;
-  subtype: 'coastal-enclave' | 'deep-sea-flotilla';
-  coord: HexCoord;
-  stage: PirateMaritimeStage;
-  tier: PirateBehaviorTierNumber;
-  mode: PirateVisualMode;
-  behaviorMode: PirateSpriteMode;
-  damage: 0 | 1 | 2 | 3;
-  selected: boolean;
-  label: string;
-}
-
-export interface PirateSuspectedRegionMapPresentation {
-  factionId: string;
-  center: HexCoord;
-  radius: number;
-  label: string;
-  selected: boolean;
-}
-
-export interface PirateHeadquartersMapPresentation {
-  entities: PirateHeadquartersMapEntity[];
-  regions: PirateSuspectedRegionMapPresentation[];
-}
+export type {
+  PirateHeadquartersMapEntity,
+  PirateHeadquartersMapPresentation,
+};
 
 export function getPirateHeadquartersSpriteId(
   entity: Pick<PirateHeadquartersMapEntity, 'subtype' | 'stage'>,
@@ -48,71 +25,8 @@ export function getPirateHeadquartersSpriteId(
   return `pirate_${kind}_stage_${stage}` as PirateHeadquartersSpriteId;
 }
 
-function tierForBehavior(behavior: string | undefined): PirateBehaviorTierNumber {
-  // besieging is the apex tier (#522) but PirateBehaviorTierNumber only has 3 slots —
-  // it shares tier 3 with blockading (both render as the most aggressive posture).
-  if (behavior === 'besieging' || behavior === 'blockading') return 3;
-  if (behavior === 'raiding') return 2;
-  return 1;
-}
-
-function damageForBand(band: 'healthy' | 'worn' | 'damaged' | 'critical' | undefined): 0 | 1 | 2 | 3 {
-  if (band === 'critical') return 3;
-  if (band === 'damaged') return 2;
-  if (band === 'worn') return 1;
-  return 0;
-}
-
-function behaviorModeForPresentation(
-  behavior: string | undefined,
-  relocationDirection: string | undefined,
-): PirateSpriteMode {
-  if (relocationDirection) return 'relocating';
-  // besieging reuses the 'blockade' sprite mode — no new sprite art in this MR (#522);
-  // ships clustered around the target reads correctly for both.
-  if (behavior === 'besieging' || behavior === 'blockading') return 'blockade';
-  if (behavior === 'raiding') return 'raid';
-  return 'patrol';
-}
-
-export function buildPirateHeadquartersMapPresentation(
-  state: GameState,
-  viewerId: string,
-  selectedFactionId: string | null = null,
-): PirateHeadquartersMapPresentation {
-  const presentation = getPirateWatersPresentation(state, viewerId);
-  const entities = presentation.factions.flatMap((faction): PirateHeadquartersMapEntity[] => {
-    if (!faction.headquarters || !faction.maritimeStage) return [];
-    return [{
-      id: `pirate-headquarters-${faction.factionId}`,
-      factionId: faction.factionId,
-      subtype: faction.headquarters.kind,
-      coord: { ...faction.headquarters.position },
-      stage: faction.maritimeStage,
-      tier: tierForBehavior(faction.behavior),
-      mode: faction.headquarters.current ? 'current' : 'last-seen',
-      behaviorMode: behaviorModeForPresentation(faction.behavior, faction.plannedRelocationDirection),
-      damage: damageForBand(faction.headquarters.integrityBand),
-      selected: faction.factionId === selectedFactionId,
-      label: faction.headquarters.current ? `${faction.name} headquarters` : `Last known ${faction.name} headquarters`,
-    }];
-  });
-  const regions = presentation.factions.flatMap((faction): PirateSuspectedRegionMapPresentation[] => {
-    if (faction.level !== 'rumor' || !faction.approximateRegion) return [];
-    return [{
-      factionId: faction.factionId,
-      center: { ...faction.approximateRegion.center },
-      radius: faction.approximateRegion.radius,
-      label: 'Suspected pirate waters',
-      selected: faction.factionId === selectedFactionId,
-    }];
-  });
-  return { entities, regions };
-}
-
 export function buildPirateHeadquartersSpriteEntities(
-  _state: GameState,
-  entities: PirateHeadquartersMapEntity[],
+  entities: readonly PirateHeadquartersMapEntity[],
   controller: PirateSpriteStateController,
   nowMs: number,
 ): SpriteEntity[] {
@@ -143,7 +57,7 @@ export function drawPirateHeadquartersMapPresentation(
   ctx: CanvasRenderingContext2D,
   presentation: PirateHeadquartersMapPresentation,
   camera: Camera,
-  map: GameMap,
+  map: Pick<RenderMapMeta, 'width' | 'wrapsHorizontally'>,
   domActiveIds: ReadonlySet<string> = new Set(),
 ): void {
   for (const region of presentation.regions) {
@@ -199,11 +113,11 @@ export function drawPirateHeadquartersMapPresentation(
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = `bold ${Math.max(10, size * 0.8)}px sans-serif`;
+      ctx.fillStyle = '#f8e6c2';
+      ctx.font = `bold ${Math.max(10, Math.round(size * 0.55))}px system-ui`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(entity.subtype === 'coastal-enclave' ? 'E' : 'F', 0, 0);
+      ctx.fillText(entity.subtype === 'deep-sea-flotilla' ? '⚓' : '☠️', 0, 1);
       ctx.restore();
     }
   }

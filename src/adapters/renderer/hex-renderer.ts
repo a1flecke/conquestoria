@@ -1,18 +1,21 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameMap, HexTile, TerrainType } from '@/domain/world';
+import type { TerrainType } from '@/domain/world';
 import type { HexCoord } from '@/kernel/hex';
-import type { VisibilityMap } from '@/domain/visibility';
-import { hexToPixel, mapHexesInRange, mapNeighbors, HEX_CORNERS_POINTY, hexKey } from '@/kernel/hex-utils';
+import { hexToPixel, mapNeighbors, HEX_CORNERS_POINTY, hexKey, wrapHexCoord } from '@/kernel/hex-utils';
 import { Camera } from '@/application/view-models/camera';
+import { resolveTerrainTransitionsFromRenderTiles } from '@/application/view-models/map-render-view';
+import type {
+  MapRenderView,
+  RenderMapMeta,
+  RenderMinorCivTerritoryView,
+  RenderTileView,
+} from '@/application/view-models/map-render-view.types';
+import type { TerrainTransitionEdge, TerrainTransitionKind } from '@/application/view-models/tile-presentation';
 import type { PaintBounds } from './paint-clock';
 import { getHorizontalWrapRenderCoords, nearestWrappedCoord, visibleTilesInTerrainDrawOrder, type VisibleMapTile } from './wrap-rendering';
-import { shouldRenderOwnedTileBorder, shouldRenderOwnedTileBorderForPresentation } from './render-visibility';
-import {
-  getChartedFreightPassage, resolveTilePresentationForViewer, terrainTransitionEdges,
-  type TerrainTransitionEdge, type TerrainTransitionKind, type TilePresentationKind,
-} from '@/application/view-models/tile-presentation';
+import { shouldRenderOwnedTileBorderForPresentation } from './render-visibility';
 import { drawNaturalWonderLandmark } from './wonders/natural-wonder-renderer';
-import { RESOURCE_ICONS, RESOURCE_TECH } from '@/domain/resources';
+import { RESOURCE_ICONS } from '@/domain/resources';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-system';
 import { getOutpostMarkerImage } from './improvements/resource-outpost-marker';
 import { getRailSegmentImage } from './improvements/rail-segment-loader';
@@ -22,12 +25,9 @@ import { drawCrossingEdges, drawRiverEndpoints, riverLinework } from './terrain/
 import { drawCoastalShelf } from './terrain/coastal-shelf';
 import type { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawImprovementTreatment } from './improvements/improvement-treatment';
-import type { FortMarkerTier } from './improvements/fort-marker';
 import { drawFreightPassage } from './freight-passage-renderer';
 import { drawWaterMovementAccent, type FishSchoolFrame } from './terrain/water-movement-accent';
 
-// Compatibility catalog for inspection/UI consumers. Strategic-map improvements
-// render as terrain treatments rather than these glyphs.
 export const IMPROVEMENT_ICONS: Record<string, string> = {
   farm: '🌾',
   mine: '⛏️',
@@ -39,10 +39,8 @@ export const IMPROVEMENT_ICONS: Record<string, string> = {
   quarry: '⚒️',
   oil_well: '🛢️',
   fort: '🏰',
-  resource_outpost: '🚩',  // emoji fallback; SVG drawn via getOutpostMarkerImage when loaded
+  resource_outpost: '🚩',
 };
-
-// --- Terrain labels ---
 
 const TERRAIN_LABELS: Record<TerrainType, string> = {
   grassland: 'Grass',
@@ -74,16 +72,6 @@ export function shouldShowTerrainLabel(zoom: number): boolean {
   return zoom >= TERRAIN_LABEL_MIN_ZOOM;
 }
 
-/** A Citadel is determined by its owner's completed technology, not the viewer's. */
-export function getFortMarkerTierForPresentation(
-  tile: HexTile,
-  presentationKind: TilePresentationKind,
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>>,
-): FortMarkerTier {
-  if (presentationKind !== 'live') return 'fort';
-  return completedTechsByCiv[tile.owner ?? '']?.includes('fortification-engineering') ? 'citadel' : 'fort';
-}
-
 const TERRAIN_COLORS: Record<string, string> = {
   grassland: '#5b8c3e',
   plains: '#c4a94d',
@@ -100,41 +88,6 @@ const TERRAIN_COLORS: Record<string, string> = {
   volcanic: '#5a3a3a',
 };
 
-function drawTileAtScreen(
-  ctx: CanvasRenderingContext2D,
-  screen: { x: number; y: number },
-  scaledSize: number,
-  tile: HexTile,
-  isVillage: boolean,
-  currentPlayer: string | undefined,
-  viewerVisibility: VisibilityMap | undefined,
-  showTerrainLabel: boolean,
-  presentationKind: TilePresentationKind,
-  nowMs: number,
-  reducedMotion: boolean,
-  lowZoom: boolean,
-  viewerTechs: ReadonlySet<string> = new Set(),
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
-  lairGlyph?: string,
-  currentTurn?: number,
-  terrainTier?: TerrainAtlasTier,
-  terrainMap?: GameMap,
-  shore?: readonly TerrainTransitionEdge[],
-  terrainVariants?: TerrainVariantSelector,
-  fish?: FishSchoolFrame,
-): void {
-  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap, shore, terrainVariants, fish);
-  if (showTerrainLabel) {
-    const label = getTerrainLabel(tile.terrain);
-    const darkTerrain = DARK_TERRAIN_LABEL_BACKGROUNDS.has(tile.terrain);
-    ctx.fillStyle = terrainTier && darkTerrain ? 'rgba(255, 249, 226, 0.88)' : 'rgba(0, 0, 0, 0.66)';
-    ctx.font = `${Math.round(scaledSize * 0.22)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'bottom';
-    ctx.fillText(label, screen.x, screen.y + scaledSize * 0.45);
-  }
-}
-
 // #1439 phase 6: the conservative screen-space box a terrain tile's drawing can occupy.
 // A pointy-top hex is ±√3/2·size wide and ±1·size tall, but a tile also draws a border stroke,
 // improvement treatments, a resource marker, a fort/outpost marker and a terrain label that reach
@@ -147,13 +100,6 @@ const AMBIENT_CULL_MARGIN = 0.75;
 const AMBIENT_CULL_HALF_WIDTH = Math.sqrt(3) / 2 + AMBIENT_CULL_MARGIN;
 const AMBIENT_CULL_HALF_HEIGHT = 1 + AMBIENT_CULL_MARGIN;
 
-/**
- * True when a tile's conservative screen-space footprint can intersect any ambient repaint region.
- * Coordinates are CSS pixels, matching `PaintBounds` and `Camera.worldToScreen`, so DPR never
- * enters the test. A tile whose centre sits inside a region always qualifies -- the region is
- * centred on the tile that produced it -- which is what keeps an animated wonder's own tile drawn
- * (and its paint-clock mark alive) while the rest of the map is culled.
- */
 function tileIntersectsAmbientRegions(
   screen: { x: number; y: number },
   scaledSize: number,
@@ -171,29 +117,13 @@ function tileIntersectsAmbientRegions(
   return false;
 }
 
-// #1439 phase 7: the conservative screen-space reach of a drawn road/rail segment beyond its
-// centre-line. A road stroke is 3·zoom wide and a rail sprite 8·zoom, both with round caps; the
-// constant margin covers antialiasing and the ambient clip's 1px outward expansion (see
-// RenderLoop.renderAmbientRegion), so a segment this test rejects can never leave a pixel inside the
-// clip. Using the wider rail width for both keeps the cull independent of rail tech and of whether
-// the rail image has loaded.
 const ROAD_AMBIENT_HALF_WIDTH_FACTOR = 4;
 const LINE_AMBIENT_MARGIN = 2;
 
-/** Half the widest stroke a road/rail segment can draw, plus the antialias/clip margin (CSS px). */
 export function roadAmbientHalfWidth(zoom: number): number {
   return ROAD_AMBIENT_HALF_WIDTH_FACTOR * zoom + LINE_AMBIENT_MARGIN;
 }
 
-/**
- * True when the conservative screen-space footprint of a drawn segment can intersect any ambient
- * repaint region. The footprint is the segment's axis-aligned box widened by `halfWidth`, which
- * contains the stroke (or the rotated rail sprite) and its caps; a segment that crosses a region
- * with both endpoints outside it still qualifies, because the box spans the whole segment. The test
- * is deliberately endpoint-independent -- filtering by endpoints alone would drop a crossing segment
- * and leave stale pixels. Coordinates are CSS pixels, matching `PaintBounds` and
- * `Camera.worldToScreen`, so DPR never enters the test.
- */
 export function segmentIntersectsAmbientRegions(
   fromScreen: { x: number; y: number },
   toScreen: { x: number; y: number },
@@ -210,30 +140,16 @@ export function segmentIntersectsAmbientRegions(
   return false;
 }
 
-/**
- * True when a road/rail segment incident to this tile could reach an ambient region. Used to skip
- * the comparatively expensive presentation resolve for tiles whose whole neighbourhood is far from
- * every region, before `forEachRoadSegment` walks their neighbours. Conservative: it tests every
- * wrapped copy of the tile (a seam-crossing segment can be drawn near a region even though the
- * canonical tile is a map width away) and allows for a full adjacent-hex segment plus the stroke, so
- * a kept tile's segments are never wrongly dropped. A segment is drawn from whichever endpoint tile
- * is visited first, so skipping a far tile only defers the draw to a near neighbour; a seam pair's
- * two wrapped copies qualify together, so the drawn copy matches the full paint's.
- */
 export function tileMayTouchAmbientRegions(
-  map: GameMap,
+  map: RenderMapMeta,
   camera: Camera,
   coord: HexCoord,
   regions: readonly PaintBounds[],
 ): boolean {
   const halfWidth = roadAmbientHalfWidth(camera.zoom);
-  // An adjacent hex centre is √3·size away; add the stroke reach so an endpoint just outside the
-  // region still keeps the tile.
   const reach = Math.sqrt(3) * camera.hexSize * camera.zoom + halfWidth;
   const pixel = hexToPixel(coord, camera.hexSize);
   const screen = camera.worldToScreen(pixel.x, pixel.y);
-  // Cheap row prefilter: a repaint region is a small box, so most tiles share no row with one. Every
-  // wrapped copy keeps the same y, so a tile that fails here cannot reach a region through any copy.
   if (!regions.some(region => screen.y + reach >= region.y0 && screen.y - reach <= region.y1)) {
     return false;
   }
@@ -269,10 +185,6 @@ function roadSegmentMayTouchAmbientRegions(
   );
 }
 
-export function hasVisibleTerrainResource(resource: string, viewerTechs: ReadonlySet<string>): boolean {
-  return viewerTechs.has(RESOURCE_TECH[resource] ?? '');
-}
-
 /** A pair of rooted tufts briefly bending as the scout moves through the meadow. */
 export function drawMeadowGust(
   ctx: CanvasRenderingContext2D, x: number, y: number, size: number, progress: number,
@@ -302,18 +214,32 @@ export function drawMeadowGust(
   ctx.restore();
 }
 
+function traceHexPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+  ctx.beginPath();
+  for (let i = 0; i < 6; i++) {
+    const corner = requireIndex(HEX_CORNERS_POINTY, i);
+    const x = cx + corner.dx * size;
+    const y = cy + corner.dy * size;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawUnexploredHexBase(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
+  traceHexPath(ctx, cx, cy, size);
+  ctx.fillStyle = TERRAIN_COLORS.grassland ?? '#5b8c3e';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
 export function drawHexMap(
   ctx: CanvasRenderingContext2D,
-  map: GameMap,
+  view: Pick<MapRenderView, 'viewerId' | 'revisionKey' | 'dirtyTileKeys' | 'map' | 'tiles' | 'tileDrawOrder'>,
   camera: Camera,
-  villagePositions?: Set<string>,
-  beastLairGlyphs?: Map<string, string>,
-  currentPlayer?: string,
-  viewerVisibility?: VisibilityMap,
-  viewerTechs: ReadonlySet<string> = new Set(),
   terrainLabelSuppressedCoords?: ReadonlySet<string>,
-  currentTurn?: number,
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
   ambientRegions?: readonly PaintBounds[],
   visibleTiles?: readonly VisibleMapTile[],
   terrainTier?: TerrainAtlasTier,
@@ -329,72 +255,280 @@ export function drawHexMap(
   const reducedMotion = typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // Ambient-only paints pass the regions the canvas was clipped to; a full paint passes none.
   const cullToAmbientRegions = ambientRegions !== undefined && ambientRegions.length > 0;
-  coastalEdges?.setView(map, viewerVisibility);
+  coastalEdges?.setView(view.map, view.revisionKey, view.tiles, view.dirtyTileKeys);
 
   const candidates = visibleTiles
-    ? visibleTilesInTerrainDrawOrder(map.tiles, visibleTiles)
-    : Object.values(map.tiles).map(tile => ({
-      key: hexKey(tile.coord),
-      copies: map.wrapsHorizontally
-        ? getHorizontalWrapRenderCoords(tile.coord, map.width, camera)
-        : [tile.coord],
-    }));
-  for (const { key, copies } of candidates) {
-    const tile = map.tiles[key];
-    if (!tile) continue;
-    const isVillage = villagePositions?.has(key) ?? false;
-    const tileKey = `${tile.coord.q},${tile.coord.r}`;
-    const rawLairGlyph = beastLairGlyphs?.get(tileKey);
+    ? visibleTilesInTerrainDrawOrder(view.tiles, visibleTiles)
+    : view.tileDrawOrder.flatMap(key => {
+        const tile = view.tiles[key];
+        if (!tile) return [];
+        return [{
+          coord: tile.coord,
+          key,
+          copies: view.map.wrapsHorizontally
+            ? getHorizontalWrapRenderCoords(tile.coord, view.map.width, camera)
+            : [tile.coord],
+        }];
+      });
 
+  for (const { key, copies } of candidates) {
+    const tile = view.tiles[key];
     for (const renderCoord of copies) {
       if (!visibleTiles && !camera.isHexVisible(renderCoord)) continue;
-
       const pixel = hexToPixel(renderCoord, size);
       const screen = camera.worldToScreen(pixel.x, pixel.y);
-      // Skip tiles that cannot touch any ambient region before the (comparatively expensive)
-      // presentation resolve, wrap/presentation lookups and drawing each one would otherwise cost.
       if (cullToAmbientRegions && !tileIntersectsAmbientRegions(screen, scaledSize, ambientRegions)) continue;
-      const presentation = resolveTilePresentationForViewer(map, viewerVisibility, renderCoord);
-      const passage = getChartedFreightPassage(tile, currentPlayer, viewerVisibility);
-      const shore = presentation.tile.terrain === 'coast'
-        && (presentation.kind === 'live' || presentation.kind === 'last-seen')
-        ? coastalEdges?.get(map, viewerVisibility, key, presentation.tile, presentation.kind)
-          ?? terrainTransitionEdges(map, viewerVisibility, presentation.tile, presentation.kind)
+
+      if (!tile || tile.presentationKind === 'unexplored' || tile.presentationKind === 'unknown-fog') {
+        drawUnexploredHexBase(ctx, screen.x, screen.y, scaledSize);
+        if (tile?.freightPassage) {
+          const edge = (coord: HexCoord) => {
+            const adjacent = view.map.wrapsHorizontally ? nearestWrappedCoord(tile.coord, coord, view.map.width) : coord;
+            return hexToPixel({ q: (adjacent.q - tile.coord.q) / 2, r: (adjacent.r - tile.coord.r) / 2 }, scaledSize);
+          };
+          drawFreightPassage(
+            ctx,
+            screen,
+            scaledSize,
+            edge(tile.freightPassage.approaches[0]),
+            edge(tile.freightPassage.approaches[1]),
+            tile.freightPassage.open,
+            zoom >= FREIGHT_PASSAGE_LABEL_MIN_ZOOM,
+          );
+        }
+        continue;
+      }
+
+      const shore = tile.terrain === 'coast'
+        ? coastalEdges?.get(view.map, view.tiles, key, tile)
+          ?? resolveTerrainTransitionsFromRenderTiles(view.map, view.tiles, tile)
         : undefined;
-      drawTileAtScreen(
+
+      drawProjectedTileAtScreen(
         ctx,
         screen,
         scaledSize,
-        presentation.tile,
-        isVillage && presentation.kind === 'live',
-        currentPlayer,
-        viewerVisibility,
-        showTerrainLabels && !passage && !terrainLabelSuppressedCoords?.has(tileKey),
-        presentation.kind,
+        tile,
+        view.viewerId,
+        showTerrainLabels && !tile.freightPassage && !terrainLabelSuppressedCoords?.has(key),
         nowMs,
         reducedMotion,
         zoom < LOD_SPRITE_ZOOM_THRESHOLD,
-        viewerTechs,
-        completedTechsByCiv,
-        presentation.kind === 'live' ? rawLairGlyph : undefined,
-        currentTurn,
         terrainTier,
-        map,
+        view.map,
+        view.tiles,
         shore,
         terrainVariants,
-        fish && screen.x === fish.x && screen.y === fish.y && presentation.kind === 'live' ? fish : undefined,
+        fish && screen.x === fish.x && screen.y === fish.y && tile.presentationKind === 'live' ? fish : undefined,
       );
-      if (passage) {
+
+      if (tile.freightPassage) {
         const edge = (coord: HexCoord) => {
-          const adjacent = map.wrapsHorizontally ? nearestWrappedCoord(tile.coord, coord, map.width) : coord;
+          const adjacent = view.map.wrapsHorizontally ? nearestWrappedCoord(tile.coord, coord, view.map.width) : coord;
           return hexToPixel({ q: (adjacent.q - tile.coord.q) / 2, r: (adjacent.r - tile.coord.r) / 2 }, scaledSize);
         };
-        drawFreightPassage(ctx, screen, scaledSize, edge(passage.approaches[0]), edge(passage.approaches[1]),
-          passage.open, zoom >= FREIGHT_PASSAGE_LABEL_MIN_ZOOM);
+        drawFreightPassage(
+          ctx,
+          screen,
+          scaledSize,
+          edge(tile.freightPassage.approaches[0]),
+          edge(tile.freightPassage.approaches[1]),
+          tile.freightPassage.open,
+          zoom >= FREIGHT_PASSAGE_LABEL_MIN_ZOOM,
+        );
       }
     }
+  }
+}
+
+function drawProjectedTileAtScreen(
+  ctx: CanvasRenderingContext2D,
+  screen: { x: number; y: number },
+  scaledSize: number,
+  tile: RenderTileView,
+  viewerId: string,
+  showTerrainLabel: boolean,
+  nowMs: number,
+  reducedMotion: boolean,
+  lowZoom: boolean,
+  terrainTier: TerrainAtlasTier | undefined,
+  map: RenderMapMeta,
+  tiles: Readonly<Record<string, RenderTileView>>,
+  shore: readonly TerrainTransitionEdge[] | undefined,
+  terrainVariants?: TerrainVariantSelector,
+  fish?: FishSchoolFrame,
+): void {
+  drawProjectedHex(ctx, screen.x, screen.y, scaledSize, tile, viewerId, nowMs, reducedMotion, lowZoom, terrainTier, map, tiles, shore, terrainVariants, fish);
+  if (showTerrainLabel) {
+    const label = getTerrainLabel(tile.terrain);
+    const darkTerrain = DARK_TERRAIN_LABEL_BACKGROUNDS.has(tile.terrain);
+    ctx.fillStyle = terrainTier && darkTerrain ? 'rgba(255, 249, 226, 0.88)' : 'rgba(0, 0, 0, 0.66)';
+    ctx.font = `${Math.round(scaledSize * 0.22)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(label, screen.x, screen.y + scaledSize * 0.45);
+  }
+}
+
+function drawProjectedHex(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  size: number,
+  tile: RenderTileView,
+  viewerId: string,
+  nowMs: number,
+  reducedMotion: boolean,
+  lowZoom: boolean,
+  terrainTier: TerrainAtlasTier | undefined,
+  map: RenderMapMeta,
+  tiles: Readonly<Record<string, RenderTileView>>,
+  shore: readonly TerrainTransitionEdge[] | undefined,
+  terrainVariants?: TerrainVariantSelector,
+  fish?: FishSchoolFrame,
+): void {
+  traceHexPath(ctx, cx, cy, size);
+
+  ctx.fillStyle = TERRAIN_COLORS[tile.terrain] ?? '#888';
+  ctx.fill();
+
+  const charted = tile.presentationKind === 'live' || tile.presentationKind === 'last-seen';
+  const raster = terrainTier && charted
+    ? getTerrainAtlasTile(tile.terrain, terrainTier, tile.coord.q, tile.coord.r, terrainVariants)
+    : undefined;
+  if (raster) {
+    const { atlas, rect } = raster;
+    const halfWidth = Math.sqrt(3) / 2 * size;
+    ctx.drawImage(atlas, rect.x, rect.y, rect.width, rect.height, cx - halfWidth, cy - size, halfWidth * 2, size * 2);
+    if (rect.height >= 128 && tile.terrain !== 'coast') {
+      const edges = resolveTerrainTransitionsFromRenderTiles(map, tiles, tile);
+      drawTerrainTransitions(ctx, edges, cx, cy, size);
+    }
+  } else if (charted && usesLegacyTerrainArtwork(tile.terrain)) {
+    const terrainImg = getTerrainTileImage(tile.terrain, tile.coord.q, tile.coord.r);
+    if (terrainImg) {
+      ctx.save();
+      ctx.clip();
+      ctx.drawImage(terrainImg, cx - size, cy - size * 0.866, size * 2, size * 1.732);
+      ctx.restore();
+    }
+  }
+
+  if (shore?.length) {
+    drawCoastalShelf(ctx, shore, cx, cy, size, terrainAtlasVariant(tile.coord.q, tile.coord.r));
+  }
+
+  if (tile.isDevastated) {
+    ctx.fillStyle = 'rgba(40,30,20,0.45)';
+    ctx.fill();
+  }
+
+  ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  if (fish) drawWaterMovementAccent(ctx, cx, cy, size, fish.water, fish.progress);
+
+  if (tile.improvement !== 'none' && tile.improvementTurnsLeft === 0) {
+    if (tile.improvement === 'resource_outpost') {
+      const outpostImg = getOutpostMarkerImage();
+      if (outpostImg) {
+        const s = size * 0.6;
+        ctx.drawImage(outpostImg, cx - s / 2, cy - s, s, s);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        ctx.font = `${size * 0.5}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🚩', cx, cy);
+      }
+    } else {
+      drawImprovementTreatment(
+        ctx,
+        tile.improvement,
+        cx,
+        cy,
+        size,
+        tile.improvement === 'fort' ? { tier: tile.fortTier } : undefined,
+      );
+    }
+  }
+
+  if (tile.improvement !== 'none' && tile.improvementTurnsLeft > 0) {
+    ctx.globalAlpha = 0.42;
+    drawImprovementTreatment(
+      ctx,
+      tile.improvement,
+      cx,
+      cy,
+      size,
+      tile.improvement === 'fort' ? { tier: tile.fortTier } : undefined,
+    );
+    ctx.globalAlpha = 1;
+    ctx.font = `bold ${size * 0.22}px sans-serif`;
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${tile.improvementTurnsLeft}t`, cx, cy + size * 0.3);
+  }
+
+  if (tile.resource && !tile.wonder) {
+    const icon = RESOURCE_ICONS[tile.resource] ?? '◆';
+    const needsCornerLayout =
+      (tile.improvement !== 'none' && tile.improvementTurnsLeft === 0) || tile.isVillage;
+
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    if (needsCornerLayout) {
+      ctx.font = `${size * 0.3}px system-ui`;
+      ctx.fillText(icon, cx - size * 0.3, cy - size * 0.3);
+    } else {
+      ctx.font = `${size * 0.5}px system-ui`;
+      ctx.fillText(icon, cx, cy);
+    }
+  }
+
+  if (tile.wonder) {
+    drawNaturalWonderLandmark({
+      ctx,
+      cx,
+      cy,
+      size,
+      wonderId: tile.wonder,
+      presentationKind: tile.presentationKind,
+      nowMs,
+      reducedMotion,
+      lowZoom,
+    });
+  }
+
+  if (tile.isVillage && !tile.wonder) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = `${size * 0.5}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🏕️', cx, cy);
+  }
+
+  if (tile.lairGlyph && !tile.wonder && !tile.isVillage) {
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.font = `${size * 0.5}px system-ui`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(tile.lairGlyph, cx, cy);
+  }
+
+  if (
+    tile.showOwnerBorder
+    && tile.owner
+    && shouldRenderOwnedTileBorderForPresentation(tile.presentationKind, viewerId, tile.owner)
+  ) {
+    ctx.strokeStyle = tile.owner === viewerId ? 'rgba(74,144,217,0.5)' : 'rgba(217,74,74,0.5)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
   }
 }
 
@@ -410,21 +544,28 @@ function getHorizontalWrapOffsetsForRoad(
   if (!isNearHorizontalWrapEdge(from, mapWidth) && !isNearHorizontalWrapEdge(to, mapWidth)) {
     return [];
   }
-
   return [mapWidth, -mapWidth];
+}
+
+function getChartedRenderTile(
+  map: RenderMapMeta,
+  tiles: Readonly<Record<string, RenderTileView>>,
+  coord: HexCoord,
+): RenderTileView | undefined {
+  const canonical = map.wrapsHorizontally ? wrapHexCoord(coord, map.width) : coord;
+  const tile = tiles[hexKey(canonical)];
+  return tile?.presentationKind === 'live' || tile?.presentationKind === 'last-seen'
+    ? tile
+    : undefined;
 }
 
 export function drawRivers(
   ctx: CanvasRenderingContext2D,
-  map: GameMap,
+  view: Pick<MapRenderView, 'map' | 'tiles' | 'rivers'>,
   camera: Camera,
-  viewerVisibility?: VisibilityMap,
 ): void {
-  const linework = riverLinework(map);
-  const chartedTile = (coord: HexCoord) => {
-    const presentation = resolveTilePresentationForViewer(map, viewerVisibility, coord);
-    return presentation.kind === 'live' || presentation.kind === 'last-seen' ? presentation.tile : undefined;
-  };
+  const linework = riverLinework(view.map, view.rivers);
+  const chartedTile = (coord: HexCoord) => getChartedRenderTile(view.map, view.tiles, coord);
   drawRiverEndpoints(ctx, camera, linework, chartedTile);
   drawCrossingEdges(ctx, camera, linework, coord => chartedTile(coord) !== undefined);
 }
@@ -432,32 +573,22 @@ export function drawRivers(
 // --- Roads (programmatic line, like rivers) and rail (directional sprite once
 // both segment endpoints qualify — see `resolveTileHasRail` in road-network.queries.ts) ---
 
-function roadConnects(
-  map: GameMap,
-  visibility: VisibilityMap | undefined,
-  cityTileKeys: ReadonlySet<string>,
-  coord: HexCoord,
-): boolean {
-  const presentation = resolveTilePresentationForViewer(map, visibility, coord);
-  if (presentation.kind !== 'live' && presentation.kind !== 'last-seen') return false;
-  return Boolean(presentation.tile.hasRoad) || cityTileKeys.has(hexKey(coord));
+function roadConnects(tiles: Readonly<Record<string, RenderTileView>>, coord: HexCoord): boolean {
+  const tile = tiles[hexKey(coord)];
+  if (!tile || (tile.presentationKind !== 'live' && tile.presentationKind !== 'last-seen')) return false;
+  return tile.hasRoad || tile.hasProjectedCity;
 }
 
 function endpointHasRail(
-  map: GameMap,
-  visibility: VisibilityMap | undefined,
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>>,
+  map: RenderMapMeta,
+  tiles: Readonly<Record<string, RenderTileView>>,
   coord: HexCoord,
 ): boolean {
-  return resolveTilePresentationForViewer(map, visibility, coord, completedTechsByCiv).hasRail;
+  const canonical = map.wrapsHorizontally ? wrapHexCoord(coord, map.width) : coord;
+  return Boolean(tiles[hexKey(canonical)]?.hasRail);
 }
 
-function drawRoadSegment(
-  ctx: CanvasRenderingContext2D,
-  camera: Camera,
-  from: HexCoord,
-  to: HexCoord,
-): void {
+function drawRoadSegment(ctx: CanvasRenderingContext2D, camera: Camera, from: HexCoord, to: HexCoord): void {
   const fromPixel = hexToPixel(from, camera.hexSize);
   const toPixel = hexToPixel(to, camera.hexSize);
   const fromScreen = camera.worldToScreen(fromPixel.x, fromPixel.y);
@@ -468,12 +599,7 @@ function drawRoadSegment(
   ctx.stroke();
 }
 
-function drawRailSegment(
-  ctx: CanvasRenderingContext2D,
-  camera: Camera,
-  from: HexCoord,
-  to: HexCoord,
-): boolean {
+function drawRailSegment(ctx: CanvasRenderingContext2D, camera: Camera, from: HexCoord, to: HexCoord): boolean {
   const railImg = getRailSegmentImage();
   if (!railImg) return false;
 
@@ -500,27 +626,27 @@ function drawRailSegment(
 }
 
 function forEachRoadSegment(
-  map: GameMap,
-  visibility: VisibilityMap | undefined,
-  cityTileKeys: ReadonlySet<string>,
+  map: RenderMapMeta,
+  tiles: Readonly<Record<string, RenderTileView>>,
+  tileDrawOrder: readonly string[],
   onSegment: (from: HexCoord, to: HexCoord) => void,
   tileMayTouchRegion?: (coord: HexCoord) => boolean,
   candidates?: readonly VisibleMapTile[],
 ): void {
   const seenPairs = new Set<string>();
-  const tiles = candidates ? visibleTilesInTerrainDrawOrder(map.tiles, candidates) : Object.values(map.tiles);
-  for (const { coord } of tiles) {
-    // Cheap geometry prefilter: skip a tile whose whole neighbourhood cannot reach the ambient
-    // region, before the presentation resolve `roadConnects` performs for it. A segment is drawn
-    // from whichever endpoint tile is visited first, so skipping a far tile only defers the draw to
-    // a near neighbour; a seam pair's wrapped copies qualify together, so the drawn copy is the same
-    // one a full paint would draw.
-    if (candidates && !map.tiles[hexKey(coord)]) continue;
+  const coords = candidates
+    ? candidates.map(entry => entry.coord)
+    : tileDrawOrder.flatMap(key => {
+        const tile = tiles[key];
+        return tile ? [tile.coord] : [];
+      });
+
+  for (const coord of coords) {
+    if (!tiles[hexKey(coord)]) continue;
     if (tileMayTouchRegion && !tileMayTouchRegion(coord)) continue;
-    if (!roadConnects(map, visibility, cityTileKeys, coord)) continue;
-    const neighbors = mapNeighbors(map, coord);
-    for (const neighbor of neighbors) {
-      if (!roadConnects(map, visibility, cityTileKeys, neighbor)) continue;
+    if (!roadConnects(tiles, coord)) continue;
+    for (const neighbor of mapNeighbors(map, coord)) {
+      if (!roadConnects(tiles, neighbor)) continue;
       const pairKey = [hexKey(coord), hexKey(neighbor)].sort().join('|');
       if (seenPairs.has(pairKey)) continue;
       seenPairs.add(pairKey);
@@ -529,31 +655,15 @@ function forEachRoadSegment(
   }
 }
 
-/** The per-tile ambient prefilter for a road pass, or undefined for a full paint. */
-function roadTileAmbientCull(
-  map: GameMap,
-  camera: Camera,
-  ambientRegions: readonly PaintBounds[] | undefined,
-): ((coord: HexCoord) => boolean) | undefined {
-  if (ambientRegions === undefined || ambientRegions.length === 0) return undefined;
-  return (coord) => tileMayTouchAmbientRegions(map, camera, coord, ambientRegions);
-}
-
 function drawRoadOrRailSegment(
   ctx: CanvasRenderingContext2D,
-  map: GameMap,
+  map: RenderMapMeta,
+  tiles: Readonly<Record<string, RenderTileView>>,
   camera: Camera,
-  visibility: VisibilityMap | undefined,
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>>,
   from: HexCoord,
   to: HexCoord,
 ): void {
-  const isRail = endpointHasRail(map, visibility, completedTechsByCiv, from)
-    && endpointHasRail(map, visibility, completedTechsByCiv, to);
-  // Seam-crossing pairs arrive with canonical coords (getWrappedHexNeighbors
-  // canonicalizes); draw to the nearest wrap copy of `to` so the segment is a
-  // short step, not a line spanning the whole map. Eligibility lookups above
-  // stay canonical-safe either way (tile presentation re-wraps internally).
+  const isRail = endpointHasRail(map, tiles, from) && endpointHasRail(map, tiles, to);
   const renderTo = map.wrapsHorizontally ? nearestWrappedCoord(from, to, map.width) : to;
   if (isRail && drawRailSegment(ctx, camera, from, renderTo)) return;
   drawRoadSegment(ctx, camera, from, renderTo);
@@ -561,11 +671,8 @@ function drawRoadOrRailSegment(
 
 export function drawRoads(
   ctx: CanvasRenderingContext2D,
-  map: GameMap,
+  view: Pick<MapRenderView, 'map' | 'tiles' | 'tileDrawOrder'>,
   camera: Camera,
-  cityTileKeys: ReadonlySet<string>,
-  viewerVisibility?: VisibilityMap,
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
   ambientRegions?: readonly PaintBounds[],
   candidates?: readonly VisibleMapTile[],
 ): void {
@@ -573,30 +680,32 @@ export function drawRoads(
   ctx.lineWidth = 3 * camera.zoom;
   ctx.lineCap = 'round';
 
-  const tileMayTouchRegion = roadTileAmbientCull(map, camera, ambientRegions);
+  const hasAmbientRegions = ambientRegions !== undefined && ambientRegions.length > 0;
+  const tileMayTouchRegion = hasAmbientRegions
+    ? (coord: HexCoord) => tileMayTouchAmbientRegions(view.map, camera, coord, ambientRegions)
+    : undefined;
   const ghosts: Array<{ from: HexCoord; to: HexCoord }> = [];
-  forEachRoadSegment(map, viewerVisibility, cityTileKeys, (from, to) => {
-    if (camera.isHexVisible(from) || camera.isHexVisible(to)) {
-      drawRoadOrRailSegment(ctx, map, camera, viewerVisibility, completedTechsByCiv, from, to);
-    }
-    if (!map.wrapsHorizontally) return;
 
-    for (const offset of getHorizontalWrapOffsetsForRoad(from, to, map.width)) {
+  forEachRoadSegment(view.map, view.tiles, view.tileDrawOrder, (from, to) => {
+    if (camera.isHexVisible(from) || camera.isHexVisible(to)) {
+      drawRoadOrRailSegment(ctx, view.map, view.tiles, camera, from, to);
+    }
+    if (!view.map.wrapsHorizontally) return;
+
+    for (const offset of getHorizontalWrapOffsetsForRoad(from, to, view.map.width)) {
       const ghostFrom: HexCoord = { q: from.q + offset, r: from.r };
       const ghostTo: HexCoord = { q: to.q + offset, r: to.r };
       if (!camera.isHexVisible(ghostFrom) && !camera.isHexVisible(ghostTo)) continue;
-      // Each ghost copy is drawn independently (no shared pair), so a per-segment region test is
-      // exact: a ghost whose drawn step cannot touch a region is skipped rather than drawn and
-      // clipped.
-      if (tileMayTouchRegion) {
-        const renderTo = nearestWrappedCoord(ghostFrom, ghostTo, map.width);
-        if (!roadSegmentMayTouchAmbientRegions(camera, ghostFrom, renderTo, ambientRegions!)) continue;
+      if (hasAmbientRegions) {
+        const renderTo = nearestWrappedCoord(ghostFrom, ghostTo, view.map.width);
+        if (!roadSegmentMayTouchAmbientRegions(camera, ghostFrom, renderTo, ambientRegions)) continue;
       }
       ghosts.push({ from: ghostFrom, to: ghostTo });
     }
   }, tileMayTouchRegion, candidates);
+
   for (const { from, to } of ghosts) {
-    drawRoadOrRailSegment(ctx, map, camera, viewerVisibility, completedTechsByCiv, from, to);
+    drawRoadOrRailSegment(ctx, view.map, view.tiles, camera, from, to);
   }
 }
 
@@ -643,194 +752,6 @@ function drawTerrainTransitions(
   }
 }
 
-function drawHex(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  size: number,
-  tile: HexTile,
-  isVillage: boolean = false,
-  currentPlayer?: string,
-  viewerVisibility?: VisibilityMap,
-  presentationKind: TilePresentationKind = 'live',
-  nowMs: number = 0,
-  reducedMotion: boolean = false,
-  lowZoom: boolean = false,
-  viewerTechs: ReadonlySet<string> = new Set(),
-  completedTechsByCiv: Readonly<Record<string, readonly string[]>> = {},
-  lairGlyph?: string,
-  currentTurn?: number,
-  terrainTier?: TerrainAtlasTier,
-  terrainMap?: GameMap,
-  shore?: readonly TerrainTransitionEdge[],
-  terrainVariants?: TerrainVariantSelector,
-  fish?: FishSchoolFrame,
-): void {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const corner = requireIndex(HEX_CORNERS_POINTY, i);
-    const x = cx + corner.dx * size;
-    const y = cy + corner.dy * size;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
-
-  // Fill with terrain color (always — acts as fallback while tile loads)
-  ctx.fillStyle = TERRAIN_COLORS[tile.terrain] ?? '#888';
-  ctx.fill();
-
-  // Draw terrain tile image if loaded (replaces flat color within canvas hex clip).
-  // Tiles are 128×111 SVG — designed at the 2:√3 bounding-box ratio, so draw at
-  // 2*size × √3*size (≈1.732*size). Flat color above fills the tiny hex-tip triangles
-  // that the tile doesn't reach at top/bottom. Canvas clip keeps edges clean.
-  const charted = presentationKind === 'live' || presentationKind === 'last-seen';
-  const raster = terrainTier && charted
-    ? getTerrainAtlasTile(tile.terrain, terrainTier, tile.coord.q, tile.coord.r, terrainVariants) : undefined;
-  if (raster) {
-    const { atlas, rect } = raster;
-    const halfWidth = Math.sqrt(3) / 2 * size;
-    ctx.drawImage(atlas, rect.x, rect.y, rect.width, rect.height, cx - halfWidth, cy - size, halfWidth * 2, size * 2);
-    if (terrainMap && rect.height >= 128 && tile.terrain !== 'coast') {
-      const edges = terrainTransitionEdges(terrainMap, viewerVisibility, tile, presentationKind);
-      drawTerrainTransitions(ctx, edges, cx, cy, size);
-    }
-  } else if (charted && usesLegacyTerrainArtwork(tile.terrain)) {
-    const terrainImg = getTerrainTileImage(tile.terrain, tile.coord.q, tile.coord.r);
-    if (terrainImg) {
-      ctx.save();
-      ctx.clip();
-      ctx.drawImage(terrainImg, cx - size, cy - size * 0.866, size * 2, size * 1.732);
-      ctx.restore();
-    }
-  }
-
-  // Shoreline geometry is charted terrain detail, independent of texture readiness and DPR.
-  if (shore?.length) {
-    drawCoastalShelf(ctx, shore, cx, cy, size, terrainAtlasVariant(tile.coord.q, tile.coord.r));
-  }
-
-  // Catastrophe crisis: devastated tile tint. `tile` is already fog-resolved by
-  // resolveTilePresentationForViewer (only 'live' presentation carries the real
-  // devastatedUntilTurn field), so no extra visibility check is needed here.
-  if (tile.devastatedUntilTurn !== undefined && currentTurn !== undefined && tile.devastatedUntilTurn > currentTurn) {
-    ctx.fillStyle = 'rgba(40,30,20,0.45)';
-    ctx.fill();
-  }
-
-  // Border
-  ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
-  if (fish) drawWaterMovementAccent(ctx, cx, cy, size, fish.water, fish.progress);
-
-  // Draw improvement indicator
-  if (tile.improvement !== 'none' && tile.improvementTurnsLeft === 0) {
-    if (tile.improvement === 'resource_outpost') {
-      const outpostImg = getOutpostMarkerImage();
-      if (outpostImg) {
-        const s = size * 0.6;
-        ctx.drawImage(outpostImg, cx - s / 2, cy - s, s, s);
-      } else {
-        ctx.fillStyle = 'rgba(255,255,255,0.8)';
-        ctx.font = `${size * 0.5}px system-ui`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('🚩', cx, cy);
-      }
-    } else {
-      drawImprovementTreatment(ctx, tile.improvement, cx, cy, size, tile.improvement === 'fort'
-        ? { tier: getFortMarkerTierForPresentation(tile, presentationKind, completedTechsByCiv) }
-        : undefined);
-    }
-  }
-
-  // Draw construction progress indicator
-  if (tile.improvement !== 'none' && tile.improvementTurnsLeft > 0) {
-    ctx.globalAlpha = 0.42;
-    drawImprovementTreatment(ctx, tile.improvement, cx, cy, size, tile.improvement === 'fort'
-      ? { tier: getFortMarkerTierForPresentation(tile, presentationKind, completedTechsByCiv) }
-      : undefined);
-    ctx.globalAlpha = 1;
-    ctx.font = `bold ${size * 0.22}px sans-serif`;
-    ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`${tile.improvementTurnsLeft}t`, cx, cy + size * 0.3);
-  }
-
-  // Draw resource icon (tech-gated).
-  // No explicit visibility guard needed: drawHex receives presentation.tile, which
-  // already has resource: null for unexplored/unknown-fog tiles (via unknownTile()).
-  // Last-seen tiles carry the resource from the snapshot — showing it is correct
-  // (the player remembers what they saw). Tech gate still applies.
-  // Suppressed on wonder tiles — the wonder landmark visual takes priority and
-  // the resource is accessible via the inspection panel tap.
-  if (tile.resource && !tile.wonder && hasVisibleTerrainResource(tile.resource, viewerTechs)) {
-    const icon = RESOURCE_ICONS[tile.resource] ?? '◆';
-    // Corner layout when a completed improvement OR a village glyph will occupy the center
-    const needsCornerLayout =
-      (tile.improvement !== 'none' && tile.improvementTurnsLeft === 0) || isVillage;
-
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    if (needsCornerLayout) {
-      // Option B: small icon at top-left corner; other glyph stays centered
-      ctx.font = `${size * 0.3}px system-ui`;
-      ctx.fillText(icon, cx - size * 0.3, cy - size * 0.3);
-    } else {
-      // No competing glyph — centered at full icon size
-      ctx.font = `${size * 0.5}px system-ui`;
-      ctx.fillText(icon, cx, cy);
-    }
-  }
-
-  // Draw wonder indicator
-  if (tile.wonder) {
-    drawNaturalWonderLandmark({
-      ctx,
-      cx,
-      cy,
-      size,
-      wonderId: tile.wonder,
-      presentationKind,
-      nowMs,
-      reducedMotion,
-      lowZoom,
-    });
-  }
-
-  // Draw village indicator
-  if (isVillage && !tile.wonder) {
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = `${size * 0.5}px system-ui`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🏕️', cx, cy);
-  }
-
-  // Draw beast lair indicator (shown on explored tiles)
-  if (lairGlyph && !tile.wonder && !isVillage) {
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.font = `${size * 0.5}px system-ui`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(lairGlyph, cx, cy);
-  }
-
-  // Draw ownership indicator
-  const renderOwnership = viewerVisibility
-    ? shouldRenderOwnedTileBorderForPresentation(presentationKind, currentPlayer, tile.owner)
-    : shouldRenderOwnedTileBorder(viewerVisibility, currentPlayer, tile.owner ?? undefined, tile.coord);
-  if (tile.owner && currentPlayer && renderOwnership) {
-    ctx.strokeStyle = tile.owner === currentPlayer ? 'rgba(74,144,217,0.5)' : 'rgba(217,74,74,0.5)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
-}
 
 export function drawHexHighlight(
   ctx: CanvasRenderingContext2D,
@@ -841,15 +762,7 @@ export function drawHexHighlight(
   outlineColor?: string,
   underOutlineColor?: string,
 ): void {
-  ctx.beginPath();
-  for (let i = 0; i < 6; i++) {
-    const corner = requireIndex(HEX_CORNERS_POINTY, i);
-    const x = cx + corner.dx * size;
-    const y = cy + corner.dy * size;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
+  traceHexPath(ctx, cx, cy, size);
   ctx.fillStyle = color;
   ctx.fill();
   if (underOutlineColor) {
@@ -866,7 +779,6 @@ export function drawHexHighlight(
   }
 }
 
-/** Keyboard map cursor (#1459): high-contrast double outline, no fill so the tile stays readable. */
 export function drawKeyboardCursor(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number): void {
   const trace = (): void => {
     ctx.beginPath();
@@ -892,60 +804,38 @@ export function drawKeyboardCursor(ctx: CanvasRenderingContext2D, cx: number, cy
   ctx.restore();
 }
 
-export function drawMinorCivTerritory(
+export function drawMinorCivTerritories(
   ctx: CanvasRenderingContext2D,
-  center: HexCoord,
-  color: string,
+  territories: readonly RenderMinorCivTerritoryView[],
+  map: RenderMapMeta,
   camera: Camera,
-  mapWidth?: number,
-  wrapsHorizontally = false,
-  viewerVisibility?: VisibilityMap,
-  viewerCivId?: string,
-  territoryOwnerId?: string,
-  mapHeight?: number,
 ): void {
-  const hexes = mapHexesInRange(
-    {
-      width: mapWidth ?? Number.MAX_SAFE_INTEGER,
-      height: mapHeight ?? Number.MAX_SAFE_INTEGER,
-      wrapsHorizontally: Boolean(wrapsHorizontally && mapWidth),
-    },
-    center,
-    2,
-  );
-  for (const hex of hexes) {
-    if (
-      territoryOwnerId
-      && viewerCivId
-      && !shouldRenderOwnedTileBorder(viewerVisibility, viewerCivId, territoryOwnerId, hex)
-    ) {
-      continue;
-    }
+  for (const territory of territories) {
+    for (const hex of territory.coords) {
+      const renderCoords = map.wrapsHorizontally
+        ? getHorizontalWrapRenderCoords(hex, map.width, camera)
+        : [hex];
+      for (const renderCoord of renderCoords) {
+        if (!camera.isHexVisible(renderCoord)) continue;
+        const pixel = hexToPixel(renderCoord, camera.hexSize);
+        const screen = camera.worldToScreen(pixel.x, pixel.y);
+        const size = camera.hexSize * camera.zoom;
 
-    const renderCoords = wrapsHorizontally && mapWidth
-      ? getHorizontalWrapRenderCoords(hex, mapWidth, camera)
-      : [hex];
-
-    for (const renderCoord of renderCoords) {
-      if (!camera.isHexVisible(renderCoord)) continue;
-      const pixel = hexToPixel(renderCoord, camera.hexSize);
-      const screen = camera.worldToScreen(pixel.x, pixel.y);
-      const size = camera.hexSize * camera.zoom;
-
-      ctx.beginPath();
-      for (let i = 0; i < 6; i++) {
-        const angle = (Math.PI / 3) * i - Math.PI / 6;
-        const x = screen.x + size * Math.cos(angle);
-        const y = screen.y + size * Math.sin(angle);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const angle = (Math.PI / 3) * i - Math.PI / 6;
+          const x = screen.x + size * Math.cos(angle);
+          const y = screen.y + size * Math.sin(angle);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = territory.color;
+        ctx.lineWidth = 1;
+        ctx.globalAlpha = 0.3;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
       }
-      ctx.closePath();
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 1;
-      ctx.globalAlpha = 0.3;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
     }
   }
 }

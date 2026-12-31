@@ -45,11 +45,11 @@
  "crossLayerEdges": [
   {
    "pair": "adapters -> application",
-   "count": 61
+   "count": 60
   },
   {
    "pair": "adapters -> domain",
-   "count": 130
+   "count": 110
   },
   {
    "pair": "adapters -> engine",
@@ -61,7 +61,7 @@
   },
   {
    "pair": "adapters -> systems",
-   "count": 79
+   "count": 67
   },
   {
    "pair": "application -> core",
@@ -69,19 +69,19 @@
   },
   {
    "pair": "application -> domain",
-   "count": 158
+   "count": 169
   },
   {
    "pair": "application -> engine",
-   "count": 36
+   "count": 37
   },
   {
    "pair": "application -> kernel",
-   "count": 74
+   "count": 78
   },
   {
    "pair": "application -> systems",
-   "count": 109
+   "count": 121
   },
   {
    "pair": "domain -> core",

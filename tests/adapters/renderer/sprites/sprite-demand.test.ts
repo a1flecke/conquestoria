@@ -1,28 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { collectSpriteDemand } from '@/adapters/renderer/sprites/sprite-loader';
-import type { GameState } from '@/core/types';
 
-function state(overrides: Partial<Pick<GameState, 'civilizations' | 'units' | 'cities'>>): Pick<GameState, 'civilizations' | 'units' | 'cities'> {
+function source(overrides: Partial<Parameters<typeof collectSpriteDemand>[0]> = {}): Parameters<typeof collectSpriteDemand>[0] {
   return {
-    civilizations: { player: {}, 'ai-1': {} } as unknown as GameState['civilizations'],
+    knownCivIds: { player: true, 'ai-1': true },
     units: {},
-    cities: {},
+    ownCityProductionQueues: [],
     ...overrides,
   };
 }
 
-const unit = (id: string, owner: string, type: string) => ({ id, owner, type }) as unknown as GameState['units'][string];
-const city = (id: string, owner: string, queue: string[]) =>
-  ({ id, owner, productionQueue: queue }) as unknown as GameState['cities'][string];
-
-describe('collectSpriteDemand (#1439 phase 5)', () => {
+describe('collectSpriteDemand (#1439 phase 5, #2472 M3.5)', () => {
   it('lists each distinct (unit type, owner) once', () => {
-    const demand = collectSpriteDemand(state({
+    const demand = collectSpriteDemand(source({
       units: {
-        u1: unit('u1', 'player', 'warrior'),
-        u2: unit('u2', 'player', 'warrior'),
-        u3: unit('u3', 'player', 'settler'),
-        u4: unit('u4', 'ai-1', 'warrior'),
+        u1: { owner: 'player', type: 'warrior' },
+        u2: { owner: 'player', type: 'warrior' },
+        u3: { owner: 'player', type: 'settler' },
+        u4: { owner: 'ai-1', type: 'warrior' },
       },
     }));
     expect(demand).toEqual([
@@ -32,13 +27,13 @@ describe('collectSpriteDemand (#1439 phase 5)', () => {
     ]);
   });
 
-  it('adds each city production-queue head (any kind) under the city owner, and only the head', () => {
-    const demand = collectSpriteDemand(state({
-      cities: {
-        c1: city('c1', 'player', ['granary', 'warrior']),
-        c2: city('c2', 'ai-1', ['great_pyramid']),
-        c3: city('c3', 'player', []),
-      },
+  it('adds each own city production-queue head under the city owner, and only the head', () => {
+    const demand = collectSpriteDemand(source({
+      ownCityProductionQueues: [
+        { owner: 'player', productionQueue: ['granary', 'warrior'] },
+        { owner: 'ai-1', productionQueue: ['great_pyramid'] },
+        { owner: 'player', productionQueue: [] },
+      ],
     }));
     expect(demand).toEqual([
       { id: 'granary', civId: 'player' },
@@ -46,20 +41,21 @@ describe('collectSpriteDemand (#1439 phase 5)', () => {
     ]);
   });
 
-  it('skips owners without a palette in the state (barbarians, minor civs, pirates load through their own paths)', () => {
-    const demand = collectSpriteDemand(state({
+  it('skips owners without a known palette (barbarians, minor civs, pirates, unmet civs)', () => {
+    const demand = collectSpriteDemand(source({
       units: {
-        u1: unit('u1', 'barbarian', 'warrior'),
-        u2: unit('u2', 'mc-sparta', 'warrior'),
-        u3: unit('u3', 'pirates', 'pirate_galley'),
-        u4: unit('u4', 'player', 'archer'),
+        u1: { owner: 'barbarian', type: 'warrior' },
+        u2: { owner: 'mc-sparta', type: 'warrior' },
+        u3: { owner: 'pirates', type: 'pirate_galley' },
+        u4: { owner: 'unmet-ai', type: 'tank' },
+        u5: { owner: 'player', type: 'archer' },
       },
-      cities: { c1: city('c1', 'mc-sparta', ['granary']) },
+      ownCityProductionQueues: [{ owner: 'mc-sparta', productionQueue: ['granary'] }],
     }));
     expect(demand).toEqual([{ id: 'archer', civId: 'player' }]);
   });
 
-  it('is empty for an empty state', () => {
-    expect(collectSpriteDemand(state({}))).toEqual([]);
+  it('is empty for an empty demand source', () => {
+    expect(collectSpriteDemand(source())).toEqual([]);
   });
 });

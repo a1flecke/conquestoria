@@ -14,6 +14,7 @@ vi.mock('@/adapters/renderer/city-renderer', async (importOriginal) => ({
 
 import { RenderLoop } from '@/adapters/renderer/render-loop';
 import { createNewGame } from '@/engine/setup/game-state';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 
 function createCanvas(): HTMLCanvasElement {
   const ctx = new Proxy({}, { get: (_target, key) => (key === 'canvas' ? undefined : vi.fn()) });
@@ -36,16 +37,17 @@ describe('RenderLoop geometry queries', () => {
     expect(geometry.slots).not.toHaveBeenCalled();
   });
 
-  it("answers from the published state, that state's current viewer and the loop's own camera", () => {
+  it("answers from the published render view and the loop's own camera", () => {
     const loop = new RenderLoop(createCanvas());
     const state = createNewGame(undefined, 'render-loop-geometry', 'small');
     state.currentPlayer = 'player';
-    loop.setGameState(state);
+    const view = projectMapRenderView(state);
+    loop.setRenderView(view);
 
     expect(loop.visibleHexCopies({ q: 2, r: 3 })).toEqual([{ x: 1, y: 2 }]);
-    expect(geometry.copies).toHaveBeenCalledWith(state, loop.camera, 'player', { q: 2, r: 3 });
+    expect(geometry.copies).toHaveBeenCalledWith(view, loop.camera, { q: 2, r: 3 });
 
     expect(loop.cityBadgeSlots('city-1', 'production')).toHaveLength(1);
-    expect(geometry.slots).toHaveBeenCalledWith(state, loop.camera, 'player', 'city-1', 'production');
+    expect(geometry.slots).toHaveBeenCalledWith(view, loop.camera, 'city-1', 'production');
   });
 });

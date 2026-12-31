@@ -93,7 +93,7 @@ export const sourceTransitions = {
       if (!inController) return;
       if (name === 'replayAIMoves' && node.parent.type === 'AwaitExpression') pushes.replay.push(node.parent.parent);
       if (node.parent.type !== 'ExpressionStatement') return;
-      if (name === 'setGameState' && nameOf(node.callee.object) === 'renderLoop') pushes.renderer.push(node.parent);
+      if ((name === 'setRenderView' || name === 'setGameState') && nameOf(node.callee.object) === 'renderLoop') pushes.renderer.push(node.parent);
       if (name === 'updateHUD' || name === 'update' && nameOf(node.callee.object) === 'hud') pushes.hud.push(node.parent);
     }
 

@@ -4,7 +4,6 @@ import { describe, it, expect } from 'vitest';
 import type { Camera } from '@/application/view-models/camera';
 import {
   drawCities,
-  getCityRenderData,
   getProductionBadgeIcon,
   getVisibleCityBadgeSlots,
   getVisibleHexViewportCopies,
@@ -12,10 +11,15 @@ import {
 import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { hexKey, hexToPixel } from '@/kernel/hex-utils';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { getLegendaryWonderMapEntries } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { makeBreakawayFixture } from '../../systems/helpers/breakaway-fixture';
-import { getWorldPressurePresentationForViewer } from '@/systems/world-pressure-presentation';
 import { CONTEST_TROPHY_RING } from '@/adapters/renderer/city-render-passes';
+import type { GameState } from '@/core/types';
+
+function projectCitiesView(state: GameState, viewerId = 'player') {
+  return projectMapRenderView(state, undefined, { viewerId });
+}
 
 class MockCanvasContext {
   operations: string[] = [];
@@ -51,47 +55,58 @@ class MockCanvasContext {
 }
 
 describe('city renderer', () => {
-  it('returns only minor civ cities on fresh game', () => {
+  it('returns only visible minor civ cities on fresh game', () => {
     const state = createNewGame(undefined, 'city-render-test');
-    const data = getCityRenderData(state);
+    for (const city of Object.values(state.cities)) {
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
+    }
+    const data = projectCitiesView(state).cities;
     // Fresh game has minor civ cities only (no player/AI cities yet)
     for (const d of data) {
-      expect(d.owner).toMatch(/^mc-/);
+      expect(d.projection.owner).toMatch(/^mc-/);
     }
   });
 
-  it('returns render data for player cities', () => {
+  it('returns projected render data for visible player cities', () => {
     const state = createNewGame(undefined, 'city-render-test');
+    for (const city of Object.values(state.cities)) {
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
+    }
     const mcCityCount = Object.keys(state.cities).length;
     const settler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
     const city = foundCity('player', settler.position, state.map, state.idCounters);
     state.cities[city.id] = city;
     owned(state.civilizations, 'player').cities.push(city.id);
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
-    const data = getCityRenderData(state);
+    const data = projectCitiesView(state).cities;
     expect(data.length).toBe(mcCityCount + 1);
-    const playerCity = data.find(d => d.owner === 'player');
-    expect(playerCity).toBeDefined();
-    expect(playerCity!.name).toBe(city.name);
-    expect(playerCity!.position).toEqual(city.position);
-    expect(playerCity!.population).toBe(city.population);
-    expect(playerCity!.unrestLevel).toBe(0);
+    const playerCity = data.find(d => d.projection.owner === 'player');
+    expect(playerCity?.projection.name).toBe(city.name);
+    expect(playerCity?.projection.position).toEqual(city.position);
+    expect(playerCity?.projection.population).toBe(city.population);
+    expect(playerCity?.liveDetails?.unrestLevel).toBe(0);
   });
 
-  it('includes cities from multiple owners', () => {
+  it('includes visible cities from multiple owners', () => {
     const state = createNewGame(undefined, 'city-render-test');
+    for (const city of Object.values(state.cities)) {
+      owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
+    }
     const mcCityCount = Object.keys(state.cities).length;
     const playerSettler = Object.values(state.units).find(u => u.owner === 'player' && u.type === 'settler')!;
     const playerCity = foundCity('player', playerSettler.position, state.map, state.idCounters);
     state.cities[playerCity.id] = playerCity;
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(playerCity.position)] = 'visible';
 
     const aiSettler = Object.values(state.units).find(u => u.owner === 'ai-1' && u.type === 'settler')!;
     const aiCity = foundCity('ai-1', aiSettler.position, state.map, state.idCounters);
     state.cities[aiCity.id] = aiCity;
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
 
-    const data = getCityRenderData(state);
+    const data = projectCitiesView(state).cities;
     expect(data.length).toBe(mcCityCount + 2);
-    const owners = data.map(d => d.owner);
+    const owners = data.map(d => d.projection.owner);
     expect(owners).toContain('player');
     expect(owners).toContain('ai-1');
   });
@@ -103,10 +118,11 @@ describe('city renderer', () => {
     city.unrestLevel = 2;
     state.cities[city.id] = city;
     owned(state.civilizations, 'player').cities.push(city.id);
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
-    const data = getCityRenderData(state);
-    const playerCity = data.find(d => d.owner === 'player');
-    expect(playerCity?.unrestLevel).toBe(2);
+    const data = projectCitiesView(state).cities;
+    const playerCity = data.find(d => d.projection.owner === 'player');
+    expect(playerCity?.liveDetails?.unrestLevel).toBe(2);
   });
 
   it('renders a lightning icon for unrest and fire for revolt', () => {
@@ -134,21 +150,21 @@ describe('city renderer', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawCities(ctx, state, camera, 'player');
+    drawCities(ctx, projectCitiesView(state), camera);
 
     const overlayTexts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(overlayTexts).toContain('⚡');
     expect(overlayTexts).toContain('🔥');
   });
 
-  it('exposes breakaway status and establishment countdown for seceded cities', () => {
+  it('exposes breakaway status for visible seceded cities', () => {
     const { state, cityId } = makeBreakawayFixture({ turn: 45, breakawayStartedTurn: 12 });
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles['4,0'] = 'visible';
 
-    const data = getCityRenderData(state);
-    const breakawayCity = data.find(city => city.name === cityId);
+    const data = projectCitiesView(state).cities;
+    const breakawayCity = data.find(city => city.projection.name === cityId);
 
-    expect(breakawayCity?.breakawayStatus).toBe('secession');
-    expect(breakawayCity?.breakawayTurnsLeft).toBe(17);
+    expect(breakawayCity?.breakaway?.status).toBe('secession');
   });
 
   it('renders a distinct badge for seceded cities', () => {
@@ -163,7 +179,7 @@ describe('city renderer', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawCities(ctx, state, camera, 'player');
+    drawCities(ctx, projectCitiesView(state), camera);
 
     const overlayTexts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(overlayTexts).toContain('⛓');
@@ -187,7 +203,7 @@ describe('city renderer', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawCities(ctx, state, camera, 'player');
+    drawCities(ctx, projectCitiesView(state), camera);
 
     const overlayTexts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(overlayTexts).toContain('☹');
@@ -239,7 +255,7 @@ describe('city renderer', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawCities(ctx, state, camera, 'player');
+    drawCities(ctx, projectCitiesView(state), camera);
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(texts).toContain('Old City (2)');
@@ -265,7 +281,7 @@ describe('city renderer', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawCities(ctx, state, camera, 'player');
+    drawCities(ctx, projectCitiesView(state), camera);
 
     const labels = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(labels).toContain(`${city.name} (${city.population})`);
@@ -286,7 +302,7 @@ describe('city renderer', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    expect(getVisibleHexViewportCopies(state, camera, 'player', city.position))
+    expect(getVisibleHexViewportCopies(projectCitiesView(state), camera, city.position))
       .toEqual([hexToPixel({ q: 0, r: 0 }, 48), hexToPixel({ q: 5, r: 0 }, 48)]);
   });
 
@@ -304,10 +320,11 @@ describe('city renderer', () => {
     owned(state.civilizations, 'ai-1').cities.push(hiddenCity.id);
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(hiddenCity.position)] = 'fog';
 
-    const visible = getVisibleCityBadgeSlots(state, makeCamera(), 'player', city.id, 'production');
+    const view = projectCitiesView(state);
+    const visible = getVisibleCityBadgeSlots(view, makeCamera(), city.id, 'production');
     expect(visible).not.toHaveLength(0);
     expect(visible[0]!.bounds.width).toBeGreaterThan(0);
-    expect(getVisibleCityBadgeSlots(state, makeCamera(), 'player', hiddenCity.id, 'production')).toEqual([]);
+    expect(getVisibleCityBadgeSlots(view, makeCamera(), hiddenCity.id, 'production')).toEqual([]);
   });
 
   it('draws legendary landmark layer before city label and production badges remain above it', () => {
@@ -327,7 +344,7 @@ describe('city renderer', () => {
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const camera = makeCamera();
-    drawCities(ctx, state, camera, 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), camera, { nowMs: 1000 });
 
     const ops = (ctx as unknown as MockCanvasContext).operations;
     const landmarkIndex = ops.findIndex(operation => operation === 'legendary-landmarks:start');
@@ -382,7 +399,7 @@ describe('drawCities — explicit city render pass contract', () => {
     city.unrestLevel = 1;
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     expectOperationBefore(ctx, 'city-pass:base', 'city-pass:icon');
     expectOperationBefore(ctx, 'city-pass:icon', 'city-pass:landmarks');
@@ -429,7 +446,7 @@ describe('drawCities — explicit city render pass contract', () => {
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const camera = makeCamera();
-    drawCities(ctx, state, camera, 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), camera, { nowMs: 1000 });
 
     const calls = (ctx as unknown as MockCanvasContext).fillTextCalls;
     const eye = calls.find(call => call.text === '👁');
@@ -479,7 +496,7 @@ describe('drawCities — explicit city render pass contract', () => {
     };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     expect((ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text)).not.toContain('👁');
   });
@@ -494,7 +511,7 @@ describe('drawCities — explicit city render pass contract', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     const ops = (ctx as unknown as MockCanvasContext).operations;
     const saveIndex = ops.findIndex(operation => operation === 'save');
@@ -517,7 +534,7 @@ describe('drawCities — explicit city render pass contract', () => {
     city.idleProduction = 'gold';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     expectOperationBefore(ctx, 'city-pass:landmarks', 'city-pass:idle');
     expectOperationBefore(ctx, `text:${city.name} (${city.population})`, 'text:💰');
@@ -536,7 +553,7 @@ describe('drawCities — explicit city render pass contract', () => {
     };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(texts).toContain('⛓');
@@ -550,7 +567,7 @@ describe('drawCities — explicit city render pass contract', () => {
     city.unrestLevel = 2;
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(texts).toContain('☹');
@@ -591,7 +608,7 @@ describe('drawCities — explicit city render pass contract', () => {
     };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(call => call.text);
     expect(texts).toContain('Old Public (2)');
@@ -619,7 +636,7 @@ describe('drawCities — explicit city render pass contract', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawCities(ctx, state, camera, 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), camera, { nowMs: 1000 });
 
     expect((ctx as unknown as MockCanvasContext).operations).toContain('city-pass:base');
     expect((ctx as unknown as MockCanvasContext).operations).toContain('city-pass:landmarks');
@@ -651,7 +668,7 @@ describe('drawCities — explicit city render pass contract', () => {
     };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     expect((ctx as unknown as MockCanvasContext).operations).not.toContain('legendary-landmarks:start');
   });
@@ -687,7 +704,7 @@ describe('drawCities — explicit city render pass contract', () => {
     };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(ctx, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
 
     expect((ctx as unknown as MockCanvasContext).operations).toContain('legendary-landmarks:start');
     expect((ctx as unknown as MockCanvasContext).operations).toContain('city-pass:landmarks');
@@ -748,7 +765,7 @@ describe('drawCities — bottom-right build badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).toContain('🏗️');
@@ -764,7 +781,7 @@ describe('drawCities — bottom-right build badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     // The warrior icon should NOT appear since the city doesn't belong to the current player
@@ -783,7 +800,7 @@ describe('drawCities — bottom-right build badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     // No production-specific badge — just the city icon and name
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
@@ -791,7 +808,7 @@ describe('drawCities — bottom-right build badge', () => {
     expect(texts).not.toContain('⚔️');
   });
 
-  it('draws the world-pressure crisis badge on a known AI civ city when the caller supplies the presentation (#526 MR5)', () => {
+  it('draws the world-pressure crisis badge on a known AI civ city when projected (#526 MR5)', () => {
     const state = createNewGame(undefined, 'world-pressure-badge');
     state.settings = { ...state.settings, aiPressureVisibility: true };
     const aiSettler = Object.values(state.units).find(u => u.owner === 'ai-1' && u.type === 'settler')!;
@@ -807,15 +824,14 @@ describe('drawCities — bottom-right build badge', () => {
       },
     };
 
-    const presentation = getWorldPressurePresentationForViewer(state, 'player');
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player', { worldPressurePresentation: presentation });
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).toContain('⚠️');
   });
 
-  it('does NOT draw the world-pressure crisis badge when the caller omits a presentation (compute-once contract, not per-frame recompute)', () => {
+  it('does NOT draw the world-pressure crisis badge when the projected city carries none (compute-once contract)', () => {
     const state = createNewGame(undefined, 'world-pressure-badge-omitted');
     state.settings = { ...state.settings, aiPressureVisibility: true };
     const aiSettler = Object.values(state.units).find(u => u.owner === 'ai-1' && u.type === 'settler')!;
@@ -831,8 +847,13 @@ describe('drawCities — bottom-right build badge', () => {
       },
     };
 
+    const view = projectCitiesView(state);
+    const strippedView = {
+      ...view,
+      cities: view.cities.map(city => ({ ...city, worldPressureCrisis: undefined })),
+    };
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, strippedView, makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).not.toContain('⚠️');
@@ -869,7 +890,7 @@ describe('drawCities — top-left idle badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).toContain('💰');
@@ -886,7 +907,7 @@ describe('drawCities — top-left idle badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).toContain('🔬');
@@ -903,7 +924,7 @@ describe('drawCities — top-left idle badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).not.toContain('💰');
@@ -920,7 +941,7 @@ describe('drawCities — top-left idle badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(aiCity.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).not.toContain('💰');
@@ -937,7 +958,7 @@ describe('drawCities — top-left idle badge', () => {
     owned(owned(state.civilizations, 'player'), 'visibility').tiles[hexKey(city.position)] = 'visible';
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     const texts = (ctx as unknown as MockCanvasContext).fillTextCalls.map(c => c.text);
     expect(texts).not.toContain('💰');
@@ -956,7 +977,7 @@ describe('drawCities — top-left idle badge', () => {
     };
 
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawCities(ctx, state, makeCamera(), 'player');
+    drawCities(ctx, projectCitiesView(state), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).operations).toContain('save');
   });
@@ -970,7 +991,7 @@ describe('drawCities — top-left idle badge', () => {
     owned(state.civilizations, 'player').visibility = { tiles: { [hexKey(city.position)]: 'visible' }, lastSeen: {} };
 
     const without = new MockCanvasContext();
-    drawCities(without as unknown as CanvasRenderingContext2D, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(without as unknown as CanvasRenderingContext2D, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
     expect(without.operations).not.toContain(`stroke:${CONTEST_TROPHY_RING}`);
 
     state.grandContests = {
@@ -978,7 +999,7 @@ describe('drawCities — top-left idle badge', () => {
       awards: [{ contestId: 'grand-exhibition', edition: 1, civId: 'player', medal: 'gold', champion: true, awardedTurn: 1, halfwayTurn: 9, landmarkCityId: city.id }],
     };
     const withTrophy = new MockCanvasContext();
-    drawCities(withTrophy as unknown as CanvasRenderingContext2D, state, makeCamera(), 'player', { nowMs: 1000 });
+    drawCities(withTrophy as unknown as CanvasRenderingContext2D, projectCitiesView(state), makeCamera(), { nowMs: 1000 });
     expect(withTrophy.operations).toContain(`stroke:${CONTEST_TROPHY_RING}`);
   });
 });

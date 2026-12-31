@@ -154,20 +154,15 @@ export interface SpriteDemandItem {
 }
 
 /**
- * The sprites a freshly presented game state will draw (#1439 phase 5): one entry per distinct
- * (unit type, owner) among the major civilizations' units, and one per distinct production-queue head
- * (the city production badge draws the head's sprite). Everything else the game later shows (a unit
- * trained next turn, a neutral owner's unit) is requested by its first cache miss.
- *
- * Only owners that have a palette in `state.civilizations` are listed: neutral owners (barbarians,
- * minor civs) get their colour from the unit renderer's own miss path, and pirates load as one set.
- * Pure and viewer-independent: it decides what to *prepare*, never what is shown, so it reveals nothing.
- * Typed structurally, so a `GameState` satisfies it without this module importing the state types.
+ * Viewer-scoped sprite demand (#1439 phase 5, #2472 M3.5): one entry per distinct
+ * (unit type, owner) among projected visible units owned by a known civilization, and one
+ * per distinct production-queue head among the viewer's own live cities. Hidden enemy
+ * units, unmet civilizations, and foreign city production queues never enter this list.
  */
-export function collectSpriteDemand(state: {
-  readonly civilizations: Readonly<Record<string, unknown>>;
+export function collectSpriteDemand(source: {
+  readonly knownCivIds: Readonly<Record<string, unknown>>;
   readonly units: Readonly<Record<string, { readonly type: string; readonly owner: string }>>;
-  readonly cities: Readonly<Record<string, { readonly owner: string; readonly productionQueue: readonly string[] }>>;
+  readonly ownCityProductionQueues: ReadonlyArray<{ readonly owner: string; readonly productionQueue: readonly string[] }>;
 }): SpriteDemandItem[] {
   const seen = new Set<string>();
   const demand: SpriteDemandItem[] = [];
@@ -178,12 +173,12 @@ export function collectSpriteDemand(state: {
     demand.push({ id, civId });
   };
 
-  for (const unit of Object.values(state.units)) {
-    if (state.civilizations[unit.owner]) add(unit.type, unit.owner);
+  for (const unit of Object.values(source.units)) {
+    if (Object.hasOwn(source.knownCivIds, unit.owner)) add(unit.type, unit.owner);
   }
-  for (const city of Object.values(state.cities)) {
+  for (const city of source.ownCityProductionQueues) {
     const head = city.productionQueue[0];
-    if (head && state.civilizations[city.owner]) add(head, city.owner);
+    if (head && Object.hasOwn(source.knownCivIds, city.owner)) add(head, city.owner);
   }
   return demand;
 }
@@ -250,6 +245,21 @@ class SpriteCache {
   private landmarks = new Map<string, HTMLImageElement>();
   private campaignSignature: string | null = null;
   private pirateState: PirateLoadState = IDLE_PIRATE_LOAD;
+  private viewerEpoch = 0;
+
+  /**
+   * Advances the active viewer/curtain epoch (#2472). Any sprite request that was in flight
+   * for the previous viewer sees a mismatched epoch on completion, skips committing and
+   * announcing `notifyCanvasAssetReady()`, and clears its `requested` slot so the next viewer
+   * can still demand the asset if authorized.
+   */
+  advanceViewerEpoch(): void {
+    this.viewerEpoch++;
+  }
+
+  getViewerEpoch(): number {
+    return this.viewerEpoch;
+  }
 
   /** Records the palette for `civId`. A different colour replaces everything built for the old one. */
   registerCiv(civId: string, civColor: string): void {
@@ -298,7 +308,8 @@ class SpriteCache {
     bucket.requested.add(id);
 
     const civColor = bucket.color;
-    const isCurrent = (): boolean => this.civs.get(civId) === bucket;
+    const requestEpoch = this.viewerEpoch;
+    const isCurrent = (): boolean => this.civs.get(civId) === bucket && this.viewerEpoch === requestEpoch;
     const palette: FactionPalette = derivePalette(civColor);
     const visibleWork: Array<Promise<void>> = [];
     const motionWork: Array<Promise<void>> = [];
@@ -385,6 +396,12 @@ class SpriteCache {
       })
       .finally(() => {
         if (bucket.inFlight.get(id) === load) bucket.inFlight.delete(id);
+        // If the viewer or curtain changed mid-load, clear `requested` so a future authorized
+        // viewer is not permanently blocked from requesting this pair, and do not announce.
+        if (this.viewerEpoch !== requestEpoch) {
+          if (this.civs.get(civId) === bucket) bucket.requested.delete(id);
+          return;
+        }
         // Partial sets are visible to the cache even when one image rejects, so announce on failure too.
         if (isCurrent()) notifyCanvasAssetReady();
       });
@@ -430,6 +447,7 @@ class SpriteCache {
   }
 
   private async runPirateLoad(): Promise<void> {
+    const requestEpoch = this.viewerEpoch;
     const unitWork = PIRATE_HULL_TYPES.flatMap(type => UNIT_MOTIONS.map(motion => spriteLoadQueue.schedule(
       motion === 'idle' ? SPRITE_PRIORITY.pirate : SPRITE_PRIORITY.motion,
       async () => {
@@ -453,7 +471,7 @@ class SpriteCache {
     try {
       await Promise.all([...unitWork, ...landmarkWork]);
     } finally {
-      notifyCanvasAssetReady();
+      if (this.viewerEpoch === requestEpoch) notifyCanvasAssetReady();
     }
   }
 

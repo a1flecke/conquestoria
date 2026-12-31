@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { drawUnitGlyph, drawUnits } from '@/adapters/renderer/unit-renderer';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import type { GameState, Unit } from '@/core/types';
 import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import type { Camera } from '@/application/view-models/camera';
@@ -27,18 +28,44 @@ function createContext(): CanvasRenderingContext2D {
   } as unknown as CanvasRenderingContext2D;
 }
 
+function projectUnitsView(
+  units: Record<string, Unit>,
+  visibility: VisibilityMap,
+  state: GameState,
+  viewerId: string,
+  colorLookup?: Record<string, string>,
+) {
+  const withViewer = completeCivs({
+    ...state,
+    turn: state.turn ?? 1,
+    currentPlayer: viewerId,
+    units,
+    cities: state.cities ?? {},
+    minorCivs: state.minorCivs ?? {},
+    tribalVillages: state.tribalVillages ?? {},
+    civilizations: {
+      ...state.civilizations,
+      [viewerId]: {
+        ...(state.civilizations[viewerId] ?? { id: viewerId, color: colorLookup?.[viewerId] ?? '#4a90d9', civType: 'rome' }),
+        visibility,
+      },
+    },
+  } as unknown as GameState);
+  const view = projectMapRenderView(withViewer);
+  return colorLookup ? { ...view, colorLookup: { ...view.colorLookup, ...colorLookup } } : view;
+}
+
 describe('unit renderer wrap parity', () => {
   it('does not shrink a sprite when it belongs to a stack', () => {
     const ctx = createContext();
     const sprite = {} as HTMLImageElement;
-    const state = completeCivs({ civilizations: {} } as unknown as GameState);
     const stacked = {
       id: 'stacked', owner: 'player', type: 'warrior', position: { q: 0, r: 0 },
       movementPointsLeft: 2, health: 100, experience: 0, hasMoved: false,
       hasActed: false, isResting: false,
     } as Unit;
 
-    drawUnitGlyph(ctx, state, stacked, 100, 100, 50, { player: '#4a90d9' }, {
+    drawUnitGlyph(ctx, stacked, 100, 100, 50, { player: '#4a90d9' }, {
       stackSize: 4,
       stackIndex: 0,
       spriteOverride: sprite,
@@ -77,7 +104,7 @@ describe('unit renderer wrap parity', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawUnits(ctx, units, camera, visibility, completeCivs(state), 'player', { player: '#4a90d9' });
+    drawUnits(ctx, projectUnitsView(units, visibility, completeCivs(state), 'player', { player: '#4a90d9' }), camera);
 
     expect(ctx.fillText).toHaveBeenCalledWith('⚔️', expect.any(Number), expect.any(Number));
   });
@@ -122,7 +149,7 @@ describe('unit renderer wrap parity', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawUnits(ctx, units, camera, visibility, completeCivs(state), 'player', { player: '#4a90d9' });
+    drawUnits(ctx, projectUnitsView(units, visibility, completeCivs(state), 'player', { player: '#4a90d9' }), camera);
 
     expect(ctx.fillText).toHaveBeenCalledWith('×2', expect.any(Number), expect.any(Number));
     expect(ctx.fillText).toHaveBeenCalledWith('⚔️', expect.any(Number), expect.any(Number));
@@ -159,7 +186,7 @@ describe('fortified unit badge', () => {
     };
     const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
 
-    drawUnits(ctx, units, makeCamera(), visibility, makeState(), 'player', { player: '#4a90d9' });
+    drawUnits(ctx, projectUnitsView(units, visibility, makeState(), 'player', { player: '#4a90d9' }), makeCamera());
 
     expect(ctx.fillText).toHaveBeenCalledWith('🛡️', expect.any(Number), expect.any(Number));
   });
@@ -175,7 +202,7 @@ describe('fortified unit badge', () => {
     };
     const visibility: VisibilityMap = { tiles: { '0,0': 'visible' } };
 
-    drawUnits(ctx, units, makeCamera(), visibility, makeState(), 'player', { player: '#4a90d9' });
+    drawUnits(ctx, projectUnitsView(units, visibility, makeState(), 'player', { player: '#4a90d9' }), makeCamera());
 
     const fillTextCalls = (ctx.fillText as ReturnType<typeof vi.fn>).mock.calls as [string, ...unknown[]][];
     expect(fillTextCalls.some(([text]) => text === '🛡️')).toBe(false);
@@ -209,7 +236,7 @@ describe('unit role markers', () => {
       },
     };
 
-    drawUnits(ctx, units, makeCamera(), { tiles: { '0,0': 'visible' } }, makeState(), 'player', { barbarian: '#8b4513' });
+    drawUnits(ctx, projectUnitsView(units, { tiles: { '0,0': 'visible' } }, makeState(), 'player', { barbarian: '#8b4513' }), makeCamera());
 
     expect(ctx.moveTo).toHaveBeenCalled();
     expect(ctx.lineTo).toHaveBeenCalled();
@@ -225,7 +252,7 @@ describe('unit role markers', () => {
       },
     };
 
-    drawUnits(ctx, units, makeCamera(), { tiles: { '0,0': 'visible' } }, makeState(), 'player', { 'mc-sparta': '#8a6f2a' });
+    drawUnits(ctx, projectUnitsView(units, { tiles: { '0,0': 'visible' } }, makeState(), 'player', { 'mc-sparta': '#8a6f2a' }), makeCamera());
 
     expect(ctx.moveTo).toHaveBeenCalled();
     expect(ctx.lineTo).toHaveBeenCalled();
@@ -240,7 +267,7 @@ describe('unit role markers', () => {
       experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
 
-    drawUnitGlyph(ctx, makeState(), unit, 24, 24, 48, { 'mc-renderer-cache-test': '#8a6f2a' }, {
+    drawUnitGlyph(ctx, unit, 24, 24, 48, { 'mc-renderer-cache-test': '#8a6f2a' }, {
       stackSize: 1,
       stackIndex: 0,
       useSprites: true,
@@ -259,7 +286,7 @@ describe('unit role markers', () => {
       experience: 0, hasMoved: false, hasActed: false, isResting: false,
     };
 
-    drawUnitGlyph(ctx, makeState(), unit, 24, 24, 48, { player: '#4a90d9' }, {
+    drawUnitGlyph(ctx, unit, 24, 24, 48, { player: '#4a90d9' }, {
       stackSize: 1,
       stackIndex: 0,
       useSprites: false,
@@ -294,7 +321,7 @@ describe('moving unit rendering', () => {
       worldToScreen: (x: number, y: number) => ({ x, y }),
     } as unknown as Camera;
 
-    drawUnits(ctx, units, camera, { tiles: { '0,0': 'visible' } }, state, 'player', { player: '#4a90d9' }, {
+    drawUnits(ctx, projectUnitsView(units, { tiles: { '0,0': 'visible' } }, state, 'player', { player: '#4a90d9' }), camera, {
       hiddenUnitIds: new Set(['mover']),
     });
 

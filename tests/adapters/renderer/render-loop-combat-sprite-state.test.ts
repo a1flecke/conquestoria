@@ -11,7 +11,7 @@ vi.mock('@/adapters/renderer/hex-renderer', async (importOriginal) => {
     drawHexMap: vi.fn(),
     drawRivers: vi.fn(),
     drawHexHighlight: vi.fn(),
-    drawMinorCivTerritory: vi.fn(),
+    drawMinorCivTerritories: vi.fn(),
   };
 });
 vi.mock('@/adapters/renderer/fog-renderer', () => ({ drawFogOfWar: vi.fn() }));
@@ -28,6 +28,7 @@ vi.mock('@/adapters/renderer/pirate-headquarters-presentation', async (importOri
 
 import { RenderLoop } from '@/adapters/renderer/render-loop';
 import { DEATH_STATE_MS } from '@/adapters/renderer/pirate-sprite-state';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { createEmptyPirateState } from '@/core/pirate-state';
 import { createNewGame } from '@/engine/setup/game-state';
 import type { CombatResult, GameState, Unit } from '@/core/types';
@@ -82,7 +83,7 @@ describe('render-loop — non-pirate combat sprite state', () => {
       isResting: false,
     } as unknown as Unit;
 
-    loop.setGameState(buildTestState(attacker, defender));
+    loop.setRenderView(projectMapRenderView(buildTestState(attacker, defender)));
     loop.camera.isHexVisible = () => true;
 
     loop.applyCombatVisual({
@@ -119,7 +120,7 @@ describe('render-loop — non-pirate combat sprite state', () => {
       movementPointsLeft: 2, health: 60, experience: 0, hasMoved: false, hasActed: false,
       isResting: false,
     } as unknown as Unit;
-    loop.setGameState(buildTestState(attacker, defender));
+    loop.setRenderView(projectMapRenderView(buildTestState(attacker, defender)));
     loop.camera.isHexVisible = () => true;
     const result = {
       attackerId: attacker.id, defenderId: defender.id, attackerDamage: 10, defenderDamage: 40,
@@ -155,7 +156,7 @@ describe('render-loop — non-pirate combat sprite state', () => {
       isResting: false,
     } as unknown as Unit;
 
-    loop.setGameState(buildTestState(attacker, defender));
+    loop.setRenderView(projectMapRenderView(buildTestState(attacker, defender)));
     loop.camera.isHexVisible = () => true;
 
     const nowMs = 10_000;
@@ -203,7 +204,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       isResting: false,
     } as unknown as Unit;
 
-    loop.setGameState(completeCivs({
+    loop.setRenderView(projectMapRenderView(completeCivs({
       turn: 5,
       currentPlayer: 'player',
       map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -212,7 +213,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       cities: {},
       units: { [wagon.id]: wagon },
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible' } } } },
-    } as unknown as GameState));
+    } as unknown as GameState)));
     loop.camera.isHexVisible = () => true;
 
     loop.applyDeliveryVisual(wagon.id);
@@ -232,7 +233,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       isResting: false,
     } as unknown as Unit;
 
-    loop.setGameState(completeCivs({
+    loop.setRenderView(projectMapRenderView(completeCivs({
       turn: 5,
       currentPlayer: 'player',
       map: { width: 5, height: 5, wrapsHorizontally: false, tiles: {}, rivers: [] },
@@ -241,7 +242,7 @@ describe('render-loop — trade unit delivery sprite state', () => {
       cities: {},
       units: { [wagon.id]: wagon },
       civilizations: { player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible' } } } },
-    } as unknown as GameState));
+    } as unknown as GameState)));
     loop.camera.isHexVisible = () => true;
 
     const nowMs = 20_000;
@@ -281,7 +282,7 @@ describe('render-loop — sustained work state for an active workerTask', () => 
       workerTask: { action: 'build-farm', coord: { q: 0, r: 0 } },
     } as unknown as Unit;
 
-    loop.setGameState(buildWorkerState(worker));
+    loop.setRenderView(projectMapRenderView(buildWorkerState(worker)));
     loop.camera.isHexVisible = () => true;
     (loop as unknown as { render: () => void }).render();
 
@@ -300,7 +301,7 @@ describe('render-loop — sustained work state for an active workerTask', () => 
       workerTask: { action: 'build-farm', coord: { q: 0, r: 0 } },
     } as unknown as Unit;
 
-    loop.setGameState(buildWorkerState(worker));
+    loop.setRenderView(projectMapRenderView(buildWorkerState(worker)));
     loop.camera.isHexVisible = () => true;
     loop.applyCombatVisual({
       attackerId: 'enemy-1',
@@ -358,10 +359,11 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
     const loop = new RenderLoop(canvas);
     const pirate = {
       id: 'pirate-ship-1', owner: 'pirate-1', type: 'pirate_galley', position: { q: 0, r: 0 },
-      movementPointsLeft: 1, health: 0, experience: 0, hasMoved: false,
+      movementPointsLeft: 1, health: 20, experience: 0, hasMoved: false,
       hasActed: false, isResting: false,
     } as unknown as Unit;
-    loop.setGameState(pirateDeathState(pirate));
+    const beforeDeath = pirateDeathState(pirate);
+    loop.setRenderView(projectMapRenderView(beforeDeath));
     loop.camera.isHexVisible = () => true;
     const syncSpy = spyOverlaySync(loop);
     const nowMs = 10_000;
@@ -381,7 +383,8 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
 
     // The dead unit has already left authoritative state -- the snapshot is the
     // only remaining source that can still draw the collapse animation.
-    delete (loop as unknown as { state: { units: Record<string, unknown> } }).state.units[pirate.id];
+    const afterDeath = { ...beforeDeath, units: {} } as GameState;
+    loop.setRenderView(projectMapRenderView(afterDeath));
 
     renderAt(loop, nowMs + 100);
     const liveEntities = syncSpy.mock.calls.at(-1)?.[1] as Array<{ id: string; state: string }>;
@@ -421,7 +424,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
     };
     for (const civ of ownedAll(state.civilizations)) civ.visibility = { tiles: { '5,5': 'visible' }, lastSeen: {} };
 
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.isHexVisible = () => true;
     const syncSpy = spyOverlaySync(loop);
     const nowMs = 30_000;
@@ -434,6 +437,7 @@ describe('render-loop — pirate death snapshots (#1439 characterization)', () =
     // The viewer's intel on the faction is gone (e.g. the faction's defeat was
     // processed): only the render-loop snapshot can still show the collapse.
     ownedPirates(state).intelByCiv.player = {};
+    loop.setRenderView(projectMapRenderView(state));
 
     renderAt(loop, nowMs + 100);
     const liveEntities = syncSpy.mock.calls.at(-1)?.[1] as Array<{ id: string; state: string }>;

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { GameState } from '@/core/types';
 import { RenderLoop } from '@/adapters/renderer/render-loop';
 import { AnimationSystem } from '@/adapters/renderer/animation-system';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 
 function canvas(): HTMLCanvasElement {
@@ -39,8 +40,11 @@ function state(): GameState {
     units: {},
     civilizations: {
       player: {
+        id: 'player',
         color: '#4a90d9',
         visibility: { tiles: { '2,0': 'visible' } },
+        techState: { completed: [], currentResearch: null, progress: 0 },
+        diplomacy: { atWarWith: [], relationships: {}, treaties: [], vassalage: { overlord: null, vassals: [] } },
       },
     },
   } as unknown as GameState;
@@ -51,7 +55,7 @@ describe('wonder discovery highlight', () => {
 
   it('centers the camera and schedules an animated pulse at the event coordinate', () => {
     const loop = new RenderLoop(canvas());
-    loop.setGameState(state());
+    loop.setRenderView(projectMapRenderView(state()));
     const add = vi.spyOn(AnimationSystem.prototype, 'add');
     const center = vi.spyOn(loop.camera, 'centerOn');
 
@@ -72,7 +76,7 @@ describe('wonder discovery highlight', () => {
 
   it('uses a static highlight for reduced motion without replacing selection highlights', () => {
     const loop = new RenderLoop(canvas());
-    loop.setGameState(state());
+    loop.setRenderView(projectMapRenderView(state()));
     loop.setHighlights([{ coord: { q: 1, r: 0 }, type: 'move' }]);
     const add = vi.spyOn(AnimationSystem.prototype, 'add');
 

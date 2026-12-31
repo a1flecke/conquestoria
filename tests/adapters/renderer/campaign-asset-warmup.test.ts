@@ -1,6 +1,7 @@
 import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 
 // #2056 B4: the warm-up the game-session controller is handed. It must start every loader the controller used to call
 // itself, ask for the sprites the campaign's state needs, and never let a loader failure escape.
@@ -37,13 +38,12 @@ describe('warmCampaignAssets', () => {
     for (const fn of Object.values(loaders.preloads)) fn.mockReset().mockResolvedValue(undefined);
   });
 
-  it("asks for the campaign's sprites in each civilization's colour and starts every map loader once", async () => {
+  it("asks for the viewer's projected sprites in each known civilization's colour and starts every map loader once", async () => {
     const state = createNewGame(undefined, 'campaign-asset-warmup', 'small');
-    const ready = warmCampaignAssets(state);
+    const demand = projectMapRenderView(state).assetDemand;
+    const ready = warmCampaignAssets(demand);
 
-    const civColors = Object.fromEntries(Object.entries(state.civilizations).map(([id, civ]) => [id, civ.color]));
-    expect(loaders.collectSpriteDemand).toHaveBeenCalledWith(state);
-    expect(loaders.initSprites).toHaveBeenCalledWith(civColors, [{ id: 'demand' }]);
+    expect(loaders.initSprites).toHaveBeenCalledWith({ ...demand.civColors }, demand.items);
     expect(Object.keys(loaders.preloads).sort()).toEqual(
       ['crisis', 'fort', 'legendary-wonder', 'loyalty', 'natural-wonder', 'outpost', 'rail', 'religion', 'terrain'],
     );
@@ -57,7 +57,7 @@ describe('warmCampaignAssets', () => {
     process.on('unhandledRejection', unhandled);
     try {
       const state = createNewGame(undefined, 'campaign-asset-warmup-failure', 'small');
-      await expect(warmCampaignAssets(state)).resolves.toBeUndefined();
+      await expect(warmCampaignAssets(projectMapRenderView(state).assetDemand)).resolves.toBeUndefined();
       await new Promise(resolve => setTimeout(resolve, 0));
       expect(unhandled).not.toHaveBeenCalled();
     } finally {

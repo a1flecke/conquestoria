@@ -31,6 +31,7 @@ vi.mock('@/adapters/renderer/sprites/png/png-sprite-catalog', async (importOrigi
 
 import { RenderLoop, civTypeToFaction } from '@/adapters/renderer/render-loop';
 import { DEATH_STATE_MS } from '@/adapters/renderer/pirate-sprite-state';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import type { CombatResult, GameState, Unit } from '@/core/types';
 import { completeCivs } from '../../helpers/complete-civs';
 
@@ -48,13 +49,13 @@ function createMountedCanvas(): HTMLCanvasElement {
   } as unknown as HTMLCanvasElement;
 }
 
-const unit = (id: string, type: string, owner: string, position: { q: number; r: number }): Unit => ({
-  id, type, owner, position, movementPointsLeft: 2, health: 0, experience: 0,
+const unit = (id: string, type: string, owner: string, position: { q: number; r: number }, health = 50): Unit => ({
+  id, type, owner, position, movementPointsLeft: 2, health, experience: 0,
   hasMoved: false, hasActed: false, isResting: false,
 } as unknown as Unit);
 
 /** The viewing seat ("player") sees only hex 0,0 and 1,0. */
-function worldWith(dead: Unit): GameState {
+function worldWith(dead: Unit | null): GameState {
   return completeCivs({
     turn: 5,
     currentPlayer: 'player',
@@ -62,7 +63,7 @@ function worldWith(dead: Unit): GameState {
     tribalVillages: {},
     minorCivs: {},
     cities: {},
-    units: { [dead.id]: dead },
+    units: dead ? { [dead.id]: dead } : {},
     civilizations: {
       player: { color: '#4a90d9', civType: 'egypt', visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' } } },
       rival: { color: '#aa3322', civType: 'rome', visibility: { tiles: {} } },
@@ -76,8 +77,8 @@ function kill(loop: RenderLoop, dead: Unit, nowMs: number): void {
     attackerSurvived: true, defenderSurvived: false, attackerStrength: 10, defenderStrength: 4,
     attackerPosition: { q: 0, r: 0 }, defenderPosition: dead.position,
   } as CombatResult, nowMs);
-  // the dead unit has left authoritative state; the snapshot is the only thing left to draw its fall
-  delete (loop as unknown as { state: { units: Record<string, unknown> } }).state.units[dead.id];
+  // Publish post-combat state with the dead unit removed: the death snapshot is the only thing drawing its fall.
+  loop.setRenderView(projectMapRenderView(worldWith(null)));
 }
 
 function entitiesAt(loop: RenderLoop, nowMs: number): Array<{ id: string; state: string; faction: string; damage: number }> {
@@ -90,7 +91,7 @@ function entitiesAt(loop: RenderLoop, nowMs: number): Array<{ id: string; state:
 
 function newLoop(dead: Unit): RenderLoop {
   const loop = new RenderLoop(createMountedCanvas());
-  loop.setGameState(worldWith(dead));
+  loop.setRenderView(projectMapRenderView(worldWith(dead)));
   loop.camera.isHexVisible = () => true;
   return loop;
 }
@@ -127,7 +128,7 @@ describe('render-loop — a fallen unit keeps its death pose when its sprite has
     const rifleman = unit('rifle-3', 'rifleman', 'rival', { q: 1, r: 0 });
     const state = worldWith(rifleman);
     const loop = new RenderLoop(createMountedCanvas());
-    loop.setGameState(state);
+    loop.setRenderView(projectMapRenderView(state));
     loop.camera.isHexVisible = () => true;
 
     // 1) Observed battle via ViewerCombatPresentation: remains visible for 'player' even after losing sight and unit removal
@@ -141,20 +142,22 @@ describe('render-loop — a fallen unit keeps its death pose when its sprite has
         viewerId: 'player',
         attackerVisible: true,
         defenderVisible: true,
-        attacker: { visible: true, unit: unit('player-unit-1', 'warrior', 'player', { q: 0, r: 0 }), type: 'warrior', ownerId: 'player', position: { q: 0, r: 0 } },
-        defender: { visible: true, unit: rifleman, type: 'rifleman', ownerId: 'rival', position: rifleman.position },
+        attacker: { visible: true, type: 'warrior', ownerId: 'player', position: { q: 0, r: 0 } },
+        defender: { visible: true, type: 'rifleman', ownerId: 'rival', position: rifleman.position },
       },
       10_000,
     );
-    delete (loop as unknown as { state: { units: Record<string, unknown> } }).state.units[rifleman.id];
-    // Player loses sight of hex 1,0 after the battle
-    (loop as unknown as { state: { civilizations: { player: { visibility: { tiles: Record<string, string> } } } } }).state.civilizations.player.visibility.tiles['1,0'] = 'fog';
+    // Player loses sight of hex 1,0 after the battle and the dead unit is removed from state
+    const afterBattlePlayer = worldWith(null);
+    (afterBattlePlayer.civilizations.player!.visibility.tiles as Record<string, string>)['1,0'] = 'fog';
+    loop.setRenderView(projectMapRenderView(afterBattlePlayer));
 
     expect(entitiesAt(loop, 10_100).some(entity => entity.id === rifleman.id && entity.state === 'death')).toBe(true);
 
-    // 2) Switching active seat to 'rival' suppresses 'player's death snapshot even if 'rival' has live sight of 1,0
-    (loop as unknown as { state: { currentPlayer: string; civilizations: { rival: { visibility: { tiles: Record<string, string> } } } } }).state.currentPlayer = 'rival';
-    (loop as unknown as { state: { civilizations: { rival: { visibility: { tiles: Record<string, string> } } } } }).state.civilizations.rival.visibility.tiles['1,0'] = 'visible';
+    // 2) Switching active seat to 'rival' clears and suppresses 'player's death snapshot even if 'rival' has live sight of 1,0
+    const rivalTurn = { ...worldWith(null), currentPlayer: 'rival' } as GameState;
+    (rivalTurn.civilizations.rival!.visibility.tiles as Record<string, string>)['1,0'] = 'visible';
+    loop.setRenderView(projectMapRenderView(rivalTurn));
     expect(entitiesAt(loop, 10_100).some(entity => entity.id === rifleman.id)).toBe(false);
 
     // 3) Unobserved battle (defenderVisible: false) never creates a death snapshot even if viewer later gains sight
@@ -169,13 +172,14 @@ describe('render-loop — a fallen unit keeps its death pose when its sprite has
         viewerId: 'player',
         attackerVisible: true,
         defenderVisible: false,
-        attacker: { visible: true, unit: unit('player-unit-1', 'warrior', 'player', { q: 0, r: 0 }), type: 'warrior', ownerId: 'player', position: { q: 0, r: 0 } },
-        defender: { visible: false, unit: null, type: null, ownerId: null, position: null },
+        attacker: { visible: true, type: 'warrior', ownerId: 'player', position: { q: 0, r: 0 } },
+        defender: { visible: false, type: null, ownerId: null, position: null },
       },
       10_000,
     );
-    (loop as unknown as { state: { currentPlayer: string; civilizations: { player: { visibility: { tiles: Record<string, string> } } } } }).state.currentPlayer = 'player';
-    (loop as unknown as { state: { civilizations: { player: { visibility: { tiles: Record<string, string> } } } } }).state.civilizations.player.visibility.tiles['4,0'] = 'visible';
+    const playerGainsSight = worldWith(null);
+    (playerGainsSight.civilizations.player!.visibility.tiles as Record<string, string>)['4,0'] = 'visible';
+    loop.setRenderView(projectMapRenderView(playerGainsSight));
     expect(entitiesAt(loop, 10_100).some(entity => entity.id === hiddenRifleman.id)).toBe(false);
   });
 });

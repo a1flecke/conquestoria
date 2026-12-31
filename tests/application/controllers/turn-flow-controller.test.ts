@@ -22,6 +22,7 @@ import {
   createTurnFlowController,
   type TurnFlowControllerDeps,
 } from '@/application/controllers/turn-flow-controller';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { subscribeRecordingViews } from '../../helpers/session-subscribers';
 import { baseDeps, clearRequiredChoices, fakeRenderer, idCounters, makeFixture } from '../../helpers/turn-flow-harness';
 import { panelViews } from '@/adapters/ui/panel-views';
@@ -180,7 +181,7 @@ describe('createTurnFlowController', () => {
       const order: string[] = [];
       const deps = baseDeps(state, {
         renderLoop: fakeRenderer({
-          setGameState: vi.fn(() => order.push('setGameState')),
+          setRenderView: vi.fn(() => order.push('setGameState')),
         }),
         updateHUD: vi.fn(() => order.push('updateHUD')),
       });
@@ -698,7 +699,7 @@ describe('createTurnFlowController', () => {
       const state = makeFixture();
       const order: string[] = [];
       const deps = baseDeps(state, {
-        renderLoop: fakeRenderer({ setGameState: vi.fn(() => order.push('setGameState')) }),
+        renderLoop: fakeRenderer({ setRenderView: vi.fn(() => order.push('setGameState')) }),
         updateHUD: vi.fn(() => order.push('updateHUD')),
         getElementById: vi.fn((id: string) => {
           if (id === 'required-choice-panel') order.push('showRequiredChoicesIfNeeded');
@@ -743,7 +744,7 @@ describe('createTurnFlowController', () => {
       const state = makeFixture();
       const order: string[] = [];
       const deps = baseDeps(state, {
-        renderLoop: fakeRenderer({ setGameState: vi.fn(() => order.push('setGameState')) }),
+        renderLoop: fakeRenderer({ setRenderView: vi.fn(() => order.push('setGameState')) }),
         updateHUD: vi.fn(() => order.push('updateHUD')),
         getElementById: vi.fn((id: string) => {
           if (id === 'required-choice-panel') order.push('showRequiredChoicesIfNeeded');
@@ -751,7 +752,7 @@ describe('createTurnFlowController', () => {
         }),
       });
       // Mirrors bootstrap.ts: the renderer then the HUD are session subscribers (#1015).
-      deps.session.subscribe(next => deps.renderLoop.setGameState(next));
+      deps.session.subscribe(next => deps.renderLoop.setRenderView(projectMapRenderView(next)));
       deps.session.subscribe(() => deps.updateHUD());
 
       createTurnFlowController(deps).enterViewerTurn('player');

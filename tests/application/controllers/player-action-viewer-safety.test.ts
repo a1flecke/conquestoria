@@ -76,7 +76,7 @@ const surface: ViewerSurface<World, unknown> = {
       },
       turnFlow: { endTurn: vi.fn(), finalizePendingCityCaptureChoice: vi.fn() },
       hud: { update: vi.fn() },
-      renderLoop: { camera: { centerOn: vi.fn() }, setGameState: vi.fn(), playEffect: vi.fn() },
+      renderLoop: { camera: { centerOn: vi.fn() }, setRenderView: vi.fn(), playEffect: vi.fn() },
       showNotification: (message: string, type?: string) => { toasts.push([type ?? 'info', message]); },
       setBlockingOverlay: vi.fn(),
       currentCiv: () => session.getState().civilizations[session.getState().currentPlayer],

@@ -11,6 +11,9 @@ import {
   isGeneralAbilityEffect,
   type GeneralAbilityEffectType,
 } from '@/adapters/renderer/general-ability-effects';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
+import { projectBreachedCityMarkers } from '@/application/view-models/map-render-view-cities';
+import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
 import type { UnitMapPresentation } from '@/adapters/renderer/unit-map-presentation';
 
 // #889: the Great General command effects are pure drawing. A recording context stands in for the canvas.
@@ -105,11 +108,16 @@ function heldState(): WorkingState {
   const expired: Unit = { ...base, id: 'expired', position: { q: 3, r: 2 }, lastStandHold: { formationId: 'f', defenseBonusMultiplier: 1.15, expiresTurn: state.turn - 1, generalDefinitionId: 'gen_hannibal' } } as Unit;
   const plain: Unit = { ...base, id: 'plain', position: { q: 4, r: 2 } } as Unit;
   state.units = { ...state.units, held, expired, plain };
+  const vis = state.civilizations.player!.visibility.tiles as Record<string, 'visible' | 'fog' | 'unexplored'>;
+  vis['2,2'] = 'visible';
+  vis['3,2'] = 'visible';
+  vis['4,2'] = 'visible';
   return state;
 }
 
-function presentation(id: string, coord: { q: number; r: number }): UnitMapPresentation {
-  return { coord, memberIds: [id], leadUnit: { id } as Unit, stackCount: 1, isSelected: false } as unknown as UnitMapPresentation;
+function presentationsFor(state: WorkingState, ids: string[]): UnitMapPresentation[] {
+  const view = projectMapRenderView(state);
+  return buildUnitMapPresentations(view, new Set(), null).filter(p => p.memberIds.some(id => ids.includes(id)));
 }
 
 describe('Last Stand hold marker (#889)', () => {
@@ -120,21 +128,21 @@ describe('Last Stand hold marker (#889)', () => {
   it('marks a held stack and nothing else', () => {
     const state = heldState();
     const rec = recordingContext();
-    drawLastStandHoldMarkers(rec.ctx, [presentation('held', { q: 2, r: 2 }), presentation('plain', { q: 4, r: 2 })], camera, state);
+    drawLastStandHoldMarkers(rec.ctx, presentationsFor(state, ['held', 'plain']), camera, state.map);
     expect(rec.calls.filter(c => c.op === 'stroke')).toHaveLength(1);
   });
 
   it('does not mark a hold that has expired', () => {
     const state = heldState();
     const rec = recordingContext();
-    drawLastStandHoldMarkers(rec.ctx, [presentation('expired', { q: 3, r: 2 })], camera, state);
+    drawLastStandHoldMarkers(rec.ctx, presentationsFor(state, ['expired']), camera, state.map);
     expect(rec.calls).toHaveLength(0);
   });
 
   it('draws only the stacks it is given: a rival\'s hold the viewer cannot see is never passed in, so never drawn', () => {
     const state = heldState();
     const rec = recordingContext();
-    drawLastStandHoldMarkers(rec.ctx, [], camera, state);
+    drawLastStandHoldMarkers(rec.ctx, [], camera, state.map);
     expect(rec.calls).toHaveLength(0);
   });
 
@@ -143,7 +151,7 @@ describe('Last Stand hold marker (#889)', () => {
     const { lastStandHold: _consumed, ...rest } = state.units.held!;
     state.units.held = rest as Unit;
     const rec = recordingContext();
-    drawLastStandHoldMarkers(rec.ctx, [presentation('held', { q: 2, r: 2 })], camera, state);
+    drawLastStandHoldMarkers(rec.ctx, presentationsFor(state, ['held']), camera, state.map);
     expect(rec.calls).toHaveLength(0);
   });
 });
@@ -182,11 +190,18 @@ describe('breached city marker (#939)', () => {
   camera.centerOn({ q: 3, r: 2 });
   const world = (breachedBy?: string) => ({
     cities: { fort: { owner: 'ai-1', position: { q: 3, r: 2 }, ...(breachedBy ? { breach: { byCivId: breachedBy } } : {}) } },
-    map: { width: 40, wrapsHorizontally: false },
+    map: { width: 40, height: 20, wrapsHorizontally: false },
   });
   const strokes = (state: ReturnType<typeof world>, viewerId: string, visible: boolean) => {
     const rec = recordingContext();
-    drawBreachedCityMarkers(rec.ctx, state, camera, viewerId, () => visible);
+    const fullState = {
+      ...state,
+      civilizations: {
+        [viewerId]: { visibility: { tiles: visible ? { '3,2': 'visible' } : {} } },
+      },
+    } as unknown as Parameters<typeof projectBreachedCityMarkers>[0];
+    const markers = projectBreachedCityMarkers(fullState, viewerId);
+    drawBreachedCityMarkers(rec.ctx, markers, state.map, camera);
     return rec.calls.filter(c => c.op === 'stroke').length;
   };
 

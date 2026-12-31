@@ -1,12 +1,12 @@
 import { requireIndex } from '@/kernel/record-entry';
-import { getVisibility, type VisibilityMap } from '@/domain/visibility';
+import type { RenderTileView } from '@/application/view-models/map-render-view.types';
 import { hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
 import { Camera } from '@/application/view-models/camera';
 import { collectVisibleMapTiles, type VisibleMapTile } from './wrap-rendering';
 
 export function drawFogOfWar(
   ctx: CanvasRenderingContext2D,
-  visibility: VisibilityMap,
+  tiles: Readonly<Record<string, Pick<RenderTileView, 'visibility'>>>,
   mapWidth: number,
   mapHeight: number,
   camera: Camera,
@@ -18,8 +18,9 @@ export function drawFogOfWar(
   const size = camera.hexSize;
   const scaledSize = size * camera.zoom;
 
-  for (const { coord, copies } of visibleTiles) {
-    const vis = getVisibility(visibility, coord);
+  for (const { key, copies } of visibleTiles) {
+    const tile = tiles[key];
+    const vis = tile ? tile.visibility : 'unexplored';
     if (vis === 'visible') continue;
 
     for (const copy of copies) {

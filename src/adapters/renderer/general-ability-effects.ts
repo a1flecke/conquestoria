@@ -10,9 +10,8 @@
  *   static        one steady ring, drawn instead of any motion when the player prefers reduced motion
  */
 import { hexToPixel } from '@/kernel/hex-utils';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
 import type { Camera } from '@/application/view-models/camera';
+import type { RenderBreachedCityMarkerView, RenderMapMeta } from '@/application/view-models/map-render-view.types';
 import type { UnitMapPresentation } from './unit-map-presentation';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
@@ -239,72 +238,42 @@ function drawLastStandHoldMarker(
   ctx.restore();
 }
 
-type BreachMarkerState = {
-  readonly cities: Readonly<Record<string, {
-    readonly owner: string;
-    readonly position: { readonly q: number; readonly r: number };
-    readonly breach?: { readonly byCivId: string };
-  }>>;
-  readonly map: { readonly wrapsHorizontally?: boolean; readonly width: number };
-};
-
 /**
- * Marks every city whose walls are open (#939). Shown to the city's owner, to the breaching civ, and to any viewer
- * who can currently see the city's hex; a fogged remembered city shows nothing, so the marker never leaks a rival's
- * siege. `viewerId` is the seat looking at the screen (hot seat: `state.currentPlayer`).
+ * Marks every authorized breached city from projected `RenderBreachedCityMarkerView` entries (#939, #2472).
  */
 export function drawBreachedCityMarkers(
   ctx: CanvasRenderingContext2D,
-  state: BreachMarkerState,
+  markers: readonly RenderBreachedCityMarkerView[],
+  map: Pick<RenderMapMeta, 'width' | 'wrapsHorizontally'>,
   camera: Camera,
-  viewerId: string,
-  isCurrentlyVisible: (coord: { q: number; r: number }) => boolean,
 ): void {
-  for (const city of Object.values(state.cities)) {
-    if (!city.breach) continue;
-    if (city.owner !== viewerId && city.breach.byCivId !== viewerId && !isCurrentlyVisible(city.position)) continue;
-    const coords = state.map.wrapsHorizontally
-      ? getHorizontalWrapRenderCoords(city.position, state.map.width, camera)
-      : [city.position];
+  for (const marker of markers) {
+    const coords = map.wrapsHorizontally
+      ? getHorizontalWrapRenderCoords(marker.coord, map.width, camera)
+      : [marker.coord];
     for (const coord of coords) {
       if (!camera.isHexVisible(coord)) continue;
       const pixel = hexToPixel(coord, camera.hexSize);
       const screen = camera.worldToScreen(pixel.x, pixel.y);
-      drawBreachedCityMarker(ctx, screen.x, screen.y, camera.hexSize * camera.zoom, city.breach.byCivId === viewerId ? '#ffd27a' : '#ff9a8a');
+      drawBreachedCityMarker(ctx, screen.x, screen.y, camera.hexSize * camera.zoom, marker.color);
     }
   }
 }
 
-/** The slice of `GameState` the marker reads (structural, so the full state satisfies it without the core type barrel). */
-type HoldMarkerState = NonNullable<Parameters<typeof resolveGeneralDefinition>[0]> & {
-  readonly turn: number;
-  readonly units: Readonly<Record<string, { readonly lastStandHold?: { readonly expiresTurn: number; readonly generalDefinitionId?: string } } | undefined>>;
-  readonly map: { readonly wrapsHorizontally?: boolean; readonly width: number };
-};
-
 /**
- * Marks every visible stack that holds a unit under an active Last Stand (#889). Only the presentations the viewer
- * can already see are passed in, so a rival's hold is shown exactly when its units are, and never otherwise. The hold
- * is the existing `Unit.lastStandHold`: nothing new is stored, and the marker disappears when the hold expires or its
- * one survival save is spent, because the state no longer has it.
+ * Marks every visible stack that carries a projected Last Stand hold color (#889, #2472).
  */
 export function drawLastStandHoldMarkers(
   ctx: CanvasRenderingContext2D,
   presentations: readonly UnitMapPresentation[],
   camera: Camera,
-  state: HoldMarkerState,
+  map: Pick<RenderMapMeta, 'width' | 'wrapsHorizontally'>,
 ): void {
   for (const presentation of presentations) {
-    let generalDefinitionId: string | undefined;
-    for (const id of presentation.memberIds) {
-      const hold = state.units[id]?.lastStandHold;
-      if (hold && state.turn <= hold.expiresTurn) { generalDefinitionId = hold.generalDefinitionId; break; }
-    }
-    if (generalDefinitionId === undefined) continue;
-    const definition = resolveGeneralDefinition(state, generalDefinitionId);
-    const colour = definition ? getGeneralPresentation(definition).primary : '#9ec5ff';
-    const coords = state.map.wrapsHorizontally
-      ? getHorizontalWrapRenderCoords(presentation.coord, state.map.width, camera)
+    const colour = presentation.lastStandHoldColor;
+    if (colour === undefined) continue;
+    const coords = map.wrapsHorizontally
+      ? getHorizontalWrapRenderCoords(presentation.coord, map.width, camera)
       : [presentation.coord];
     for (const coord of coords) {
       if (!camera.isHexVisible(coord)) continue;

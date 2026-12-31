@@ -8,6 +8,7 @@ import { Camera } from '@/application/view-models/camera';
 import { drawCities } from '@/adapters/renderer/city-renderer';
 import { drawUnits } from '@/adapters/renderer/unit-renderer';
 import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { calculateProjectedCityYields } from '@/domain/cities/city-output.queries';
 import { calculateCivEconomy, formatGoldHudText } from '@/domain/economy/economy.queries';
 import { calculateCivResearchOutput } from '@/domain/economy/research-output.queries';
@@ -45,8 +46,9 @@ function drawOperations(state: GameState, viewer: string) {
   const camera = new Camera();
   camera.setViewport(state.map.width * 120, state.map.height * 100);
   camera.centerOn({ q: Math.floor(state.map.width / 2), r: Math.floor(state.map.height / 2) });
-  drawCities(ctx, state, camera, viewer);
-  drawUnits(ctx, state.units, camera, fixtureValue(state.civilizations[viewer]).visibility, state, viewer);
+  const view = projectMapRenderView(state, undefined, { viewerId: viewer });
+  drawCities(ctx, view, camera);
+  drawUnits(ctx, view, camera);
   return operations;
 }
 
@@ -85,7 +87,7 @@ function project(state: GameState) {
     domination: projectDominationProgressForViewer(state, viewer),
     pirates: getPirateWatersPresentation(state, viewer),
     notifications: state.notificationLog ? getNotificationsForPlayer(state.notificationLog, viewer) : [],
-    units: buildUnitMapPresentations(state, viewer, fixtureValue(civ).visibility, new Set(), null),
+    units: buildUnitMapPresentations(projectMapRenderView(state, undefined, { viewerId: viewer }), new Set(), null),
     operations: drawOperations(state, viewer),
   };
 }

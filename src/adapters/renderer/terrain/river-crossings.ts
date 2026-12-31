@@ -1,5 +1,9 @@
 import type { Camera } from '@/application/view-models/camera';
-import type { GameMap, HexTile } from '@/domain/world';
+import type {
+  RenderMapMeta,
+  RenderRiverSegment,
+  RenderTileView,
+} from '@/application/view-models/map-render-view.types';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, hexToPixel, mapDistance } from '@/kernel/hex-utils';
 import { getHorizontalWrapRenderCoords } from '../wrap-rendering';
@@ -15,29 +19,23 @@ interface CrossingEdge {
   controlB: Point;
 }
 
-interface RiverLinework {
+export interface RiverLinework {
   wrapWidth: number;
   crossings: readonly CrossingEdge[];
   endpoints: readonly HexCoord[];
 }
 
-const cachedLinework = new WeakMap<GameMap['rivers'], RiverLinework>();
+const cachedLinework = new WeakMap<readonly RenderRiverSegment[], RiverLinework>();
 
 function crossingEdge(from: HexCoord, to: HexCoord, wrapWidth: number): CrossingEdge {
-  // Pair orientation has no flow meaning. Choose the nearest wrapped center in pixel x,
-  // which includes the half-column offset between adjacent rows.
   const copies = wrapWidth > 0 ? Math.round((from.q - to.q + (from.r - to.r) / 2) / wrapWidth) : 0;
   const renderTo = { q: to.q + copies * wrapWidth, r: to.r };
   const a = hexToPixel(from, 1);
   const b = hexToPixel(renderTo, 1);
   const x = (a.x + b.x) / 2;
   const y = (a.y + b.y) / 2;
-  // Adjacent centers are sqrt(3) apart at unit scale. The shared edge runs half
-  // a hex radius in each direction along the perpendicular through their midpoint.
   const dx = (a.y - b.y) / (2 * Math.sqrt(3));
   const dy = (b.x - a.x) / (2 * Math.sqrt(3));
-  // Opposite control-point offsets soften the line while keeping both
-  // corners and the actual crossing midpoint on the shared edge.
   const variation = Math.abs(from.q + 2 * from.r + to.q + 3 * to.r) % 6;
   const bend = (variation < 3 ? 1 : -1) * (0.035 + (variation % 3) * 0.01);
   const bendX = (b.x - a.x) * bend;
@@ -51,16 +49,19 @@ function crossingEdge(from: HexCoord, to: HexCoord, wrapWidth: number): Crossing
   };
 }
 
-/** Geometry depends on the authored river list and wrap width, not the camera or viewer. */
-export function riverLinework(map: GameMap): RiverLinework {
+/** Geometry depends on the projected charted river list and wrap width (#2472). */
+export function riverLinework(
+  map: RenderMapMeta,
+  rivers: readonly RenderRiverSegment[],
+): RiverLinework {
   const wrapWidth = map.wrapsHorizontally ? map.width : 0;
-  const cached = cachedLinework.get(map.rivers);
+  const cached = cachedLinework.get(rivers);
   if (cached?.wrapWidth === wrapWidth) return cached;
 
   const crossings: CrossingEdge[] = [];
   const endpoints = new Map<string, HexCoord>();
   const seen = new Set<string>();
-  for (const record of map.rivers) {
+  for (const record of rivers) {
     const distance = mapDistance(map, record.from, record.to);
     if (distance > 1) {
       endpoints.set(hexKey(record.from), record.from);
@@ -78,7 +79,7 @@ export function riverLinework(map: GameMap): RiverLinework {
   }
 
   const linework = { wrapWidth, crossings, endpoints: [...endpoints.values()] };
-  cachedLinework.set(map.rivers, linework);
+  cachedLinework.set(rivers, linework);
   return linework;
 }
 
@@ -86,8 +87,13 @@ export function riverLinework(map: GameMap): RiverLinework {
  * Locate a short reflection on the same curve the static river paints. A
  * crossing is undirected, so the sample describes position and tangent only.
  */
-export function riverReflectionAtCrossing(map: GameMap, from: HexCoord, to: HexCoord) {
-  const { crossings, wrapWidth } = riverLinework(map);
+export function riverReflectionAtCrossing(
+  map: RenderMapMeta,
+  rivers: readonly RenderRiverSegment[],
+  from: HexCoord,
+  to: HexCoord,
+) {
+  const { crossings, wrapWidth } = riverLinework(map, rivers);
   const wrapsTo = (a: HexCoord, b: HexCoord) =>
     a.r === b.r && (wrapWidth ? (a.q - b.q) % wrapWidth === 0 : a.q === b.q);
   const edge = crossings.find(crossing => (
@@ -142,20 +148,21 @@ export function drawCrossingEdges(
       const end = camera.worldToScreen((edge.end.x + shift) * size, edge.end.y * size);
       const a = camera.worldToScreen((edge.controlA.x + shift) * size, edge.controlA.y * size);
       const b = camera.worldToScreen((edge.controlB.x + shift) * size, edge.controlB.y * size);
-      // Separate subpaths leave disconnected edges open. Round caps meet only
-      // where the underlying hex geometry shares a vertex, including branches.
       ctx.moveTo(start.x, start.y);
       ctx.bezierCurveTo(a.x, a.y, b.x, b.y, end.x, end.y);
     }
   }
-
   if (!hasPath) return;
+
+  ctx.save();
   ctx.lineCap = 'round';
-  for (const { color, width } of STROKES) {
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width * camera.zoom;
+  ctx.lineJoin = 'round';
+  for (const stroke of STROKES) {
+    ctx.strokeStyle = stroke.color;
+    ctx.lineWidth = Math.max(1.1, stroke.width * camera.zoom);
     ctx.stroke();
   }
+  ctx.restore();
 }
 
 const POOL_OUTLINE = 'M-.25 0 C-.23 -.08 -.1 -.19 .03 -.1 C.12 -.045 .26 -.08 .25 .005 C.23 .14 -.14 .13 -.25 0 Z';
@@ -166,7 +173,7 @@ export function drawRiverEndpoints(
   ctx: CanvasRenderingContext2D,
   camera: Camera,
   { endpoints, wrapWidth }: RiverLinework,
-  chartedTile: (coord: HexCoord) => HexTile | undefined,
+  chartedTile: (coord: HexCoord) => Pick<RenderTileView, 'hasRiver' | 'terrain'> | undefined,
 ): void {
   const size = camera.hexSize;
   const radius = size * camera.zoom;
@@ -174,7 +181,7 @@ export function drawRiverEndpoints(
     const copies = wrapWidth > 0
       ? getHorizontalWrapRenderCoords(endpoint, wrapWidth, camera)
       : [endpoint];
-    let tile: HexTile | undefined;
+    let tile: Pick<RenderTileView, 'hasRiver' | 'terrain'> | undefined;
     for (const copy of copies) {
       if (!camera.isHexVisible(copy)) continue;
       tile ??= chartedTile(endpoint);

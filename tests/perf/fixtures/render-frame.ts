@@ -35,6 +35,7 @@ import { buildScenario } from '@/engine/setup/scenario-builder';
 import type { ScenarioDefinition, ScenarioStep } from '@/engine/setup/scenario-types';
 import { Camera } from '@/application/view-models/camera';
 import { drawFogOfWar } from '@/adapters/renderer/fog-renderer';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { drawCities } from '@/adapters/renderer/city-renderer';
 import { drawHexMap, drawRivers, drawRoads } from '@/adapters/renderer/hex-renderer';
 import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
@@ -161,7 +162,11 @@ function toFixture(state: GameState, focus: HexCoord, extraPositions: HexCoord[]
   const visibleCityCount = Object.values(state.cities).filter(
     city => getVisibility(vis, city.position) === 'visible' && camera.isHexVisible(city.position),
   ).length;
-  const visibleUnitPresentationCount = buildUnitMapPresentations(state, VIEWER_ID, vis, new Set(), null).filter(
+  const visibleUnitPresentationCount = buildUnitMapPresentations(
+    projectMapRenderView(state, undefined, { viewerId: VIEWER_ID }),
+    new Set(),
+    null,
+  ).filter(
     presentation => camera.isHexVisible(presentation.coord),
   ).length;
   return { state, viewerId: VIEWER_ID, camera, focus, extraPositions, visibleCityCount, visibleUnitPresentationCount };
@@ -232,28 +237,22 @@ export function measureRenderFrame(
   const ctx = recorder as unknown as CanvasRenderingContext2D;
   const vis = state.civilizations[viewerId]?.visibility;
   if (!vis) throw new Error('perf render fixture: viewer has no visibility map');
-  const viewerTechs = new Set<string>(state.civilizations[viewerId]?.techState?.completed ?? []);
-  const completedTechsByCiv = Object.fromEntries(
-    Object.entries(state.civilizations).map(([id, civ]) => [id, civ.techState?.completed ?? []]),
-  );
-  const colorLookup: Record<string, string> = {};
-  for (const [id, civ] of Object.entries(state.civilizations)) colorLookup[id] = civ.color;
+  const renderView = projectMapRenderView(state, undefined, { viewerId });
 
   // Node has no Path2D. Record the same path methods off-context so the measured
   // context still counts every submission, without counting cold cache setup.
   const needsPath2D = typeof globalThis.Path2D === 'undefined';
   if (needsPath2D) Reflect.set(globalThis, 'Path2D', RecordingCanvasContext);
   try {
-    drawHexMap(ctx, state.map, camera, undefined, undefined, viewerId, vis, viewerTechs, new Set(), state.turn, completedTechsByCiv);
+    drawHexMap(ctx, renderView, camera, new Set());
   } finally {
     if (needsPath2D) Reflect.deleteProperty(globalThis, 'Path2D');
   }
-  drawRivers(ctx, state.map, camera, vis);
-  const cityTileKeys = new Set(Object.values(state.cities).map(city => hexKey(city.position)));
-  drawRoads(ctx, state.map, camera, cityTileKeys, vis, completedTechsByCiv);
-  drawCities(ctx, state, camera, viewerId, { reducedMotion: true, nowMs: FRAME_NOW_MS });
-  const presentations = buildUnitMapPresentations(state, viewerId, vis, new Set(), null);
-  drawUnitPresentations(ctx, presentations, camera, state, colorLookup, new Set());
-  drawFogOfWar(ctx, vis, state.map.width, state.map.height, camera, state.map.wrapsHorizontally);
+  drawRivers(ctx, renderView, camera);
+  drawRoads(ctx, renderView, camera);
+  drawCities(ctx, renderView, camera, { reducedMotion: true, nowMs: FRAME_NOW_MS });
+  const presentations = buildUnitMapPresentations(renderView, new Set(), null);
+  drawUnitPresentations(ctx, presentations, camera, renderView.map, renderView.colorLookup, new Set());
+  drawFogOfWar(ctx, renderView.tiles, renderView.map.width, renderView.map.height, camera, renderView.map.wrapsHorizontally);
   return { ...recorder.counts };
 }

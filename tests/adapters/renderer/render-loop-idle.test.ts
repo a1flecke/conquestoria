@@ -19,6 +19,7 @@ vi.mock('@/adapters/renderer/hex-renderer', async (importOriginal) => {
 });
 
 import { RenderLoop } from '@/adapters/renderer/render-loop';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { notifyCanvasAssetReady } from '@/adapters/renderer/canvas-asset-ready';
 import type { GameState } from '@/core/types';
 
@@ -49,11 +50,26 @@ function state(): GameState {
   return {
     turn: 1,
     currentPlayer: 'player',
-    map: { width: 5, height: 3, wrapsHorizontally: false, tiles: {}, rivers: [] },
+    map: {
+      width: 5,
+      height: 3,
+      wrapsHorizontally: false,
+      tiles: {
+        '0,0': { coord: { q: 0, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
+        '1,0': { coord: { q: 1, r: 0 }, terrain: 'grassland', elevation: 'lowland', resource: null, improvement: 'none', owner: null, improvementTurnsLeft: 0, hasRiver: false, wonder: null },
+      },
+      rivers: [],
+    },
     tribalVillages: {}, minorCivs: {}, cities: {},
     units: { u1: { id: 'u1', owner: 'player', type: 'warrior', position: { q: 1, r: 0 }, health: 100 } },
     civilizations: {
-      player: { color: '#4a90d9', visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' } }, techState: { completed: [] } },
+      player: {
+        id: 'player',
+        color: '#4a90d9',
+        visibility: { tiles: { '0,0': 'visible', '1,0': 'visible' } },
+        techState: { completed: [], currentResearch: null, progress: 0 },
+        diplomacy: { atWarWith: [], relationships: {}, treaties: [], vassalage: { overlord: null, vassals: [] } },
+      },
     },
   } as unknown as GameState;
 }
@@ -95,7 +111,7 @@ afterEach(() => {
 function makeLoop() {
   const c = createCanvas();
   const loop = new RenderLoop(c.canvas);
-  loop.setGameState(state());
+  loop.setRenderView(projectMapRenderView(state()));
   return { loop, ...c };
 }
 
@@ -332,16 +348,16 @@ describe('idle-aware render scheduling (#1439)', () => {
       loop.start();
       // Full paint: no ambient cull region is offered to the terrain renderer.
       expect(drawHexMapMock).toHaveBeenCalledTimes(1);
-      expect(drawHexMapMock.mock.calls[0]![11]).toBeUndefined();
+      expect(drawHexMapMock.mock.calls[0]![4]).toBeUndefined();
       // Ambient paints: exactly the region that was clipped.
       const expected = [{
         x0: AREA.cx - AREA.radius, y0: AREA.cy - AREA.radius,
         x1: AREA.cx + AREA.radius, y1: AREA.cy + AREA.radius,
       }];
       runFrame();
-      expect(drawHexMapMock.mock.calls[1]![11]).toEqual(expected);
+      expect(drawHexMapMock.mock.calls[1]![4]).toEqual(expected);
       runFrame();
-      expect(drawHexMapMock.mock.calls[2]![11]).toEqual(expected);
+      expect(drawHexMapMock.mock.calls[2]![4]).toEqual(expected);
       expect(loop.paintCounts).toEqual({ full: 1, ambient: 2 });
       loop.stop();
     });
@@ -359,7 +375,7 @@ describe('idle-aware render scheduling (#1439)', () => {
     it.each([
       ['camera pan', (loop: RenderLoop) => loop.camera.pan(3, 3)],
       ['selection', (loop: RenderLoop) => loop.setSelectedUnitId('u1')],
-      ['game state publication', (loop: RenderLoop) => loop.setGameState(state())],
+      ['render view publication', (loop: RenderLoop) => loop.setRenderView(projectMapRenderView(state()))],
       ['canvas resize', (loop: RenderLoop) => loop.resizeCanvas()],
     ])('runs a full paint when a real input (%s) arrives between ambient frames', (_name, input) => {
       const { loop } = makeLoop();
@@ -535,7 +551,7 @@ describe('idle-aware render scheduling (#1439)', () => {
     const { loop } = makeLoop();
     const campaignA = { ...state(), playthroughId: 'campaign-a' } as GameState;
     const campaignB = { ...state(), playthroughId: 'campaign-b' } as GameState;
-    loop.setGameState(campaignA);
+    loop.setRenderView(projectMapRenderView(campaignA));
     loop.start();
     loop.toggleAirDefenseOverlay();
     loop.toggleSupplyOverlay();
@@ -552,7 +568,7 @@ describe('idle-aware render scheduling (#1439)', () => {
     } as never, performance.now());
     expect(loop.hasMovingUnit('u1')).toBe(true);
 
-    loop.setGameState(campaignB);
+    loop.setRenderView(projectMapRenderView(campaignB));
     expect(movedDone).toHaveBeenCalledTimes(1);
     expect(loop.hasMovingUnit('u1')).toBe(false);
     expect(loop.isAirDefenseOverlayEnabled('player')).toBe(false);
@@ -569,13 +585,13 @@ describe('idle-aware render scheduling (#1439)', () => {
   it('still completes remaining movement animations when an earlier movement callback throws', () => {
     const { loop } = makeLoop();
     const s = state();
-    loop.setGameState({
+    loop.setRenderView(projectMapRenderView({
       ...s,
       units: {
         ...s.units,
         u2: { id: 'u2', owner: 'player', type: 'warrior', position: { q: 0, r: 0 }, health: 100 },
       },
-    } as unknown as GameState);
+    } as unknown as GameState));
     loop.start();
     const secondDone = vi.fn();
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
