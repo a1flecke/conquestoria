@@ -214,6 +214,8 @@ const SITES: Array<[path: string, uses: string[]]> = [
   ['src/engine/setup/game-state.ts', ['rolling31Signed']],
   ['src/engine/turn/round-phases/per-civ/general-candidates.ts', ['lehmerFoldByCodePoint']],
   ['src/adapters/renderer/sprite-overlay.ts', ['djb2XorUnsigned']],
+  // Cosmetic campaign salt for the regional terrain atlas (#2384).
+  ['src/adapters/renderer/terrain/terrain-atlas.ts', ['djb2XorUnsigned']],
   ['src/engine/setup/ai-roster-selection.ts', ['fnv1a32']],
   // stableAirLossRoll moved verbatim with resolveAirBaseLoss into the air-base-loss leaf.
   ['src/domain/units/air-base-loss.commands.ts', ['fnv1a32CodePointLead']],

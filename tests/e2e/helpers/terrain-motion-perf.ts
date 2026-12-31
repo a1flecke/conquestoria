@@ -195,10 +195,10 @@ const VALLEY_LANDMARKS = {
 } as const;
 const VALLEY_SHORE: HexCoord = { q: 30, r: 18 };
 
-async function buildValleyReview(fog: boolean): Promise<MovementFixture> {
+async function buildValleyReview(fog: boolean, seed = 'terrain-valley-2382'): Promise<MovementFixture> {
   await preloadGeoMapData('old-world');
   const state = createNewGame({
-    civType: 'rome', seed: 'terrain-valley-2382', mapSize: 'large', mapScript: 'old-world',
+    civType: 'rome', seed, mapSize: 'large', mapScript: 'old-world',
     opponentCount: 2, gameTitle: 'Terrain diagnostic: coastal valley',
   });
   const start = { q: 30, r: 17 };
@@ -429,6 +429,37 @@ export async function captureValley(
   await screenshot('range');
   await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
   await screenshot('grayscale');
+}
+
+export async function captureRegionalTerrain(
+  page: Page, appUrl: string, directory: string, name: string, seed: string, reopen: boolean,
+): Promise<void> {
+  const fixture = await buildValleyReview(false, seed);
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save, seedOnce: true });
+  await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
+  await verifyMovementStartInFrame(page, fixture);
+  await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+  const focus = await workScreenPoint(page, fixture.start);
+  const canvas = () => page.locator('canvas#game-canvas')
+    .evaluate((element: HTMLCanvasElement) => element.toDataURL());
+  const map = reopen ? await canvas() : undefined;
+  await captureTerrain(page, directory, name, focus);
+  if (!reopen) return;
+
+  await page.getByRole('button', { name: 'Game', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Game', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Save name' }).fill('Regional review');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#save-panel')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Return to Game' }).click();
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await verifyMovementStartInFrame(page, fixture);
+  await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+  await expect.poll(async () => (await canvas()) === map, {
+    message: 'the reopened map must match the initial normal-zoom canvas',
+  }).toBe(true);
+  await captureTerrain(page, directory, `${name}-reopened`, focus);
 }
 
 async function workScreenPoint(page: Page, coord: HexCoord): Promise<{ x: number; y: number }> {

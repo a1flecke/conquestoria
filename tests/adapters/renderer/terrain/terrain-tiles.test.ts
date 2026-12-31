@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { TERRAIN_TILES } from '@/adapters/renderer/terrain/terrain-tiles';
 import type { TerrainType } from '@/core/types';
-import { hasTerrainAtlas, terrainAtlasRect, selectTerrainAtlasTier, terrainAtlasVariant } from '@/adapters/renderer/terrain/terrain-atlas';
+import { createRegionalTerrainVariants, hasTerrainAtlas, terrainAtlasRect, selectTerrainAtlasTier, terrainAtlasVariant } from '@/adapters/renderer/terrain/terrain-atlas';
 
 const ALL_TERRAIN_TYPES: TerrainType[] = [
   'grassland', 'plains', 'desert', 'tundra', 'snow',
@@ -62,6 +62,52 @@ describe('terrain atlas', () => {
     expect(selectTerrainAtlasTier(58, 128)).toBe(128);
     expect(selectTerrainAtlasTier(57, 128)).toBe(64);
     expect(selectTerrainAtlasTier(180, 64)).toBe(256);
+  });
+
+  it.each(['coast', 'hills'] as const)('varies %s by campaign while preserving all four cells', terrain => {
+    const first = createRegionalTerrainVariants('alder', 80);
+    const reopened = createRegionalTerrainVariants('alder', 80);
+    const second = createRegionalTerrainVariants('chalk', 80);
+    const sample = (select: typeof first) => Array.from({ length: 80 * 16 }, (_, i) =>
+      select(terrain, i % 80, 10 + Math.floor(i / 80)));
+    const variants = sample(first);
+    expect(new Set(variants)).toEqual(new Set([0, 1, 2, 3]));
+    expect(sample(reopened)).toEqual(variants);
+    expect(sample(second)).not.toEqual(variants);
+  });
+
+  it('breaks up straight runs of identical coast and hill stamps', () => {
+    const select = createRegionalTerrainVariants('alder', 0);
+    for (const terrain of ['coast', 'hills'] as const) {
+      for (let q = 2; q < 18; q++) {
+        for (let r = 2; r < 18; r++) {
+          for (const [dq, dr] of [[1, 0], [0, 1], [1, -1]] as const) {
+            const stamps = [0, 1, 2].map(step => select(terrain, q + step * dq, r + step * dr));
+            expect(new Set(stamps).size, `${terrain} at ${q},${r} along ${dq},${dr}`).toBeGreaterThan(1);
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps east and west render copies identical and leaves other biomes coordinate-based', () => {
+    const select = createRegionalTerrainVariants('chalk', 53);
+    for (const r of [0, 7, 15, 22]) {
+      for (const q of [0, 1, 51, 52]) {
+        expect(select('coast', q - 53, r)).toBe(select('coast', q, r));
+        expect(select('hills', q + 53, r)).toBe(select('hills', q, r));
+        expect(select('forest', q, r)).toBe(terrainAtlasVariant(q, r));
+      }
+    }
+  });
+
+  it('uses a fixed regional seed for campaigns without an identity', () => {
+    const legacy = createRegionalTerrainVariants(undefined, 53);
+    const empty = createRegionalTerrainVariants('', 53);
+    for (const q of [0, 5, 13, 32, 52]) {
+      expect(legacy('coast', q, 17)).toBe(empty('coast', q, 17));
+      expect(legacy('hills', q, 18)).toBe(empty('hills', q, 18));
+    }
   });
 
   it('selects the four canonical variants and skips the padded atlas gutters', () => {

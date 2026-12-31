@@ -250,7 +250,7 @@ describe('render-loop state publication (#1439 characterization)', () => {
     renderOnce(loop);
 
     // drawHexMap(ctx, map, camera, villagePositions, beastLairGlyphs, viewerId,
-    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion, visibleTiles, tier, coastalEdges)
+    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion, visibleTiles, tier, coastalEdges, terrainVariants)
     expect(rendererMocks.drawHexMap).toHaveBeenLastCalledWith(
       expect.anything(),
       first.map,
@@ -267,7 +267,9 @@ describe('render-loop state publication (#1439 characterization)', () => {
       expect.any(Array),
       expect.any(Number),
       expect.anything(),
+      expect.any(Function),
     );
+    const terrainVariants = rendererMocks.drawHexMap.mock.lastCall?.at(-1);
 
     const second = minimalState({ turn: 42 });
     loop.setGameState(second);
@@ -289,7 +291,12 @@ describe('render-loop state publication (#1439 characterization)', () => {
       expect.any(Array),
       expect.any(Number),
       expect.anything(),
+      terrainVariants,
     );
+
+    loop.setGameState({ ...second, gameId: 'new-campaign' });
+    renderOnce(loop);
+    expect(rendererMocks.drawHexMap.mock.lastCall?.at(-1)).not.toBe(terrainVariants);
   });
 
   it('resizeCanvas propagates the new viewport into the camera and resets the DPR transform', () => {

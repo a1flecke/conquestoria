@@ -7,7 +7,7 @@ import type { MapRenderer } from '@/application/ports';
 import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { drawFogOfWar } from './fog-renderer';
-import { selectTerrainAtlasTier, type TerrainAtlasTier } from './terrain/terrain-atlas';
+import { createRegionalTerrainVariants, selectTerrainAtlasTier, type TerrainAtlasTier, type TerrainVariantSelector } from './terrain/terrain-atlas';
 import { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawUnitPresentations } from './unit-renderer';
 import { drawCities, getVisibleCityBadgeSlots, getVisibleHexViewportCopies } from './city-renderer';
@@ -104,6 +104,7 @@ export class RenderLoop implements MapRenderer {
   /** Releases the current device-pixel-ratio media query; re-armed whenever the ratio changes. */
   private dprQueryUnsubscribe: (() => void) | null = null;
   private terrainAtlasTier?: TerrainAtlasTier;
+  private terrainVariants?: TerrainVariantSelector;
   private readonly coastalEdges = new CoastalEdgeCache();
   readonly camera: Camera;
   /** Timed effects. Private: enroll through `playEffect` so enrollment always invalidates. */
@@ -585,6 +586,11 @@ export class RenderLoop implements MapRenderer {
       this.seatRevision++;
     }
     this.curtainView = null;
+    const wrapWidth = state.map.wrapsHorizontally ? state.map.width : 0;
+    const previousWrapWidth = this.state?.map.wrapsHorizontally ? this.state.map.width : 0;
+    if (!this.terrainVariants || state.gameId !== this.state?.gameId || wrapWidth !== previousWrapWidth) {
+      this.terrainVariants = createRegionalTerrainVariants(state.gameId, wrapWidth);
+    }
     this.state = state;
     this.freightCourse = getFreightCourseForViewer(state, state.currentPlayer);
     this.worldPressurePresentation = getWorldPressurePresentationForViewer(state, state.currentPlayer);
@@ -867,6 +873,7 @@ export class RenderLoop implements MapRenderer {
       visibleTiles,
       this.terrainAtlasTier,
       this.coastalEdges,
+      this.terrainVariants,
     );
 
     // Draw rivers
