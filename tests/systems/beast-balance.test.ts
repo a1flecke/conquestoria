@@ -96,12 +96,11 @@ describe('#2333 F1: 13-era beast baseline against real catalog contemporaries', 
     }
 
     // Tier 1 (Giant Boar): 50–70% 1v1 in Era 1, and intentionally outgrown in late eras (no rubber-banding).
-    const era1Boar = rows.find(row => row.era === 1 && row.beastId === 'giant_boar');
-    expect(era1Boar).toBeDefined();
-    expect(era1Boar!.solo.winRate, 'era 1 giant_boar 1v1').toBeGreaterThanOrEqual(0.45);
-    expect(era1Boar!.solo.winRate, 'era 1 giant_boar 1v1').toBeLessThanOrEqual(0.70);
-    const lateBoar = rows.find(row => row.era === 11 && row.beastId === 'giant_boar');
-    expect(lateBoar!.solo.winRate, 'era 11 giant_boar stays early-era').toBeGreaterThanOrEqual(0.95);
+    const era1Boar = fixtureValue(rows.find(row => row.era === 1 && row.beastId === 'giant_boar'));
+    expect(era1Boar.solo.winRate, 'era 1 giant_boar 1v1').toBeGreaterThanOrEqual(0.45);
+    expect(era1Boar.solo.winRate, 'era 1 giant_boar 1v1').toBeLessThanOrEqual(0.70);
+    const lateBoar = fixtureValue(rows.find(row => row.era === 11 && row.beastId === 'giant_boar'));
+    expect(lateBoar.solo.winRate, 'era 11 giant_boar stays early-era').toBeGreaterThanOrEqual(0.95);
 
     // Tier 2–3 beasts stay threatening across every era they are awake: 25–45% 1v1, >=85% 3v1.
     const scaledMidTier = rows.filter(row => row.beastId !== 'giant_boar' && row.beastId !== 'ancient_dragon');
