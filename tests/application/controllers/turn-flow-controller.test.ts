@@ -1730,7 +1730,7 @@ describe('createTurnFlowController', () => {
       state.playthroughId = 'hs-campaign-1';
       let resolveSave!: () => void;
       const setReady = vi.fn();
-      let capturedOnReady: ((summary: Parameters<NonNullable<Parameters<typeof panelViews.turnFlow.handoff>[4]>['onReady']>[0]) => Promise<void> | void) | undefined;
+      let capturedOnReady: NonNullable<Parameters<typeof panelViews.turnFlow.handoff>[4]>['onReady'] | undefined;
       const deps = baseDeps(state, {
         saves: {
           autoSave: vi.fn(() => new Promise<void>(resolve => { resolveSave = resolve; })),

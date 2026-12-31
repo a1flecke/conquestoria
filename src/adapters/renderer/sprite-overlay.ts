@@ -283,6 +283,13 @@ export class SpriteOverlay {
 
   getActiveIds(): ReadonlySet<string> { return this._activeIds; }
 
+  /** Immediately evict all pooled sprite DOM nodes and hide the overlay (hot-seat curtain teardown, #2471). */
+  clear(): void {
+    this.clearPool();
+    this._activeIds.clear();
+    this.container.style.display = 'none';
+  }
+
   private clearPool(): void {
     for (const entry of this.pool.values()) entry.el.remove();
     this.pool.clear();

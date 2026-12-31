@@ -95,6 +95,10 @@ test.describe('hot-seat later stages are keyboard-complete', () => {
     const handoff = page.locator('#turn-handoff');
     await expect(handoff).toBeVisible({ timeout: 90_000 });
     await expect.poll(() => focusIsWithin(page, '#turn-handoff')).toBe(true);
+    // While the curtain is up, HUD is veiled and zero pooled sprites or seat markers leak (#2471).
+    await expect(page.locator('#hud')).toHaveText('');
+    await expect(page.locator('#hud')).toHaveAttribute('data-view-kind', 'curtain');
+    expect(await page.locator('#sprite-overlay [data-entity-id]').count()).toBe(0);
     // The button is disabled until the new campaign is saved, then takes focus itself. An earlier Enter does nothing.
     await expect(page.locator('#handoff-confirm')).toBeFocused({ timeout: 20_000 });
     await page.keyboard.press('Enter');

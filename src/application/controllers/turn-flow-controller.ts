@@ -7,9 +7,10 @@ import {
 } from '@/engine/turn/turn-cycling';
 import { resolveHotSeatPostSimulation } from '@/engine/turn/hotseat-outcome';
 import { beginNetworkPlansForVictimTurn } from '@/domain/networks';
-import { applyPendingChallengeForCiv } from '@/domain/civs';
+import { applyPendingChallengeForCiv, getCivilizationLiveness } from '@/domain/civs';
 import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';
 import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';
+import { buildCurtainView, type CurtainView } from '@/engine/views';
 import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { createTurnRequiredChoices } from './turn-required-choices';
 import { createTurnCityCapture } from './turn-city-capture';
@@ -54,6 +55,8 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
   /** From a handoff starting until a seat is revealed, the game concludes, or another campaign replaces it. */
   let veiledHandoff: { readonly playthroughId: string | undefined } | null = null;
   let handoffGeneration = 0;
+  let activeCurtainView: CurtainView | null = null;
+  let activeHandoffOverlay: ReturnType<TurnFlowControllerDeps['panelViews']['turnFlow']['handoff']> | null = null;
 
   function isHandoffVeiledForCurrentCampaign(): boolean {
     if (!veiledHandoff) return false;
@@ -64,9 +67,58 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     return true;
   }
 
+  function isLivingHumanSeat(state: GameState, civId: string | null): civId is string {
+    if (!civId || state.gameOver) return false;
+    const civ = state.civilizations[civId];
+    return Boolean(civ?.isHuman && getCivilizationLiveness(state, civId).living);
+  }
+
+  function enterCurtainForHandoff(state: GameState, incomingSeatId: string | null): CurtainView {
+    const curtain = buildCurtainView(state, incomingSeatId);
+    activeCurtainView = curtain;
+    roundReplay.invalidateReplay();
+    selection.clear();
+    selection.setPirateSelection(null, null);
+    deps.deselectUnit();
+    deps.panelViews.worldThreat.closePirateWaters(uiLayer);
+    closePanelsForHandoff();
+    deps.closeOutlinerForHandoff?.();
+    ceremonies.clearForHandoff();
+    notifier.clearForHandoff?.();
+    deps.clearHudForHandoff?.(curtain);
+    deps.panelViews.city.closeStrategicLaunch(uiLayer);
+    renderLoop.clearHighlights?.();
+    renderLoop.setJourneyPath?.(null);
+    renderLoop.setKeyboardCursor?.(null);
+    renderLoop.setSelectedUnitId?.(null);
+    renderLoop.setSelectedPirateFactionId(null);
+    renderLoop.setStrategicLaunchPreview(null);
+    renderLoop.enterCurtain?.(curtain);
+    audio.stopPirateAmbience('player-changed');
+    audio.stopNaturalWonderAmbient?.('player-changed');
+    audio.setMasterVolume(0);
+    return curtain;
+  }
+
+  function cancelActiveHandoff(): void {
+    handoffGeneration++;
+    veiledHandoff = null;
+    activeCurtainView = null;
+    const overlay = activeHandoffOverlay;
+    activeHandoffOverlay = null;
+    overlay?.remove();
+    roundReplay.invalidateReplay();
+  }
+
+  function getActiveCurtainView(): CurtainView | null {
+    return activeCurtainView;
+  }
+
   function enterViewerTurn(nextSlotId: string): void {
     handoffGeneration++;
     veiledHandoff = null;
+    activeCurtainView = null;
+    activeHandoffOverlay = null;
     centerOnCurrentPlayer();
     session.commit(session.getState());
     deps.scanBeastSightings();
@@ -113,16 +165,9 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       ? null
       : getNextActiveHumanPlayerId(preSimulationState, previousHumanId);
     const nextPlayer = hotSeat.players.find(player => player.slotId === resolvedNextSlotId);
-    deps.panelViews.worldThreat.closePirateWaters(uiLayer);
-    closePanelsForHandoff();
-    ceremonies.clearForHandoff();
-    renderLoop.setSelectedPirateFactionId(null);
-    deps.panelViews.city.closeStrategicLaunch(uiLayer);
-    renderLoop.setStrategicLaunchPreview(null);
-    audio.stopPirateAmbience('player-changed');
-    audio.setMasterVolume(0);
     deps.setBlockingOverlay('turn-handoff');
     roundPresentationGate.suppress();
+    enterCurtainForHandoff(preSimulationState, resolvedNextSlotId);
     let readyState: 'pending' | 'started' = 'pending';
     const controller = deps.panelViews.turnFlow.handoff(
       uiLayer,
@@ -133,10 +178,20 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         initiallyReady: false,
         preparingLabel: 'Preparing next turn…',
         onReady: async summary => {
-          if (readyState !== 'pending' || !resolvedNextSlotId || !isCurrentHandoff()) return;
+          if (readyState !== 'pending' || !resolvedNextSlotId || !isCurrentHandoff()) return false;
+          const liveBeforeAck = session.getState();
+          if (liveBeforeAck.gameOver) {
+            readyState = 'started';
+            controller.remove();
+            concludeHandoff();
+            return true;
+          }
+          if (liveBeforeAck.currentPlayer !== resolvedNextSlotId || !isLivingHumanSeat(liveBeforeAck, resolvedNextSlotId)) {
+            return false;
+          }
           readyState = 'started';
           const acknowledgement = acknowledgeTurnHandoffSummary(
-            session.getState(),
+            liveBeforeAck,
             resolvedNextSlotId,
             summary,
           );
@@ -152,7 +207,11 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           } catch {
             acknowledgementFailed = true;
           }
-          if (!isCurrentHandoff()) return;
+          if (!isCurrentHandoff()) return false;
+          const liveBeforeReveal = session.getState();
+          if (liveBeforeReveal.currentPlayer !== resolvedNextSlotId || !isLivingHumanSeat(liveBeforeReveal, resolvedNextSlotId)) {
+            return false;
+          }
           enterViewerTurn(resolvedNextSlotId);
           if (acknowledgement.playStrategicWarningAudio) {
             bus.emit('ai:strategic-warning-audio', {
@@ -163,15 +222,19 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
           if (acknowledgementFailed) {
             deps.showNotification('Turn opened, but its summary may repeat after reload.', 'warning');
           }
+          return true;
         },
       },
     );
+    activeHandoffOverlay = controller;
 
     /** A handoff that ends in the game's conclusion: unmute and unsuppress before the shared conclusion screen. */
     const concludeHandoff = (): void => {
       if (!isCurrentHandoff()) return;
       handoffGeneration++;
       veiledHandoff = null;
+      activeCurtainView = null;
+      activeHandoffOverlay = null;
       roundPresentationGate.resume();
       audio.setMasterVolume(userSettingsStore.getMasterVolume());
       deps.setBlockingOverlay(null);
@@ -179,6 +242,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     };
 
     const returnToSaves = (): void => {
+      cancelActiveHandoff();
       roundPresentationGate.resume();
       deps.reloadPage();
     };
@@ -198,7 +262,10 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       try {
         await deps.saves.autoSave(session.getState());
         if (!isCurrentHandoff()) return;
-        controller.setReady(session.getState());
+        const latestState = session.getState();
+        activeCurtainView = buildCurtainView(latestState, resolvedNextSlotId);
+        renderLoop.enterCurtain?.(activeCurtainView);
+        controller.setReady(latestState);
       } catch {
         if (!isCurrentHandoff()) return;
         controller.setError(
@@ -261,6 +328,8 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
         }
         resolvedNextSlotId = outcome.state.currentPlayer;
         const recipient = hotSeat.players.find(player => player.slotId === resolvedNextSlotId);
+        activeCurtainView = buildCurtainView(outcome.state, resolvedNextSlotId);
+        renderLoop.enterCurtain?.(activeCurtainView);
         controller.setRecipient(outcome.state, resolvedNextSlotId, recipient?.name ?? 'Player');
         return;
       }
@@ -307,6 +376,8 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       }
       resolvedNextSlotId = outcome.state.currentPlayer;
       const recipient = hotSeat.players.find(player => player.slotId === resolvedNextSlotId);
+      activeCurtainView = buildCurtainView(outcome.state, resolvedNextSlotId);
+      renderLoop.enterCurtain?.(activeCurtainView);
       controller.setRecipient(outcome.state, resolvedNextSlotId, recipient?.name ?? 'Player');
     });
     void simulate();
@@ -473,6 +544,9 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
     endTurn,
     followEndTurns,
     beginHotSeatHandoff,
+    enterCurtainForHandoff,
+    cancelActiveHandoff,
+    getActiveCurtainView,
     enterViewerTurn,
     closePanelsForHandoff,
     beginNetworkPlansForCurrentViewer,

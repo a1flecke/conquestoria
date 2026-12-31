@@ -708,7 +708,7 @@ export interface CeremonyPanelViews {
 export interface TurnHandoffOptions {
   initiallyReady: boolean;
   preparingLabel?: 'Preparing next turn…' | 'Saving campaign…';
-  onReady: (summary: TurnSummary) => Promise<void> | void;
+  onReady: (summary: TurnSummary) => Promise<boolean | void> | boolean | void;
 }
 
 /** The open hot-seat handoff screen: the turn flow binds its recipient and readiness as the round settles. */

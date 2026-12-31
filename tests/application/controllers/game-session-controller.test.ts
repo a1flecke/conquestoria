@@ -80,6 +80,7 @@ function fakeAudio(overrides: Partial<GameSessionAudio> = {}): GameSessionAudio 
 function fakeHud(): HudController {
   return {
     update: vi.fn(),
+    clearForHandoff: vi.fn(),
     setMapViewportInsets: vi.fn(),
     placeAirDefenseButton: vi.fn(),
     ensureDrawerMounted: vi.fn(),
@@ -724,6 +725,26 @@ describe('GameSessionController', () => {
           'Progress could not be saved while the game was in the background. Save your game from the menu.',
           'warning',
         );
+
+        // 5. Restoring the tab while veiled (handoff curtain active) must NOT leak background-save toasts (#2471)
+        vi.mocked(deps.showNotification).mockClear();
+        visibility.mockReturnValue('hidden');
+        syncSpy.mockReturnValueOnce({
+          ok: false,
+          code: 'quota-exceeded',
+          message: 'quota exceeded',
+          latencyMs: 1,
+        });
+        vi.mocked(saveManager.autoSave).mockRejectedValueOnce(new Error('quota'));
+        document.dispatchEvent(new Event('visibilitychange'));
+        await Promise.resolve();
+        await Promise.resolve();
+
+        deps.roundPresentationGate.suppress();
+        visibility.mockReturnValue('visible');
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(deps.showNotification).not.toHaveBeenCalled();
+        deps.roundPresentationGate.resume();
       } finally {
         vi.unstubAllGlobals();
         visibility.mockRestore();

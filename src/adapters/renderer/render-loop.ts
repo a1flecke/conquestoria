@@ -1,5 +1,6 @@
 import { requireIndex } from '@/kernel/record-entry';
 import type { GameState, HexCoord, Unit } from '@/core/types';
+import type { CurtainView } from '@/engine/views';
 import { getVisibility, type ViewerCombatPresentation, type VisibilityMap } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
@@ -27,30 +28,14 @@ import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
 import { buildUnitMapPresentations, getDamage } from './unit-map-presentation';
-import {
-  CIVTYPE_TO_FACTION,
-  civTypeToFaction,
-} from './civilization-visual-family';
+import { CIVTYPE_TO_FACTION, civTypeToFaction } from './civilization-visual-family';
 import { buildTerrainLabelSuppressionSet } from './terrain-label-presentation';
-import {
-  buildPirateHeadquartersMapPresentation,
-  buildPirateHeadquartersSpriteEntities,
-  drawPirateHeadquartersMapPresentation,
-} from './pirate-headquarters-presentation';
+import { buildPirateHeadquartersMapPresentation, buildPirateHeadquartersSpriteEntities, drawPirateHeadquartersMapPresentation } from './pirate-headquarters-presentation';
 import { PirateSpriteStateController, DEATH_STATE_MS } from './pirate-sprite-state';
 import type { CombatResult } from '@/core/types';
-import {
-  getWorldPressurePresentationForViewer,
-  type WorldPressurePresentation,
-} from '@/systems/world-pressure-presentation';
-import {
-  getLoyaltyPressurePresentationForViewer,
-  type LoyaltyPressurePresentation,
-} from '@/systems/loyalty-pressure-presentation';
-import {
-  getReligionBadgePresentationForViewer,
-  type ReligionBadgePresentation,
-} from '@/systems/religion-badge-presentation';
+import { getWorldPressurePresentationForViewer, type WorldPressurePresentation } from '@/systems/world-pressure-presentation';
+import { getLoyaltyPressurePresentationForViewer, type LoyaltyPressurePresentation } from '@/systems/loyalty-pressure-presentation';
+import { getReligionBadgePresentationForViewer, type ReligionBadgePresentation } from '@/systems/religion-badge-presentation';
 import { drawAirDefenseOverlay } from './air-defense-overlay';
 import { drawSupplyOverlay } from './supply-overlay-renderer';
 import { drawBorderTensionOverlay } from './border-tension-overlay-renderer';
@@ -60,10 +45,7 @@ import { drawStrategicLaunchPreviewOverlay } from './strategic-launch-overlay-re
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import { drawStampedeRouteOverlay } from './stampede-route-overlay';
 import { getHerdRoutePresentationForViewer, type HerdRoutePresentation } from '@/systems/stampede-route-system';
-import {
-  getKnownAirDefenseProviders,
-  type ResolvedAirDefenseProvider,
-} from '@/systems/air-defense-system';
+import { getKnownAirDefenseProviders, type ResolvedAirDefenseProvider } from '@/systems/air-defense-system';
 
 export { CIVTYPE_TO_FACTION, civTypeToFaction };
 
@@ -127,6 +109,8 @@ export class RenderLoop implements MapRenderer {
   /** Timed effects. Private: enroll through `playEffect` so enrollment always invalidates. */
   private readonly timeline: AnimationSystem;
   private generation = 0;
+  private seatRevision = 0;
+  private curtainView: CurtainView | null = null;
   private readonly unsubscribers: Array<() => void> = [];
   private state: GameState | null = null;
   private freightCourse?: FreightCoursePresentation;
@@ -206,11 +190,33 @@ export class RenderLoop implements MapRenderer {
 
   // Read-only geometry of what is drawn (the published state, its viewer, this camera); the e2e harness clicks on it.
   visibleHexCopies(coord: HexCoord): Array<{ x: number; y: number }> {
-    return this.state ? getVisibleHexViewportCopies(this.state, this.camera, this.state.currentPlayer, coord) : [];
+    return this.state && !this.curtainView ? getVisibleHexViewportCopies(this.state, this.camera, this.state.currentPlayer, coord) : [];
   }
 
   cityBadgeSlots(cityId: string, slot: CityBadgeSlot): CityBadgeSlotLayout[] {
-    return this.state ? getVisibleCityBadgeSlots(this.state, this.camera, this.state.currentPlayer, cityId, slot) : [];
+    return this.state && !this.curtainView ? getVisibleCityBadgeSlots(this.state, this.camera, this.state.currentPlayer, cityId, slot) : [];
+  }
+
+  getCurtainView(): CurtainView | null { return this.curtainView; }
+  getSeatRevision(): number { return this.seatRevision; }
+
+  /** Tear down outgoing seat visuals, caches, pooled sprites and canvas pixels, publishing only `CurtainView` (#2471). */
+  enterCurtain(curtain: CurtainView): void {
+    this.curtainView = curtain;
+    this.seatRevision++;
+    this.selectedUnitId = null; this.selectedPirateFactionId = null; this.highlights = []; this.journeyPath = null;
+    this.keyboardCursor = null; this.strategicLaunchPreview = null; this.freightCourse = undefined;
+    this.worldPressurePresentation = { cityBadges: [], statusLinesByCivId: {} }; this.herdRoutePresentation = { routes: [] };
+    this.loyaltyPressurePresentation = { cityBadges: [] }; this.religionBadgePresentation = { cityBadges: [] };
+    this.airDefenseOverlayProviders = []; this.supplyOverlayPresentation = { tiles: [], sources: [] };
+    this.borderTensionPresentation = EMPTY_BORDER_TENSION_PRESENTATION;
+    this.unitDeathSnapshots.clear(); this.pirateLandmarkDeathSnapshots.clear(); this.pirateSpriteState.clear();
+    this.timeline.clear(); this.unitMovementAnimations = []; this.camera.vx = 0; this.camera.vy = 0;
+    this.spriteOverlay?.clear();
+    const { width, height } = this.canvas.getBoundingClientRect();
+    this.ctx.clearRect(0, 0, width, height);
+    this.overlayStale = true; this.lastPaint = null;
+    this.invalidate();
   }
 
   private strategicLaunchPreview: StrategicLaunchPreviewPresentation | null = null;
@@ -237,6 +243,7 @@ export class RenderLoop implements MapRenderer {
   }
 
   setSelectedUnitId(unitId: string | null): void {
+    if (this.curtainView && unitId !== null) return;
     this.selectedUnitId = unitId;
     this.invalidate();
   }
@@ -250,6 +257,7 @@ export class RenderLoop implements MapRenderer {
    * trade-line unit delivering goods on route arrival) -- same transient mechanism
    * as applyCombatVisual's attack/hurt, just a different trigger. */
   applyDeliveryVisual(unitId: string, nowMs = performance.now()): void {
+    if (this.curtainView) return;
     this.pirateSpriteState.apply({ type: 'work', entityId: unitId }, nowMs);
     this.invalidate();
   }
@@ -259,6 +267,7 @@ export class RenderLoop implements MapRenderer {
     presentationOrNowMs?: ViewerCombatPresentation | number,
     nowMsArg?: number,
   ): void {
+    if (this.curtainView) return;
     const presentation = typeof presentationOrNowMs === 'object' ? presentationOrNowMs : undefined;
     const nowMs = typeof presentationOrNowMs === 'number' ? presentationOrNowMs : (nowMsArg ?? performance.now());
     if (presentation && !presentation.attackerVisible && !presentation.defenderVisible) return;
@@ -317,11 +326,13 @@ export class RenderLoop implements MapRenderer {
   }
 
   setKeyboardCursor(coord: HexCoord | null): void {
+    if (this.curtainView && coord !== null) return;
     this.keyboardCursor = coord ? { ...coord } : null;
     this.invalidate();
   }
 
   setJourneyPath(path: HexCoord[] | null): void {
+    if (this.curtainView && path !== null) return;
     this.journeyPath = path;
     this.invalidate();
   }
@@ -350,7 +361,7 @@ export class RenderLoop implements MapRenderer {
   private disposed = false;
 
   private queueUnitMovement(unit: Unit, path: HexCoord[], onComplete: (() => void) | undefined, detachedFromState: boolean): void {
-    if (this.disposed) return;
+    if (this.disposed || this.curtainView) return;
     const superseded = this.unitMovementAnimations.filter(a => a.unit.id === unit.id).flatMap(a => (a.onComplete ? [a.onComplete] : []));
     this.unitMovementAnimations = this.unitMovementAnimations.filter(a => a.unit.id !== unit.id);
     if (!this.state || path.length < 2) {
@@ -415,7 +426,7 @@ export class RenderLoop implements MapRenderer {
     data: EffectAnimationData,
     onComplete?: () => void,
   ): string {
-    if (this.disposed) return '';
+    if (this.disposed || this.curtainView) return '';
     const id = this.timeline.add(type, duration, data, onComplete);
     this.invalidate();
     return id;
@@ -570,6 +581,10 @@ export class RenderLoop implements MapRenderer {
       retiredCallbacks = this.unitMovementAnimations.flatMap(a => (a.onComplete ? [a.onComplete] : []));
       this.unitMovementAnimations = [];
     }
+    if (this.curtainView || (this.state && this.state.currentPlayer !== state.currentPlayer) || (prevKey !== null && nextKey !== null && prevKey !== nextKey)) {
+      this.seatRevision++;
+    }
+    this.curtainView = null;
     this.state = state;
     this.freightCourse = getFreightCourseForViewer(state, state.currentPlayer);
     this.worldPressurePresentation = getWorldPressurePresentationForViewer(state, state.currentPlayer);
@@ -651,7 +666,7 @@ export class RenderLoop implements MapRenderer {
    */
   private ambientOnlyRegion(generation: number): readonly PaintBounds[] | null {
     const previous = this.lastPaint;
-    if (!previous?.ambientRegion || !this.state) return null;
+    if (!previous?.ambientRegion || !this.state || this.curtainView) return null;
     if (generation !== previous.generation || this.camera.isMoving()) return null;
     if (this.unitMovementAnimations.length > 0 || this.timeline.hasActive()) return null;
     if (this.overlayStale || this.pirateSpriteState.nextExpiryMs() !== null) return null;
@@ -765,6 +780,9 @@ export class RenderLoop implements MapRenderer {
   }
 
   private render(ambientRepaintRegion?: readonly PaintBounds[]): void {
+    const { width, height } = this.canvas.getBoundingClientRect();
+    this.ctx.clearRect(0, 0, width, height);
+    if (this.curtainView) { this.spriteOverlay?.clear(); return; }
     if (!this.state) return;
     // Read before advancing: a completion callback that invalidates must force the next sync.
     const generationAtPaint = this.generation;
@@ -774,9 +792,6 @@ export class RenderLoop implements MapRenderer {
     const viewerTechs = new Set<string>(
       this.state.civilizations[viewerId]?.techState.completed ?? []
     );
-
-    const { width, height } = this.canvas.getBoundingClientRect();
-    this.ctx.clearRect(0, 0, width, height);
 
     // Background
     this.ctx.fillStyle = '#1a1a2e';

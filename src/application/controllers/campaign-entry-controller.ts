@@ -30,6 +30,7 @@ import { RoundPresentationGate } from '@/application/presentation/round-presenta
 import { createNewGame, createHotSeatGame } from '@/engine/setup/game-state';
 import { applyPersistedUserSettings, applyCouncilTalkLevelOverride } from '@/application/settings-merge';
 import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';
+import { getCivilizationLiveness } from '@/domain/civs';
 
 export interface CampaignEntryController {
   enterCampaign(state: GameState, message: string, persistBeforeReady?: boolean): Promise<void> | null;
@@ -50,7 +51,7 @@ export interface CampaignEntryControllerDeps {
   readonly bus: EventBus;
   readonly roundPresentationGate: RoundPresentationGate;
   readonly host: Pick<PanelHost, 'setBlockingOverlay'>;
-  readonly turnFlow: Pick<TurnFlowController, 'handleVictoryIfNeeded' | 'closePanelsForHandoff'>;
+  readonly turnFlow: Pick<TurnFlowController, 'handleVictoryIfNeeded' | 'closePanelsForHandoff'> & Partial<Pick<TurnFlowController, 'enterCurtainForHandoff' | 'cancelActiveHandoff'>>;
   readonly userSettingsStore: Pick<UserSettingsStore, 'getPersisted' | 'refresh' | 'getMasterVolume' | 'setCustomCivilizations' | 'getOverrides'>;
   readonly getElementById: (id: string) => HTMLElement | null;
   readonly showNotification: (message: string, type?: 'info' | 'success' | 'warning') => void;
@@ -81,6 +82,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
     persistBeforeReady: boolean = false,
   ): Promise<void> | null {
     releaseActiveEntryHandoff();
+    deps.turnFlow.cancelActiveHandoff?.();
     const flowGeneration = ++entryFlowGeneration;
     deps.getElementById('save-panel')?.remove();
     deps.unpublished.adopt(applyPersistedUserSettings(state, deps.userSettingsStore.getPersisted()), 'pre-world-entry');
@@ -96,11 +98,15 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
       return spritesReady;
     }
 
-    deps.audio.setMasterVolume(0);
-    deps.turnFlow.closePanelsForHandoff();
     const player = hotSeat.players.find(candidate => candidate.slotId === deps.session.getState().currentPlayer);
     deps.host.setBlockingOverlay('turn-handoff');
     deps.roundPresentationGate.suppress();
+    if (deps.turnFlow.enterCurtainForHandoff) {
+      deps.turnFlow.enterCurtainForHandoff(deps.session.getState(), deps.session.getState().currentPlayer);
+    } else {
+      deps.audio.setMasterVolume(0);
+      deps.turnFlow.closePanelsForHandoff();
+    }
     let readyState: 'pending' | 'started' = 'pending';
     let handoffReleased = false;
     let controller: ReturnType<typeof deps.panelViews.turnFlow.handoff> | undefined;
@@ -125,11 +131,16 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
           initiallyReady: !persistBeforeReady,
           preparingLabel: 'Saving campaign…',
           onReady: async summary => {
-            if (readyState !== 'pending' || entryFlowGeneration !== flowGeneration) return;
+            if (readyState !== 'pending' || entryFlowGeneration !== flowGeneration) return false;
+            const liveState = deps.session.getState();
+            const viewerId = liveState.currentPlayer;
+            const viewerCiv = liveState.civilizations[viewerId];
+            if (liveState.gameOver || !viewerCiv?.isHuman || !getCivilizationLiveness(liveState, viewerId).living) {
+              return false;
+            }
             readyState = 'started';
-            const viewerId = deps.session.getState().currentPlayer;
             const acknowledgement = acknowledgeTurnHandoffSummary(
-              deps.session.getState(),
+              liveState,
               viewerId,
               summary,
             );
@@ -144,7 +155,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
               reportHandledFailure(error, 'campaign-entry:acknowledge-autosave', 'save-failure');
               // Entry persistence already succeeded; acknowledgement may safely retry later.
             }
-            if (entryFlowGeneration !== flowGeneration) return;
+            if (entryFlowGeneration !== flowGeneration) return false;
             releaseHandoffResources(false);
             reportEntryFailure(deps.startGame());
             if (acknowledgement.playStrategicWarningAudio) {
@@ -154,6 +165,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
               });
             }
             deps.showNotification(message, 'info');
+            return true;
           },
         },
       );
@@ -213,6 +225,7 @@ export function createCampaignEntryController(deps: CampaignEntryControllerDeps)
 
   async function showStartSavePanel(): Promise<void> {
     releaseActiveEntryHandoff();
+    deps.turnFlow.cancelActiveHandoff?.();
     const savePanelGeneration = ++entryFlowGeneration;
     let saveLoadInFlight = false;
     const runSingleFlightLoad = async (work: () => Promise<void>): Promise<void> => {

@@ -24,6 +24,7 @@ export interface GlobalShortcutsDeps {
   readonly selection: SelectionStore;
   readonly router: PanelRouter;
   readonly notifier: Notifier;
+  readonly isInteractionBlocked?: () => boolean;
 }
 
 function isTypingTarget(target: EventTarget | null): boolean {
@@ -48,6 +49,9 @@ export function installGlobalShortcuts(deps: GlobalShortcutsDeps): () => void {
   const handler = (event: Event): void => {
     const keyboardEvent = event as KeyboardEvent;
     if (keyboardEvent.metaKey || keyboardEvent.ctrlKey || keyboardEvent.altKey) {
+      return;
+    }
+    if (deps.isInteractionBlocked?.()) {
       return;
     }
     if (isTypingTarget(keyboardEvent.target) || isInsideDialog(keyboardEvent.target)) {

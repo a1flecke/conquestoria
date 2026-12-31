@@ -22,6 +22,7 @@ import type { TurnFlowController, TurnFlowControllerDeps, AIMoveRecord } from '.
 export interface TurnRoundReplay {
   captureAIMoves: TurnFlowController['captureAIMoves'];
   replayAIMoves: TurnFlowController['replayAIMoves'];
+  invalidateReplay: () => void;
   runCurrentCompletedRound: TurnFlowController['runCurrentCompletedRound'];
 }
 
@@ -150,5 +151,11 @@ export function createTurnRoundReplay(deps: TurnFlowControllerDeps): TurnRoundRe
     }
   }
 
-  return { captureAIMoves, replayAIMoves, runCurrentCompletedRound: state => runCampaignRound(state, bus) };
+  function invalidateReplay(): void {
+    replayGeneration++;
+    replayedMoveKeys.clear();
+    lastReplayScopeKey = '';
+  }
+
+  return { captureAIMoves, replayAIMoves, invalidateReplay, runCurrentCompletedRound: state => runCampaignRound(state, bus) };
 }

@@ -58,6 +58,12 @@ export const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQue
 export function fakeRenderer(overrides: Partial<TurnFlowRenderer> = {}): TurnFlowRenderer {
   return {
     setGameState: vi.fn(),
+    enterCurtain: vi.fn(),
+    getCurtainView: vi.fn(() => null),
+    clearHighlights: vi.fn(),
+    setJourneyPath: vi.fn(),
+    setKeyboardCursor: vi.fn(),
+    setSelectedUnitId: vi.fn(),
     animateUnitMove: vi.fn((_unit, _path, done) => done()),
     setSelectedPirateFactionId: vi.fn(),
     setStrategicLaunchPreview: vi.fn(),
@@ -71,6 +77,7 @@ function fakeAudio(overrides: Partial<TurnFlowAudio> = {}): TurnFlowAudio {
     playCue: vi.fn(),
     setMasterVolume: vi.fn(),
     stopPirateAmbience: vi.fn(),
+    stopNaturalWonderAmbient: vi.fn(),
     ...overrides,
   };
 }
@@ -106,7 +113,9 @@ export function baseDeps(state: GameState, overrides: Partial<TurnFlowController
         showVictoryPanel(uiLayer, options);
       }),
     },
-    notifier: { withHappenedTurn: (_turn, fn) => fn() },
+    notifier: { withHappenedTurn: (_turn, fn) => fn(), clearForHandoff: vi.fn() },
+    clearHudForHandoff: vi.fn(),
+    closeOutlinerForHandoff: vi.fn(),
     userSettingsStore: { getMasterVolume: () => 0.8 },
     getElementById: id => elements.get(id) ?? null,
     getNetworkIntentPanel: () => null,
