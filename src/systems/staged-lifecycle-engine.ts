@@ -13,18 +13,12 @@
 // `handleCityLeftCiv`-shaped helper decides what "invalidated" means for its
 // own records — see event-chain-lifecycle.ts's header comment).
 import type { GameState } from '@/core/types';
-import type { CommandOutcome, EventBus, PendingEvent } from '@/kernel/event-bus';
+import type { CommandOutcome, PendingEvent } from '@/kernel/event-bus';
 
 export interface StagedLifecycleAccessor<TRecord> {
   get: (state: GameState) => Record<string, TRecord> | undefined;
   set: (state: GameState, records: Record<string, TRecord>) => GameState;
 }
-
-export type StagedLifecycleTick<TRecord> = (
-  state: GameState,
-  record: TRecord,
-  bus: EventBus,
-) => { record: TRecord | null; state: GameState };
 
 export type StagedLifecycleOutcomeTick<TRecord> = (
   state: GameState,
@@ -39,28 +33,6 @@ export type StagedLifecycleOutcomeTick<TRecord> = (
  * insertion order (which is not itself a determinism guarantee across a
  * save/reload boundary).
  */
-export function runStagedLifecycleTurn<TRecord>(
-  state: GameState,
-  bus: EventBus,
-  accessor: StagedLifecycleAccessor<TRecord>,
-  tick: StagedLifecycleTick<TRecord>,
-): GameState {
-  let nextState = state;
-  const ids = Object.keys(accessor.get(state) ?? {}).sort();
-  for (const id of ids) {
-    const record = accessor.get(nextState)?.[id];
-    if (!record) continue;
-    const { record: updated, state: tickedState } = tick(nextState, record, bus);
-    const records: Record<string, TRecord> = { ...(accessor.get(tickedState) ?? {}) };
-    if (updated) {
-      records[id] = updated;
-    } else {
-      delete records[id];
-    }
-    nextState = accessor.set(tickedState, records);
-  }
-  return nextState;
-}
 
 export function runStagedLifecycleTurnOutcome<TRecord>(
   state: GameState,
