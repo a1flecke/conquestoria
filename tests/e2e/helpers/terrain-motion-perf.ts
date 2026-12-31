@@ -1,3 +1,4 @@
+import { preloadGeoMapData } from '../../helpers/geo-map-data';
 import { owned } from '../../helpers/owned-state';
 import { expect, type CDPSession, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
@@ -8,9 +9,11 @@ import type { HexCoord, HexTile } from '../../../src/core/types';
 import { hexDistance } from '../../../src/kernel/deterministic-hex-plane';
 import { hexKey, hexToPixel, mapDistance, mapNeighbors } from '../../../src/kernel/hex-utils';
 import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
-import { loadGeoMapData, setGeoMapDataFetcher } from '@/domain/world/geo-map-data.queries';
+import type { GeographicMapScript } from '@/domain/world/geo-map-data.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import newWorldData from '../../../src/domain/world/geo-data/new-world-map.json';
+import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
+import { getTileYield } from '@/domain/cities/tile-yield.queries';
+import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
 import { clickVisibleHex } from './canvas-interaction';
 import { rendererRssMb } from './campaign-start-perf';
 import { continueCrowdedCampaign, installIdleCampaignFixture, readSpriteLoads } from './renderer-idle-perf';
@@ -21,7 +24,13 @@ interface PaintSample {
   inputToPaint?: number;
 }
 
-export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore';
+export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river';
+type GeographicReview = {
+  script: GeographicMapScript;
+  size: 'small' | 'medium' | 'large';
+  situation?: 'move' | 'battle' | 'adjacent-battle' | 'fog';
+  survey?: 'north' | 'south';
+};
 type MovementFixture = {
   save: string;
   id: string;
@@ -29,14 +38,13 @@ type MovementFixture = {
   targets: readonly HexCoord[];
   wrapWidth: number;
   shore?: HexCoord;
+  longRiver?: { from: HexCoord; to: HexCoord };
+  landmarks?: readonly HexCoord[];
 };
 
 async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Promise<MovementFixture> {
   const coastal = fixture === 'new-world-shore';
-  if (coastal) {
-    setGeoMapDataFetcher(async () => newWorldData);
-    await loadGeoMapData('new-world');
-  }
+  if (coastal) await preloadGeoMapData('new-world');
   const state = createNewGame({
     civType: 'rome', seed: `terrain-${fixture}-2378`, mapSize: 'large',
     mapScript: coastal ? 'new-world' : 'procedural', opponentCount: 2,
@@ -63,18 +71,7 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
     if (coastal && !shore) continue;
     const end = mapNeighbors(map, to).find(coord => mapDistance(map, from, coord) === 2 && available(tileAt(coord)));
     if (!end) continue;
-    const viewer = owned(state.civilizations, state.currentPlayer);
-    const unit = createUnit(coastal ? 'galley' : 'scout', viewer.id, from, state.idCounters);
-    const settler = viewer.units.map(id => state.units[id]).find(piece => piece?.type === 'settler');
-    if (!settler) throw new Error('A turn-one review save requires a surviving settler');
-    for (const id of viewer.units) delete state.units[id];
-    // The load flow centers the first owned unit, and save serialization sorts IDs.
-    // Keep the original starting ID on the movement unit and the new ID on the reserve settler.
-    const startingUnit = { ...unit, id: settler.id };
-    const reserveSettler = { ...settler, id: unit.id };
-    state.units[startingUnit.id] = startingUnit;
-    state.units[reserveSettler.id] = reserveSettler;
-    viewer.units = [startingUnit.id, reserveSettler.id];
+    const { viewer, startingUnit } = positionReviewUnit(state, coastal ? 'galley' : 'scout', from);
     if (!coastal) {
       for (const coord of [from, to, end]) owned(state.map.tiles, hexKey(coord)).hasRoad = true;
     }
@@ -91,6 +88,104 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
     };
   }
   throw new Error(`No usable movement path for the ${fixture} fixture`);
+}
+
+function positionReviewUnit(state: ReturnType<typeof createNewGame>, type: 'scout' | 'galley' | 'warrior', from: HexCoord) {
+  const viewer = owned(state.civilizations, state.currentPlayer);
+  const unit = createUnit(type, viewer.id, from, state.idCounters);
+  const settler = viewer.units.map(id => state.units[id]).find(piece => piece?.type === 'settler');
+  if (!settler) throw new Error('A turn-one review save requires a surviving settler');
+  for (const id of viewer.units) delete state.units[id];
+  // Continue centers the first owned unit. Preserve the ID order across serialization.
+  const startingUnit = { ...unit, id: settler.id };
+  const reserveSettler = { ...settler, id: unit.id };
+  state.units[startingUnit.id] = startingUnit;
+  state.units[reserveSettler.id] = reserveSettler;
+  viewer.units = [startingUnit.id, reserveSettler.id];
+  return { viewer, startingUnit };
+}
+
+async function buildGeographicReview({ script, size, situation, survey }: GeographicReview): Promise<MovementFixture> {
+  await preloadGeoMapData(script);
+  const state = createNewGame({
+    civType: 'rome', seed: 'terrain-geographic-river-2381', mapSize: size, mapScript: script,
+    opponentCount: 2, gameTitle: `River endpoints: ${script} ${size}`,
+  });
+  const { map } = state;
+  if (survey) {
+    const start = survey === 'north' ? { q: 44, r: 21 } : { q: 63, r: 46 };
+    const rivers = map.rivers.filter(({ from, to }) => survey === 'north' ? from.r < 30 && to.r < 30
+      : from.r > 40 && to.r > 40);
+    expect(rivers).toHaveLength(3);
+    const { viewer, startingUnit } = positionReviewUnit(state, 'scout', start);
+    for (const key of Object.keys(map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
+    delete state.opponentChallenge;
+    delete state.saveSchemaVersion;
+    return {
+      save: JSON.stringify(state), id: startingUnit.id, start, targets: [], wrapWidth: 0,
+      landmarks: rivers.flatMap(({ from, to }) => [from, to]),
+    };
+  }
+  const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+  for (const river of map.rivers) {
+    const { from, to } = river;
+    const distance = mapDistance(map, from, to);
+    if (distance <= 1 || distance > 4 || distance !== hexDistance(from, to)) continue;
+    const midpointNeighbor = mapNeighbors(map, from).find(coord => {
+      const tile = map.tiles[hexKey(coord)];
+      return tile && ['grassland', 'plains', 'forest', 'hills', 'desert'].includes(tile.terrain)
+        && !occupied.has(hexKey(coord)) && hexDistance(coord, to) < distance
+        && hexDistance(coord, from) === 1;
+    });
+    if (!midpointNeighbor) continue;
+
+    const battle = situation === 'battle' || situation === 'adjacent-battle';
+    const { viewer, startingUnit } = positionReviewUnit(state, battle ? 'warrior' : 'scout', midpointNeighbor);
+    for (const key of Object.keys(map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
+    const targets: HexCoord[] = [];
+    if (situation === 'fog') {
+      owned(viewer, 'visibility').tiles[hexKey(to)] = 'fog';
+    } else if (situation) {
+      // This paired scene uses actual Large New World terrain. A test-only
+      // adjacent edge adds the positive control on the same movement step.
+      const target = { q: 70, r: 45 };
+      expect(from).toEqual({ q: 68, r: 45 });
+      expect(midpointNeighbor).toEqual({ q: 69, r: 45 });
+      const tile = owned(map.tiles, hexKey(target));
+      expect(tile.hasRiver).toBe(false);
+      const unmarked = { ...map, rivers: [] };
+      const openCost = getMovementStepCost(startingUnit, unmarked, midpointNeighbor, target);
+      expect(getMovementStepCost(startingUnit, map, midpointNeighbor, target)).toBe(openCost);
+      expect(getTileYield(tile, map, target)).toEqual(getTileYield(tile, unmarked, target));
+      targets.push(target);
+      if (situation === 'adjacent-battle') {
+        map.rivers = [...map.rivers, { from: midpointNeighbor, to: target }];
+        expect(getMovementStepCost(startingUnit, map, midpointNeighbor, target)).toBe(openCost + 1);
+      }
+      if (battle) {
+        const foreign = Object.values(state.civilizations).find(civ => civ.id !== viewer.id);
+        if (!foreign) throw new Error('The battle review requires an opponent');
+        const defender = createUnit('warrior', foreign.id, target, state.idCounters);
+        const forecast = buildBattleForecastView({
+          state, viewerId: viewer.id, attacker: startingUnit, defender, ownerName: foreign.name,
+        });
+        expect(forecast.workingAgainstYou.some(detail => detail.includes('River crossing')))
+          .toBe(situation === 'adjacent-battle');
+      }
+    }
+    delete state.opponentChallenge;
+    delete state.saveSchemaVersion;
+    return {
+      save: JSON.stringify(state), id: startingUnit.id, start: midpointNeighbor,
+      targets, longRiver: river, wrapWidth: map.wrapsHorizontally ? map.width : 0,
+    };
+  }
+  throw new Error(`No near-midpoint scout start for ${script} ${size}`);
+}
+
+async function terrainMovementFixture(fixture: TerrainFixture, geographic?: GeographicReview) {
+  if (fixture === 'geographic-river') return buildGeographicReview(geographic ?? { script: 'new-world', size: 'large' });
+  if (fixture === 'crossing' || fixture === 'new-world-shore') return buildMovementFixture(fixture);
 }
 
 function largeWrappedCampaign(): string {
@@ -113,9 +208,11 @@ function largeWrappedCampaign(): string {
 }
 
 async function verifyMovementStartInFrame(page: Page, fixture: MovementFixture) {
-  const reference = fixture.shore ?? fixture.targets[0]!;
+  const references = fixture.landmarks ?? (fixture.longRiver ? [fixture.longRiver.from, fixture.longRiver.to]
+    : [fixture.shore ?? fixture.targets[0]!]);
   const { hexSize } = new Camera();
-  const points = { start: hexToPixel(fixture.start, hexSize), reference: hexToPixel(reference, hexSize) };
+  const points = { start: hexToPixel(fixture.start, hexSize),
+    landmarks: references.map(reference => hexToPixel(reference, hexSize)) };
   await expect.poll(() => page.evaluate(({ points, id }) => {
     const overlay = document.querySelector<HTMLElement>('#sprite-overlay');
     const canvas = document.querySelector('#game-canvas')?.getBoundingClientRect();
@@ -126,18 +223,21 @@ async function verifyMovementStartInFrame(page: Page, fixture: MovementFixture) 
     const transform = new DOMMatrixReadOnly(getComputedStyle(overlay).transform);
     const origin = overlay.getBoundingClientRect();
     const start = transform.transformPoint(points.start);
-    const landmark = transform.transformPoint(points.reference);
     const startX = start.x + origin.x - transform.e - canvas.left;
     const startY = start.y + origin.y - transform.f - canvas.top;
-    const referenceX = startX + landmark.x - start.x;
-    const referenceY = startY + landmark.y - start.y;
+    const referencesInFrame = points.landmarks.every(point => {
+      const landmark = transform.transformPoint(point);
+      const x = startX + landmark.x - start.x;
+      const y = startY + landmark.y - start.y;
+      return x > 0 && x < canvas.width && y > 0 && y < canvas.height;
+    });
     return {
       unitCentered: Math.abs(startX - canvas.width / 2) < 2 && Math.abs(startY - canvas.height / 2) < 2,
-      referenceInFrame: referenceX > 0 && referenceX < canvas.width && referenceY > 0 && referenceY < canvas.height,
+      referencesInFrame,
     };
   }, { points, id: fixture.id }), {
-    message: `Expected the movement unit at ${hexKey(fixture.start)} centered with ${fixture.shore ? 'charted shore' : 'the opposite riverbank'} ${hexKey(reference)} in frame`,
-  }).toEqual({ unitCentered: true, referenceInFrame: true });
+    message: `Expected unit at ${hexKey(fixture.start)} centered with landmarks ${references.map(hexKey).join(' and ')} in frame`,
+  }).toEqual({ unitCentered: true, referencesInFrame: true });
 }
 
 async function driveMap(page: Page, cdp: CDPSession): Promise<void> {
@@ -246,19 +346,39 @@ async function installShelfFillProbe(page: Page, mode: 'skip' | 'draw'): Promise
   }, mode);
 }
 
+async function installRiverFillProbe(page: Page, mode: 'skip' | 'draw'): Promise<void> {
+  await page.addInitScript(mode => {
+    const bankColors = new Set(['rgba(130, 173, 151, 0.55)', 'rgba(67, 92, 56, 0.72)',
+      'rgba(68, 125, 132, 0.64)', 'rgba(88, 142, 149, 0.81)']);
+    const counts = { matched: 0, drawn: 0 };
+    Reflect.set(window, '__terrainRiverFills', counts);
+    const fill = CanvasRenderingContext2D.prototype.fill;
+    CanvasRenderingContext2D.prototype.fill = function (...args: unknown[]): void {
+      if (this.canvas.id === 'game-canvas' && typeof this.fillStyle === 'string' && bankColors.has(this.fillStyle)) {
+        counts.matched++;
+        if (mode === 'skip') return;
+        counts.drawn++;
+      }
+      Reflect.apply(fill, this, args);
+    };
+  }, mode);
+}
+
 export async function measureTerrainMotion(
   page: Page, appUrl: string, fixture: TerrainFixture, options: {
     tracePath?: string;
     shelfFill?: 'skip' | 'draw';
+    riverFill?: 'skip' | 'draw';
   } = {},
 ) {
-  const movement = fixture === 'crossing' || fixture === 'new-world-shore' ? await buildMovementFixture(fixture) : undefined;
+  const movement = await terrainMovementFixture(fixture);
   await installIdleCampaignFixture(page, {
     fixtureText: fixture === 'wrapped' ? largeWrappedCampaign() : movement?.save,
   });
-  const { tracePath, shelfFill } = options;
+  const { tracePath, shelfFill, riverFill } = options;
   await installPaintSamples(page, Boolean(tracePath));
   if (shelfFill) await installShelfFillProbe(page, shelfFill);
+  if (riverFill) await installRiverFillProbe(page, riverFill);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   try {
@@ -273,34 +393,48 @@ export async function measureTerrainMotion(
     const redrawAfter = await readPaintCounts(page);
     await page.evaluate(() => {
       Reflect.get(window, '__terrainMotionSamples').length = 0;
-      const fills = Reflect.get(window, '__terrainShelfFills');
-      if (fills) fills.matched = fills.drawn = 0;
+      for (const key of ['__terrainShelfFills', '__terrainRiverFills']) {
+        const fills = Reflect.get(window, key);
+        if (fills) fills.matched = fills.drawn = 0;
+      }
     });
     if (tracePath) await traceTerrainMotion(page, cdp, tracePath);
     else await driveMap(page, cdp);
-    const { samples, shelfFills } = await page.evaluate(() => ({
+    const { samples, shelfFills, riverFills } = await page.evaluate(() => ({
       samples: Reflect.get(window, '__terrainMotionSamples') as PaintSample[],
       shelfFills: Reflect.get(window, '__terrainShelfFills') as { matched: number; drawn: number } | undefined,
+      riverFills: Reflect.get(window, '__terrainRiverFills') as { matched: number; drawn: number } | undefined,
     }));
     if (shelfFill) {
       expect(shelfFills?.matched, 'candidate shelf fills encountered during the measured gesture').toBeGreaterThan(0);
       expect(shelfFills?.drawn).toBe(shelfFill === 'skip' ? 0 : shelfFills?.matched);
+    }
+    if (riverFill) {
+      expect(riverFills?.matched, 'endpoint fills encountered during the measured gesture').toBeGreaterThan(0);
+      expect(riverFills?.drawn).toBe(riverFill === 'skip' ? 0 : riverFills?.matched);
     }
     expect(samples.length, 'map paints after gesture input').toBeGreaterThan(15);
     const slowFrames = samples.slice(1).filter((sample, i) => sample.timestamp - samples[i]!.timestamp > 33.4).length;
     const inputDelays = samples.flatMap(sample => sample.inputToPaint === undefined ? [] : [sample.inputToPaint]);
     expect(inputDelays.length, 'gesture events followed by a map paint').toBeGreaterThan(15);
     const metric = (sample: typeof idleAfter, name: string) => sample.metrics.find(value => value.name === name)!.value;
+    const rendererRssMiB = rendererRssMb(process.pid);
+    // Report retained JavaScript heap separately. The timed input probe and RSS
+    // sample above must not include the forced collection.
+    await cdp.send('HeapProfiler.collectGarbage');
+    const retainedHeap = await cdp.send('Performance.getMetrics');
     return {
       fixture, shoreStart: movement?.shore && { galley: movement.start, shore: movement.shore },
-      playableMs, paintCount: samples.length, slowFrames, shelfFills,
+      geographicStart: movement?.longRiver && { scout: movement.start, river: movement.longRiver },
+      playableMs, paintCount: samples.length, slowFrames, shelfFills, riverFills,
       p95PaintMs: p95(samples.map(sample => sample.duration)),
       p95InputToPaintMs: p95(inputDelays),
       idlePaints: redrawAfter.count - redrawBefore.count,
       idleRafCallbacks: redrawAfter.raf - redrawBefore.raf,
       idleTaskMs: (metric(idleAfter, 'TaskDuration') - metric(idleBefore, 'TaskDuration')) * 1000,
       settledJsHeapMiB: metric(idleAfter, 'JSHeapUsedSize') / (1024 * 1024),
-      rendererRssMiB: rendererRssMb(process.pid),
+      retainedJsHeapMiB: metric(retainedHeap, 'JSHeapUsedSize') / (1024 * 1024),
+      rendererRssMiB,
     };
   } finally {
     await cdp.detach();
@@ -341,9 +475,12 @@ async function installPaintSamples(page: Page, tracePaints = false): Promise<voi
 
 export async function reviewTerrainFixture(
   page: Page, appUrl: string, fixture: TerrainFixture, capture?: { directory: string; name: string },
-  steps?: 1 | 2,
+  steps?: 1 | 2, geographic?: GeographicReview,
 ) {
-  const movement = fixture === 'crossing' || fixture === 'new-world-shore' ? await buildMovementFixture(fixture) : undefined;
+  const movement = await terrainMovementFixture(fixture, geographic);
+  // Forecasts are asserted by the fixture against the exact inputs used by the card.
+  if (geographic?.situation === 'battle' || geographic?.situation === 'adjacent-battle') return;
+
   await installIdleCampaignFixture(page, {
     fixtureText: fixture === 'wrapped' ? largeWrappedCampaign() : movement?.save,
   });
@@ -351,6 +488,7 @@ export async function reviewTerrainFixture(
   await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: fixture === 'regional' });
   await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
   if (movement) await verifyMovementStartInFrame(page, movement);
+  if (geographic && movement?.longRiver) console.log(`[river-review] ${geographic.script} ${geographic.size}: ${hexKey(movement.longRiver.from)} to ${hexKey(movement.longRiver.to)}`);
   if (capture && !steps) await captureTerrain(page, capture.directory, capture.name);
   if (!movement || !steps) return;
 

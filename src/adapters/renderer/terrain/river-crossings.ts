@@ -1,10 +1,9 @@
 import type { Camera } from '@/application/view-models/camera';
-import type { GameMap } from '@/domain/world';
+import type { GameMap, HexTile } from '@/domain/world';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, hexToPixel, mapDistance } from '@/kernel/hex-utils';
 import { getHorizontalWrapRenderCoords } from '../wrap-rendering';
 
-type River = GameMap['rivers'][number];
 type Point = { x: number; y: number };
 
 interface CrossingEdge {
@@ -19,7 +18,7 @@ interface CrossingEdge {
 interface RiverLinework {
   wrapWidth: number;
   crossings: readonly CrossingEdge[];
-  longRecords: readonly River[];
+  endpoints: readonly HexCoord[];
 }
 
 const cachedLinework = new WeakMap<GameMap['rivers'], RiverLinework>();
@@ -59,13 +58,15 @@ export function riverLinework(map: GameMap): RiverLinework {
   if (cached?.wrapWidth === wrapWidth) return cached;
 
   const crossings: CrossingEdge[] = [];
-  const longRecords: River[] = [];
+  const endpoints = new Map<string, HexCoord>();
   const seen = new Set<string>();
   for (const record of map.rivers) {
-    if (mapDistance(map, record.from, record.to) !== 1) {
-      longRecords.push(record);
-      continue;
+    const distance = mapDistance(map, record.from, record.to);
+    if (distance > 1) {
+      endpoints.set(hexKey(record.from), record.from);
+      endpoints.set(hexKey(record.to), record.to);
     }
+    if (distance !== 1) continue;
     const reversed = record.from.q > record.to.q ||
       (record.from.q === record.to.q && record.from.r > record.to.r);
     const from = reversed ? record.to : record.from;
@@ -76,7 +77,7 @@ export function riverLinework(map: GameMap): RiverLinework {
     crossings.push(crossingEdge(from, to, wrapWidth));
   }
 
-  const linework = { wrapWidth, crossings, longRecords };
+  const linework = { wrapWidth, crossings, endpoints: [...endpoints.values()] };
   cachedLinework.set(map.rivers, linework);
   return linework;
 }
@@ -130,5 +131,51 @@ export function drawCrossingEdges(
     ctx.strokeStyle = color;
     ctx.lineWidth = width * camera.zoom;
     ctx.stroke();
+  }
+}
+
+const POOL_OUTLINE = 'M-.25 0 C-.23 -.08 -.1 -.19 .03 -.1 C.12 -.045 .26 -.08 .25 .005 C.23 .14 -.14 .13 -.25 0 Z';
+let poolPath: Path2D | undefined;
+
+/** Long records mark river-bearing tiles without describing a route across intervening terrain. */
+export function drawRiverEndpoints(
+  ctx: CanvasRenderingContext2D,
+  camera: Camera,
+  { endpoints, wrapWidth }: RiverLinework,
+  chartedTile: (coord: HexCoord) => HexTile | undefined,
+): void {
+  const size = camera.hexSize;
+  const radius = size * camera.zoom;
+  for (const endpoint of endpoints) {
+    const copies = wrapWidth > 0
+      ? getHorizontalWrapRenderCoords(endpoint, wrapWidth, camera)
+      : [endpoint];
+    let tile: HexTile | undefined;
+    for (const copy of copies) {
+      if (!camera.isHexVisible(copy)) continue;
+      tile ??= chartedTile(endpoint);
+      if (!tile?.hasRiver) break;
+
+      const world = hexToPixel(copy, size);
+      const center = camera.worldToScreen(world.x, world.y);
+      // Rotate a compact pool using its own tile coordinate. No part of the
+      // shape depends on the location, visibility or number of partner tiles.
+      const variation = Math.abs(endpoint.q * 3 + endpoint.r * 5) % 7;
+      const rotation = variation * 0.47;
+      const coast = tile.terrain === 'coast' || tile.terrain === 'ocean';
+
+      const dx = Math.cos(rotation) * radius;
+      const dy = Math.sin(rotation) * radius;
+      poolPath ??= new Path2D(POOL_OUTLINE);
+      ctx.save();
+      ctx.transform(dx, dy, -dy, dx, center.x, center.y);
+      ctx.fillStyle = coast ? 'rgba(130, 173, 151, 0.55)' : 'rgba(67, 92, 56, 0.72)';
+      ctx.fill(poolPath);
+
+      ctx.transform(0.76, 0, 0, 0.76, 0, -0.022);
+      ctx.fillStyle = coast ? 'rgba(68, 125, 132, 0.64)' : 'rgba(88, 142, 149, 0.81)';
+      ctx.fill(poolPath);
+      ctx.restore();
+    }
   }
 }
