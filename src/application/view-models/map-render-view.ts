@@ -361,23 +361,52 @@ export function projectMapRenderView(
 
   // Incremental tile projection: reuse unchanged RenderTileView entries when PlayerView reused tiles!
   const dirtySet = new Set(playerProjection.dirtyTileKeys);
+  const allCivTechsUnchanged = Boolean(
+    previous
+    && Object.keys(state.civilizations).every(
+      civId => previous.stateRef.civilizations[civId]?.techState.completed === state.civilizations[civId]?.techState.completed,
+    ),
+  );
   const canReusePrevTiles = Boolean(
     previous
     && previous.viewerId === viewerId
     && previous.view.campaignKey === campaignKey
     && previous.view.turn === state.turn
-    && previous.view.playerView.viewer?.completedTechs.length === playerView.viewer?.completedTechs.length
+    && allCivTechsUnchanged
     && previous.stateRef.tribalVillages === state.tribalVillages
     && previous.stateRef.beasts === state.beasts
     && previous.stateRef.cities === state.cities,
   );
+  if (canReusePrevTiles && previous && previous.stateRef.map.tiles !== state.map.tiles) {
+    const prevMapTiles = previous.stateRef.map.tiles;
+    for (const [key, rawTile] of Object.entries(state.map.tiles)) {
+      if (prevMapTiles[key] !== rawTile) {
+        dirtySet.add(key);
+      }
+    }
+  }
+  if (canReusePrevTiles && previous && dirtySet.size > 0) {
+    // Any tile carrying a freightPassage whose approach tile changed visibility/data must also be re-evaluated.
+    for (const [key, rawTile] of Object.entries(state.map.tiles)) {
+      if (!rawTile.freightPassage || dirtySet.has(key)) continue;
+      if (rawTile.freightPassage.approaches.some(approach => dirtySet.has(hexKey(approach)))) {
+        dirtySet.add(key);
+      }
+    }
+  }
 
   let tiles: Readonly<Record<string, RenderTileView>>;
   let tileDrawOrder: readonly string[];
   let reusedRenderTiles = 0;
   let rebuiltRenderTiles = 0;
 
-  if (canReusePrevTiles && previous && playerProjection.reusedView && dirtySet.size === 0) {
+  if (
+    canReusePrevTiles
+    && previous
+    && previous.stateRef.map.tiles === state.map.tiles
+    && playerProjection.reusedView
+    && dirtySet.size === 0
+  ) {
     tiles = previous.tiles;
     tileDrawOrder = previous.view.tileDrawOrder;
     reusedRenderTiles = tileDrawOrder.length;
@@ -466,8 +495,8 @@ export function projectMapRenderView(
     turn: state.turn,
     revisionKey: playerProjection.revisionKey,
     revisionNumber: playerProjection.revisionNumber,
-    dirtyTileKeys: playerProjection.dirtyTileKeys,
-    reusedPlayerView: playerProjection.reusedView,
+    dirtyTileKeys: [...dirtySet],
+    reusedPlayerView: playerProjection.reusedView && rebuiltRenderTiles === 0,
     reusedTileCount: canReusePrevTiles ? reusedRenderTiles : playerProjection.reusedTileCount,
     rebuiltTileCount: canReusePrevTiles ? rebuiltRenderTiles : playerProjection.rebuiltTileCount,
     map: mapMeta,
