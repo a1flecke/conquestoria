@@ -7,8 +7,10 @@ barbarian:city-destroyed
 barbarian:spawned
 beast:awakened
 beast:hoard-claimed
+beast:rampage
 beast:sighted
 beast:slain
+beast:territory-expanded
 city:bombarded
 city:building-complete
 city:captured

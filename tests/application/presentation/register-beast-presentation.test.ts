@@ -166,4 +166,71 @@ describe('beast presentation', () => {
     expect(uiLayer.querySelector('#beast-slay-ceremony')).toBeNull();
     expect(uiLayer.querySelector('#beast-sighting-banner')).toBeNull();
   });
+
+  it('delivers beast:territory-expanded only to threatened civs or civs who explored the lair (#2333 F8)', () => {
+    const bus = new EventBus();
+    const uiLayer = document.createElement('div');
+    const ctx = makePresentationContext({
+      uiLayer,
+      state: {
+        currentPlayer: 'rome',
+        civilizations: {
+          rome: civ({ visibility: { tiles: { '5,5': 'visible' } } }),
+          greece: civ(),
+          egypt: civ(),
+        } as never,
+      },
+    });
+
+    registerBeastPresentation(bus, ctx);
+    bus.emit('beast:territory-expanded', {
+      lairId: 'lair-giant_boar',
+      beastId: 'giant_boar',
+      position: { q: 5, r: 5 },
+      radius: 4,
+      threatenedCivIds: ['greece'],
+    });
+
+    expect(ctx.deliver).toHaveBeenCalledTimes(2);
+    expect(ctx.deliver).toHaveBeenCalledWith(
+      'rome',
+      'The Giant Boar has grown bolder, widening its hunting territory.',
+      'warning',
+      { kind: 'map', coord: { q: 5, r: 5 }, label: 'Giant Boar lair' },
+    );
+    expect(ctx.deliver).toHaveBeenCalledWith(
+      'greece',
+      "The Giant Boar's hunting ground has widened (range 4) — your nearby roads, improvements, or trade routes are at risk!",
+      'warning',
+      undefined,
+    );
+  });
+
+  it('delivers beast:rampage warning with clickable map target to the affected civ (#2333 F8)', () => {
+    const bus = new EventBus();
+    const uiLayer = document.createElement('div');
+    const ctx = makePresentationContext({
+      uiLayer,
+      state: {
+        currentPlayer: 'rome',
+        civilizations: { rome: civ() } as never,
+      },
+    });
+
+    registerBeastPresentation(bus, ctx);
+    bus.emit('beast:rampage', {
+      lairId: 'lair-giant_boar',
+      beastId: 'giant_boar',
+      position: { q: 3, r: 4 },
+      civId: 'rome',
+      destroyed: 'improvement',
+    });
+
+    expect(ctx.deliver).toHaveBeenCalledWith(
+      'rome',
+      'The Giant Boar rampaged across your territory and destroyed an improvement!',
+      'warning',
+      { kind: 'map', coord: { q: 3, r: 4 }, label: 'Giant Boar rampage' },
+    );
+  });
 });

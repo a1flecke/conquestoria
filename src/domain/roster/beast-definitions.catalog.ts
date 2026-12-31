@@ -192,3 +192,21 @@ export function computeBeastCombatStrength(
   }
   return Math.round(eraBase * (1 + clampedGrowth * LAIR_GROWTH_STRENGTH_STEP_PCT));
 }
+
+/**
+ * Ignored awake beasts widen their hunting territory as their lair grows (#2333 F8).
+ * - Standard and higher: +1 hex per 2 growth steps (cap +2 at growth 4–5).
+ * - Explorer: gentler cap of +1 hex (only widens at growth >= 3).
+ */
+export function getEffectiveBeastLeashRadius(
+  beastId: BeastId,
+  lairStrength = 0,
+  challenge?: string,
+): number {
+  const base = BEAST_DEFINITIONS[beastId].leashRadius;
+  const clampedGrowth = Number.isFinite(lairStrength) ? Math.max(0, Math.min(5, Math.floor(lairStrength))) : 0;
+  const expansion = challenge === 'explorer'
+    ? (clampedGrowth >= 3 ? 1 : 0)
+    : Math.floor(clampedGrowth / 2);
+  return base + expansion;
+}

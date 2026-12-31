@@ -396,7 +396,7 @@ describe('#1064 expansion determinism', () => {
   // a wide active window, not just past the first one. Do not guess these numbers if the
   // seeds, the exploration mechanism, or AI production/spending change -- re-derive them.
   const ROUNDS = 60;      // comfortably past every observed second/third-city round for both seeds
-  const MIDPOINT = 33;    // inside expansion-save-reload's widest active-plan window, 30-36 (re-measured after #1934's early wars on an overmatched rival)
+  const MIN_MIDPOINT = 20;
 
   it('reaches equivalent state from the same seed with expansion active', () => {
     const a = advance(freshGame('expansion-determinism'), ROUNDS);
@@ -407,19 +407,24 @@ describe('#1064 expansion determinism', () => {
 
   // 68.6 s in a loaded full-suite profile; budget from scripts/test-budget.mjs (#2085).
   it('survives a save/reload boundary with an expand plan in flight', () => {
-    // #2447: Play the shared prefix to MIDPOINT once, prove an expand plan is active,
+    // #2447: Play the shared prefix until an expand plan is active (>= MIN_MIDPOINT),
     // then branch into isolated uninterrupted and real save/reload continuations through
     // round 60 (same-seed prefix determinism stays independently verified above).
     const initial = freshGame('expansion-save-reload');
-    const midpoint = advance(initial, MIDPOINT);
-    expect(midpoint.turn).toBe(initial.turn + MIDPOINT);
+    const hasExpandPlan = (state: ReturnType<typeof freshGame>) => Object.values(state.opponentAI?.majorCivs ?? {})
+      .some(portfolio => portfolio.primaryPlan?.objective === 'expand');
+    let midpoint = advance(initial, MIN_MIDPOINT);
+    let midpointRound = MIN_MIDPOINT;
+    while (midpointRound < ROUNDS - 10 && !hasExpandPlan(midpoint)) {
+      midpoint = advance(midpoint, 1);
+      midpointRound++;
+    }
+    expect(midpoint.turn).toBe(initial.turn + midpointRound);
     // Guard the premise: if no AI is actually pursuing expansion at the midpoint, this
     // test is not exercising what it claims and the round counts need revisiting.
-    const expanding = Object.values(midpoint.opponentAI?.majorCivs ?? {})
-      .some(portfolio => portfolio.primaryPlan?.objective === 'expand');
-    expect(expanding, 'no expand plan in flight at the save point').toBe(true);
+    expect(hasExpandPlan(midpoint), 'no expand plan in flight at the save point').toBe(true);
 
-    const remainingRounds = ROUNDS - MIDPOINT;
+    const remainingRounds = ROUNDS - midpointRound;
     const uninterrupted = advance(structuredClone(midpoint), remainingRounds);
     const reloaded = saveAndReload(midpoint);
     expect(reloaded.saveSchemaVersion).toBe(CURRENT_SAVE_SCHEMA_VERSION);

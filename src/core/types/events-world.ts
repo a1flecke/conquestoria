@@ -27,6 +27,8 @@ export interface WorldEvents {
   'beast:slain': { lairId: string; beastId: BeastId; slayerCivId: string; slayerUnitId: string; goldAwarded: number };
   'beast:sighted': { beastId: BeastId; civId: string };
   'beast:hoard-claimed': { lairId: string; beastId: BeastId; civId: string; choice: BeastHoardChoice };
+  'beast:territory-expanded': { lairId: string; beastId: BeastId; position: HexCoord; radius: number; threatenedCivIds: string[] };
+  'beast:rampage': { lairId: string; beastId: BeastId; position: HexCoord; civId: string; destroyed: 'improvement' | 'road' };
   'barbarian:camp-destroyed': { campId: string; reward: number };
   'threat:barbarian-resurgence': { civId: string; landmassId: string; campId: string; position: HexCoord; isBanditLord: boolean; banditLordName?: string };
   'barbarian:city-attacked': { attackerUnitId: string; cityId: string; hpLost: number };
