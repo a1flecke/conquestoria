@@ -1,6 +1,6 @@
 import type { GameState, UnitType } from '@/core/types';
 import type { BeastId } from '@/core/types/world';
-import { BEAST_DEFINITIONS } from '@/domain/roster';
+import { BEAST_DEFINITIONS, getEffectiveBeastLeashRadius } from '@/domain/roster';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
 import { hexKey } from '@/kernel/hex-utils';
 
@@ -15,6 +15,8 @@ export interface BestiaryEntry {
   unitType?: UnitType;
   tier?: number;
   sightingFlavor?: string;
+  lairGrowth?: number;
+  territoryRange?: number;
   slainBy?: string;
   slainTurn?: number;
 }
@@ -37,6 +39,8 @@ export function getBestiaryEntriesForPlayer(state: GameState, civId: string): Be
         lairId: lair.id, status: 'sighted' as const, hint: def.dangerHint,
         name: def.name, unitType: def.unitType, tier: def.tier,
         sightingFlavor: def.sightingFlavor,
+        ...(lair.strength > 0 ? { lairGrowth: lair.strength } : {}),
+        territoryRange: getEffectiveBeastLeashRadius(lair.beastId, lair.strength, state.opponentChallenge),
       };
     }
     return { lairId: lair.id, status: 'unknown' as const, hint: def.dangerHint };

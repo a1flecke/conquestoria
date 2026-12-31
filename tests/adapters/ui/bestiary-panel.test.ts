@@ -141,6 +141,37 @@ describe('bestiary panel', () => {
     secondClose.click();
     expect(onCloseSecond).toHaveBeenCalledTimes(1);
   });
+
+  it('renders lairGrowth and territoryRange on sighted cards without showing them on unknown cards (#2333 F11)', () => {
+    const container = document.createElement('div');
+    createBestiaryPanel(container, [
+      {
+        lairId: 'lair-boar',
+        status: 'sighted',
+        hint: 'Tusks in the brush.',
+        name: 'Giant Boar',
+        unitType: 'beast_boar',
+        tier: 1,
+        lairGrowth: 4,
+        territoryRange: 5,
+      },
+      {
+        lairId: 'lair-dragon',
+        status: 'unknown',
+        hint: 'Smoke over the peaks.',
+      },
+    ], {
+      art: spriteArt,
+      slayerNameFor: id => id,
+      onClose: vi.fn(),
+    });
+
+    const boarCard = container.querySelector('[data-bestiary-entry="lair-boar"]')!;
+    expect(boarCard.textContent).toContain('Sighted · Dangerous · Grown +4 · Range 5');
+    const dragonCard = container.querySelector('[data-bestiary-entry="lair-dragon"]')!;
+    expect(dragonCard.textContent).not.toContain('Grown');
+    expect(dragonCard.textContent).not.toContain('Range');
+  });
 });
 
 describe('showBeastSlayCeremony lifecycle', () => {

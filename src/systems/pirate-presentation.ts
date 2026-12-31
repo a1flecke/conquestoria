@@ -40,6 +40,7 @@ export interface PirateFactionPresentation {
   headquarters?: PirateHeadquartersPresentation;
   behavior?: PirateBehavior;
   maritimeStage?: PirateMaritimeStage;
+  rebuildStatus?: 'active' | 'paused';
   observedUnitIds: string[];
   plannedRelocationDirection?: PirateRelocationDirection;
   focusTarget?: PirateFocusTarget;
@@ -207,6 +208,13 @@ function presentFaction(state: GameState, viewerId: string, intel: PirateFaction
     : isRumor && intel.approximateRegion
       ? { kind: 'region', center: { ...intel.approximateRegion.center }, radius: intel.approximateRegion.radius, label: 'Suspected pirate waters' }
       : undefined;
+  const rebuildStatus: 'active' | 'paused' | undefined = !isRumor && lastKnown?.current && faction
+    ? (faction.transitionGuards.rebuildPausedUntilRound ?? 0) > state.turn
+      ? 'paused'
+      : (faction.transitionGuards.rebuildProgress ?? 0) > 0
+        ? 'active'
+        : undefined
+    : undefined;
   return {
     factionId: intel.factionId,
     name: isRumor ? 'Unknown pirate faction' : (faction?.name ?? 'Pirate faction'),
@@ -219,6 +227,7 @@ function presentFaction(state: GameState, viewerId: string, intel: PirateFaction
     ...(lastKnown ? { headquarters: lastKnown } : {}),
     ...(!isRumor && intel.knownBehavior ? { behavior: intel.knownBehavior } : {}),
     ...(!isRumor && intel.knownMaritimeStage ? { maritimeStage: intel.knownMaritimeStage } : {}),
+    ...(rebuildStatus ? { rebuildStatus } : {}),
     observedUnitIds: isRumor ? [] : [...(intel.observedUnitIds ?? [])],
     ...(direction ? { plannedRelocationDirection: direction } : {}),
     ...(focusTarget ? { focusTarget } : {}),

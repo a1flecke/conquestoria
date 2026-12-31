@@ -32,7 +32,13 @@ paths:
 ## Beasts
 - A pack is `patrol-lair`, `stalk`, `pack-engage` or `retreat-regen` (`classifyBeastState`), read from health and what
   it senses each turn; nothing is stored. Under 40 health it goes home; under 60 it hunts only what is already in reach.
-- It senses the foreign units within its leash that are not concealed from beasts.
+- It senses the foreign units within its effective leash (`getEffectiveBeastLeashRadius`, which widens with `lair.strength`
+  up to `+2` on Standard+ and `+1` on Explorer) that are not concealed from beasts.
+- **Scaling & presence (#2333):** Tier 2–4 beasts scale by local era (`computeBeastCombatStrength`) and every lair growth step
+  (1..5) adds +5% strength; Tier 1 beasts (`giant_boar`, `dire_wolf`) do not rubber-band. Grown awake beasts (`strength >= 2`,
+  or `>= 4` on Explorer; never in `calm`/`off`) prowl toward and can rampage unguarded civ improvements/roads with fog-safe
+  warnings. Slain natural lairs can respawn in unowned wilderness after cooldown within the active cap; from Era 8+, Tier 1
+  species stop respawning and active wild lairs tighten to `min(mapCap, 3)`.
 
 ## Pirates
 - A fleet senses with its ships' vision and its haven's watch; it knows trade hulls within twelve tiles of a ship, and
@@ -41,6 +47,10 @@ paths:
   prize; only a blockading or besieging fleet goes after a defended one.
 - Relocation seeks ports and shipping and avoids warships. The flagship makes the whole voyage; another ship that cannot
   follow stays.
+- **Scaling & ecology (#2333):** Pirate maritime stages span stages 1–9 across eras 1–13 (`PIRATE_STAGE_DEFINITIONS`), anchored
+  to threatened civ eras rather than the world leader. Fleets rebuild toward their behavior target cap (`rebuildPirateFleets`)
+  from time, raids, and tribute, while ship losses and enclave assaults pause/set back rebuilds. Tribute, bounty, and plunder
+  caps scale within bounded multiples of the affected civ's gross gold.
 
 ## Barbarians
 - A raider pillages on the way (never ahead of a worthwhile strike), then withdraws with the plunder. A camp with a raid

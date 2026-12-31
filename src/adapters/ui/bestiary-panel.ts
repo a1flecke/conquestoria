@@ -167,7 +167,9 @@ export function createBestiaryPanel(
         statusLine.textContent = `Slain — by ${slayer || 'an unknown power'}, turn ${entry.slainTurn ?? '?'}`;
         statusLine.style.cssText = 'font-size:12px;color:#9ad17b;';
       } else {
-        statusLine.textContent = `Sighted · ${TIER_LABELS[entry.tier ?? 1]}`;
+        const growthPart = entry.lairGrowth ? ` · Grown +${entry.lairGrowth}` : '';
+        const rangePart = entry.territoryRange !== undefined ? ` · Range ${entry.territoryRange}` : '';
+        statusLine.textContent = `Sighted · ${TIER_LABELS[entry.tier ?? 1]}${growthPart}${rangePart}`;
         statusLine.style.cssText = 'font-size:12px;color:#d1a35a;';
       }
       body.appendChild(statusLine);

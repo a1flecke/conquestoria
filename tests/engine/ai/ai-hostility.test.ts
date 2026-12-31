@@ -71,6 +71,17 @@ describe('the foe of a civ\'s own hunt crisis', () => {
     state.pirateFleets = { 'fleet-1': { unitId: 'ship-1' } } as unknown as GameState['pirateFleets'];
     expect(getOwnHuntFoeUnitIds(state, 'player')).toEqual(new Set(['ship-1']));
   });
+
+  it('treats a beast trespassing on the civ\'s own land as hostile even when aiContestsBeasts is off (#2333 F11)', () => {
+    const state = huntState();
+    const lairBeast = fixtureValue(state.units['beast-lair']);
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(lairBeast.position)]);
+    tile.owner = null;
+    expect(isAIHostileUnit(state, 'player', lairBeast)).toBe(false);
+
+    tile.owner = 'player';
+    expect(isAIHostileUnit(state, 'player', lairBeast)).toBe(true);
+  });
 });
 
 /**

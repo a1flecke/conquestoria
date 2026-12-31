@@ -294,4 +294,30 @@ describe('Pirate Waters panel', () => {
       secondContainer.remove();
     }
   });
+
+  it('displays observed fleet rebuild and disrupted status in the dossier subtitle (#2333 F11)', () => {
+    const container = document.createElement('div');
+    const data = presentation();
+    data.factions[0]!.rebuildStatus = 'active';
+    const activePanel = createPirateWatersPanel(container, data, {
+      onClose: vi.fn(),
+      onSelectFaction: vi.fn(),
+      onFocus: vi.fn(),
+      onPayTribute: vi.fn(),
+      onHireFlotilla: vi.fn(),
+      onOpenAssault: vi.fn(),
+    });
+    expect(activePanel.textContent).toContain('Rebuilding fleet');
+
+    data.factions[0]!.rebuildStatus = 'paused';
+    const pausedPanel = createPirateWatersPanel(container, data, {
+      onClose: vi.fn(),
+      onSelectFaction: vi.fn(),
+      onFocus: vi.fn(),
+      onPayTribute: vi.fn(),
+      onHireFlotilla: vi.fn(),
+      onOpenAssault: vi.fn(),
+    });
+    expect(pausedPanel.textContent).toContain('Rebuild disrupted');
+  });
 });

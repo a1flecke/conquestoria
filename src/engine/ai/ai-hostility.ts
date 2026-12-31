@@ -53,13 +53,18 @@ export function getOwnHuntFoeUnitIds(state: Readonly<GameState>, actorId: string
   return ids;
 }
 
-/** `isAIHostileOwner`, plus the foe of the civ's own hunt crisis (see `getOwnHuntFoeUnitIds`). */
+/** `isAIHostileOwner`, plus the foe of the civ's own hunt crisis (see `getOwnHuntFoeUnitIds`) or a beast trespassing on `actorId`'s own land (#2333 F11). */
 export function isAIHostileUnit(
   state: Readonly<GameState>,
   actorId: string,
-  unit: { readonly id: string; readonly owner: string },
+  unit: { readonly id: string; readonly owner: string; readonly position?: HexCoord },
 ): boolean {
-  return isAIHostileOwner(state, actorId, unit.owner) || getOwnHuntFoeUnitIds(state, actorId).has(unit.id);
+  if (isAIHostileOwner(state, actorId, unit.owner)) return true;
+  if (getOwnHuntFoeUnitIds(state, actorId).has(unit.id)) return true;
+  if (classifyOwner(unit.owner) === 'beast' && unit.position) {
+    return state.map.tiles[hexKey(unit.position)]?.owner === actorId;
+  }
+  return false;
 }
 
 interface HullThreat {
