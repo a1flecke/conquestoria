@@ -187,9 +187,14 @@ export function createPirateWatersPanel(
     dossier.appendChild(text('p', 'No pirate factions are currently known.'));
   } else {
     dossier.appendChild(text('strong', selected.name));
+    const rebuildSuffix = selected.rebuildStatus === 'paused'
+      ? ' · Rebuild disrupted'
+      : selected.rebuildStatus === 'active'
+        ? ' · Rebuilding fleet'
+        : '';
     dossier.appendChild(text('p', selected.level === 'rumor'
       ? 'Only a broad region is known.'
-      : `${selected.behavior ?? 'Unknown behavior'} · Maritime stage ${selected.maritimeStage ?? '?'}`));
+      : `${selected.behavior ?? 'Unknown behavior'} · Maritime stage ${selected.maritimeStage ?? '?'}${rebuildSuffix}`));
     if (selected.focusTarget) {
       const focus = createGameButton(selected.focusTarget.label, 'secondary');
       focus.dataset.action = 'focus-headquarters';

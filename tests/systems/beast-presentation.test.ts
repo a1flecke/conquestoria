@@ -135,4 +135,26 @@ describe('recordBeastSightings', () => {
     embarkedBeastState.units['beast-1'] = { ...embarkedBeastState.units['beast-1']!, transportId: 'ship-1' };
     expect(recordBeastSightings(embarkedBeastState, 'player', new Set(['10,10'])).newSightings).toEqual([]);
   });
+
+  it('exposes lairGrowth and territoryRange on sighted bestiary entries without leaking them on unknown entries (#2333 F11)', () => {
+    const state = stateWithLair();
+    const boarLair = state.beasts!.lairs['lair-giant_boar']!;
+    state.beasts = {
+      ...state.beasts!,
+      lairs: {
+        ...state.beasts!.lairs,
+        'lair-giant_boar': { ...boarLair, strength: 4 },
+      },
+    };
+    const unknownEntry = getBestiaryEntriesForPlayer(state, 'player')[0]!;
+    expect(unknownEntry.status).toBe('unknown');
+    expect(unknownEntry.lairGrowth).toBeUndefined();
+    expect(unknownEntry.territoryRange).toBeUndefined();
+
+    const sightedState = recordBeastSightings(state, 'player', new Set(['10,10'])).state;
+    const sightedEntry = getBestiaryEntriesForPlayer(sightedState, 'player')[0]!;
+    expect(sightedEntry.status).toBe('sighted');
+    expect(sightedEntry.lairGrowth).toBe(4);
+    expect(sightedEntry.territoryRange).toBe(5);
+  });
 });

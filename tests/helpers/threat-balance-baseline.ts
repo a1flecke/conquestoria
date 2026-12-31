@@ -324,29 +324,50 @@ export interface ThreatCampaignTelemetry {
     readonly corsairFleetsSpawned: number;
     readonly resolvedTotal: number;
   };
+  readonly recurring: {
+    readonly uniquePiratePairs: number;
+    readonly recurringPiratePairs: number;
+    readonly maxPiratePairTurns: number;
+    readonly uniqueBeastPairs: number;
+    readonly recurringBeastPairs: number;
+    readonly maxBeastPairTurns: number;
+  };
 }
 
 /**
  * Runs `turns` full rounds (all civs driven by AI + world round phases) and records how often
- * pirates, beasts, and threat crises appear, how long they remain active, and what they cost civs.
+ * pirates, beasts, and threat crises appear, how long they remain active, what they cost civs,
+ * and how often the same civ meets the same pirate faction or beast lair across distinct turns (#2333 F9).
  */
 export function measureThreatCampaignTelemetry(
   seed: string,
   turns: number,
   mapSize: 'small' | 'medium' = 'small',
+  startingEra = 1,
 ): ThreatCampaignTelemetry {
   const bus = new EventBus();
   let state: GameState = createNewGame(undefined, seed, mapSize);
+  const seededTechs = startingEra > 1
+    ? TECH_TREE.filter(t => t.era <= startingEra && t.countsForEraAdvancement !== false).map(t => t.id)
+    : [];
   for (const civ of Object.values(state.civilizations)) {
-    if (civ.isHuman) {
-      state = {
-        ...state,
-        civilizations: {
-          ...state.civilizations,
-          [civ.id]: { ...civ, isHuman: false },
+    const nextCompleted = seededTechs.length > 0
+      ? [...new Set([...civ.techState.completed, ...seededTechs])]
+      : civ.techState.completed;
+    state = {
+      ...state,
+      civilizations: {
+        ...state.civilizations,
+        [civ.id]: {
+          ...civ,
+          isHuman: false,
+          techState: { ...civ.techState, completed: nextCompleted },
         },
-      };
-    }
+      },
+    };
+  }
+  if (startingEra > 1) {
+    state = { ...state, era: startingEra };
   }
 
   const seenPirateFactions = new Set<string>();
@@ -354,6 +375,34 @@ export function measureThreatCampaignTelemetry(
   const seenAwakeLairs = new Set<string>();
   const lairActiveTurns = new Map<string, number>();
   const seenCorsairFleets = new Set<string>();
+  const piratePairTurns = new Map<string, Set<number>>();
+  const beastPairTurns = new Map<string, Set<number>>();
+
+  const recordPairTurn = (map: Map<string, Set<number>>, civId: string, threatId: string, turn: number): void => {
+    if (!state.civilizations[civId]) return;
+    const key = `${civId}:${threatId}`;
+    let set = map.get(key);
+    if (!set) {
+      set = new Set<number>();
+      map.set(key, set);
+    }
+    set.add(turn);
+  };
+
+  const findPirateFactionForUnit = (unitId: string, ownerId: string): string => {
+    if (state.pirates?.factions[ownerId]) return ownerId;
+    for (const faction of Object.values(state.pirates?.factions ?? {})) {
+      if (faction.shipIds.includes(unitId)) return faction.id;
+    }
+    return ownerId;
+  };
+
+  const findBeastLairForUnit = (unitId: string): string => {
+    for (const lair of Object.values(state.beasts?.lairs ?? {})) {
+      if (lair.unitIds.includes(unitId)) return lair.id;
+    }
+    return 'beast-untracked';
+  };
 
   let civUnitsLostToPirates = 0;
   let civUnitsLostToBeasts = 0;
@@ -372,12 +421,38 @@ export function measureThreatCampaignTelemetry(
     if (!event.result.attackerSurvived && defenderIsPirate && !attackerIsPirate) civUnitsLostToPirates++;
     if (!event.result.defenderSurvived && attackerIsBeast && !defenderIsBeast) civUnitsLostToBeasts++;
     if (!event.result.attackerSurvived && defenderIsBeast && !attackerIsBeast) civUnitsLostToBeasts++;
+
+    if (attackerIsPirate && !defenderIsPirate) {
+      recordPairTurn(piratePairTurns, event.defenderOwnerId, findPirateFactionForUnit(event.result.attackerId, event.attackerOwnerId), state.turn);
+    } else if (defenderIsPirate && !attackerIsPirate) {
+      recordPairTurn(piratePairTurns, event.attackerOwnerId, findPirateFactionForUnit(event.result.defenderId, event.defenderOwnerId), state.turn);
+    }
+    if (attackerIsBeast && !defenderIsBeast) {
+      recordPairTurn(beastPairTurns, event.defenderOwnerId, findBeastLairForUnit(event.result.attackerId), state.turn);
+    } else if (defenderIsBeast && !attackerIsBeast) {
+      recordPairTurn(beastPairTurns, event.attackerOwnerId, findBeastLairForUnit(event.result.defenderId), state.turn);
+    }
   });
   bus.on('city:sacked', event => {
-    if (event.source === 'pirate') goldSackedByPirates += event.goldLost;
+    if (event.source === 'pirate') {
+      goldSackedByPirates += event.goldLost;
+      const city = state.cities[event.cityId];
+      if (city) {
+        recordPairTurn(piratePairTurns, city.owner, 'pirate-sack', state.turn);
+      }
+    }
   });
-  bus.on('pirate:city-destroyed', () => {
+  bus.on('pirate:city-destroyed', event => {
     citiesDestroyedByPirates++;
+    recordPairTurn(piratePairTurns, event.ownerId, event.factionId, state.turn);
+  });
+  bus.on('beast:rampage', event => {
+    recordPairTurn(beastPairTurns, event.civId, event.lairId, state.turn);
+  });
+  bus.on('beast:territory-expanded', event => {
+    for (const civId of event.threatenedCivIds) {
+      recordPairTurn(beastPairTurns, civId, event.lairId, state.turn);
+    }
   });
   bus.on('crisis:started', event => {
     startedTotal++;
@@ -412,7 +487,19 @@ export function measureThreatCampaignTelemetry(
 
   const totalActiveFactionTurns = [...pirateActiveTurns.values()].reduce((sum, count) => sum + count, 0);
   const totalActiveLairTurns = [...lairActiveTurns.values()].reduce((sum, count) => sum + count, 0);
-  const lairsSlain = Object.values(state.beasts?.lairs ?? {}).filter(lair => lair.status === 'slain').length;
+  const lairsSlain = Object.values(state.beasts?.lairs ?? {}).filter(lair => lair.status === 'slain' || lair.status === 'claimed').length;
+
+  const summarizePairs = (pairTurns: Map<string, Set<number>>) => {
+    let recurringPairs = 0;
+    let maxPairTurns = 0;
+    for (const turnSet of pairTurns.values()) {
+      if (turnSet.size >= 2) recurringPairs++;
+      if (turnSet.size > maxPairTurns) maxPairTurns = turnSet.size;
+    }
+    return { uniquePairs: pairTurns.size, recurringPairs, maxPairTurns };
+  };
+  const pirateRecurring = summarizePairs(piratePairTurns);
+  const beastRecurring = summarizePairs(beastPairTurns);
 
   return {
     seed,
@@ -439,6 +526,14 @@ export function measureThreatCampaignTelemetry(
       huntCrisesStarted,
       corsairFleetsSpawned: seenCorsairFleets.size,
       resolvedTotal,
+    },
+    recurring: {
+      uniquePiratePairs: pirateRecurring.uniquePairs,
+      recurringPiratePairs: pirateRecurring.recurringPairs,
+      maxPiratePairTurns: pirateRecurring.maxPairTurns,
+      uniqueBeastPairs: beastRecurring.uniquePairs,
+      recurringBeastPairs: beastRecurring.recurringPairs,
+      maxBeastPairTurns: beastRecurring.maxPairTurns,
     },
   };
 }

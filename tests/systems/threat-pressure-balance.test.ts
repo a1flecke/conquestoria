@@ -83,7 +83,7 @@ describe('threat score balance bands', () => {
   });
 
   // Measured ~1.1s solo for two 8-turn small-map simulations.
-  it('records deterministic pirate, beast, and crisis frequency, duration, and civ cost (#2333 F1)', () => {
+  it('records deterministic pirate, beast, and crisis frequency, duration, and civ cost (#2333 F1/F9)', () => {
     const first = measureThreatCampaignTelemetry('f1-telemetry-seed', 8, 'small');
     const second = measureThreatCampaignTelemetry('f1-telemetry-seed', 8, 'small');
     expect(first).toEqual(second);
@@ -91,5 +91,13 @@ describe('threat score balance bands', () => {
     expect(first.beasts.lairsPlaced).toBeGreaterThanOrEqual(0);
     expect(first.pirates.factionsSpawned).toBeGreaterThanOrEqual(0);
     expect(first.crises.startedTotal).toBeGreaterThanOrEqual(0);
-  }, simTimeout(1500));
+    expect(first.recurring.recurringPiratePairs).toBeLessThanOrEqual(first.recurring.uniquePiratePairs);
+    expect(first.recurring.recurringBeastPairs).toBeLessThanOrEqual(first.recurring.uniqueBeastPairs);
+
+    if (process.env.PRINT_F9_TELEMETRY === '1') {
+      const seeds = ['f9-gate-alpha', 'f9-gate-beta', 'f9-gate-gamma'];
+      const rows = seeds.map(seed => measureThreatCampaignTelemetry(seed, 50, 'small', 3));
+      console.info('\n### #2333 F9 Recurring-Encounter Telemetry (3 seeds x 50 turns, Era 3 start, small map)\n' + JSON.stringify(rows, null, 2));
+    }
+  }, simTimeout(30_000));
 });
