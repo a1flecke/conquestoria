@@ -1,5 +1,5 @@
 import { preloadGeoMapData } from '../../helpers/geo-map-data';
-import { owned } from '../../helpers/owned-state';
+import { owned, withOwnedState } from '../../helpers/owned-state';
 import { expect, type CDPSession, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +11,11 @@ import { hexKey, hexToPixel, mapDistance, mapNeighbors } from '../../../src/kern
 import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight.commands';
 import type { GeographicMapScript } from '@/domain/world/geo-map-data.queries';
 import { createUnit } from '@/domain/units/unit-creation.commands';
+import { applyWorkerAction } from '@/domain/units/worker-actions.commands';
+import { processImprovementTurns } from '@/domain/units/improvements.turn';
+import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
+import { workingStateOf, type WorkingState } from '@/core/working-state';
+import type { WorkerActionType } from '@/core/types/resources';
 import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
 import { getTileYield } from '@/domain/cities/tile-yield.queries';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
@@ -24,7 +29,7 @@ interface PaintSample {
   inputToPaint?: number;
 }
 
-export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley';
+export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley' | 'worked-landscape';
 type GeographicReview = {
   script: GeographicMapScript;
   size: 'small' | 'medium' | 'large';
@@ -222,7 +227,76 @@ async function buildValleyReview(fog: boolean): Promise<MovementFixture> {
   };
 }
 
+const WORKS = {
+  mill: { q: 41, r: 14 },
+  farm: { q: 42, r: 14 },
+  ridge: { q: 41, r: 15 },
+  roadEnd: { q: 42, r: 15 },
+} as const;
+
+export type WorksScene = 'wild' | 'completed' | 'fogged' | 'hidden-change' | 'revisited';
+
+function completeReviewWork(state: WorkingState, coord: HexCoord, action: WorkerActionType): WorkingState {
+  const worker = createUnit('worker', state.currentPlayer, coord, state.idCounters);
+  state.units[worker.id] = worker;
+  owned(state.civilizations, state.currentPlayer).units.push(worker.id);
+  const started = applyWorkerAction(state, worker.id, action);
+  if (!started.ok) throw new Error(`Expected ${action} to start at ${hexKey(coord)}: ${started.reason}`);
+  let completed = withOwnedState(started).state;
+  const tile = () => owned(completed.map.tiles, hexKey(coord));
+  const turns = Math.max(tile().improvementTurnsLeft, tile().roadTurnsLeft ?? 0);
+  for (let turn = 0; turn < turns; turn++) completed = withOwnedState(processImprovementTurns(completed)).state;
+  delete completed.units[worker.id];
+  const civ = owned(completed.civilizations, completed.currentPlayer);
+  civ.units = civ.units.filter(id => id !== worker.id);
+  return completed;
+}
+
+async function buildWorksReview(scene: WorksScene): Promise<MovementFixture> {
+  await preloadGeoMapData('earth');
+  let state = createNewGame({
+    civType: 'rome', seed: 'terrain-works-2383', mapSize: 'large', mapScript: 'earth',
+    opponentCount: 2, gameTitle: 'Terrain diagnostic: worked river valley',
+  });
+  const start = { q: 40, r: 15 };
+  const { viewer, startingUnit } = positionReviewUnit(state, 'scout', start);
+  viewer.techState.completed.push('road-building');
+  for (const key of Object.keys(state.map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
+  for (const coord of Object.values(WORKS)) owned(state.map.tiles, hexKey(coord)).owner = viewer.id;
+  const tile = (coord: HexCoord) => owned(state.map.tiles, hexKey(coord));
+  expect(tile(WORKS.mill)).toMatchObject({ terrain: 'forest', hasRiver: true });
+  expect(tile(WORKS.farm).terrain).toBe('forest');
+  expect(tile(WORKS.ridge).terrain).toBe('hills');
+  expect(state.map.rivers).toContainEqual({ from: WORKS.ridge, to: WORKS.mill });
+
+  if (scene !== 'wild') {
+    for (const coord of [WORKS.mill, WORKS.ridge, WORKS.roadEnd]) state = completeReviewWork(state, coord, 'build_road');
+    state = completeReviewWork(state, WORKS.mill, 'watermill');
+    state = completeReviewWork(state, WORKS.farm, 'farm');
+    expect(tile(WORKS.mill)).toMatchObject({ improvement: 'watermill', improvementTurnsLeft: 0, hasRoad: true });
+    expect(tile(WORKS.farm)).toMatchObject({ terrain: 'plains', improvement: 'farm', improvementTurnsLeft: 0 });
+    expect(tile(WORKS.ridge).hasRoad).toBe(true);
+  }
+  if (scene === 'fogged' || scene === 'hidden-change' || scene === 'revisited') {
+    state = workingStateOf(refreshLastSeenPresentationsForCiv(state, viewer.id));
+    const visibility = owned(owned(state.civilizations, viewer.id), 'visibility');
+    const key = hexKey(WORKS.mill);
+    if (scene !== 'revisited') visibility.tiles[key] = 'fog';
+    if (scene !== 'fogged') {
+      tile(WORKS.mill).improvement = 'lumber_camp';
+      tile(WORKS.mill).hasRoad = false;
+    }
+  }
+  delete state.opponentChallenge;
+  delete state.saveSchemaVersion;
+  return {
+    save: JSON.stringify(state), id: startingUnit.id, start, targets: [], wrapWidth: state.map.width,
+    landmarks: Object.values(WORKS),
+  };
+}
+
 async function terrainMovementFixture(fixture: TerrainFixture, geographic?: GeographicReview) {
+  if (fixture === 'worked-landscape') return buildWorksReview('completed');
   if (fixture === 'valley') return buildValleyReview(false);
   if (fixture === 'geographic-river') return buildGeographicReview(geographic ?? { script: 'new-world', size: 'large' });
   if (fixture === 'crossing' || fixture === 'new-world-shore') return buildMovementFixture(fixture);
@@ -309,14 +383,20 @@ async function driveMap(page: Page, cdp: CDPSession): Promise<void> {
   await frame();
 }
 
-export async function captureTerrain(page: Page, directory: string, name: string): Promise<void> {
+export async function captureTerrain(
+  page: Page, directory: string, name: string, focus?: { x: number; y: number },
+): Promise<void> {
   const canvas = page.locator('#game-canvas');
   const box = (await canvas.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const { x, y } = focus ?? { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   await page.mouse.move(x, y);
   const capture = async (suffix: string) => {
-    await page.screenshot({ path: join(directory, `${name}-${suffix}.png`), scale: 'css' });
+    await page.screenshot({
+      path: join(directory, `${name}-${suffix}.png`),
+      scale: 'css',
+      // A welcome toast can expire between captures; it is outside the terrain comparison.
+      style: focus ? '#notifications { visibility: hidden !important; }' : undefined,
+    });
   };
   await capture('normal');
   for (let step = 0; step < 12; step++) await page.mouse.wheel(0, -100);
@@ -349,6 +429,87 @@ export async function captureValley(
   await screenshot('range');
   await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
   await screenshot('grayscale');
+}
+
+async function workScreenPoint(page: Page, coord: HexCoord): Promise<{ x: number; y: number }> {
+  return page.locator('#sprite-overlay').evaluate((overlay, world) => {
+    const transform = new DOMMatrixReadOnly(getComputedStyle(overlay).transform);
+    const origin = overlay.getBoundingClientRect();
+    const point = transform.transformPoint(world);
+    return { x: point.x + origin.x - transform.e, y: point.y + origin.y - transform.f };
+  }, hexToPixel(coord, new Camera().hexSize));
+}
+
+async function inspectWork(
+  page: Page, coord: HexCoord, improvement: RegExp | null, hasRoad: boolean, fog: boolean, path?: string,
+): Promise<void> {
+  const point = await workScreenPoint(page, coord);
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, point)).toBe('game-canvas');
+  const panel = page.getByRole('region', { name: 'Territory inspection' });
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+    const input = await page.context().newCDPSession(page);
+    try {
+      // Hold the contact until the game's long-press timer opens the inspector.
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      try {
+        await expect(panel).toBeVisible();
+      } finally {
+        await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      }
+    } finally {
+      await input.detach();
+    }
+  } else {
+    await page.mouse.click(point.x, point.y, { button: 'right' });
+  }
+  await expect(panel.getByRole('heading')).toHaveText(`${fog ? 'Last seen territory' : 'Territory'} · ${hexKey(coord)}`);
+  const row = panel.locator('[data-territory-inspection-line="improvement"]');
+  if (improvement) await expect(row).toContainText(improvement);
+  else await expect(row).toHaveCount(0);
+  const road = panel.locator('[data-territory-inspection-line="road"]');
+  if (hasRoad) await expect(road).toContainText('Built');
+  else await expect(road).toHaveCount(0);
+  if (fog) await expect(panel).toContainText('Last seen information only');
+  if (path) await page.screenshot({ path, scale: 'css' });
+  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(panel).toHaveCount(0);
+}
+
+export async function captureWorks(
+  page: Page, appUrl: string, directory: string, name: string, scene: WorksScene,
+): Promise<void> {
+  const fixture = await buildWorksReview(scene);
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save, seedOnce: true });
+  await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
+  await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+  await verifyMovementStartInFrame(page, fixture);
+
+  const fog = scene === 'fogged' || scene === 'hidden-change';
+  const wild = scene === 'wild';
+  const mill = wild ? null : scene === 'revisited' ? /lumber camp/i : /watermill/i;
+  const millRoad = !wild && scene !== 'revisited';
+  await inspectWork(page, WORKS.mill, mill, millRoad, fog, join(directory, `${name}-inspection.png`));
+  await inspectWork(page, WORKS.mill, mill, millRoad, fog);
+  if (scene === 'completed') {
+    await inspectWork(page, WORKS.farm, /farm/i, false, false);
+    await inspectWork(page, WORKS.ridge, null, true, false);
+  }
+  const focus = await workScreenPoint(page, { q: WORKS.mill.q + 0.80, r: WORKS.mill.r + 0.40 });
+  await captureTerrain(page, directory, name, focus);
+
+  if (scene === 'fogged') {
+    await page.getByRole('button', { name: 'Game', exact: true }).click();
+    await page.getByRole('button', { name: 'Save Game', exact: true }).click();
+    await page.getByRole('textbox', { name: 'Save name' }).fill('Worked valley');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.locator('#save-panel')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Return to Game' }).click();
+    await page.reload();
+    await page.getByRole('button', { name: 'Continue', exact: true }).click();
+    await expect(page.locator('#game-canvas')).toBeVisible();
+    await verifyMovementStartInFrame(page, fixture);
+    await inspectWork(page, WORKS.mill, /watermill/i, true, true, join(directory, `${name}-reopened.png`));
+  }
 }
 
 async function traceTerrainMotion(page: Page, input: CDPSession, path: string): Promise<void> {

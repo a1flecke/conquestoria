@@ -52,7 +52,7 @@ const ALLOWED: ReadonlyArray<{ readonly file: string; readonly id: string; reado
   {
     file: 'tests/e2e/helpers/terrain-motion-perf.ts',
     id: 'raw-cdp-touch',
-    why: 'the perf diagnostic drives a pan and a pinch, never a tap: its first move crosses the pan threshold',
+    why: 'the diagnostic uses a pan, a pinch and an inspection hold that must outlast the long-press timer',
   },
 ];
 

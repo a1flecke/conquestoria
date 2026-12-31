@@ -18,7 +18,11 @@ class MockCanvasContext {
   fillRect(): void { this.operations.push('fillRect'); }
   strokeRect(): void { this.operations.push('strokeRect'); }
   fill(): void { this.operations.push('fill'); }
-  stroke(): void { this.operations.push('stroke'); }
+  strokeCalls: string[] = [];
+  stroke(): void {
+    this.operations.push('stroke');
+    this.strokeCalls.push(this.strokeStyle);
+  }
 }
 
 const IMPROVEMENTS = ['farm', 'mine', 'lumber_camp', 'watermill', 'plantation', 'pasture', 'camp', 'quarry'] as const;
@@ -35,6 +39,23 @@ describe('improvement terrain treatments', () => {
     expect(getImprovementTreatmentFamily('farm')).toBe('field-rows');
     expect(getImprovementTreatmentFamily('lumber_camp')).toBe('managed-timber');
     expect(getImprovementTreatmentFamily('farm')).not.toBe(getImprovementTreatmentFamily('lumber_camp'));
+  });
+
+  it('puts a cultivated surface beneath the rows of a farm', () => {
+    const canvas = new MockCanvasContext();
+    drawImprovementTreatment(canvas as unknown as CanvasRenderingContext2D, 'farm', 0, 0, 48);
+
+    expect(canvas.operations).toContain('fill');
+    expect(canvas.operations.indexOf('fill')).toBeLessThan(canvas.operations.indexOf('stroke'));
+  });
+
+  it('draws the mill and its wheel without painting an extra watercourse', () => {
+    const canvas = new MockCanvasContext();
+    drawImprovementTreatment(canvas as unknown as CanvasRenderingContext2D, 'watermill', 0, 0, 48);
+
+    expect(canvas.operations).toContain('fill');
+    expect(canvas.operations).toContain('arc');
+    expect(canvas.strokeCalls).not.toContain('rgba(83,151,190,0.78)');
   });
 
   it('renders Fort as a fortification treatment', () => {
