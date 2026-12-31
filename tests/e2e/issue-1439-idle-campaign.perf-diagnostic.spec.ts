@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
 import { TERRAIN_TILES } from '../../src/adapters/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { captureTerrain, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
+import { captureTerrain, captureValley, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -69,8 +69,8 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   if (trace && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save Chromium traces');
   if (trace && directory) mkdirSync(directory, { recursive: true });
   const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
-  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river'] as const)
-    .filter(fixture => !requested || fixture === requested);
+  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley'] as const)
+    .filter(fixture => requested ? fixture === requested : fixture !== 'valley');
   const isolateShelf = process.env.CONQUESTORIA_TERRAIN_ISOLATE_SHELF === '1';
   if (isolateShelf && (control !== candidate || requested !== 'new-world-shore' || !trace)) {
     throw new Error('Shelf isolation requires the same candidate URL on both arms, the coastal fixture and tracing');
@@ -189,6 +189,31 @@ test('#2378 captures the live terrain on desktop and phone', async ({ browser, b
           await reviewTerrainFixture(page, url, fixture, { directory: join(directory!, build), name });
         } finally {
           releaseAtlas();
+          await page.close();
+        }
+      }
+    }
+  }
+});
+
+test('#2382 captures the coastal valley with normal and grayscale views', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  test.setTimeout(180_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['before', control], ['after', candidate]] as const : [['', candidate]] as const;
+  for (const [build, url] of builds) {
+    for (const [device, width, height, dpr] of [['desktop', 1280, 800, 1], ['phone', 390, 844, 3]] as const) {
+      for (const scene of ['valley', 'fog', 'overview-atlas'] as const) {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr,
+          hasTouch: device === 'phone', reducedMotion: 'reduce', serviceWorkers: 'block' });
+        try {
+          if (scene === 'overview-atlas') {
+            await page.route(/\/terrain-atlas\/.*-(128|256)\.webp$/, route => route.abort());
+          }
+          await captureValley(page, url, join(directory!, build), `${device}-${scene}`, scene === 'fog');
+        } finally {
           await page.close();
         }
       }

@@ -24,7 +24,7 @@ interface PaintSample {
   inputToPaint?: number;
 }
 
-export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river';
+export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley';
 type GeographicReview = {
   script: GeographicMapScript;
   size: 'small' | 'medium' | 'large';
@@ -183,7 +183,47 @@ async function buildGeographicReview({ script, size, situation, survey }: Geogra
   throw new Error(`No near-midpoint scout start for ${script} ${size}`);
 }
 
+const VALLEY_LANDMARKS = {
+  hills: [{ q: 29, r: 18 }, { q: 29, r: 21 }, { q: 28, r: 18 }, { q: 28, r: 21 }],
+  mountain: [{ q: 30, r: 20 }, { q: 29, r: 19 }, { q: 28, r: 20 }, { q: 28, r: 19 }],
+  forest: [{ q: 28, r: 16 }, { q: 29, r: 16 }, { q: 30, r: 16 }, { q: 31, r: 16 }],
+} as const;
+const VALLEY_SHORE: HexCoord = { q: 30, r: 18 };
+
+async function buildValleyReview(fog: boolean): Promise<MovementFixture> {
+  await preloadGeoMapData('old-world');
+  const state = createNewGame({
+    civType: 'rome', seed: 'terrain-valley-2382', mapSize: 'large', mapScript: 'old-world',
+    opponentCount: 2, gameTitle: 'Terrain diagnostic: coastal valley',
+  });
+  const start = { q: 30, r: 17 };
+  const { viewer, startingUnit } = positionReviewUnit(state, 'scout', start);
+  expect(state.map.tiles[hexKey(VALLEY_SHORE)]?.terrain).toBe('coast');
+  expect(state.map.tiles[hexKey(start)]?.terrain).toBe('plains');
+  for (const [terrain, variants] of Object.entries(VALLEY_LANDMARKS)) {
+    for (const coord of variants) {
+      expect(state.map.tiles[hexKey(coord)]?.terrain).toBe(terrain);
+    }
+  }
+  const visibility = owned(viewer, 'visibility');
+  for (const key of Object.keys(state.map.tiles)) visibility.tiles[key] = 'visible';
+  if (fog) {
+    // Keep a known woodland margin beside two uncharted woodland tiles.
+    for (const key of ['30,16', '31,16']) {
+      delete visibility.tiles[key];
+      if (visibility.lastSeen) delete visibility.lastSeen[key];
+    }
+  }
+  delete state.opponentChallenge;
+  delete state.saveSchemaVersion;
+  return {
+    save: JSON.stringify(state), id: startingUnit.id, start, targets: [], wrapWidth: state.map.width,
+    landmarks: [VALLEY_SHORE, { q: 29, r: 18 }, { q: 29, r: 19 }, { q: 29, r: 16 }],
+  };
+}
+
 async function terrainMovementFixture(fixture: TerrainFixture, geographic?: GeographicReview) {
+  if (fixture === 'valley') return buildValleyReview(false);
   if (fixture === 'geographic-river') return buildGeographicReview(geographic ?? { script: 'new-world', size: 'large' });
   if (fixture === 'crossing' || fixture === 'new-world-shore') return buildMovementFixture(fixture);
 }
@@ -283,6 +323,32 @@ export async function captureTerrain(page: Page, directory: string, name: string
   await capture('close');
   for (let step = 0; step < 24; step++) await page.mouse.wheel(0, 100);
   await capture('overview');
+}
+
+export async function captureValley(
+  page: Page, appUrl: string, directory: string, name: string, fog: boolean,
+): Promise<void> {
+  const fixture = await buildValleyReview(fog);
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save });
+  await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
+  await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+  await verifyMovementStartInFrame(page, fixture);
+  const overlay = page.locator('#sprite-overlay');
+  const scale = await overlay.evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+  expect(Math.sqrt(3) * new Camera().hexSize * scale).toBeCloseTo(55.4, 1);
+  const screenshot = (suffix: string) => page.screenshot({ path: join(directory, `${name}-${suffix}.png`), scale: 'css' });
+  await screenshot('normal');
+  // The production build exposes the keyboard map cursor without the E2E coordinate hooks.
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('status').filter({ hasText: /Scout/ })).toBeAttached();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeVisible();
+  await screenshot('range');
+  await page.addStyleTag({ content: 'html { filter: grayscale(1); }' });
+  await screenshot('grayscale');
 }
 
 async function traceTerrainMotion(page: Page, input: CDPSession, path: string): Promise<void> {

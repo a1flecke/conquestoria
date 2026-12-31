@@ -30,6 +30,8 @@ describe('terrain atlas', () => {
   it('ships each published atlas and its offline overview within the decoded asset budget', () => {
     const worker = readFileSync('public/sw.js', 'utf8');
     let decodedBytes = 0;
+    let overviewBytes = 0;
+    let downloadBytes = 0;
     for (const terrain of ALL_TERRAIN_TYPES) {
       expect(hasTerrainAtlas(terrain), `${terrain} must use its atlas in the renderer`).toBe(true);
       const provenance = JSON.parse(readFileSync(`design/terrain-atlas/${terrain}.json`, 'utf8'));
@@ -45,9 +47,13 @@ describe('terrain atlas', () => {
         expect(bytes.toString('ascii', 8, 12)).toBe('WEBP');
         expect(createHash('sha256').update(bytes).digest('hex')).toBe(sha256);
         decodedBytes += width * height * 4;
+        downloadBytes += bytes.length;
+        if (tier === 64) overviewBytes += bytes.length;
       }
     }
     expect(decodedBytes).toBeLessThanOrEqual(24 * 1024 * 1024);
+    expect(overviewBytes).toBeLessThanOrEqual(269_836);
+    expect(downloadBytes).toBeLessThanOrEqual(4_071_030);
   });
 
   it('keeps the current resolution inside the pinch threshold buffer', () => {
