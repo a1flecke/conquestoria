@@ -9,6 +9,7 @@ import { spriteArt } from '../../helpers/sprite-art';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
 import { createEmptyAutonomyCivState } from '@/core/autonomy-state';
 import { createUnit } from '@/domain/units/unit-creation.commands';
@@ -168,7 +169,7 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
     },
     renderLoop: {
       camera: { centerOn: vi.fn() }, setSelectedPirateFactionId: vi.fn(),
-      applyPirateHeadquartersAssaultVisual: vi.fn(), setGameState: vi.fn(), setHighlights: vi.fn(),
+      applyPirateHeadquartersAssaultVisual: vi.fn(), setRenderView: vi.fn(), setHighlights: vi.fn(),
       setStrategicLaunchPreview: vi.fn(),
     },
     showNotification: vi.fn(),
@@ -204,7 +205,7 @@ function makeDeps(state: GameState, overrides: Partial<PanelActionsControllerDep
   };
   // Mirrors bootstrap.ts: the renderer and HUD are session subscribers, so handlers
   // publish through `commit`/`batch` instead of refreshing by hand (#1015).
-  deps.session.subscribe(next => deps.renderLoop.setGameState(next));
+  deps.session.subscribe(next => deps.renderLoop.setRenderView(projectMapRenderView(next)));
   deps.session.subscribe(() => deps.hud.update());
   return deps;
 }
@@ -441,7 +442,7 @@ describe('PanelActionsController', () => {
 
       expect(fakePanel.remove).toHaveBeenCalledTimes(1);
       expect(deps.renderLoop.applyPirateHeadquartersAssaultVisual).toHaveBeenCalledTimes(1);
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('Pirate enclave'), expect.any(String));
       expect(deps.selectionController.selectUnit).toHaveBeenCalledWith('attacker');
@@ -911,7 +912,7 @@ describe('PanelActionsController', () => {
       options.onQueueResearch('fire');
 
       expect(fixtureValue(deps.session.getState().civilizations.player).techState.currentResearch).toBe('fire');
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('Fire'), 'info');
     });
@@ -1219,7 +1220,7 @@ describe('PanelActionsController', () => {
 
       expect(fixtureValue(deps.session.getState().cities['test-city']).productionQueue).toContain('warrior');
       expect(returned).toBe(deps.session.getState());
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
       expect(listener).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('Warrior'), 'info');
     });
@@ -1420,7 +1421,7 @@ describe('PanelActionsController', () => {
       options.onRecall('spy-1');
 
       expect(fixtureValue(fixtureValue(deps.session.getState().espionage!.player).spies['spy-1']).status).not.toBe('stationed');
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
       expect(deps.router.open).toHaveBeenCalledWith('espionage');
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('recalled'), 'info');
     });
@@ -1950,7 +1951,11 @@ describe('PanelActionsController', () => {
       const after = deps.session.getState();
       expect(fixtureValue(after.civilizations.player).gold).toBe(900);
       expect(Object.values(after.grandContests!.active)[0]!.entrants.player!.donated).toBe(100);
-      expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(after);
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalledWith(expect.objectContaining({
+        kind: 'map',
+        viewerId: after.currentPlayer,
+        revisionKey: projectMapRenderView(after).revisionKey,
+      }));
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.uiLayer.querySelectorAll('#grand-contest-panel')).toHaveLength(1);
       expect(deps.uiLayer.querySelector('[data-role="contest-row"]')!.textContent).toContain('100 gold given');

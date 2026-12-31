@@ -7,6 +7,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import { createGameSession } from '@/application/game-session';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
@@ -85,7 +86,7 @@ function makeDeps(state: GameState, overrides: Partial<PlayerActionControllerDep
     },
     turnFlow: { endTurn: vi.fn(() => Promise.resolve()), finalizePendingCityCaptureChoice: vi.fn() },
     hud: { update: vi.fn() },
-    renderLoop: { camera: { centerOn: vi.fn() }, setGameState: vi.fn(), playEffect: vi.fn() },
+    renderLoop: { camera: { centerOn: vi.fn() }, setRenderView: vi.fn(), playEffect: vi.fn() },
     showNotification: vi.fn(),
     setBlockingOverlay: vi.fn(),
     currentCiv: vi.fn(() => fixtureValue(state.civilizations[state.currentPlayer])),
@@ -96,7 +97,7 @@ function makeDeps(state: GameState, overrides: Partial<PlayerActionControllerDep
   };
   // Mirrors bootstrap.ts: the renderer and HUD are session subscribers, so handlers
   // publish through `commit`/`batch` instead of refreshing by hand (#1015).
-  deps.session.subscribe(next => deps.renderLoop.setGameState(next));
+  deps.session.subscribe(next => deps.renderLoop.setRenderView(projectMapRenderView(next)));
   deps.session.subscribe(() => deps.hud.update());
   return deps;
 }
@@ -152,7 +153,7 @@ describe('PlayerActionController', () => {
       controller.performWorkerAction('farm');
 
       expect(deps.showNotification).not.toHaveBeenCalled();
-      expect(deps.renderLoop.setGameState).not.toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).not.toHaveBeenCalled();
     });
 
     it('applies a real worker action, refreshes the renderer, and reselects the unit', () => {
@@ -175,7 +176,7 @@ describe('PlayerActionController', () => {
 
       expect(fixtureValue(deps.session.getState().map.tiles['0,0']).improvement === 'farm'
         || fixtureValue(deps.session.getState().map.tiles['0,0']).improvementTurnsLeft > 0).toBe(true);
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
       expect(deps.hud.update).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.any(String), expect.any(String));
     });
@@ -448,7 +449,7 @@ describe('PlayerActionController', () => {
 
       expect(fixtureValue(deps.session.getState().units['warrior-1']).isResting).toBe(true);
       expect(deps.selectionController.deselectUnit).toHaveBeenCalledTimes(1);
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
       expect(deps.showNotification).toHaveBeenCalledWith(expect.stringContaining('heal'), 'info');
       expect(listener).toHaveBeenCalledTimes(1);
     });
@@ -1199,7 +1200,7 @@ describe('#910 vassal war ownership', () => {
     const { deps, controller } = build(state, {
       renderLoop: {
         camera: { centerOn: vi.fn() },
-        setGameState: vi.fn(),
+        setRenderView: vi.fn(),
         playEffect: vi.fn((_effect, _dur, _opts, onDone) => {
           flashDone = onDone;
           return 'fx-1';

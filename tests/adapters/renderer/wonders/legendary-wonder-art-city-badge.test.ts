@@ -98,7 +98,16 @@ describe('city production badge shows queued legendary wonder art (#613)', () =>
   const badge = (queue: string[], owner = 'player') => {
     const ctx = new MockCtx();
     const city = cityStub({ id: 'city-1', owner, productionQueue: queue, idleProduction: null, unrestLevel: 0 });
-    drawCityProductionBadgePass(ctx as unknown as CanvasRenderingContext2D, makeItem({ city }));
+    drawCityProductionBadgePass(ctx as unknown as CanvasRenderingContext2D, makeItem({
+      liveDetails: {
+        id: city.id,
+        owner: city.owner,
+        unrestLevel: city.unrestLevel,
+        isOccupied: false,
+        occupiedMood: 0,
+        productionQueue: city.productionQueue,
+      },
+    }));
     return ctx;
   };
 

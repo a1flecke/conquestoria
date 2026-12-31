@@ -1,5 +1,4 @@
-import type { Unit, GameState } from '@/core/types';
-import type { VisibilityMap } from '@/domain/visibility';
+import type { MapRenderView, RenderMapMeta, RenderMovingUnit } from '@/application/view-models/map-render-view.types';
 import { hexToPixel } from '@/kernel/hex-utils';
 import { Camera } from '@/application/view-models/camera';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
@@ -53,15 +52,14 @@ export interface UnitGlyphDrawOptions {
 
 export function drawUnitGlyph(
   ctx: CanvasRenderingContext2D,
-  state: GameState,
-  unit: Unit,
+  unit: Pick<RenderMovingUnit, 'owner' | 'type' | 'health' | 'isFortified'>,
   x: number,
   y: number,
   size: number,
-  colorLookup: Record<string, string> | undefined,
+  colorLookup: Readonly<Record<string, string>> | undefined,
   options: UnitGlyphDrawOptions,
 ): void {
-  const visual = resolveUnitVisual(state, unit, colorLookup, options.motion ?? 'idle');
+  const visual = resolveUnitVisual(unit, colorLookup, options.motion ?? 'idle');
   const metrics = getUnitLayoutMetrics(size);
   const useSprites = options.useSprites ?? true;
   const sprite = useSprites
@@ -126,37 +124,31 @@ export function drawUnitGlyph(
 
 export function drawUnits(
   ctx: CanvasRenderingContext2D,
-  units: Record<string, Unit>,
+  view: Pick<MapRenderView, 'viewerId' | 'units' | 'map' | 'colorLookup'>,
   camera: Camera,
-  playerVisibility: VisibilityMap,
-  state: GameState,
-  currentPlayer: string,
-  colorLookup?: Record<string, string>,
-  options: { hiddenUnitIds?: Set<string> } = {},
+  options: { hiddenUnitIds?: ReadonlySet<string> } = {},
   activeOverlayIds: ReadonlySet<string> = new Set(),
 ): void {
   const presentations = buildUnitMapPresentations(
-    { ...state, units },
-    currentPlayer,
-    playerVisibility,
+    view,
     options.hiddenUnitIds ?? new Set(),
     null,
   );
-  drawUnitPresentations(ctx, presentations, camera, state, colorLookup, activeOverlayIds);
+  drawUnitPresentations(ctx, presentations, camera, view.map, view.colorLookup, activeOverlayIds);
 }
 
 export function drawUnitPresentations(
   ctx: CanvasRenderingContext2D,
-  presentations: UnitMapPresentation[],
+  presentations: readonly UnitMapPresentation[],
   camera: Camera,
-  state: GameState,
-  colorLookup?: Record<string, string>,
+  map: Pick<RenderMapMeta, 'width' | 'wrapsHorizontally'>,
+  colorLookup?: Readonly<Record<string, string>>,
   activeOverlayIds: ReadonlySet<string> = new Set(),
 ): void {
   for (const presentation of presentations) {
     if (presentation.memberIds.every(id => activeOverlayIds.has(id))) continue;
-    const renderCoords = state.map.wrapsHorizontally
-      ? getHorizontalWrapRenderCoords(presentation.coord, state.map.width, camera)
+    const renderCoords = map.wrapsHorizontally
+      ? getHorizontalWrapRenderCoords(presentation.coord, map.width, camera)
       : [presentation.coord];
 
     for (const renderCoord of renderCoords) {
@@ -189,7 +181,7 @@ export function drawUnitPresentations(
         ctx.fill();
       }
 
-      drawUnitGlyph(ctx, state, presentation.leadUnit, screen.x, screen.y, size, colorLookup, {
+      drawUnitGlyph(ctx, presentation.leadUnit, screen.x, screen.y, size, colorLookup, {
         stackSize: presentation.stackCount,
         stackIndex: 0,
         useSprites: camera.zoom >= LOD_SPRITE_ZOOM_THRESHOLD,
@@ -200,7 +192,7 @@ export function drawUnitPresentations(
         ctx.arc(
           screen.x + metrics.countBadge.x,
           screen.y + metrics.countBadge.y,
-          metrics.countBadge.radius * 1.2,   // wider to fit ×N label
+          metrics.countBadge.radius * 1.2,
           0,
           Math.PI * 2,
         );

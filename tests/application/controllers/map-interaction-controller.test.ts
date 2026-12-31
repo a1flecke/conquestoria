@@ -14,6 +14,7 @@ import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import type { GameState, Unit, City } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import type { GameSession } from '@/application/ports';
 import { createSelectionStore } from '@/application/selection-store';
 import { createPanelHost } from '@/application/panel-host';
@@ -99,7 +100,7 @@ function fakeSelectionRenderer(): SelectionControllerRenderer {
     setHighlights: vi.fn(),
     clearHighlights: vi.fn(),
     setJourneyPath: vi.fn(),
-    setGameState: vi.fn(),
+    setRenderView: vi.fn(),
     animateUnitMove: vi.fn((_unit, _path, onComplete) => onComplete?.()),
     animateUnitSlide: vi.fn(),
     animateUnitAppear: vi.fn(),
@@ -172,7 +173,7 @@ function makeRealSelectionController(session: GameSession, selection: ReturnType
 
 function fakeRenderer(): MapInteractionRenderer {
   return {
-    setGameState: vi.fn(),
+    setRenderView: vi.fn(),
     animateUnitAppear: vi.fn(),
     camera: { centerOn: vi.fn() },
   };
@@ -222,7 +223,7 @@ function baseDeps(state: GameState, overrides: Partial<MapInteractionControllerD
     ...overrides,
   };
   // Mirrors bootstrap.ts: renderer and HUD are session subscribers (#1015).
-  deps.session.subscribe(next => deps.renderLoop.setGameState(next));
+  deps.session.subscribe(next => deps.renderLoop.setRenderView(projectMapRenderView(next)));
   deps.session.subscribe(() => deps.updateHUD());
   return { deps, session, selection };
 }
@@ -662,14 +663,17 @@ describe('MapInteractionController', () => {
 
       const confirmBtn = Array.from(deps.uiLayer.querySelectorAll('button')).find(b => b.textContent === 'Continue');
       expect(confirmBtn).toBeDefined();
-      vi.mocked(deps.renderLoop.setGameState).mockClear();
+      vi.mocked(deps.renderLoop.setRenderView).mockClear();
 
       confirmBtn!.click();
 
       expect(fixtureValue(session.getState().civilizations.player).diplomacy.atWarWith).toContain(mcId);
-      expect(deps.renderLoop.setGameState).toHaveBeenCalled();
-      const pushedState = vi.mocked(deps.renderLoop.setGameState).mock.calls.at(-1)![0];
-      expect(fixtureValue(pushedState.civilizations.player).diplomacy.atWarWith).toContain(mcId);
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalled();
+      const pushedView = vi.mocked(deps.renderLoop.setRenderView).mock.calls.at(-1)![0];
+      expect(pushedView.kind).toBe('map');
+      if (pushedView.kind === 'map') {
+        expect(pushedView.playerView.knownMinorCivs[mcId]?.atWar).toBe(true);
+      }
     });
 
     it('tapping an adjacent friendly transport boards the selected land unit and selects the transport (#1941)', () => {

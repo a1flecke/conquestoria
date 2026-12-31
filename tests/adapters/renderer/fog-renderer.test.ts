@@ -1,7 +1,6 @@
 import type { Draft } from '@/kernel/immutability';
 import { describe, expect, it, vi } from 'vitest';
 import type { GameMap } from '@/core/types';
-import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 import { drawFogOfWar } from '@/adapters/renderer/fog-renderer';
 import { Camera } from '@/application/view-models/camera';
 import { hexKey, hexToPixel, HEX_CORNERS_POINTY } from '@/kernel/hex-utils';
@@ -32,14 +31,6 @@ function createWrappedMap(width: number, height: number): Draft<GameMap> {
     tiles,
     rivers: [],
   };
-}
-
-function createVisibility(map: GameMap): Draft<VisibilityMap> {
-  const visibility: Draft<VisibilityMap> = { tiles: {} };
-  for (const key of Object.keys(map.tiles)) {
-    visibility.tiles[key] = 'unexplored';
-  }
-  return visibility;
 }
 
 function createContext(): CanvasRenderingContext2D {
@@ -80,10 +71,10 @@ describe('drawFogOfWar', () => {
       }
     }
 
-    const read = vi.fn(() => 'fog');
-    const visibility: Draft<VisibilityMap> = { tiles: new Proxy({}, { get: read }) };
+    const read = vi.fn(() => ({ visibility: 'fog' as const }));
+    const tiles = new Proxy({}, { get: read }) as Readonly<Record<string, { visibility: 'visible' | 'fog' }>>;
     const ctx = createContext();
-    drawFogOfWar(ctx, visibility, width, height, camera, true);
+    drawFogOfWar(ctx, tiles, width, height, camera, true);
 
     expect(expectedReads).toBeGreaterThan(0);
     expect(expectedReads).toBeLessThan(width * height / 10);
@@ -94,13 +85,12 @@ describe('drawFogOfWar', () => {
 
   it('renders fog overlays for visible wrap ghost tiles at the horizontal edge', () => {
     const map = createWrappedMap(5, 3);
-    const visibility = createVisibility(map);
     const ctx = createContext();
     const camera = new Camera();
     camera.setViewport(320, 240);
     camera.centerOn({ q: 5, r: 1 });
 
-    drawFogOfWar(ctx, visibility, map.width, map.height, camera, map.wrapsHorizontally);
+    drawFogOfWar(ctx, {}, map.width, map.height, camera, map.wrapsHorizontally);
 
     expect(ctx.fill).toHaveBeenCalled();
     expect((ctx.moveTo as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(6);
@@ -108,14 +98,13 @@ describe('drawFogOfWar', () => {
 
   it('renders multiple wrapped fog copies when a wide low-zoom viewport spans repeated map columns', () => {
     const map = createWrappedMap(5, 3);
-    const visibility = createVisibility(map);
     const ctx = createContext();
     const camera = new Camera();
     camera.setViewport(1200, 240);
     camera.zoom = 0.3;
     camera.centerOn({ q: 5, r: 1 });
 
-    drawFogOfWar(ctx, visibility, map.width, map.height, camera, map.wrapsHorizontally);
+    drawFogOfWar(ctx, {}, map.width, map.height, camera, map.wrapsHorizontally);
 
     expect((ctx.fill as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(map.width * map.height);
   });

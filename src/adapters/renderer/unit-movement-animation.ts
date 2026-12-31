@@ -1,14 +1,13 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameMap } from '@/domain/world';
 import type { HexCoord } from '@/kernel/hex';
-import type { Unit } from '@/domain/units';
+import type { RenderMapMeta, RenderMovingUnit } from '@/application/view-models/map-render-view.types';
 import type { UnitMotionState } from '@/adapters/renderer/unit-visual-resolver';
 import { nearestWrappedCoord } from '@/adapters/renderer/wrap-rendering';
 import { getMovementDurationMs } from '@/application/view-models/unit-movement-timing';
 import { clamp } from '@/kernel/compare';
 
 export interface UnitMovementAnimation {
-  unit: Unit;
+  unit: RenderMovingUnit;
   path: HexCoord[];
   renderPath: HexCoord[];
   from: HexCoord;
@@ -25,12 +24,16 @@ function easeInOut(t: number): number {
   return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 }
 
-function wrappedRenderStep(from: HexCoord, to: HexCoord, map: GameMap): HexCoord {
+function wrappedRenderStep(from: HexCoord, to: HexCoord, map: Pick<RenderMapMeta, 'width' | 'wrapsHorizontally'>): HexCoord {
   if (!map.wrapsHorizontally) return to;
   return nearestWrappedCoord(from, to, map.width);
 }
 
-export function createMovementAnimation(unit: Unit, path: HexCoord[], map: GameMap): UnitMovementAnimation {
+export function createMovementAnimation(
+  unit: RenderMovingUnit,
+  path: HexCoord[],
+  map: Pick<RenderMapMeta, 'width' | 'wrapsHorizontally'>,
+): UnitMovementAnimation {
   if (path.length < 2) {
     const coord = path[0] ?? unit.position;
     return { unit, path: [coord], renderPath: [coord], from: coord, to: coord, duration: 0 };
@@ -51,20 +54,15 @@ export function createMovementAnimation(unit: Unit, path: HexCoord[], map: GameM
 }
 
 export function getMovementAnimationPosition(animation: UnitMovementAnimation, progress: number): UnitMovementFrame {
-  // Degenerate: nothing to interpolate
   if (animation.renderPath.length < 2) {
     return { coord: animation.renderPath[0] ?? animation.from, motion: 'idle' };
   }
 
   const clamped = clamp(progress, 0, 1);
   const steps = animation.renderPath.length - 1;
-
-  // Map overall progress to a step index + intra-step fraction
   const rawStepProgress = clamped * steps;
   const stepIndex = Math.min(steps - 1, Math.floor(rawStepProgress));
   const stepFraction = rawStepProgress - stepIndex;
-
-  // Ease-in-out applied per segment so each hex traversal feels weighted
   const segEased = easeInOut(stepFraction);
 
   const segFrom = requireIndex(animation.renderPath, stepIndex);

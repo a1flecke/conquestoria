@@ -27,6 +27,7 @@ import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getCivilizationStatusForViewer } from '@/domain/civs/civilization-status.view';
 import { buildMovePresentationByViewer } from '@/domain/visibility/viewer-events.view';
 import { buildUnitMapPresentations } from '@/adapters/renderer/unit-map-presentation';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { getNotificationsForPlayer } from '@/core/notification-log';
 import { perturbHiddenStateForViewer } from '../helpers/hidden-state';
 import { PirateAudioDirector } from '@/adapters/audio/pirate-audio-director';
@@ -133,16 +134,12 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
 
     // Map unit presentations (zero hidden units, byte-identical visible stacks)
     const unitsA = buildUnitMapPresentations(
-      midGame,
-      viewerId,
-      fixtureValue(midGame.civilizations[viewerId]).visibility,
+      projectMapRenderView(midGame, undefined, { viewerId }),
       new Set(),
       null,
     );
     const unitsB = buildUnitMapPresentations(
-      perturbed,
-      viewerId,
-      fixtureValue(perturbed.civilizations[viewerId]).visibility,
+      projectMapRenderView(perturbed, undefined, { viewerId }),
       new Set(),
       null,
     );
@@ -283,8 +280,8 @@ describe('formal fog-of-war & concealment differential proof (#1957)', () => {
     owned(withConcealed.civilizations, 'player-2').units.push(concealedSub.id);
     expect(isUnitConcealedFrom(withConcealed, concealedSub, viewerId)).toBe(true);
 
-    const presBase = buildUnitMapPresentations(base, viewerId, viewerVis, new Set(), null);
-    const presWithSub = buildUnitMapPresentations(withConcealed, viewerId, viewerVis, new Set(), null);
+    const presBase = buildUnitMapPresentations(projectMapRenderView(base, undefined, { viewerId }), new Set(), null);
+    const presWithSub = buildUnitMapPresentations(projectMapRenderView(withConcealed, undefined, { viewerId }), new Set(), null);
     expect(JSON.stringify(presWithSub)).toBe(JSON.stringify(presBase));
   });
 

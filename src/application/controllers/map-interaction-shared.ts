@@ -20,7 +20,7 @@ import { classifyOwner } from '@/kernel/owner-kind';
 import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
-export type MapInteractionRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitAppear'> & {
+export type MapInteractionRenderer = Pick<MapRenderer, 'setRenderView' | 'animateUnitAppear'> & {
   readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 

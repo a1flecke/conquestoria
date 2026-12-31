@@ -12,8 +12,8 @@ import {
   getCityBannerTextColor,
   getCityDioramaBounds,
 } from '@/adapters/renderer/city-render-passes';
+import { buildLiveCityMapPresentation } from '@/application/view-models/map-render-view-cities';
 import {
-  buildLiveCityMapPresentation,
   buildStaleCityMapPresentation,
   rankCitySpecializations,
   resolvePopulationTier,

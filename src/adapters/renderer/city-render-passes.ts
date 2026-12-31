@@ -1,15 +1,17 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { City, CrisisArchetype, HexCoord, UnitType } from '@/core/types';
-import { getOccupiedCityMood } from '@/domain/cities';
+import type { CrisisArchetype } from '@/core/types';
+import type { UnitType } from '@/core/types/unit-type';
+import type {
+  CityMapPresentation,
+  CityRenderProjection,
+  RenderCityLiveDetails,
+} from '@/application/view-models/map-render-view.types';
 import type { LegendaryWonderMapEntry } from '@/application/view-models/wonders/legendary-wonder-map-presentation';
 import { GRAND_CONTEST_TROPHY_FAMILIES } from '@/application/view-models/grand-contest-trophy-art';
 import type { GrandContestTrophyMapEntry } from '@/systems/grand-contest-presentation';
 import type { LegendaryLandmarkFamily, LegendaryWonderLandmarkMetadata } from '@/application/view-models/wonders/legendary-wonder-landmark-types';
 import { drawLegendaryWonderLandmarkGlyph } from '@/adapters/renderer/wonders/legendary-wonder-renderer';
-import {
-  selectPrimaryCityWonder,
-  type CityMapPresentation,
-} from '@/adapters/renderer/city-map-presentation';
+import { selectPrimaryCityWonder } from '@/adapters/renderer/city-map-presentation';
 import { getCrisisBadgeMarkerImage } from '@/adapters/renderer/improvements/crisis-badge-markers';
 import { getLoyaltyPressureBadgeMarkerImage } from '@/adapters/renderer/improvements/loyalty-pressure-badge-marker';
 import { getReligionBadgeMarkerImage } from '@/adapters/renderer/improvements/religion-badge-marker';
@@ -23,19 +25,11 @@ import {
 } from '@/adapters/renderer/city-badge-presentation';
 import { clamp } from '@/kernel/compare';
 
-export interface CityRenderProjection {
-  name: string;
-  position: HexCoord;
-  population: number;
-  owner: string;
-  isLive: boolean;
-  liveCityId?: string;
-  renderMode?: 'city' | 'landmark-only';
-}
+export type { CityRenderProjection };
 
 export interface CityRenderItem {
   projection: CityRenderProjection;
-  city?: City;
+  liveDetails?: RenderCityLiveDetails;
   presentation: CityMapPresentation;
   screen: { x: number; y: number };
   size: number;
@@ -48,20 +42,14 @@ export interface CityRenderItem {
     hasEmbeddedSpy: boolean;
     hasInfiltratedSpy: boolean;
   };
-  landmarkEntries: LegendaryWonderMapEntry[];
+  landmarkEntries: readonly LegendaryWonderMapEntry[];
   /** #1693: Grand Contest trophies standing in this city, oldest first. */
-  contestTrophies?: GrandContestTrophyMapEntry[];
+  contestTrophies?: readonly GrandContestTrophyMapEntry[];
   lowZoom: boolean;
   reducedMotion: boolean;
   nowMs: number;
-  // Viewer-safe world-pressure intel (#526 MR5) -- set only when this city appears in
-  // getWorldPressurePresentationForViewer(...).cityBadges for the current viewer.
   worldPressureCrisis?: CrisisArchetype;
-  // #593 MR6: set only when this city appears in
-  // getLoyaltyPressurePresentationForViewer(...).cityBadges for the current viewer.
   loyaltyPressure?: true;
-  // #594 MR7: set only when this city appears in
-  // getReligionBadgePresentationForViewer(...).cityBadges for the current viewer.
   religionBadge?: { isOwnFaith: boolean };
 }
 
@@ -450,7 +438,8 @@ export function drawCityLabelPass(ctx: CanvasRenderingContext2D, item: CityRende
 export function drawCityStatusBadgePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'status');
-  if (!item.projection.isLive || !item.city) return;
+  const live = item.liveDetails;
+  if (!item.projection.isLive || !live) return;
 
   // '⚔️' matches the city panel's own "Under siege" label icon (#522) for consistency
   // between the map badge and the panel status line.
@@ -462,12 +451,12 @@ export function drawCityStatusBadgePass(ctx: CanvasRenderingContext2D, item: Cit
       ? CITY_BADGE_GLYPHS.cityBurning
       : item.presentation.underSiege
         ? CITY_BADGE_GLYPHS.underSiege
-      : item.city.occupation
-        ? getOccupiedCityMood(item.city) === 2
+      : live.isOccupied
+        ? live.occupiedMood === 2
           ? CITY_BADGE_GLYPHS.occupationSevere
           : CITY_BADGE_GLYPHS.occupation
-        : item.city.unrestLevel > 0
-          ? item.city.unrestLevel === 2
+        : live.unrestLevel > 0
+          ? live.unrestLevel === 2
             ? CITY_BADGE_GLYPHS.unrestSevere
             : CITY_BADGE_GLYPHS.unrest
           : null;
@@ -491,19 +480,14 @@ export function drawCityStatusBadgePass(ctx: CanvasRenderingContext2D, item: Cit
 export function drawCityProductionBadgePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'production');
-  if (!item.projection.isLive || !item.city || item.city.owner !== item.playerCivId) return;
-  if (item.city.productionQueue.length === 0) return;
+  const live = item.liveDetails;
+  if (!item.projection.isLive || !live || live.owner !== item.playerCivId) return;
+  if (live.productionQueue.length === 0) return;
 
-  // #658: prefer the queued item's catalog sprite (created on demand by the sprite cache),
-  // keyed by the city owner so hot-seat players each get their own palette. Buildings
-  // and units are separate cache namespaces, so at most one lookup hits. Unit sprites
-  // matter beyond looks: an old training emoji shared a glyph with the
-  // under-siege status badge on the opposite corner of the city. Wonders without
-  // production art and not-yet-loaded sprites fall through to the neutral construction marker.
-  const queueHead = requireIndex(item.city.productionQueue, 0);
+  const queueHead = requireIndex(live.productionQueue, 0);
   const { center, bounds } = getCityBadgeLayout(item.screen, item.size).production;
-  const spriteImage = spriteCache.getBuilding(queueHead, item.city.owner)
-    ?? spriteCache.getUnit(queueHead as UnitType, item.city.owner);
+  const spriteImage = spriteCache.getBuilding(queueHead, live.owner)
+    ?? spriteCache.getUnit(queueHead as UnitType, live.owner);
   if (spriteImage) {
     ctx.drawImage(
       spriteImage,
@@ -515,14 +499,13 @@ export function drawCityProductionBadgePass(ctx: CanvasRenderingContext2D, item:
     return;
   }
 
-  // #613: a queued legendary wonder with production art shows that art; every other wonder keeps the marker below.
   const wonderArt = getLegendaryWonderArtImage(legendaryWonderIdFromQueueItem(queueHead) ?? '');
   if (wonderArt) {
     ctx.drawImage(wonderArt, bounds.x, bounds.y, bounds.width, bounds.height);
     return;
   }
 
-  const buildIcon = getProductionBadgeIcon(item.city);
+  const buildIcon = getProductionBadgeIcon(live);
   if (!buildIcon) return;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -540,17 +523,18 @@ export function drawCityProductionBadgePass(ctx: CanvasRenderingContext2D, item:
 export function drawCityIdleBadgePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'idle');
+  const live = item.liveDetails;
   if (
     !item.projection.isLive ||
-    !item.city ||
-    item.city.owner !== item.playerCivId ||
-    item.city.productionQueue.length > 0 ||
-    (item.city.idleProduction !== 'gold' && item.city.idleProduction !== 'science')
+    !live ||
+    live.owner !== item.playerCivId ||
+    live.productionQueue.length > 0 ||
+    (live.idleProduction !== 'gold' && live.idleProduction !== 'science')
   ) {
     return;
   }
 
-  const idleIcon = item.city.idleProduction === 'gold'
+  const idleIcon = live.idleProduction === 'gold'
     ? CITY_BADGE_GLYPHS.idleGold
     : CITY_BADGE_GLYPHS.idleScience;
   const { center } = getCityBadgeLayout(item.screen, item.size).idle;
@@ -606,7 +590,7 @@ export function drawCityIntelBadgePass(ctx: CanvasRenderingContext2D, item: City
 export function drawCityWorldPressureBadgePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'world-pressure');
-  if (!item.projection.isLive || !item.city || !item.worldPressureCrisis) return;
+  if (!item.projection.isLive || !item.liveDetails || !item.worldPressureCrisis) return;
 
   const { center, bounds } = getCityBadgeLayout(item.screen, item.size).worldPressure;
 
@@ -632,7 +616,7 @@ export function drawCityWorldPressureBadgePass(ctx: CanvasRenderingContext2D, it
 export function drawCityLoyaltyPressureBadgePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'loyalty-pressure');
-  if (!item.projection.isLive || !item.city || !item.loyaltyPressure) return;
+  if (!item.projection.isLive || !item.liveDetails || !item.loyaltyPressure) return;
 
   const { center, bounds } = getCityBadgeLayout(item.screen, item.size).loyaltyPressure;
 
@@ -663,7 +647,7 @@ export function drawCityLoyaltyPressureBadgePass(ctx: CanvasRenderingContext2D, 
 export function drawCityReligionBadgePass(ctx: CanvasRenderingContext2D, item: CityRenderItem): void {
   if (item.projection.renderMode === 'landmark-only') return;
   markPass(ctx, 'religion-badge');
-  if (!item.projection.isLive || !item.city || !item.religionBadge) return;
+  if (!item.projection.isLive || !item.liveDetails || !item.religionBadge) return;
 
   const img = getReligionBadgeMarkerImage(item.religionBadge.isOwnFaith);
   if (!img) return;

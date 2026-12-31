@@ -11,6 +11,7 @@ import { applyPendingChallengeForCiv, getCivilizationLiveness } from '@/domain/c
 import { createCompletedRoundHandoffTransaction } from '@/engine/turn/completed-round-handoff';
 import { acknowledgeTurnHandoffSummary } from '@/engine/turn/hotseat-events';
 import { buildCurtainView, type CurtainView } from '@/engine/views';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { dispatchPlayerEmpireActionCommand } from './command-empire-action-dispatch';
 import { createTurnRequiredChoices } from './turn-required-choices';
 import { createTurnCityCapture } from './turn-city-capture';
@@ -440,7 +441,7 @@ export function createTurnFlowController(deps: TurnFlowControllerDeps): TurnFlow
       return;
     }
 
-    renderLoop.setGameState(session.getState());
+    renderLoop.setRenderView(projectMapRenderView(session.getState()));
     await replayAIMoves(soloMoves);
     if (session.getState().playthroughId !== openingPlaythroughId) return;
     deps.updateHUD();

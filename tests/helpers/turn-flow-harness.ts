@@ -57,7 +57,7 @@ export const idCounters = { nextUnitId: 1, nextCityId: 1, nextCampId: 1, nextQue
 
 export function fakeRenderer(overrides: Partial<TurnFlowRenderer> = {}): TurnFlowRenderer {
   return {
-    setGameState: vi.fn(),
+    setRenderView: vi.fn(),
     enterCurtain: vi.fn(),
     getCurtainView: vi.fn(() => null),
     clearHighlights: vi.fn(),

@@ -1,13 +1,13 @@
 import type { Camera } from '@/application/view-models/camera';
+import type { MapRenderView } from '@/application/view-models/map-render-view.types';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { getVisibility, type VisibilityMap } from '@/domain/visibility';
-import type { GameMap } from '@/domain/world';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, mapNeighborEdges } from '@/kernel/hex-utils';
 import { requireIndex } from '@/kernel/record-entry';
-import { drawMeadowGust, hasVisibleTerrainResource } from '../hex-renderer';
+import { drawMeadowGust } from '../hex-renderer';
 import type { UnitMovementAnimation } from '../unit-movement-animation';
 import { getHexViewportCopies } from '../wrap-rendering';
+import { riverReflectionAtCrossing } from './river-crossings';
 import {
   drawWaterMovementAccent, FISH_SCHOOL_DURATION_MS, hasFishSchoolClearance, isLiveWaterAccent,
   selectRiverRipple, selectShoreCrest, type FishSchoolFrame, type WaterMovementAccent,
@@ -26,7 +26,7 @@ interface AccentAnchor {
 type OverlayAccent = AccentAnchor & (
   | { kind: 'meadow' }
   | { kind: 'deer'; woodland: HexCoord; facing: number }
-  | { kind: 'river'; water: WaterMovementAccent<'river'>; rivers: GameMap['rivers'] }
+  | { kind: 'river'; water: WaterMovementAccent<'river'> }
   | { kind: 'shore'; water: WaterMovementAccent<'shore'> }
 );
 type SelectedAccent = OverlayAccent | (AccentAnchor & { kind: 'fish'; water: WaterMovementAccent<'fish'> });
@@ -34,12 +34,7 @@ export type MovementTerrainAccent = SelectedAccent
   | { kind: 'pending'; animation: TimedMovement; revealedTiles?: readonly HexCoord[] };
 
 interface AccentScene {
-  map: GameMap;
-  visibility: VisibilityMap | undefined;
-  cityTileKeys: ReadonlySet<string>;
-  villagePositions: ReadonlySet<string>;
-  beastLairGlyphs: ReadonlyMap<string, string> | undefined;
-  viewerTechs: ReadonlySet<string>;
+  view: Pick<MapRenderView, 'viewerExists' | 'map' | 'tiles' | 'rivers'>;
   units: readonly { coord: HexCoord }[];
   pirateBases: readonly { coord: HexCoord }[];
 }
@@ -55,53 +50,53 @@ interface AccentFrame {
   overlayPaint?: OverlayFrame;
 }
 
-function isVisibleMeadow(map: GameMap, visibility: VisibilityMap, coord: HexCoord): boolean {
-  if (getVisibility(visibility, coord) !== 'visible') return false;
-  const tile = map.tiles[hexKey(coord)];
-  return tile?.terrain === 'grassland' && tile.improvement === 'none'
+function isVisibleMeadow(view: AccentScene['view'], coord: HexCoord): boolean {
+  const tile = view.tiles[hexKey(coord)];
+  return tile?.visibility === 'visible' && tile.terrain === 'grassland' && tile.improvement === 'none'
     && !tile.hasRoad && !tile.hasRiver && !tile.wonder && !tile.freightPassage;
 }
 
-function isClearWoodlandEdge(scene: AccentScene, visibility: VisibilityMap, coord: HexCoord): boolean {
-  if (getVisibility(visibility, coord) !== 'visible') return false;
+function isClearWoodlandEdge(scene: AccentScene, coord: HexCoord): boolean {
   const key = hexKey(coord);
-  const tile = scene.map.tiles[key];
-  if ((tile?.terrain !== 'grassland' && tile?.terrain !== 'plains') || tile.improvement !== 'none'
+  const tile = scene.view.tiles[key];
+  if (tile?.visibility !== 'visible') return false;
+  if ((tile.terrain !== 'grassland' && tile.terrain !== 'plains') || tile.improvement !== 'none'
     || tile.improvementTurnsLeft || tile.hasRoad || tile.roadTurnsLeft || tile.hasRiver
     || tile.wonder || tile.freightPassage) return false;
-  return !scene.cityTileKeys.has(key) && !scene.villagePositions.has(key) && !scene.beastLairGlyphs?.has(key)
-    && !(tile.resource && hasVisibleTerrainResource(tile.resource, scene.viewerTechs))
+  return !tile.hasProjectedCity && !tile.isVillage && !tile.lairGlyph
+    && !tile.resource
     && !scene.units.some(unit => hexKey(unit.coord) === key)
     && !scene.pirateBases.some(base => hexKey(base.coord) === key);
 }
 
-function isLiveWoodland(map: GameMap, visibility: VisibilityMap, coord: HexCoord): boolean {
-  return getVisibility(visibility, coord) === 'visible' && map.tiles[hexKey(coord)]?.terrain === 'forest';
+function isLiveWoodland(view: AccentScene['view'], coord: HexCoord): boolean {
+  const tile = view.tiles[hexKey(coord)];
+  return tile?.visibility === 'visible' && tile.terrain === 'forest';
 }
 
 /** Choose at most one eligible, on-screen accent from the active viewer's actual move. */
 function selectMovementAccent(
-  scene: AccentScene, visibility: VisibilityMap, camera: Camera,
+  scene: AccentScene, camera: Camera,
   { animation, revealedTiles }: Extract<MovementTerrainAccent, { kind: 'pending' }>,
 ): SelectedAccent | undefined {
-  const { map } = scene;
+  const { view } = scene;
   const type = animation.unit.type;
   const domain = UNIT_DEFINITIONS[type].domain ?? 'land';
   if (domain !== 'land' && domain !== 'naval') return;
 
   const { width, height } = camera;
-  const onScreen = (coord: HexCoord) => getHexViewportCopies(map, camera, coord)
+  const onScreen = (coord: HexCoord) => getHexViewportCopies(view.map, camera, coord)
     .find(({ x, y }) => x >= 0 && x < width && y >= 0 && y < height);
   const steps = animation.path.length - 1;
   if (domain === 'land' && steps >= 3 && revealedTiles?.length
-    && getVisibility(visibility, animation.to) === 'visible') {
-    for (const { neighbor: anchor } of mapNeighborEdges(map, animation.to)) {
+    && view.tiles[hexKey(animation.to)]?.visibility === 'visible') {
+    for (const { neighbor: anchor } of mapNeighborEdges(view.map, animation.to)) {
       const key = hexKey(anchor);
       if (!revealedTiles.some(coord => hexKey(coord) === key)
         || animation.path.some(coord => hexKey(coord) === key)
-        || !isClearWoodlandEdge(scene, visibility, anchor)) continue;
-      const woodland = mapNeighborEdges(map, anchor)
-        .find(({ neighbor }) => isLiveWoodland(map, visibility, neighbor));
+        || !isClearWoodlandEdge(scene, anchor)) continue;
+      const woodland = mapNeighborEdges(view.map, anchor)
+        .find(({ neighbor }) => isLiveWoodland(view, neighbor));
       if (!woodland) continue;
       const copy = onScreen(anchor);
       if (copy) {
@@ -116,21 +111,21 @@ function selectMovementAccent(
     const from = requireIndex(animation.path, i - 1);
     const to = requireIndex(animation.path, i);
     const water = domain === 'naval'
-      ? selectShoreCrest(map, visibility, from, to)
-      : selectRiverRipple(map, visibility, from, to);
+      ? selectShoreCrest(view, from, to)
+      : selectRiverRipple(view, from, to);
     if (water) {
       const copy = onScreen(from);
       if (!copy) continue;
       const anchor = { animation, anchor: from, step: i - 1, ...copy };
-      if (water.kind === 'river') return { ...anchor, kind: 'river', water, rivers: map.rivers };
+      if (water.kind === 'river') return { ...anchor, kind: 'river', water };
       if (steps >= 3 && (steps - i + 1) * stepDuration >= FISH_SCHOOL_DURATION_MS
-        && hasFishSchoolClearance(map, visibility, from)) {
+        && hasFishSchoolClearance(view, from)) {
         return { ...anchor, kind: 'fish', water: { ...water, kind: 'fish' } };
       }
       return { ...anchor, kind: 'shore', water };
     }
 
-    if (type !== 'scout' || !isVisibleMeadow(map, visibility, to)) continue;
+    if (type !== 'scout' || !isVisibleMeadow(view, to)) continue;
     const copy = onScreen(to);
     if (copy) return { kind: 'meadow', animation, anchor: to, step: i - 1, ...copy };
   }
@@ -140,9 +135,9 @@ function selectMovementAccent(
 export function prepareMovementAccentFrame(
   accent: MovementTerrainAccent, scene: AccentScene, camera: Camera, now: number,
 ): AccentFrame | undefined {
-  const { map, visibility } = scene;
-  if (!visibility) return;
-  const active = accent.kind === 'pending' ? selectMovementAccent(scene, visibility, camera, accent) : accent;
+  const { view } = scene;
+  if (!view.viewerExists) return;
+  const active = accent.kind === 'pending' ? selectMovementAccent(scene, camera, accent) : accent;
   if (!active) return;
   const { animation, anchor, step, x, y } = active;
   const steps = animation.path.length - 1;
@@ -151,26 +146,30 @@ export function prepareMovementAccentFrame(
   switch (active.kind) {
     case 'fish': {
       const next = requireIndex(animation.path, step + 1);
-      if (elapsed >= FISH_SCHOOL_DURATION_MS || getVisibility(visibility, next) !== 'visible'
-        || !isLiveWaterAccent(map, visibility, anchor, active.water)
-        || !hasFishSchoolClearance(map, visibility, anchor)) return;
+      if (elapsed >= FISH_SCHOOL_DURATION_MS || view.tiles[hexKey(next)]?.visibility !== 'visible'
+        || !isLiveWaterAccent(view, anchor, active.water)
+        || !hasFishSchoolClearance(view, anchor)) return;
       const tilePaint = elapsed > 0 ? { x, y, water: active.water, progress: elapsed / FISH_SCHOOL_DURATION_MS } : undefined;
       return { active, tilePaint };
     }
     case 'deer': {
-      if (!isClearWoodlandEdge(scene, visibility, anchor) || !isLiveWoodland(map, visibility, active.woodland)) return;
+      if (!isClearWoodlandEdge(scene, anchor) || !isLiveWoodland(view, active.woodland)) return;
       // The command commits sight before the slide. Let the last movement frames clear the pose.
       const progress = elapsed / animation.duration;
       if (progress >= 0.85) return;
       return { active, overlayPaint: progress > 0.18 ? { accent: active, progress: (progress - 0.18) / 0.67 } : undefined };
     }
-    case 'river':
+    case 'river': {
+      if (!isLiveWaterAccent(view, anchor, active.water)) return;
+      const reflection = riverReflectionAtCrossing(view.map, view.rivers, anchor, active.water.otherSide);
+      if (!reflection || reflection.dx !== active.water.dx || reflection.dy !== active.water.dy) return;
+      break;
+    }
     case 'shore':
-      if ((active.kind === 'river' && active.rivers !== map.rivers)
-        || !isLiveWaterAccent(map, visibility, anchor, active.water)) return;
+      if (!isLiveWaterAccent(view, anchor, active.water)) return;
       break;
     case 'meadow':
-      if (!isVisibleMeadow(map, visibility, anchor)) return;
+      if (!isVisibleMeadow(view, anchor)) return;
       break;
   }
 

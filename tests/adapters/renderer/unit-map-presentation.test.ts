@@ -6,6 +6,7 @@ import {
   buildUnitMapPresentations,
   getUnitLayoutMetrics,
 } from '@/adapters/renderer/unit-map-presentation';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 
 function unit(id: string, overrides: Partial<Unit> = {}): Unit {
   return {
@@ -26,16 +27,19 @@ function unit(id: string, overrides: Partial<Unit> = {}): Unit {
 function state(units: Unit[]): GameState {
   const visibility: VisibilityMap = { tiles: { '1,1': 'visible', '2,2': 'visible' } };
   return {
+    turn: 1,
     currentPlayer: 'player',
     units: Object.fromEntries(units.map(entry => [entry.id, entry])),
     cities: {},
+    tribalVillages: {},
     civilizations: {
       player: {
-        id: 'player', civType: 'rome', color: '#c33', visibility,
-        diplomacy: { atWarWith: ['enemy'] },
+        id: 'player', civType: 'rome', color: '#c33', visibility, cities: [],
+        diplomacy: { atWarWith: ['enemy'], relationships: {}, treaties: [], vassalage: { overlord: null, vassals: [] } },
+        techState: { completed: [], currentResearch: null, progress: 0 },
       } as any,
-      enemy: { id: 'enemy', civType: 'england', color: '#33c', visibility: { tiles: {} } } as any,
-      ally: { id: 'ally', civType: 'greece', color: '#3c3', visibility: { tiles: {} } } as any,
+      enemy: { id: 'enemy', civType: 'england', color: '#33c', visibility: { tiles: {} }, cities: [], diplomacy: { atWarWith: [], relationships: {}, treaties: [], vassalage: { overlord: null, vassals: [] } }, techState: { completed: [], currentResearch: null, progress: 0 } } as any,
+      ally: { id: 'ally', civType: 'greece', color: '#3c3', visibility: { tiles: {} }, cities: [], diplomacy: { atWarWith: [], relationships: {}, treaties: [], vassalage: { overlord: null, vassals: [] } }, techState: { completed: [], currentResearch: null, progress: 0 } } as any,
     },
     minorCivs: {},
     map: {
@@ -44,18 +48,21 @@ function state(units: Unit[]): GameState {
       wrapsHorizontally: false,
       rivers: [],
       tiles: {
-        '1,1': { coord: { q: 1, r: 1 }, terrain: 'plains' },
-        '2,2': { coord: { q: 2, r: 2 }, terrain: 'plains' },
+        '1,1': { coord: { q: 1, r: 1 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', improvementTurnsLeft: 0, owner: null, hasRiver: false, wonder: null },
+        '2,2': { coord: { q: 2, r: 2 }, terrain: 'plains', elevation: 'lowland', resource: null, improvement: 'none', improvementTurnsLeft: 0, owner: null, hasRiver: false, wonder: null },
       },
     },
   } as unknown as GameState;
 }
 
+const buildPresentations = (units: Unit[], moving: ReadonlySet<string> = new Set(), selected: string | null = null) =>
+  buildUnitMapPresentations(projectMapRenderView(state(units)), moving, selected);
+
 describe('unit map presentation', () => {
   it('does not render aircraft assigned to an air base on the map', () => {
     const based = unit('based', { type: 'biplane', airBase: { kind: 'city', cityId: 'airfield' } });
 
-    expect(buildUnitMapPresentations(state([based]), 'player', { tiles: { '1,1': 'visible' } }, new Set(), null)).toEqual([]);
+    expect(buildPresentations([based])).toEqual([]);
   });
 
   it('uses one invariant half-hex layout for every renderer', () => {
@@ -71,13 +78,7 @@ describe('unit map presentation', () => {
       unit('selected', { movementPointsLeft: 0, hasActed: true }),
     ];
 
-    const [presentation] = buildUnitMapPresentations(
-      state(units),
-      'player',
-      { tiles: { '1,1': 'visible' } },
-      new Set(),
-      'selected',
-    );
+    const [presentation] = buildPresentations(units, new Set(), 'selected');
 
     expect(fixtureValue(presentation).leadUnitId).toBe('selected');
     expect(fixtureValue(presentation).memberIds).toEqual(['ready', 'selected']);
@@ -90,13 +91,7 @@ describe('unit map presentation', () => {
       unit('ready-worker', { type: 'worker' }),
     ];
 
-    const [presentation] = buildUnitMapPresentations(
-      state(units),
-      'player',
-      { tiles: { '1,1': 'visible' } },
-      new Set(),
-      null,
-    );
+    const [presentation] = buildPresentations(units);
 
     expect(fixtureValue(presentation).leadUnitId).toBe('ready-worker');
   });
@@ -107,13 +102,7 @@ describe('unit map presentation', () => {
       unit('z-strong', { owner: 'enemy', type: 'swordsman', health: 100 }),
     ];
 
-    const [presentation] = buildUnitMapPresentations(
-      state(units),
-      'player',
-      { tiles: { '1,1': 'visible' } },
-      new Set(),
-      null,
-    );
+    const [presentation] = buildPresentations(units);
 
     expect(fixtureValue(presentation).leadUnitId).toBe('z-strong');
   });
@@ -124,13 +113,7 @@ describe('unit map presentation', () => {
       unit('pirate-strong', { owner: 'pirate-7', type: 'swordsman', health: 100 }),
     ];
 
-    const [presentation] = buildUnitMapPresentations(
-      state(units),
-      'player',
-      { tiles: { '1,1': 'visible' } },
-      new Set(),
-      null,
-    );
+    const [presentation] = buildPresentations(units);
 
     expect(fixtureValue(presentation).leadUnitId).toBe('pirate-strong');
     expect(fixtureValue(presentation).faction).toBe('pirates');
@@ -138,10 +121,7 @@ describe('unit map presentation', () => {
   });
 
   it('uses the neutral crisis faction for crisis-force units', () => {
-    const [presentation] = buildUnitMapPresentations(
-      state([unit('crisis', { owner: 'crisis-force' })]),
-      'player', { tiles: { '1,1': 'visible' } }, new Set(), null,
-    );
+    const [presentation] = buildPresentations([unit('crisis', { owner: 'crisis-force' })]);
 
     expect(fixtureValue(presentation).faction).toBe('crisis');
   });
@@ -153,13 +133,7 @@ describe('unit map presentation', () => {
       unit('cargo', { transportId: 'ship' }),
     ];
 
-    const [presentation] = buildUnitMapPresentations(
-      state(units),
-      'player',
-      { tiles: { '1,1': 'visible' } },
-      new Set(['moving']),
-      null,
-    );
+    const [presentation] = buildPresentations(units, new Set(['moving']));
 
     expect(fixtureValue(presentation).memberIds).toEqual(['static']);
   });
@@ -171,13 +145,7 @@ describe('unit map presentation', () => {
       unit('ally-archer', { owner: 'ally', type: 'archer' }),
     ];
 
-    const presentations = buildUnitMapPresentations(
-      state(units),
-      'player',
-      { tiles: { '1,1': 'visible' } },
-      new Set(),
-      null,
-    );
+    const presentations = buildPresentations(units);
 
     expect(presentations).toHaveLength(2);
     expect(presentations.map(presentation => presentation.memberIds)).toEqual([

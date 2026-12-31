@@ -5,6 +5,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { EventBus } from '@/kernel/event-bus';
 import type { GameState } from '@/core/types';
 import { createGameSession } from '@/application/game-session';
+import { projectMapRenderView } from '@/application/view-models/map-render-view';
 import { createSelectionStore } from '@/application/selection-store';
 import { createPanelHost } from '@/application/panel-host';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
@@ -43,7 +44,7 @@ function makeFixture(): GameState {
 
 function fakeRenderer(overrides: Partial<GameSessionRenderer> = {}): GameSessionRenderer {
   return {
-    setGameState: vi.fn(),
+    setRenderView: vi.fn(),
     setTouchHandler: vi.fn(),
     start: vi.fn(),
     resizeCanvas: vi.fn(),
@@ -296,7 +297,7 @@ describe('GameSessionController', () => {
 
       expect(gameSession.startGame()).toBe(spritesReady);
       expect(warmMapAssets).toHaveBeenCalledTimes(1);
-      expect(warmMapAssets).toHaveBeenCalledWith(state);
+      expect(warmMapAssets).toHaveBeenCalledWith(projectMapRenderView(state).assetDemand);
     });
 
     it('mounts the drawer, refreshes the map/HUD, autosaves, and starts the render loop', async () => {
@@ -305,7 +306,7 @@ describe('GameSessionController', () => {
       const gameSession = createGameSessionController(deps);
       // Mirrors bootstrap.ts (#1199): startGame publishes through the session, so
       // the renderer then the HUD must be subscribers to observe the refresh.
-      deps.session.subscribe(next => deps.renderLoop.setGameState(next));
+      deps.session.subscribe(next => deps.renderLoop.setRenderView(projectMapRenderView(next)));
       deps.session.subscribe(() => deps.hud.update());
 
       // `startGame`'s returned promise is the (non-blocking, fire-and-forget)
@@ -318,7 +319,7 @@ describe('GameSessionController', () => {
 
       expect(deps.hud.ensureDrawerMounted).toHaveBeenCalledTimes(1);
       expect(deps.turnFlow.centerOnCurrentPlayer).toHaveBeenCalledTimes(1);
-      expect(deps.renderLoop.setGameState).toHaveBeenCalledWith(state);
+      expect(deps.renderLoop.setRenderView).toHaveBeenCalledWith(projectMapRenderView(state));
       expect(deps.hud.update).toHaveBeenCalledTimes(1);
       expect(deps.turnFlow.maybeShowCouncilInterrupt).toHaveBeenCalledTimes(1);
       expect(deps.maybeShowPendingHoardChoice).toHaveBeenCalledTimes(1);

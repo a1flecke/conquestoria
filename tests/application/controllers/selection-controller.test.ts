@@ -104,7 +104,7 @@ function fakeRenderer(overrides: Partial<SelectionControllerRenderer> = {}): Sel
     setHighlights: vi.fn(),
     clearHighlights: vi.fn(),
     setJourneyPath: vi.fn(),
-    setGameState: vi.fn(),
+    setRenderView: vi.fn(),
     animateUnitMove: vi.fn(),
     animateUnitSlide: vi.fn(),
     animateUnitAppear: vi.fn(),

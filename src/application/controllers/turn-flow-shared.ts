@@ -12,7 +12,7 @@ import { type CompletedRoundResult } from '@/engine/turn/completed-round-orchest
 import type { CurtainView } from '@/engine/views';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
-export type TurnFlowRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & Partial<Pick<MapRenderer, 'enterCurtain' | 'getCurtainView' | 'clearHighlights' | 'setJourneyPath' | 'setKeyboardCursor' | 'setSelectedUnitId'>> & {
+export type TurnFlowRenderer = Pick<MapRenderer, 'setRenderView' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & Partial<Pick<MapRenderer, 'enterCurtain' | 'getCurtainView' | 'clearHighlights' | 'setJourneyPath' | 'setKeyboardCursor' | 'setSelectedUnitId'>> & {
   readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 

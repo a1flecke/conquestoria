@@ -77,7 +77,7 @@ export function createPanelMountProbe(
 /** The narrow slice of `MapRenderer` these controllers need. */
 export type PanelActionsRenderer = Pick<
   MapRenderer,
-  'setSelectedPirateFactionId' | 'applyPirateHeadquartersAssaultVisual' | 'setGameState' | 'setHighlights' | 'setStrategicLaunchPreview'
+  'setSelectedPirateFactionId' | 'applyPirateHeadquartersAssaultVisual' | 'setRenderView' | 'setHighlights' | 'setStrategicLaunchPreview'
 > & { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> };
 
 /** The narrow slice of `GameAudio` these controllers need. */

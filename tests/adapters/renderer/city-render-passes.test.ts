@@ -1,5 +1,5 @@
-import { cityStub } from '../../helpers/city-stub';
 import { describe, it, expect, vi } from 'vitest';
+import type { RenderCityLiveDetails } from '@/application/view-models/map-render-view.types';
 import {
   drawCityIconPass,
   drawCityIdleBadgePass,
@@ -64,6 +64,18 @@ class MockCtx {
   lineTo(): void {}
   closePath(): void {}
   drawImage(...args: unknown[]): void { this.drawImageCalls.push(args); }
+}
+
+function makeLiveDetails(overrides: Partial<RenderCityLiveDetails> = {}): RenderCityLiveDetails {
+  return {
+    id: 'city-1',
+    owner: 'player',
+    unrestLevel: 0,
+    isOccupied: false,
+    occupiedMood: 0,
+    productionQueue: [],
+    ...overrides,
+  };
 }
 
 function makeItem(overrides: Partial<CityRenderItem> = {}): CityRenderItem {
@@ -216,15 +228,14 @@ describe('city icon and badge text bounds', () => {
 
   it('fits minor-civ, status, production, idle, and intel glyphs to their containers', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
+    const liveDetails = makeLiveDetails({
       id: 'city-1',
       owner: 'player',
       productionQueue: ['warrior'],
-      idleProduction: null,
       unrestLevel: 2,
     });
     const item = makeItem({
-      city,
+      liveDetails,
       isMinorCiv: true,
       minorCivIcon: '🏛️',
       intel: { hasEmbeddedSpy: true, hasInfiltratedSpy: true },
@@ -235,7 +246,7 @@ describe('city icon and badge text bounds', () => {
     drawCityProductionBadgePass(ctx, item);
     drawCityIntelBadgePass(ctx, item);
 
-    item.city = { ...city, productionQueue: [], idleProduction: 'gold' } as CityRenderItem['city'];
+    item.liveDetails = { ...liveDetails, productionQueue: [], idleProduction: 'gold' };
     drawCityIdleBadgePass(ctx, item);
 
     expect((ctx as unknown as MockCtx).fillTextCalls).toHaveLength(6);
@@ -247,11 +258,11 @@ describe('city icon and badge text bounds', () => {
 
   it('draws the under-siege status badge, taking priority over unrest (#522)', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: [] as string[], idleProduction: null, unrestLevel: 2,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: [], unrestLevel: 2,
     });
     const item = makeItem({
-      city,
+      liveDetails,
       presentation: { ...makeItem().presentation, underSiege: true },
     });
 
@@ -263,10 +274,10 @@ describe('city icon and badge text bounds', () => {
 
   it('does not draw the under-siege badge when the city is not under siege', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, presentation: { ...makeItem().presentation, underSiege: false } });
+    const item = makeItem({ liveDetails, presentation: { ...makeItem().presentation, underSiege: false } });
 
     drawCityStatusBadgePass(ctx, item);
 
@@ -275,10 +286,10 @@ describe('city icon and badge text bounds', () => {
 
   it('draws a world-pressure crisis badge (intel style) when the item carries one', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, worldPressureCrisis: 'outbreak' });
+    const item = makeItem({ liveDetails, worldPressureCrisis: 'outbreak' });
 
     drawCityWorldPressureBadgePass(ctx, item);
 
@@ -288,10 +299,10 @@ describe('city icon and badge text bounds', () => {
 
   it('draws nothing when the item carries no world-pressure crisis', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityWorldPressureBadgePass(ctx, item);
 
@@ -302,10 +313,10 @@ describe('city icon and badge text bounds', () => {
     const getFamineBadgeMarkerImageSpy = vi.spyOn(crisisBadgeMarkers, 'getCrisisBadgeMarkerImage')
       .mockReturnValue({} as HTMLImageElement);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, worldPressureCrisis: 'famine' });
+    const item = makeItem({ liveDetails, worldPressureCrisis: 'famine' });
 
     drawCityWorldPressureBadgePass(ctx, item);
 
@@ -318,10 +329,10 @@ describe('city icon and badge text bounds', () => {
     const getFamineBadgeMarkerImageSpy = vi.spyOn(crisisBadgeMarkers, 'getCrisisBadgeMarkerImage')
       .mockReturnValue(null);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, worldPressureCrisis: 'famine' });
+    const item = makeItem({ liveDetails, worldPressureCrisis: 'famine' });
 
     drawCityWorldPressureBadgePass(ctx, item);
 
@@ -337,11 +348,11 @@ describe('city icon and badge text bounds', () => {
       const spy = vi.spyOn(crisisBadgeMarkers, 'getCrisisBadgeMarkerImage')
         .mockImplementation(a => (a === archetype ? ({ tag: a } as unknown as HTMLImageElement) : null));
       const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-      const city = cityStub({
-        id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+      const liveDetails = makeLiveDetails({
+        id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
       });
 
-      drawCityWorldPressureBadgePass(ctx, makeItem({ city, worldPressureCrisis: archetype }));
+      drawCityWorldPressureBadgePass(ctx, makeItem({ liveDetails, worldPressureCrisis: archetype }));
 
       expect(spy).toHaveBeenCalledWith(archetype);
       expect((ctx as unknown as MockCtx).drawImageCalls).toHaveLength(1);
@@ -352,10 +363,10 @@ describe('city icon and badge text bounds', () => {
 
   it('#618: an unknown/corrupt archetype falls back to the generic ⚠️ glyph without throwing', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, worldPressureCrisis: 'plague-of-frogs' as never });
+    const item = makeItem({ liveDetails, worldPressureCrisis: 'plague-of-frogs' as never });
 
     expect(() => drawCityWorldPressureBadgePass(ctx, item)).not.toThrow();
 
@@ -367,10 +378,10 @@ describe('city icon and badge text bounds', () => {
     const fakeSprite = {} as HTMLImageElement;
     const getBuildingSpy = vi.spyOn(spriteCache, 'getBuilding').mockReturnValue(fakeSprite);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: ['granary'], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: ['granary'], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityProductionBadgePass(ctx, item);
 
@@ -384,10 +395,10 @@ describe('city icon and badge text bounds', () => {
   it('falls back to the generic construction badge while the building sprite is not yet cached', () => {
     const getBuildingSpy = vi.spyOn(spriteCache, 'getBuilding').mockReturnValue(null);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: ['granary'], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: ['granary'], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityProductionBadgePass(ctx, item);
 
@@ -399,10 +410,10 @@ describe('city icon and badge text bounds', () => {
 
   it('uses the generic construction fallback while neither a building nor unit sprite is cached', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: ['warrior'], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: ['warrior'], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityProductionBadgePass(ctx, item);
 
@@ -415,10 +426,10 @@ describe('city icon and badge text bounds', () => {
     const fakeSprite = {} as HTMLImageElement;
     const getUnitSpy = vi.spyOn(spriteCache, 'getUnit').mockReturnValue(fakeSprite);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: ['warrior'], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: ['warrior'], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityProductionBadgePass(ctx, item);
 
@@ -433,11 +444,11 @@ describe('city icon and badge text bounds', () => {
     const fakeSprite = {} as HTMLImageElement;
     const getBuildingSpy = vi.spyOn(spriteCache, 'getBuilding').mockReturnValue(fakeSprite);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-9', owner: 'player-2', productionQueue: ['granary'], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-9', owner: 'player-2', productionQueue: ['granary'], unrestLevel: 0,
     });
     const item = makeItem({
-      city,
+      liveDetails,
       playerCivId: 'player-2',
       projection: { ...makeItem().projection, owner: 'player-2' },
     });
@@ -453,7 +464,7 @@ describe('city icon and badge text bounds', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
     const item = makeItem({
       projection: { ...makeItem().projection, renderMode: 'landmark-only', isLive: false },
-      city: undefined,
+      liveDetails: undefined,
       worldPressureCrisis: 'catastrophe',
     });
 
@@ -464,10 +475,10 @@ describe('city icon and badge text bounds', () => {
 
   it('#593 MR6 — draws a loyalty-pressure badge when the item carries one', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, loyaltyPressure: true });
+    const item = makeItem({ liveDetails, loyaltyPressure: true });
 
     drawCityLoyaltyPressureBadgePass(ctx, item);
 
@@ -480,10 +491,10 @@ describe('city icon and badge text bounds', () => {
     const getMarkerSpy = vi.spyOn(loyaltyPressureBadgeMarker, 'getLoyaltyPressureBadgeMarkerImage')
       .mockReturnValue(image);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, loyaltyPressure: true, screen: { x: 120, y: 80 }, size: 48 });
+    const item = makeItem({ liveDetails, loyaltyPressure: true, screen: { x: 120, y: 80 }, size: 48 });
     const { bounds } = getCityBadgeLayout(item.screen, item.size).loyaltyPressure;
 
     drawCityLoyaltyPressureBadgePass(ctx, item);
@@ -499,10 +510,10 @@ describe('city icon and badge text bounds', () => {
     const getMarkerSpy = vi.spyOn(loyaltyPressureBadgeMarker, 'getLoyaltyPressureBadgeMarkerImage')
       .mockReturnValue(null);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, loyaltyPressure: true });
+    const item = makeItem({ liveDetails, loyaltyPressure: true });
 
     drawCityLoyaltyPressureBadgePass(ctx, item);
 
@@ -515,11 +526,11 @@ describe('city icon and badge text bounds', () => {
   it('#1620 — does not query the marker when loyalty pressure is absent', () => {
     const getMarkerSpy = vi.spyOn(loyaltyPressureBadgeMarker, 'getLoyaltyPressureBadgeMarkerImage');
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
 
-    drawCityLoyaltyPressureBadgePass(ctx, makeItem({ city }));
+    drawCityLoyaltyPressureBadgePass(ctx, makeItem({ liveDetails }));
 
     expect(getMarkerSpy).not.toHaveBeenCalled();
     getMarkerSpy.mockRestore();
@@ -527,10 +538,10 @@ describe('city icon and badge text bounds', () => {
 
   it('#593 MR6 — draws nothing when the item carries no loyalty pressure', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityLoyaltyPressureBadgePass(ctx, item);
 
@@ -541,7 +552,7 @@ describe('city icon and badge text bounds', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
     const item = makeItem({
       projection: { ...makeItem().projection, renderMode: 'landmark-only', isLive: false },
-      city: undefined,
+      liveDetails: undefined,
       loyaltyPressure: true,
     });
 
@@ -554,10 +565,10 @@ describe('city icon and badge text bounds', () => {
     const getReligionBadgeMarkerImageSpy = vi.spyOn(religionBadgeMarker, 'getReligionBadgeMarkerImage')
       .mockReturnValue({} as HTMLImageElement);
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city, religionBadge: { isOwnFaith: true } });
+    const item = makeItem({ liveDetails, religionBadge: { isOwnFaith: true } });
 
     drawCityReligionBadgePass(ctx, item);
 
@@ -568,10 +579,10 @@ describe('city icon and badge text bounds', () => {
 
   it('#594 MR7: does not draw the religion badge when religionBadge is undefined', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'ai-1', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'ai-1', productionQueue: [], unrestLevel: 0,
     });
-    const item = makeItem({ city });
+    const item = makeItem({ liveDetails });
 
     drawCityReligionBadgePass(ctx, item);
 
@@ -582,7 +593,7 @@ describe('city icon and badge text bounds', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
     const item = makeItem({
       projection: { ...makeItem().projection, renderMode: 'landmark-only', isLive: false },
-      city: undefined,
+      liveDetails: undefined,
       religionBadge: { isOwnFaith: true },
     });
 
@@ -593,11 +604,11 @@ describe('city icon and badge text bounds', () => {
 
   it('lets breakaway status take priority over an active siege', () => {
     const ctx = new MockCtx() as unknown as CanvasRenderingContext2D;
-    const city = cityStub({
-      id: 'city-1', owner: 'player', productionQueue: [] as string[], idleProduction: null, unrestLevel: 0,
+    const liveDetails = makeLiveDetails({
+      id: 'city-1', owner: 'player', productionQueue: [], unrestLevel: 0,
     });
     const item = makeItem({
-      city,
+      liveDetails,
       presentation: { ...makeItem().presentation, underSiege: true },
       breakaway: { status: 'secession' },
     });

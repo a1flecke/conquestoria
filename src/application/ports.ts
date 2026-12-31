@@ -10,7 +10,7 @@
  * `tests/application/architecture-boundaries.test.ts`.
  */
 import type { SpriteMarkup } from '@/kernel/trusted-markup';
-import type { CombatResult, GameState, HexCoord, SaveSlotMeta, Unit } from '@/core/types';
+import type { CombatResult, GameState, HexCoord, SaveSlotMeta } from '@/core/types';
 import type { NormalizedGameState } from '@/engine/persistence/save-state-normalization';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
@@ -25,6 +25,7 @@ import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-mode
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import type { CurtainView } from '@/engine/views';
+import type { RenderCombatPresentation, RenderMovingUnit, RenderSceneView } from '@/application/view-models/map-render-view.types';
 
 /**
  * The single owner of game state.
@@ -464,7 +465,10 @@ export type UnitIconSource =
  */
 export interface MapRenderer {
   readonly camera: Camera;
-  setGameState(state: GameState): void;
+  /** Publishes a strictly viewer-scoped `MapRenderView` or empty `CurtainView` (#2472). */
+  setRenderView(view: RenderSceneView): void;
+  /** Optional hook so toggling the supply overlay can ask the composition root to re-project with supply data. */
+  setSupplyOverlayChangeHandler?(handler: ((viewerId: string, enabled: boolean) => void) | null): void;
   /** Tears down outgoing seat canvas/sprites/caches and publishes only `CurtainView` until the next authorized commit (#2471). */
   enterCurtain?(curtain: CurtainView): void;
   getCurtainView?(): CurtainView | null;
@@ -481,13 +485,13 @@ export interface MapRenderer {
   setStrategicLaunchPreview(presentation: StrategicLaunchPreviewPresentation | null): void;
   /** Pans so a move from `from` to `to` stays in view below `topInset` screen pixels. */
   frameMovement(from: HexCoord, to: HexCoord, topInset: number): void;
-  animateUnitMove(unit: Unit, path: HexCoord[], onComplete?: () => void, revealedTiles?: readonly HexCoord[]): void;
-  animateUnitSlide(unit: Unit, destination: HexCoord): void;
+  animateUnitMove(unit: RenderMovingUnit, path: HexCoord[], onComplete?: () => void, revealedTiles?: readonly HexCoord[]): void;
+  animateUnitSlide(unit: RenderMovingUnit, destination: HexCoord): void;
   animateUnitAppear(position: HexCoord): void;
   hasMovingUnit(unitId: string): boolean;
   /** A timed map effect; returns its id. The application plays only the combat flash. */
   playEffect(type: 'combat-flash', duration: number, data: { coord: HexCoord }, onComplete?: () => void): string;
-  applyCombatVisual(result: CombatResult, presentation?: import('@/domain/visibility').ViewerCombatPresentation): void;
+  applyCombatVisual(result: CombatResult, presentation?: RenderCombatPresentation): void;
   applyDeliveryVisual(unitId: string): void;
   applyPirateHeadquartersAssaultVisual(
     factionId: string, unitId: string, options: { destroyed: boolean; attackerSurvived: boolean },

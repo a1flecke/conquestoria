@@ -1,5 +1,12 @@
-import { getVisibility, projectUnitForPlayer, type ViewerCombatPresentation } from '@/domain/visibility';
+import type { UnitType } from '@/core/types/unit-type';
+import type { HexCoord } from '@/kernel/hex';
+import { hexKey } from '@/kernel/hex-utils';
 import { isPirateOwner } from '@/kernel/owner-kind';
+import type {
+  MapRenderView,
+  PirateHeadquartersMapEntity,
+  RenderCombatPresentation,
+} from '@/application/view-models/map-render-view.types';
 import { hasPngDeathClip } from './sprites/png/png-sprite-catalog';
 import { DEATH_STATE_MS, type PirateSpriteStateController } from './pirate-sprite-state';
 import { getMovementAnimationPosition, type UnitMovementAnimation } from './unit-movement-animation';
@@ -8,13 +15,8 @@ import type { SpriteEntity } from './sprite-overlay';
 import {
   buildUnitMapPresentations,
   getDamage,
-  getFaction,
-  type GameState,
-  type Unit,
-  type VisibilityMap,
+  getFactionFromLookup,
 } from './unit-map-presentation';
-import { UNIT_DEFINITIONS } from '@/domain/roster';
-import type { PirateHeadquartersMapEntity } from './pirate-headquarters-presentation';
 import { clamp } from '@/kernel/compare';
 import type { Camera } from '@/application/view-models/camera';
 import { spriteCache } from './sprites/sprite-loader';
@@ -45,51 +47,33 @@ export function drawZoneOfControlChevrons(
 }
 
 /**
- * Not a pure function: mutates `pirateSpriteState` as a side effect (clears expired combat/pirate
- * transients on read, inside PirateSpriteStateController.resolve()). Calling this twice with the
- * same arguments in the same frame can return different results for the second call — call it
- * exactly once per frame, matching the real render loop's usage.
+ * Builds DOM SpriteEntity records strictly from projected `MapRenderView` units (#2472).
+ * Mutates `pirateSpriteState` on read to prune expired transients; call once per frame.
  */
 export function buildUnitEntities(
-  state: GameState,
-  viewerId: string,
-  viewerVisibility: VisibilityMap,
+  view: Pick<MapRenderView, 'viewerId' | 'units'>,
   movingUnitIds: ReadonlySet<string>,
   selectedUnitId: string | null = null,
   pirateSpriteState: PirateSpriteStateController,
   nowMs: number,
 ): SpriteEntity[] {
   return buildUnitMapPresentations(
-    state,
-    viewerId,
-    viewerVisibility,
+    view,
     movingUnitIds,
     selectedUnitId,
   ).map(presentation => {
-    const faction = state.pirates?.factions[presentation.leadUnit.owner];
-    // besieging shares blockading's sprite mode/tier (#522) -- the apex threat must
-    // never render as indistinguishable from a harmless patrol.
-    const persistentMode = faction?.behavior === 'besieging' || faction?.behavior === 'blockading'
-      ? 'blockade' as const
-      : faction?.behavior === 'raiding' ? 'raid' as const : 'patrol' as const;
-    const visual = faction
+    const pirateConfig = presentation.leadUnit.pirateSprite;
+    const visual = pirateConfig
       ? pirateSpriteState.resolve(presentation.leadUnitId, {
-          mode: persistentMode,
-          damage: presentation.damage as 0 | 1 | 2 | 3,
-          tier: faction.behavior === 'besieging' || faction.behavior === 'blockading' ? 3 : faction.behavior === 'raiding' ? 2 : 1,
-          stage: faction.maritimeStage,
+          mode: pirateConfig.mode,
+          damage: presentation.leadUnit.damage,
+          tier: pirateConfig.tier,
+          stage: pirateConfig.stage,
         }, nowMs)
       : null;
-    // Non-pirate units have no PirateSpriteVisualState (mode/tier/stage are pirate-only
-    // concepts), but applyCombatVisual() records an attack/hurt/death transient for every
-    // combat's attacker/defender unconditionally, pirate or not — this reads it back for
-    // everyone else so the transient doesn't just expire unread.
     const combatState = visual?.state
       ?? pirateSpriteState.resolveTransientState(presentation.leadUnitId, nowMs);
-    // A unit mid-way through a multi-turn improvement build shows a sustained "work" pose
-    // (matching cq-work-bob/.cq-tool's infinite loop) whenever nothing more urgent (an
-    // active combat transient) is already claiming its state -- combat always wins.
-    const entityState = combatState === 'idle' && presentation.leadUnit.workerTask ? 'work' as const : combatState;
+    const entityState = combatState === 'idle' && presentation.leadUnit.isWorking ? 'work' as const : combatState;
     return {
       id: presentation.leadUnitId,
       memberIds: presentation.memberIds,
@@ -117,32 +101,23 @@ type TimedMovementAnimation = UnitMovementAnimation & {
   detachedFromState?: boolean;
 };
 
-function movingUnitDamage(unit: Unit): 0 | 1 | 2 | 3 {
-  if ((UNIT_DEFINITIONS[unit.type].strength) === 0 || unit.health >= 76) return 0;
-  if (unit.health >= 51) return 1;
-  if (unit.health >= 26) return 2;
-  return 3;
-}
-
 export function buildMovingUnitEntities(
-  state: GameState,
+  view: Pick<MapRenderView, 'units' | 'tiles' | 'colorLookup' | 'factionLookup'>,
   animations: TimedMovementAnimation[],
   currentTimeMs: number,
-  colorLookup: Record<string, string>,
-  viewerVisibility: VisibilityMap,
 ): SpriteEntity[] {
   return animations.flatMap(animation => {
-    if (getVisibility(viewerVisibility, animation.to) !== 'visible') return [];
-    const authoritativeUnit = state.units[animation.unit.id];
-    if (!animation.detachedFromState && (!authoritativeUnit || authoritativeUnit.owner !== animation.unit.owner)) {
+    if (view.tiles[hexKey(animation.to)]?.visibility !== 'visible') return [];
+    const projectedUnit = view.units[animation.unit.id];
+    if (!animation.detachedFromState && (!projectedUnit || projectedUnit.owner !== animation.unit.owner)) {
       return [];
     }
     const progress = animation.duration <= 0
       ? 1
       : clamp((currentTimeMs - animation.startTime) / animation.duration, 0, 1);
     const frame = getMovementAnimationPosition(animation, progress);
-    const unit = authoritativeUnit ?? animation.unit;
-    const visual = resolveUnitVisual(state, unit, colorLookup, frame.motion);
+    const unit = projectedUnit ?? animation.unit;
+    const visual = resolveUnitVisual(unit, view.colorLookup, frame.motion);
     return [{
       id: unit.id,
       memberIds: [unit.id],
@@ -150,11 +125,11 @@ export function buildMovingUnitEntities(
       subtype: unit.type,
       coord: frame.coord,
       state: 'walk' as const,
-      faction: getFaction(state, unit.owner),
-      damage: movingUnitDamage(unit),
+      faction: projectedUnit?.faction ?? getFactionFromLookup(view.factionLookup, unit.owner),
+      damage: getDamage(unit) as 0 | 1 | 2 | 3,
       stackCount: 1,
       health: unit.health,
-      fortified: unit.isFortified,
+      fortified: Boolean(unit.isFortified),
       roleMarker: visual.roleMarker,
       civId: unit.owner,
     }];
@@ -162,25 +137,28 @@ export function buildMovingUnitEntities(
 }
 
 export function drawUnitMovementAnimations(
-  ctx: CanvasRenderingContext2D, state: GameState, camera: Camera, animations: readonly TimedMovementAnimation[],
-  now: number, colorLookup: Record<string, string>, viewerVisibility: VisibilityMap,
+  ctx: CanvasRenderingContext2D,
+  view: Pick<MapRenderView, 'map' | 'tiles' | 'colorLookup'>,
+  camera: Camera,
+  animations: readonly TimedMovementAnimation[],
+  now: number,
   overlayActiveIds: ReadonlySet<string>,
 ): void {
   for (const animation of animations) {
-    if (getVisibility(viewerVisibility, animation.to) === 'unexplored') continue;
+    if (!view.tiles[hexKey(animation.to)]) continue;
     const elapsed = now - animation.startTime;
     const progress = animation.duration <= 0
       ? 1
       : Math.min(1, Math.max(0, elapsed / animation.duration));
     const frame = getMovementAnimationPosition(animation, progress);
-    const visual = resolveUnitVisual(state, animation.unit, colorLookup, frame.motion);
+    const visual = resolveUnitVisual(animation.unit, view.colorLookup, frame.motion);
     const useSprites = camera.zoom >= LOD_SPRITE_ZOOM_THRESHOLD;
     const sprite = useSprites
       ? spriteCache.getUnitMotion(animation.unit.type, visual.spriteOwnerId, frame.motion, getDamage(animation.unit))
       : null;
     if (overlayActiveIds.has(animation.unit.id)) continue;
-    for (const { x, y } of getHexViewportCopies(state.map, camera, frame.coord)) {
-      drawUnitGlyph(ctx, state, animation.unit, x, y, camera.hexSize * camera.zoom, colorLookup, {
+    for (const { x, y } of getHexViewportCopies(view.map, camera, frame.coord)) {
+      drawUnitGlyph(ctx, animation.unit, x, y, camera.hexSize * camera.zoom, view.colorLookup, {
         stackSize: 1,
         stackIndex: 0,
         motion: frame.motion,
@@ -191,32 +169,57 @@ export function drawUnitMovementAnimations(
   }
 }
 
+export interface ProjectedDeathUnit {
+  readonly id: string;
+  readonly owner: string;
+  readonly type: UnitType;
+  readonly position: HexCoord;
+  readonly faction: string;
+}
+
 export interface UnitDeathSnapshot {
-  readonly unit: Unit;
+  readonly unit: ProjectedDeathUnit;
   readonly viewerId: string;
   readonly expiresAtMs: number;
 }
 
-function hasDeathVisual(unit: Unit): boolean {
+function hasDeathVisual(unit: { readonly owner: string; readonly type: UnitType }): boolean {
   return isPirateOwner(unit.owner) || hasPngDeathClip(unit.type);
 }
 
-/** Records viewer-scoped combat death snapshots without reading fog for already-authorized presentations (#2470). */
+/**
+ * Records viewer-scoped combat death snapshots from M3.3 `ViewerCombatPresentation`
+ * or projected visible `MapRenderView.units` without ever looking up removed raw units (#2470, #2472).
+ */
 export function recordCombatDeathSnapshots(
   snapshots: Map<string, UnitDeathSnapshot>,
-  state: GameState | null,
+  view: Pick<MapRenderView, 'viewerId' | 'units' | 'factionLookup'> | null,
   result: { readonly attackerId: string; readonly defenderId: string; readonly attackerSurvived: boolean; readonly defenderSurvived: boolean },
-  presentation: ViewerCombatPresentation | undefined,
+  presentation: RenderCombatPresentation | undefined,
   timestampMs: number,
 ): void {
+  const factionLookup = view?.factionLookup ?? {};
   if (presentation) {
     for (const [unitId, survived, participant] of [
       [result.attackerId, result.attackerSurvived, presentation.attacker],
       [result.defenderId, result.defenderSurvived, presentation.defender],
     ] as const) {
-      if (!survived && participant.visible && participant.unit && hasDeathVisual(participant.unit)) {
+      if (
+        !survived
+        && participant.visible
+        && participant.ownerId !== null
+        && participant.type !== null
+        && participant.position !== null
+        && hasDeathVisual({ owner: participant.ownerId, type: participant.type })
+      ) {
         snapshots.set(unitId, {
-          unit: { ...participant.unit },
+          unit: {
+            id: unitId,
+            owner: participant.ownerId,
+            type: participant.type,
+            position: { ...participant.position },
+            faction: getFactionFromLookup(factionLookup, participant.ownerId),
+          },
           viewerId: presentation.viewerId,
           expiresAtMs: timestampMs + DEATH_STATE_MS,
         });
@@ -224,24 +227,23 @@ export function recordCombatDeathSnapshots(
     }
     return;
   }
-  if (!state) return;
-  const viewerId = state.currentPlayer;
-  const visibility = state.civilizations[viewerId]?.visibility;
+  if (!view) return;
   for (const [unitId, survived] of [
     [result.attackerId, result.attackerSurvived],
     [result.defenderId, result.defenderSurvived],
   ] as const) {
-    const unit = state.units[unitId];
+    const unit = view.units[unitId];
     if (survived || !unit) continue;
-    const projected = unit.owner === viewerId
-      ? unit
-      : (visibility && getVisibility(visibility, unit.position) === 'visible'
-        ? projectUnitForPlayer({ ...unit, health: Math.max(1, unit.health) }, state, viewerId)
-        : null);
-    if (projected && hasDeathVisual(projected)) {
+    if (hasDeathVisual(unit)) {
       snapshots.set(unitId, {
-        unit: { ...projected, health: 0 },
-        viewerId,
+        unit: {
+          id: unit.id,
+          owner: unit.owner,
+          type: unit.type,
+          position: { ...unit.position },
+          faction: unit.faction,
+        },
+        viewerId: view.viewerId,
         expiresAtMs: timestampMs + DEATH_STATE_MS,
       });
     }
@@ -249,7 +251,6 @@ export function recordCombatDeathSnapshots(
 }
 
 export function buildUnitDeathEntities(
-  state: GameState,
   snapshots: ReadonlyMap<string, UnitDeathSnapshot>,
   viewerId: string,
   timestampMs: number,
@@ -265,7 +266,7 @@ export function buildUnitDeathEntities(
       coord: snapshot.unit.position,
       state: 'death',
       stateEpoch: snapshot.expiresAtMs - DEATH_STATE_MS,
-      faction: getFaction(state, snapshot.unit.owner),
+      faction: snapshot.unit.faction,
       damage: 3,
       stackCount: 1,
       selected: false,
@@ -280,16 +281,15 @@ export function buildUnitDeathEntities(
 }
 
 export function positionMovingPirateHeadquarters(
-  state: GameState,
-  entities: PirateHeadquartersMapEntity[],
+  entities: readonly PirateHeadquartersMapEntity[],
   animations: TimedMovementAnimation[],
   currentTimeMs: number,
 ): PirateHeadquartersMapEntity[] {
   return entities.map(entity => {
-    if (entity.subtype !== 'deep-sea-flotilla' || entity.mode !== 'current') return entity;
-    const headquarters = state.pirates?.factions[entity.factionId]?.headquarters;
-    if (!headquarters || headquarters.kind !== 'deep-sea-flotilla') return entity;
-    const animation = animations.find(candidate => candidate.unit.id === headquarters.flagshipUnitId);
+    if (entity.subtype !== 'deep-sea-flotilla' || entity.mode !== 'current' || !entity.flagshipUnitId) {
+      return entity;
+    }
+    const animation = animations.find(candidate => candidate.unit.id === entity.flagshipUnitId);
     if (!animation) return entity;
     const progress = animation.duration <= 0
       ? 1

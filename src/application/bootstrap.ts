@@ -30,6 +30,8 @@
 import type { EventBus } from '@/kernel/event-bus';
 import { AdvisorSystem } from '@/application/advisor-system';
 import type { GameState } from '@/core/types';
+import { createMapRenderViewCache, projectMapRenderView } from '@/application/view-models/map-render-view';
+import type { RenderAssetDemand } from '@/application/view-models/map-render-view.types';
 import type { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import type { GameAudio, GameSession, MapInputDevices, MapRenderer, Notifier, SaveRepository, SelectionStore, SpriteArt, UnpublishedStateWriter } from '@/application/ports';
 import type { PanelViews, PlaytestExportButtonView } from '@/application/panel-views-port';
@@ -123,8 +125,8 @@ export interface AppCompositionDeps {
   readonly saves: SaveRepository;
   /** #2056 B4: the renderer's sprite art, for the DOM panels that draw it. */
   readonly art: SpriteArt;
-  /** #2056 B4: starts loading a campaign's map art (the renderer's `warmCampaignAssets`). */
-  readonly warmMapAssets: (state: GameState) => Promise<void>;
+  /** #2056 B4 / #2472: starts loading viewer-authorized map art (`warmCampaignAssets`). */
+  readonly warmMapAssets: (demand: RenderAssetDemand) => Promise<void>;
   readonly inputDevices: MapInputDevices;
   /** #2056 B4: the platform's one-time startup (offline service worker, desktop menu); the first step of `init()`. */
   readonly initializePlatform: () => Promise<void>;
@@ -617,12 +619,25 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     panelViews,
   });
 
+  const mapRenderViewCache = createMapRenderViewCache();
+  const projectCurrentRenderView = (state: GameState) => projectMapRenderView(state, mapRenderViewCache, {
+    includeSupplyOverlay: renderLoop.isSupplyOverlayEnabled(state.currentPlayer),
+  });
+  renderLoop.setSupplyOverlayChangeHandler?.((viewerId, enabled) => {
+    const live = session.getStateIfPresent();
+    if (live && live.currentPlayer === viewerId) {
+      renderLoop.setRenderView(projectMapRenderView(live, mapRenderViewCache, {
+        includeSupplyOverlay: enabled,
+      }));
+    }
+  });
+
   // The two refreshes `session.commit()` performs on every state publication.
   // Registered once, here, rather than repeated as a three-statement discipline
   // at each write site. Renderer first, matching the order the manual pairs used.
   // Moved here from module scope alongside `hud`'s own construction (#787
   // phase 10b-g) -- `hud` didn't exist yet at `main.ts`'s old subscribe site.
-  session.subscribe(next => renderLoop.setGameState(next));
+  session.subscribe(next => renderLoop.setRenderView(projectCurrentRenderView(next)));
   session.subscribe(() => hud.update());
 
   /**
@@ -661,6 +676,7 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     selection,
     renderLoop,
     warmMapAssets,
+    projectRenderAssetDemand: state => projectCurrentRenderView(state).assetDemand,
     inputDevices,
     panelViews,
     initializePlatform: deps.initializePlatform,

@@ -37,7 +37,7 @@ export interface PlayerActionController {
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type PlayerActionRenderer =
-  & Pick<MapRenderer, 'setGameState' | 'playEffect'>
+  & Pick<MapRenderer, 'setRenderView' | 'playEffect'>
   & { readonly camera: Pick<MapRenderer['camera'], 'centerOn'> };
 
 export interface PlayerActionControllerDeps {

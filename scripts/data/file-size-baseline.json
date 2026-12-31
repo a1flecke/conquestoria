@@ -3,20 +3,20 @@
   "growthAllowance": 25,
   "shrinkAllowance": 25,
   "files": {
-    "src/adapters/renderer/render-loop.ts": 1276,
+    "src/adapters/renderer/render-loop.ts": 1119,
     "src/adapters/renderer/sprites/buildings.tsx": 4239,
     "src/adapters/renderer/sprites/units.tsx": 3419,
     "src/adapters/renderer/wonders/legendary-wonder-bespoke-assets.ts": 1793,
-    "src/adapters/ui/city-panel.ts": 1095,
-    "src/adapters/ui/selected-unit-info.ts": 1283,
-    "src/core/types.ts": 1765,
-    "src/domain/production/buildings.catalog.ts": 1214,
+    "src/adapters/ui/city-panel.ts": 1111,
+    "src/adapters/ui/selected-unit-info.ts": 1294,
+    "src/core/types.ts": 1778,
+    "src/domain/production/buildings.catalog.ts": 1195,
     "src/domain/production/legendary-wonders.catalog.ts": 1010,
-    "src/engine/ai/ai-major-turn.ts": 1073,
-    "src/engine/ai/ai-prepared-turn.ts": 1404,
-    "src/engine/ai/ai-production.ts": 1023,
-    "src/engine/ai/ai-tactics.ts": 1495,
-    "src/systems/combat-reward-system.ts": 1062,
-    "src/systems/espionage-turn.ts": 1082
+    "src/engine/ai/ai-major-turn.ts": 1082,
+    "src/engine/ai/ai-prepared-turn.ts": 1423,
+    "src/engine/ai/ai-production.ts": 1034,
+    "src/engine/ai/ai-tactics.ts": 1514,
+    "src/systems/combat-reward-system.ts": 1079,
+    "src/systems/espionage-turn.ts": 1087
   }
 }

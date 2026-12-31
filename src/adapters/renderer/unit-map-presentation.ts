@@ -1,13 +1,10 @@
 import { requireIndex } from '@/kernel/record-entry';
-import type { GameState, HexCoord, HexTile, Unit } from '@/core/types';
-import { getVisibility, getVisibleUnitsForPlayer, isUnitConcealedFrom, type VisibilityMap } from '@/domain/visibility';
-export type { GameState, HexTile, Unit, VisibilityMap };
-import { selectDefenderForAttack } from '@/systems/combat-defense-strength';
-import { sortUnitsForStackPicker } from '@/domain/units';
+import type { HexCoord } from '@/kernel/hex';
+import type { UnitType } from '@/core/types/unit-type';
+import type { MapRenderView, RenderUnitView } from '@/application/view-models/map-render-view.types';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
-import { civTypeToFaction } from './civilization-visual-family';
-import { resolveUnitVisual, type UnitRoleMarker } from './unit-visual-resolver';
-import { isAlwaysHostilePair, isCrisisForceOwner, isPirateOwner } from '@/kernel/owner-kind';
+import { isCrisisForceOwner, isPirateOwner } from '@/kernel/owner-kind';
+import type { UnitRoleMarker } from './unit-visual-resolver';
 
 const UNIT_DISPLAY_SIZE_FACTOR = 0.9;
 
@@ -23,9 +20,9 @@ export interface UnitLayoutMetrics {
 
 export interface UnitMapPresentation {
   memberIds: string[];
-  members: Unit[];
+  members: RenderUnitView[];
   leadUnitId: string;
-  leadUnit: Unit;
+  leadUnit: RenderUnitView;
   coord: HexCoord;
   stackCount: number;
   faction: string;
@@ -33,6 +30,7 @@ export interface UnitMapPresentation {
   isSelected: boolean;
   roleMarker: UnitRoleMarker;
   anchorOffsetFactor: { x: number; y: number };
+  lastStandHoldColor?: string;
 }
 
 function getOwnerGroupOffsetFactor(index: number, count: number): { x: number; y: number } {
@@ -76,32 +74,31 @@ export function getUnitLayoutMetrics(hexSize: number): UnitLayoutMetrics {
   };
 }
 
-function chooseLead(state: GameState, viewerId: string, stack: Unit[], selectedUnitId: string | null): Unit {
-  if (stack.every(unit => unit.owner === viewerId)) {
+function chooseLead(stack: RenderUnitView[], selectedUnitId: string | null): RenderUnitView {
+  const first = requireIndex(stack, 0);
+  if (first.isOwn) {
     const selected = selectedUnitId ? stack.find(unit => unit.id === selectedUnitId) : undefined;
-    return selected ?? requireIndex(sortUnitsForStackPicker(stack), 0);
+    if (selected) return selected;
+    return requireIndex([...stack].sort((a, b) => a.stackOrder - b.stackOrder || a.id.localeCompare(b.id)), 0);
   }
-
-  const owner = stack[0]?.owner;
-  const viewerDiplomacy = state.civilizations[viewerId]?.diplomacy;
-  const hostile = Boolean(owner && (
-    isAlwaysHostilePair(viewerId, owner)
-    || viewerDiplomacy?.atWarWith.includes(owner)
-  ));
-  if (hostile) return selectDefenderForAttack(stack, state.map) ?? requireIndex(stack, 0);
+  if (first.isHostileToViewer) {
+    return requireIndex([...stack].sort((a, b) => b.defenseOrder - a.defenseOrder || a.id.localeCompare(b.id)), 0);
+  }
   return requireIndex([...stack].sort((a, b) => a.id.localeCompare(b.id)), 0);
 }
 
-/** The sprite faction an owner's units are drawn in: pirates and crisis forces have their own; a civilization maps from its civ type; any other owner id stands for itself. */
-export function getFaction(state: GameState, ownerId: string): string {
+/** Resolves the sprite faction strictly from projected factionLookup (zero raw GameState). */
+export function getFactionFromLookup(
+  factionLookup: Readonly<Record<string, string>>,
+  ownerId: string,
+): string {
   if (isPirateOwner(ownerId)) return 'pirates';
   if (isCrisisForceOwner(ownerId)) return 'crisis';
-  const civilization = state.civilizations[ownerId];
-  return civilization ? civTypeToFaction(civilization.civType) : ownerId;
+  return factionLookup[ownerId] ?? ownerId;
 }
 
 /** Health-driven damage tier 0..3 shared by the DOM overlay and the Canvas layer. */
-export function getDamage(unit: Unit): number {
+export function getDamage(unit: { readonly type: UnitType; readonly health: number }): number {
   const strength = UNIT_DEFINITIONS[unit.type].strength;
   if (strength === 0 || unit.health >= 76) return 0;
   if (unit.health >= 51) return 1;
@@ -110,20 +107,12 @@ export function getDamage(unit: Unit): number {
 }
 
 export function buildUnitMapPresentations(
-  state: GameState,
-  viewerId: string,
-  viewerVisibility: VisibilityMap,
+  view: Pick<MapRenderView, 'viewerId' | 'units'>,
   movingUnitIds: ReadonlySet<string>,
   selectedUnitId: string | null,
 ): UnitMapPresentation[] {
-  const visible = Object.values(getVisibleUnitsForPlayer(state.units, state, viewerId)).filter(unit =>
-    !movingUnitIds.has(unit.id)
-    && !unit.transportId
-    && !unit.airBase
-    && getVisibility(viewerVisibility, unit.position) === 'visible'
-    && !isUnitConcealedFrom(state, unit, viewerId),
-  );
-  const groups = new Map<string, Unit[]>();
+  const visible = Object.values(view.units).filter(unit => !movingUnitIds.has(unit.id));
+  const groups = new Map<string, RenderUnitView[]>();
   for (const unit of visible) {
     const key = `${unit.position.q},${unit.position.r}`;
     const group = groups.get(key) ?? [];
@@ -132,34 +121,38 @@ export function buildUnitMapPresentations(
   }
 
   return [...groups.values()].flatMap(coLocatedUnits => {
-    const ownerGroups = new Map<string, Unit[]>();
+    const ownerGroups = new Map<string, RenderUnitView[]>();
     for (const unit of coLocatedUnits) {
       const ownerGroup = ownerGroups.get(unit.owner) ?? [];
       ownerGroup.push(unit);
       ownerGroups.set(unit.owner, ownerGroup);
     }
     const owners = [...ownerGroups.keys()].sort((a, b) => {
-      if (a === viewerId) return -1;
-      if (b === viewerId) return 1;
+      if (a === view.viewerId) return -1;
+      if (b === view.viewerId) return 1;
       return a.localeCompare(b);
     });
 
-    return owners.map((owner, ownerIndex) => {
-      const members = [...ownerGroups.get(owner)!].sort((a, b) => a.id.localeCompare(b.id));
-      const leadUnit = chooseLead(state, viewerId, members, selectedUnitId);
-      return {
+    return owners.flatMap((owner, ownerIndex) => {
+      const rawMembers = ownerGroups.get(owner);
+      if (!rawMembers || rawMembers.length === 0) return [];
+      const members = [...rawMembers].sort((a, b) => a.id.localeCompare(b.id));
+      const leadUnit = chooseLead(members, selectedUnitId);
+      const holdColor = members.find(member => member.lastStandHoldColor !== undefined)?.lastStandHoldColor;
+      return [{
         memberIds: members.map(unit => unit.id),
         members,
         leadUnitId: leadUnit.id,
         leadUnit,
         coord: { ...leadUnit.position },
         stackCount: members.length,
-        faction: getFaction(state, leadUnit.owner),
-        damage: getDamage(leadUnit),
+        faction: leadUnit.faction,
+        damage: leadUnit.damage,
         isSelected: leadUnit.id === selectedUnitId,
-        roleMarker: resolveUnitVisual(state, leadUnit, undefined, 'idle').roleMarker,
+        roleMarker: leadUnit.roleMarker,
         anchorOffsetFactor: getOwnerGroupOffsetFactor(ownerIndex, owners.length),
-      };
+        ...(holdColor !== undefined ? { lastStandHoldColor: holdColor } : {}),
+      }];
     });
   });
 }

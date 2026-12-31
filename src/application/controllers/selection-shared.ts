@@ -32,7 +32,7 @@ export type SelectionControllerRenderer = Pick<
   | 'frameMovement'
   | 'clearHighlights'
   | 'setJourneyPath'
-  | 'setGameState'
+  | 'setRenderView'
   | 'animateUnitMove'
   | 'animateUnitSlide'
   | 'animateUnitAppear'

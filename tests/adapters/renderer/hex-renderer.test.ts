@@ -1,7 +1,8 @@
 import { draftOf, type Draft } from '@/kernel/immutability';
 import type { HexCoord } from '@/kernel/hex';
-import { hexKey, hexToPixel } from '@/kernel/hex-utils';
+import { hexKey, hexToPixel, mapHexesInRange } from '@/kernel/hex-utils';
 import { fixtureValue } from '../../helpers/fixture-value';
+import { owned } from '../../helpers/owned-state';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Camera } from '@/application/view-models/camera';
 import { collectVisibleMapTiles } from '@/adapters/renderer/wrap-rendering';
@@ -10,8 +11,7 @@ import {
   drawHexMap,
   drawRoads,
   drawRivers,
-  getFortMarkerTierForPresentation,
-  drawMinorCivTerritory,
+  drawMinorCivTerritories,
   IMPROVEMENT_ICONS,
   roadAmbientHalfWidth,
   segmentIntersectsAmbientRegions,
@@ -19,8 +19,16 @@ import {
 } from '@/adapters/renderer/hex-renderer';
 import { getRailSegmentImage } from '@/adapters/renderer/improvements/rail-segment-loader';
 import { CoastalEdgeCache } from '@/adapters/renderer/terrain/coastal-edge-cache';
-import * as tilePresentation from '@/application/view-models/tile-presentation';
+import * as mapRenderView from '@/application/view-models/map-render-view';
+import { getChartedFreightPassage, resolveTilePresentationForViewer } from '@/application/view-models/tile-presentation';
+import type {
+  MapRenderView,
+  RenderMinorCivTerritoryView,
+  RenderTileView,
+} from '@/application/view-models/map-render-view.types';
 import { beginPaintTracking, paintAmbientRegion, paintWasTimeVarying, type PaintBounds } from '@/adapters/renderer/paint-clock';
+import { createNewGame } from '@/engine/setup/game-state';
+import { RESOURCE_TECH } from '@/domain/resources';
 import type { GameMap, HexTile, TerrainType } from '@/core/types';
 import type { VisibilityMap } from '@/domain/visibility/visibility.types';
 
@@ -116,6 +124,97 @@ function makeCamera(): Camera {
   } as unknown as Camera;
 }
 
+interface TestHexViewOptions {
+  viewerId?: string;
+  visibility?: VisibilityMap;
+  viewerTechs?: ReadonlySet<string>;
+  completedTechsByCiv?: Readonly<Record<string, readonly string[]>>;
+  villagePositions?: ReadonlySet<string>;
+  lairGlyphs?: ReadonlyMap<string, string>;
+  cityTileKeys?: ReadonlySet<string>;
+  currentTurn?: number;
+  revisionKey?: string;
+}
+
+function makeHexView(
+  map: GameMap,
+  options: TestHexViewOptions = {},
+): Pick<MapRenderView, 'viewerId' | 'revisionKey' | 'dirtyTileKeys' | 'map' | 'tiles' | 'tileDrawOrder' | 'rivers'> {
+  const viewerId = options.viewerId ?? 'player';
+  const visibility = options.visibility;
+  const viewerTechs = options.viewerTechs ?? new Set<string>();
+  const completedTechsByCiv = options.completedTechsByCiv ?? {};
+  const villagePositions = options.villagePositions ?? new Set<string>();
+  const lairGlyphs = options.lairGlyphs ?? new Map<string, string>();
+  const cityTileKeys = options.cityTileKeys ?? new Set<string>();
+  const currentTurn = options.currentTurn;
+  const tiles: Record<string, RenderTileView> = {};
+
+  for (const [key, rawTile] of Object.entries(map.tiles)) {
+    const presentation = resolveTilePresentationForViewer(map, visibility, rawTile.coord, completedTechsByCiv);
+    if (presentation.kind === 'unexplored') continue;
+    const rawPassage = getChartedFreightPassage(rawTile, viewerId, visibility);
+    const freightPassage = rawPassage
+      ? {
+          approaches: [{ ...rawPassage.approaches[0] }, { ...rawPassage.approaches[1] }] as const,
+          open: rawPassage.open,
+        }
+      : undefined;
+    const tile = presentation.tile;
+    const owner = tile.owner;
+    const ownerCompleted = owner ? completedTechsByCiv[owner] : undefined;
+    const resource = tile.resource && viewerTechs.has(RESOURCE_TECH[tile.resource] ?? '')
+      ? (tile.resource as RenderTileView['resource'])
+      : null;
+    const isLive = presentation.kind === 'live';
+    const isDevastated = isLive
+      && currentTurn !== undefined
+      && rawTile.devastatedUntilTurn !== undefined
+      && rawTile.devastatedUntilTurn > currentTurn;
+    const lairGlyph = isLive ? lairGlyphs.get(key) : undefined;
+    tiles[key] = {
+      visibility: isLive ? 'visible' : 'fog',
+      presentationKind: presentation.kind,
+      coord: { ...rawTile.coord },
+      terrain: tile.terrain,
+      elevation: tile.elevation,
+      resource,
+      improvement: tile.improvement,
+      improvementTurnsLeft: tile.improvementTurnsLeft,
+      fortTier: isLive && ownerCompleted?.includes('fortification-engineering') ? 'citadel' : 'fort',
+      owner,
+      showOwnerBorder: Boolean(owner),
+      hasRiver: tile.hasRiver,
+      wonder: tile.wonder,
+      hasRoad: Boolean(tile.hasRoad),
+      hasRail: presentation.hasRail,
+      isDevastated,
+      isVillage: isLive && villagePositions.has(key),
+      ...(lairGlyph !== undefined ? { lairGlyph } : {}),
+      ...(freightPassage ? { freightPassage } : {}),
+      hasProjectedCity: cityTileKeys.has(key),
+    };
+  }
+
+  const tileDrawOrder = Object.values(tiles)
+    .sort((a, b) => a.coord.r - b.coord.r || a.coord.q - b.coord.q)
+    .map(tile => hexKey(tile.coord));
+
+  return {
+    viewerId,
+    revisionKey: options.revisionKey ?? `${viewerId}:0`,
+    dirtyTileKeys: [],
+    map: {
+      width: map.width,
+      height: map.height,
+      wrapsHorizontally: Boolean(map.wrapsHorizontally),
+    },
+    tiles,
+    tileDrawOrder,
+    rivers: map.rivers.map(river => ({ from: { ...river.from }, to: { ...river.to } })),
+  };
+}
+
 describe('adjacent river crossings', () => {
   it.each([
     { q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 },
@@ -133,7 +232,7 @@ describe('adjacent river crossings', () => {
     const move = vi.spyOn(context, 'moveTo');
     const curve = vi.spyOn(context, 'bezierCurveTo');
 
-    drawRivers(context as unknown as CanvasRenderingContext2D, map, camera);
+    drawRivers(context as unknown as CanvasRenderingContext2D, makeHexView(map), camera);
 
     const [startX, startY] = fixtureValue(move.mock.calls[0]);
     const [controlX1, controlY1, controlX2, controlY2, endX, endY] = fixtureValue(curve.mock.calls[0]);
@@ -165,7 +264,7 @@ describe('adjacent river crossings', () => {
     const move = vi.spyOn(context, 'moveTo');
     const curve = vi.spyOn(context, 'bezierCurveTo');
 
-    drawRivers(context as unknown as CanvasRenderingContext2D, map, camera);
+    drawRivers(context as unknown as CanvasRenderingContext2D, makeHexView(map), camera);
 
     expect(move).toHaveBeenCalledTimes(1);
     const [startX, startY] = fixtureValue(move.mock.calls[0]);
@@ -191,7 +290,7 @@ describe('adjacent river crossings', () => {
     const check = () => {
       move.mockClear();
       curve.mockClear();
-      drawRivers(context as unknown as CanvasRenderingContext2D, map, makeCamera());
+      drawRivers(context as unknown as CanvasRenderingContext2D, makeHexView(map), makeCamera());
       const ends = curve.mock.calls.map(([, , , , x, y]) => [x, y] as const);
       const distances = [...move.mock.calls, ...ends].map(([x, y]) => {
         const center = hexToPixel(a, 48);
@@ -214,7 +313,7 @@ describe('adjacent river crossings', () => {
     const context = new MockCanvasContext();
     const visibility: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
 
-    drawRivers(context as unknown as CanvasRenderingContext2D, map, makeCamera(), visibility);
+    drawRivers(context as unknown as CanvasRenderingContext2D, makeHexView(map, { visibility }), makeCamera());
 
     expect(context.strokeCalls).toEqual([]);
   });
@@ -237,7 +336,7 @@ describe('long geographic river records', () => {
     const paint = (intel: VisibilityMap, sources: HexCoord[]) => {
       const context = new MockCanvasContext();
       const transforms = vi.spyOn(context, 'transform');
-      drawRivers(context as unknown as CanvasRenderingContext2D, map, camera, intel);
+      drawRivers(context as unknown as CanvasRenderingContext2D, makeHexView(map, { visibility: intel }), camera);
 
       expect(context.strokeCalls).toEqual([]);
       expect(context.fillCalls).toHaveLength(2 * sources.length);
@@ -274,9 +373,9 @@ describe('long geographic river records', () => {
     camera.isHexVisible = ({ q }) => q >= 5 && q <= 7;
     const ctx = new MockCanvasContext();
     const transforms = vi.spyOn(ctx, 'transform');
-    drawRivers(ctx as unknown as CanvasRenderingContext2D, map, camera, {
-      tiles: { '0,0': 'visible', '2,0': 'fog' },
-    });
+    drawRivers(ctx as unknown as CanvasRenderingContext2D, makeHexView(map, {
+      visibility: { tiles: { '0,0': 'visible', '2,0': 'fog' } },
+    }), camera);
 
     const center = hexToPixel({ q: 5, r: 0 }, camera.hexSize);
     expect(ctx.fillCalls).toHaveLength(2);
@@ -293,7 +392,7 @@ describe('terrain label zoom', () => {
     const camera = makeCamera();
     const paint = () => {
       const ctx = new MockCanvasContext();
-      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera);
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, makeHexView(map), camera);
       return ctx.textCalls;
     };
 
@@ -312,21 +411,22 @@ describe('charted coastal shelf', () => {
     const known: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
     const fog: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
     const cache = new CoastalEdgeCache();
-    const findEdges = vi.spyOn(tilePresentation, 'terrainTransitionEdges');
-    const paint = (intel: VisibilityMap) => {
+    const findEdges = vi.spyOn(mapRenderView, 'resolveTerrainTransitionsFromRenderTiles');
+    const knownView = makeHexView(map, { visibility: known, revisionKey: 'player:1' });
+    const fogView = makeHexView(map, { visibility: fog, revisionKey: 'player:2' });
+    const paint = (view: ReturnType<typeof makeHexView>) => {
       const ctx = new MockCanvasContext();
-      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, makeCamera(), undefined, undefined,
-        'player', intel, undefined, undefined, undefined, undefined, undefined, undefined, undefined, cache);
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, view, makeCamera(), undefined, undefined, undefined, undefined, cache);
       return ctx.fillCalls;
     };
     try {
-      const painted = paint(known);
-      expect(paint(known)).toEqual(painted);
+      const painted = paint(knownView);
+      expect(paint(knownView)).toEqual(painted);
       expect(findEdges).toHaveBeenCalledTimes(1);
-      const hidden = paint(fog);
+      const hidden = paint(fogView);
       expect(painted).toContain('rgba(145, 193, 165, 0.43)');
       expect(hidden).not.toContain('rgba(145, 193, 165, 0.43)');
-      expect(paint(fog)).toEqual(hidden);
+      expect(paint(fogView)).toEqual(hidden);
       expect(findEdges).toHaveBeenCalledTimes(2);
     } finally {
       findEdges.mockRestore();
@@ -342,7 +442,7 @@ describe('charted coastal shelf', () => {
     camera.zoom = zoom;
     const paint = (visibility: VisibilityMap) => {
       const ctx = new MockCanvasContext();
-      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera, undefined, undefined, 'player', visibility);
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, makeHexView(map, { visibility }), camera);
       return ctx.fillCalls;
     };
     const visible: VisibilityMap = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
@@ -374,14 +474,14 @@ describe('hex renderer privacy', () => {
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible', '2,0': 'visible' } };
     const paint = (viewer: string, intel: VisibilityMap) => {
       const ctx = new MockCanvasContext();
-      drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, makeCamera(), undefined, undefined, viewer, intel);
+      drawHexMap(ctx as unknown as CanvasRenderingContext2D, makeHexView(map, { viewerId: viewer, visibility: intel }), makeCamera());
       return ctx.textCalls;
     };
 
     const ctx = new MockCanvasContext();
     const camera = makeCamera();
     camera.zoom = 0.66;
-    drawHexMap(ctx as unknown as CanvasRenderingContext2D, map, camera, undefined, undefined, 'player', visibility);
+    drawHexMap(ctx as unknown as CanvasRenderingContext2D, makeHexView(map, { viewerId: 'player', visibility }), camera);
     const label = ctx.fillTextCalls.find(call => call.text === 'Closed');
     expect(label).toBeDefined();
     expect(label?.font).toContain('9px');
@@ -406,23 +506,54 @@ describe('hex renderer privacy', () => {
   });
 
   it('derives a visible Citadel marker from the Fort owner, not the viewer', () => {
-    const tile: Draft<HexTile> = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
+    const state = createNewGame(undefined, 'fort-owner-tier', 'small');
+    const key = Object.keys(state.map.tiles)[0]!;
+    const tile = owned(state.map.tiles, key);
+    tile.improvement = 'fort';
+    tile.owner = 'ai-1';
+    owned(owned(state.civilizations, 'player'), 'visibility').tiles[key] = 'visible';
 
-    expect(getFortMarkerTierForPresentation(tile, 'live', { player: ['fortification-engineering'], 'ai-1': [] })).toBe('fort');
-    expect(getFortMarkerTierForPresentation(tile, 'live', { player: [], 'ai-1': ['fortification-engineering'] })).toBe('citadel');
+    owned(state.civilizations, 'player').techState.completed = ['fortification-engineering'];
+    owned(state.civilizations, 'ai-1').techState.completed = [];
+    expect(mapRenderView.projectMapRenderView(state, undefined, { viewerId: 'player' }).tiles[key]?.fortTier).toBe('fort');
+
+    owned(state.civilizations, 'player').techState.completed = [];
+    owned(state.civilizations, 'ai-1').techState.completed = ['fortification-engineering'];
+    expect(mapRenderView.projectMapRenderView(state, undefined, { viewerId: 'player' }).tiles[key]?.fortTier).toBe('citadel');
   });
 
   it('does not update a fogged Fort marker from unearned owner research', () => {
-    const tile: Draft<HexTile> = { ...fixtureValue(makeMap().tiles['1,0']), improvement: 'fort', owner: 'ai-1' };
+    const state = createNewGame(undefined, 'fort-fog-tier', 'small');
+    const key = Object.keys(state.map.tiles)[0]!;
+    const tile = owned(state.map.tiles, key);
+    tile.improvement = 'fort';
+    tile.owner = 'ai-1';
+    owned(state.civilizations, 'ai-1').techState.completed = ['fortification-engineering'];
+    owned(state.civilizations, 'player').visibility = {
+      tiles: { [key]: 'fog' },
+      lastSeen: {
+        [key]: {
+          coord: { ...tile.coord },
+          terrain: tile.terrain,
+          elevation: tile.elevation,
+          resource: null,
+          improvement: 'fort',
+          improvementTurnsLeft: 0,
+          owner: 'ai-1',
+          hasRiver: false,
+          wonder: null,
+        },
+      },
+    };
 
-    expect(getFortMarkerTierForPresentation(tile, 'last-seen', { 'ai-1': ['fortification-engineering'] })).toBe('fort');
+    expect(mapRenderView.projectMapRenderView(state, undefined, { viewerId: 'player' }).tiles[key]?.fortTier).toBe('fort');
   });
 
   it('draws foreign ownership borders on visible tiles', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 
-    drawHexMap(ctx, makeMap(), makeCamera(), undefined, undefined, 'player', visibility);
+    drawHexMap(ctx, makeHexView(makeMap(), { visibility }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).strokeCalls).toContain('rgba(217,74,74,0.5)');
   });
@@ -431,7 +562,7 @@ describe('hex renderer privacy', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'fog' } };
 
-    drawHexMap(ctx, makeMap(), makeCamera(), undefined, undefined, 'player', visibility);
+    drawHexMap(ctx, makeHexView(makeMap(), { visibility }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).strokeCalls).not.toContain('rgba(217,74,74,0.5)');
   });
@@ -455,7 +586,7 @@ describe('hex renderer privacy', () => {
       },
     };
 
-    drawHexMap(ctx, makeMap(), makeCamera(), undefined, undefined, 'player', visibility);
+    drawHexMap(ctx, makeHexView(makeMap(), { visibility }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).strokeCalls).toContain('rgba(74,144,217,0.5)');
   });
@@ -466,7 +597,7 @@ describe('hex renderer privacy', () => {
     fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible', '1,0': 'visible' } };
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibility);
+    drawHexMap(ctx, makeHexView(map, { visibility }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).not.toContain('✦');
   });
@@ -492,12 +623,8 @@ describe('hex renderer privacy', () => {
 
     drawHexMap(
       ctx,
-      makeMap(),
+      makeHexView(makeMap(), { lairGlyphs: new Map([['0,0', '🐾']]), visibility }),
       makeCamera(),
-      undefined,
-      new Map([['0,0', '🐾']]),
-      'player',
-      visibility,
     );
 
     expect((ctx as unknown as MockCanvasContext).textCalls).not.toContain('🐾');
@@ -505,46 +632,32 @@ describe('hex renderer privacy', () => {
 
   it('draws only visible minor-civ territory hexes', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    const visibility: Draft<VisibilityMap> = {
-      tiles: {
-        '0,0': 'visible',
-        '1,0': 'visible',
-        '-1,0': 'fog',
-        '0,1': 'fog',
-        '0,-1': 'unexplored',
-      },
-    };
+    const territories: RenderMinorCivTerritoryView[] = [{
+      minorCivId: 'mc-sparta',
+      color: '#ccaa44',
+      coords: [{ q: 0, r: 0 }, { q: 1, r: 0 }],
+    }];
 
-    drawMinorCivTerritory(
+    drawMinorCivTerritories(
       ctx,
-      { q: 0, r: 0 },
-      '#ccaa44',
+      territories,
+      { width: 10, height: 10, wrapsHorizontally: false },
       makeCamera(),
-      10,
-      false,
-      visibility,
-      'player',
-      'mc-sparta',
     );
 
-    expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBeGreaterThan(0);
-    expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBeLessThan(19);
+    expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBe(2);
   });
 
   it('never draws off-map minor-civ territory hexes near the map edge', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
+    const mapMeta = { width: 10, height: 10, wrapsHorizontally: false };
+    const inBoundsCoords = mapHexesInRange(mapMeta, { q: 0, r: 0 }, 2);
 
-    drawMinorCivTerritory(
+    drawMinorCivTerritories(
       ctx,
-      { q: 0, r: 0 },
-      '#ccaa44',
+      [{ minorCivId: 'mc-edge', color: '#ccaa44', coords: inBoundsCoords }],
+      mapMeta,
       makeCamera(),
-      10,
-      false,
-      undefined,
-      undefined,
-      undefined,
-      10,
     );
 
     // Within axial range 2 of (0,0), only 6 hexes have q >= 0 and r >= 0:
@@ -606,7 +719,7 @@ describe('resource icon rendering', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone' });
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibleAll, new Set(['gathering']));
+    drawHexMap(ctx, makeHexView(map, { visibility: visibleAll, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).toContain('🪨');
   });
@@ -615,7 +728,7 @@ describe('resource icon rendering', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone' });
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibleAll, new Set());
+    drawHexMap(ctx, makeHexView(map, { visibility: visibleAll, viewerTechs: new Set() }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).not.toContain('🪨');
   });
@@ -624,7 +737,7 @@ describe('resource icon rendering', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const map = makeResourceMap({ resource: 'stone', improvement: 'mine', improvementTurnsLeft: 0 });
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibleAll, new Set(['gathering']));
+    drawHexMap(ctx, makeHexView(map, { visibility: visibleAll, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     // For tile at q=0,r=0: hexToPixel gives {x:0,y:0}; worldToScreen is identity.
     // scaledSize = hexSize(48) * zoom(1) = 48.
@@ -641,7 +754,7 @@ describe('resource icon rendering', () => {
     // improvementTurnsLeft > 0 means construction in progress — improvement icon is NOT shown
     const map = makeResourceMap({ resource: 'stone', improvement: 'mine', improvementTurnsLeft: 2 });
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibleAll, new Set(['gathering']));
+    drawHexMap(ctx, makeHexView(map, { visibility: visibleAll, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     // No completed improvement visible → resource draws centered at cx=0, cy=0
     const mockCtx = ctx as unknown as MockCanvasContext;
@@ -656,8 +769,8 @@ describe('resource icon rendering', () => {
     const map = makeResourceMap({ resource: 'stone' });
     const unexplored: Draft<VisibilityMap> = { tiles: { '0,0': 'unexplored' } };
 
-    // viewerTechs has 'gathering' — but the presentation tile has resource:null from unknownTile()
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', unexplored, new Set(['gathering']));
+    // viewerTechs has 'gathering' — but unexplored tiles are omitted from projected view
+    drawHexMap(ctx, makeHexView(map, { visibility: unexplored, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).not.toContain('🪨');
   });
@@ -682,7 +795,7 @@ describe('resource icon rendering', () => {
       },
     };
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', fog, new Set(['gathering']));
+    drawHexMap(ctx, makeHexView(map, { visibility: fog, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     // Player remembers what they last saw — resource shows if they have the tech
     expect((ctx as unknown as MockCanvasContext).textCalls).toContain('🪨');
@@ -693,7 +806,7 @@ describe('resource icon rendering', () => {
     const map = makeResourceMap({ resource: 'stone' });
     fixtureValue(map.tiles['0,0']).wonder = 'great_volcano';
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', visibleAll, new Set(['gathering']));
+    drawHexMap(ctx, makeHexView(map, { visibility: visibleAll, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).not.toContain('🪨');
   });
@@ -704,7 +817,7 @@ describe('resource icon rendering', () => {
     // Pass coord as a village position — the village glyph would occupy the center
     const villagePositions = new Set(['0,0']);
 
-    drawHexMap(ctx, map, makeCamera(), villagePositions, undefined, 'player', visibleAll, new Set(['gathering']));
+    drawHexMap(ctx, makeHexView(map, { villagePositions, visibility: visibleAll, viewerTechs: new Set(['gathering']) }), makeCamera());
 
     // Village causes corner layout: cx - size*0.3 = 0 - 14.4 = -14.4
     const mockCtx = ctx as unknown as MockCanvasContext;
@@ -734,7 +847,7 @@ describe('resource icon rendering', () => {
       },
     };
 
-    drawHexMap(ctx, map, makeCamera(), undefined, undefined, 'player', fog, new Set());
+    drawHexMap(ctx, makeHexView(map, { visibility: fog, viewerTechs: new Set() }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).not.toContain('🪨');
   });
@@ -746,7 +859,7 @@ describe('terrain label hierarchy', () => {
   it('keeps an empty control tile labeled', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
 
-    drawHexMap(ctx, makeResourceMap(), makeCamera(), undefined, undefined, 'player', visibleAll);
+    drawHexMap(ctx, makeHexView(makeResourceMap(), { visibility: visibleAll }), makeCamera());
 
     expect((ctx as unknown as MockCanvasContext).textCalls).toContain('Mtn');
   });
@@ -756,13 +869,8 @@ describe('terrain label hierarchy', () => {
 
     drawHexMap(
       ctx,
-      makeResourceMap(),
+      makeHexView(makeResourceMap(), { visibility: visibleAll }),
       makeCamera(),
-      undefined,
-      undefined,
-      'player',
-      visibleAll,
-      new Set(),
       new Set(['0,0']),
     );
 
@@ -773,23 +881,15 @@ describe('terrain label hierarchy', () => {
     const completedCtx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawHexMap(
       completedCtx,
-      makeResourceMap({ improvement: 'farm' }),
+      makeHexView(makeResourceMap({ improvement: 'farm' }), { visibility: visibleAll }),
       makeCamera(),
-      undefined,
-      undefined,
-      'player',
-      visibleAll,
     );
 
     const buildingCtx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawHexMap(
       buildingCtx,
-      makeResourceMap({ improvement: 'farm', improvementTurnsLeft: 2 }),
+      makeHexView(makeResourceMap({ improvement: 'farm', improvementTurnsLeft: 2 }), { visibility: visibleAll }),
       makeCamera(),
-      undefined,
-      undefined,
-      'player',
-      visibleAll,
     );
 
     expect((completedCtx as unknown as MockCanvasContext).textCalls).not.toContain('🌾');
@@ -837,7 +937,7 @@ describe('drawRoads', () => {
       },
     } as unknown as GameMap;
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawRoads(ctx, map, makeCamera(), new Set());
+    drawRoads(ctx, makeHexView(map), makeCamera());
     expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBeGreaterThan(0);
   });
 
@@ -863,7 +963,7 @@ describe('drawRoads', () => {
     };
 
     const camera = makeCamera();
-    drawRoads(ctx, map, camera, new Set());
+    drawRoads(ctx, makeHexView(map), camera);
 
     // Both sides of the seam get a stub (base pass + ghost pass).
     expect(segments.length).toBeGreaterThanOrEqual(2);
@@ -886,7 +986,7 @@ describe('drawRoads', () => {
       },
     } as unknown as GameMap;
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawRoads(ctx, map, makeCamera(), new Set(['0,0']));
+    drawRoads(ctx, makeHexView(map, { cityTileKeys: new Set(['0,0']) }), makeCamera());
     expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBeGreaterThan(0);
   });
 
@@ -894,7 +994,7 @@ describe('drawRoads', () => {
     const { drawRoads } = await import('@/adapters/renderer/hex-renderer');
     const map = makeMap();
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawRoads(ctx, map, makeCamera(), new Set());
+    drawRoads(ctx, makeHexView(map), makeCamera());
     expect((ctx as unknown as MockCanvasContext).strokeCalls.length).toBe(0);
   });
 });
@@ -916,9 +1016,7 @@ describe('drawRoads rail visual', () => {
   it('draws rail art (drawImage) when both segment endpoints are rail', async () => {
     const { drawRoads } = await import('@/adapters/renderer/hex-renderer');
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawRoads(ctx, makeRailMap('player', true), makeCamera(), new Set(), undefined, {
-      player: ['railway-expansion'],
-    });
+    drawRoads(ctx, makeHexView(makeRailMap('player', true), { completedTechsByCiv: { player: ['railway-expansion'] } }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.drawImageCalls).toBeGreaterThan(0);
     expect(mockCtx.strokeCalls.length).toBe(0);
@@ -928,9 +1026,11 @@ describe('drawRoads rail visual', () => {
     const { drawRoads } = await import('@/adapters/renderer/hex-renderer');
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     // '1,0' has no road at all, so it can never be rail regardless of tech.
-    drawRoads(ctx, makeRailMap('player', false), makeCamera(), new Set(['1,0']), undefined, {
-      player: ['railway-expansion'],
-    });
+    drawRoads(
+      ctx,
+      makeHexView(makeRailMap('player', false), { cityTileKeys: new Set(['1,0']), completedTechsByCiv: { player: ['railway-expansion'] } }),
+      makeCamera(),
+    );
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.drawImageCalls).toBe(0);
     expect(mockCtx.strokeCalls.length).toBeGreaterThan(0);
@@ -940,7 +1040,7 @@ describe('drawRoads rail visual', () => {
     const { drawRoads } = await import('@/adapters/renderer/hex-renderer');
     const map = makeMap();
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawRoads(ctx, map, makeCamera(), new Set(['0,0', '1,0']), undefined, { player: ['railway-expansion'] });
+    drawRoads(ctx, makeHexView(map, { cityTileKeys: new Set(['0,0', '1,0']), completedTechsByCiv: { player: ['railway-expansion'] } }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.drawImageCalls).toBe(0);
   });
@@ -958,7 +1058,7 @@ describe('drawRoads rail visual', () => {
       },
     } as unknown as GameMap;
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawRoads(ctx, wrapMap, makeCamera(), new Set(), undefined, { player: ['railway-expansion'] });
+    drawRoads(ctx, makeHexView(wrapMap, { completedTechsByCiv: { player: ['railway-expansion'] } }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.drawImageCalls).toBeGreaterThan(0);
     expect(mockCtx.strokeCalls.length).toBe(0);
@@ -986,7 +1086,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
   it('draws the devastation tint on a live, currently-devastated tile', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
-    drawHexMap(ctx, makeDevastationMap(50), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
+    drawHexMap(ctx, makeHexView(makeDevastationMap(50), { visibility, currentTurn: 40 }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).toContain('rgba(40,30,20,0.45)');
   });
@@ -994,7 +1094,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
   it('does not tint a tile whose devastation has already passed', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
-    drawHexMap(ctx, makeDevastationMap(40), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
+    drawHexMap(ctx, makeHexView(makeDevastationMap(40), { visibility, currentTurn: 40 }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).not.toContain('rgba(40,30,20,0.45)');
   });
@@ -1002,7 +1102,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
   it('does not tint a non-devastated tile', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const visibility: Draft<VisibilityMap> = { tiles: { '0,0': 'visible' } };
-    drawHexMap(ctx, makeDevastationMap(undefined), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
+    drawHexMap(ctx, makeHexView(makeDevastationMap(undefined), { visibility, currentTurn: 40 }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).not.toContain('rgba(40,30,20,0.45)');
   });
@@ -1019,7 +1119,7 @@ describe('devastated tile tint (MR2 catastrophe crises)', () => {
         } as any,
       },
     };
-    drawHexMap(ctx, makeDevastationMap(50), makeCamera(), undefined, undefined, 'player', visibility, new Set(), new Set(), 40);
+    drawHexMap(ctx, makeHexView(makeDevastationMap(50), { visibility, currentTurn: 40 }), makeCamera());
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(mockCtx.fillCalls).not.toContain('rgba(40,30,20,0.45)');
   });
@@ -1090,8 +1190,9 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
   it('draws every tile when no ambient region is supplied (full paint path)', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     drawHexMap(
-      ctx, makeTiledMap([{ q: 0 }, { q: 1 }, { q: 2 }]), makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('0,0', '1,0', '2,0'),
+      ctx,
+      makeHexView(makeTiledMap([{ q: 0 }, { q: 1 }, { q: 2 }]), { visibility: visibleMap('0,0', '1,0', '2,0') }),
+      makeSizedCamera(),
     );
     expect((ctx as unknown as MockCanvasContext).fillCalls).toHaveLength(3);
   });
@@ -1102,10 +1203,13 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     const region: PaintBounds[] = [{ x0: 45, y0: -6, x1: 60, y1: 6 }];
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 0, terrain: 'mountain' }, { q: 1, terrain: 'desert' }, { q: 2, terrain: 'tundra' }, { q: 3, terrain: 'snow' }]),
+      makeHexView(
+        makeTiledMap([{ q: 0, terrain: 'mountain' }, { q: 1, terrain: 'desert' }, { q: 2, terrain: 'tundra' }, { q: 3, terrain: 'snow' }]),
+        { visibility: visibleMap('0,0', '1,0', '2,0', '3,0') },
+      ),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('0,0', '1,0', '2,0', '3,0'),
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
     const labels = renderedLabels(ctx);
     expect(labels).toContain('Tundra');
@@ -1120,10 +1224,10 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     const region: PaintBounds[] = [{ x0: 25, y0: -6, x1: 30, y1: 6 }];
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 0, terrain: 'grassland' }, { q: 1, terrain: 'mountain' }]),
+      makeHexView(makeTiledMap([{ q: 0, terrain: 'grassland' }, { q: 1, terrain: 'mountain' }]), { visibility: visibleMap('0,0', '1,0') }),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('0,0', '1,0'),
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
     const labels = renderedLabels(ctx);
     expect(labels).toContain('Mtn');
@@ -1138,10 +1242,10 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     ];
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 0, terrain: 'grassland' }, { q: 10, terrain: 'desert' }]),
+      makeHexView(makeTiledMap([{ q: 0, terrain: 'grassland' }, { q: 10, terrain: 'desert' }]), { visibility: visibleMap('0,0', '10,0') }),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('0,0', '10,0'),
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
     const labels = renderedLabels(ctx);
     expect(labels).toContain('Grass');
@@ -1155,10 +1259,10 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     // Wrapping map width 4: tile q=0 renders at q=-4, 0 and 4 (centres -69.28, 0, 69.28).
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 0 }], { width: 4, wrapsHorizontally: true }),
+      makeHexView(makeTiledMap([{ q: 0 }], { width: 4, wrapsHorizontally: true }), { visibility: visibleMap('0,0') }),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('0,0'),
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
     expect((ctx as unknown as MockCanvasContext).fillCalls).toHaveLength(1);
   });
@@ -1169,10 +1273,10 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     // Tile q=3 on a width-4 map renders at q=-1, 3, 7; only the seam ghost (-17.32) is in region.
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 3, terrain: 'snow' }], { width: 4, wrapsHorizontally: true }),
+      makeHexView(makeTiledMap([{ q: 3, terrain: 'snow' }], { width: 4, wrapsHorizontally: true }), { visibility: visibleMap('3,0') }),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('3,0'),
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
     const mockCtx = ctx as unknown as MockCanvasContext;
     expect(renderedLabels(ctx)).toContain('Snow');
@@ -1194,10 +1298,10 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     };
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 0, terrain: 'mountain' }, { q: 1 }, { q: 2 }]),
+      makeHexView(makeTiledMap([{ q: 0, terrain: 'mountain' }, { q: 1 }, { q: 2 }]), { visibility }),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibility,
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
     const labels = renderedLabels(ctx);
     // The fogged tile inside the region is processed (its last-seen look is drawn) ...
@@ -1211,11 +1315,12 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
   it('scales the cull footprint with zoom', () => {
     const region: PaintBounds[] = [{ x0: 40, y0: -6, x1: 45, y1: 6 }];
     const specs: TileSpec[] = [{ q: 0 }, { q: 1 }, { q: 2 }];
+    const view = makeHexView(makeTiledMap(specs), { visibility: visibleMap('0,0', '1,0', '2,0') });
 
     const zoomedOut = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawHexMap(zoomedOut, makeTiledMap(specs), makeSizedCamera(1), undefined, undefined, 'player', visibleMap('0,0', '1,0', '2,0'), new Set(), new Set(), undefined, {}, region);
+    drawHexMap(zoomedOut, view, makeSizedCamera(1), undefined, region);
     const closer = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawHexMap(closer, makeTiledMap(specs), makeSizedCamera(2), undefined, undefined, 'player', visibleMap('0,0', '1,0', '2,0'), new Set(), new Set(), undefined, {}, region);
+    drawHexMap(closer, view, makeSizedCamera(2), undefined, region);
 
     // At zoom 2 the same tile footprint is twice as large, so q=1 comes into range.
     expect((zoomedOut as unknown as MockCanvasContext).fillCalls).toHaveLength(1);
@@ -1226,7 +1331,13 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     const region: PaintBounds[] = [{ x0: 45, y0: -6, x1: 60, y1: 6 }];
     const run = (): number => {
       const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-      drawHexMap(ctx, makeTiledMap([{ q: 0 }, { q: 1 }, { q: 2 }, { q: 3 }]), makeSizedCamera(), undefined, undefined, 'player', visibleMap('0,0', '1,0', '2,0', '3,0'), new Set(), new Set(), undefined, {}, region);
+      drawHexMap(
+        ctx,
+        makeHexView(makeTiledMap([{ q: 0 }, { q: 1 }, { q: 2 }, { q: 3 }]), { visibility: visibleMap('0,0', '1,0', '2,0', '3,0') }),
+        makeSizedCamera(),
+        undefined,
+        region,
+      );
       return (ctx as unknown as MockCanvasContext).fillCalls.length;
     };
 
@@ -1243,15 +1354,16 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
 
   it('skips an off-region improvement overlay and keeps an in-region one', () => {
     const specs: TileSpec[] = [{ q: 0, improvement: 'mine' }, { q: 1, terrain: 'desert' }];
+    const view = makeHexView(makeTiledMap(specs), { visibility: visibleMap('0,0', '1,0') });
     // Region over q=1 only: q=0's mine rocks must not be drawn.
     const offRegion = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawHexMap(offRegion, makeTiledMap(specs), makeSizedCamera(), undefined, undefined, 'player', visibleMap('0,0', '1,0'), new Set(), new Set(), undefined, {}, [{ x0: 20, y0: -6, x1: 40, y1: 6 }]);
+    drawHexMap(offRegion, view, makeSizedCamera(), undefined, [{ x0: 20, y0: -6, x1: 40, y1: 6 }]);
     expect((offRegion as unknown as MockCanvasContext).strokeCalls).not.toContain('rgba(45,40,34,0.65)');
     expect(renderedLabels(offRegion)).toContain('Desert');
 
     // Region over q=0 only: the mine rocks are drawn.
     const inRegion = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
-    drawHexMap(inRegion, makeTiledMap(specs), makeSizedCamera(), undefined, undefined, 'player', visibleMap('0,0', '1,0'), new Set(), new Set(), undefined, {}, [{ x0: -25, y0: -6, x1: 0, y1: 6 }]);
+    drawHexMap(inRegion, view, makeSizedCamera(), undefined, [{ x0: -25, y0: -6, x1: 0, y1: 6 }]);
     expect((inRegion as unknown as MockCanvasContext).strokeCalls).toContain('rgba(45,40,34,0.65)');
     expect(renderedLabels(inRegion)).not.toContain('Desert');
   });
@@ -1263,10 +1375,13 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     beginPaintTracking();
     drawHexMap(
       ctx,
-      makeTiledMap([{ q: 0, terrain: 'mountain' }, { q: 1, terrain: 'desert' }, { q: 2, wonder: 'great_volcano' }]),
+      makeHexView(
+        makeTiledMap([{ q: 0, terrain: 'mountain' }, { q: 1, terrain: 'desert' }, { q: 2, wonder: 'great_volcano' }]),
+        { visibility: visibleMap('0,0', '1,0', '2,0') },
+      ),
       makeSizedCamera(),
-      undefined, undefined, 'player', visibleMap('0,0', '1,0', '2,0'),
-      new Set(), new Set(), undefined, {}, region,
+      undefined,
+      region,
     );
 
     // Only the wonder tile is drawn, but its animation still reports to the paint clock, with a
@@ -1285,7 +1400,7 @@ describe('ambient-region terrain culling (#1439 phase 6)', () => {
     const ctx = new MockCanvasContext() as unknown as CanvasRenderingContext2D;
     const region: PaintBounds[] = [{ x0: 45, y0: -6, x1: 60, y1: 6 }];
     const snapshot = region.map(bounds => ({ ...bounds }));
-    drawHexMap(ctx, makeTiledMap([{ q: 0 }, { q: 2 }]), makeSizedCamera(), undefined, undefined, 'player', visibleMap('0,0', '2,0'), new Set(), new Set(), undefined, {}, region);
+    drawHexMap(ctx, makeHexView(makeTiledMap([{ q: 0 }, { q: 2 }]), { visibility: visibleMap('0,0', '2,0') }), makeSizedCamera(), undefined, region);
     expect(region).toEqual(snapshot);
   });
 });
@@ -1393,14 +1508,26 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
     camera.centerOn({ q: 100, r: 0 });
     const expected = new LineworkContext();
     const actual = new LineworkContext();
-    drawRoads(asCtx(expected), map, camera, new Set());
-    const read = vi.fn(() => 'visible');
-    const visibility: Draft<VisibilityMap> = { tiles: new Proxy({}, { get: read }) };
-    const candidates = collectVisibleMapTiles(map, camera, undefined, camera.hexSize * camera.zoom * 2);
-    drawRoads(asCtx(actual), map, camera, new Set(), visibility, {}, undefined, candidates);
+    const view = makeHexView(map);
+    drawRoads(asCtx(expected), view, camera);
+    const readKeys = new Set<string>();
+    const trackedView = {
+      ...view,
+      tiles: new Proxy(view.tiles, {
+        get: (target, prop) => {
+          if (typeof prop === 'string') {
+            readKeys.add(prop);
+            return target[prop];
+          }
+          return Reflect.get(target, prop);
+        },
+      }),
+    };
+    const candidates = collectVisibleMapTiles(view.map, camera, undefined, camera.hexSize * camera.zoom * 2);
+    drawRoads(asCtx(actual), trackedView, camera, undefined, candidates);
     expect(expected.roadStrokes()).toBeGreaterThan(0);
     expect(actual.segments).toEqual(expected.segments);
-    expect(read.mock.calls.length).toBeLessThan(100);
+    expect(readKeys.size).toBeLessThan(100);
   });
 
   it('reports the conservative half-width from the widest stroke (the rail sprite)', () => {
@@ -1457,7 +1584,7 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
 
   it('draws every road segment when no ambient region is supplied (full paint path)', () => {
     const ctx = new LineworkContext();
-    drawRoads(asCtx(ctx), makeLineworkMap({ tiles: roadTiles(0, 1, 2) }), makeCamera(), new Set());
+    drawRoads(asCtx(ctx), makeHexView(makeLineworkMap({ tiles: roadTiles(0, 1, 2) })), makeCamera());
     expect(ctx.roadStrokes()).toBe(2);
   });
 
@@ -1465,7 +1592,7 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
     const ctx = new LineworkContext();
     // q=0 centre 0, q=1 centre 17.32; region [6,12] sits between them.
     drawRoads(
-      asCtx(ctx), makeLineworkMap({ tiles: roadTiles(0, 1) }), makeCamera(), new Set(), undefined, {},
+      asCtx(ctx), makeHexView(makeLineworkMap({ tiles: roadTiles(0, 1) })), makeCamera(),
       [{ x0: 6, y0: -6, x1: 12, y1: 6 }],
     );
     expect(ctx.roadStrokes()).toBe(1);
@@ -1477,48 +1604,47 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
   it('culls road segments entirely outside the region', () => {
     const ctx = new LineworkContext();
     drawRoads(
-      asCtx(ctx), makeLineworkMap({ tiles: roadTiles(0, 1) }), makeCamera(), new Set(), undefined, {},
+      asCtx(ctx), makeHexView(makeLineworkMap({ tiles: roadTiles(0, 1) })), makeCamera(),
       [{ x0: 100, y0: -6, x1: 112, y1: 6 }],
     );
     expect(ctx.roadStrokes()).toBe(0);
   });
 
   it('keeps only the segments that reach one of several disjoint regions', () => {
-    const map = makeLineworkMap({ tiles: roadTiles(0, 1, 10, 11) });
+    const view = makeHexView(makeLineworkMap({ tiles: roadTiles(0, 1, 10, 11), width: 12 }));
     const both = new LineworkContext();
-    drawRoads(asCtx(both), map, makeCamera(), new Set(), undefined, {}, [
+    drawRoads(asCtx(both), view, makeCamera(), [
       { x0: -6, y0: -6, x1: 6, y1: 6 },
       { x0: 167, y0: -6, x1: 179, y1: 6 },
     ]);
     expect(both.roadStrokes()).toBe(2);
 
     const onlyFar = new LineworkContext();
-    drawRoads(asCtx(onlyFar), map, makeCamera(), new Set(), undefined, {}, [{ x0: 167, y0: -6, x1: 179, y1: 6 }]);
+    drawRoads(asCtx(onlyFar), view, makeCamera(), [{ x0: 167, y0: -6, x1: 179, y1: 6 }]);
     expect(onlyFar.roadStrokes()).toBe(1);
   });
 
   it('draws a seam-crossing road through the wrapped copy inside the region', () => {
-    const map = makeLineworkMap({ tiles: roadTiles(0, 3), width: 4, wrapsHorizontally: true });
+    const view = makeHexView(makeLineworkMap({ tiles: roadTiles(0, 3), width: 4, wrapsHorizontally: true }));
     const inRegion = new LineworkContext();
-    drawRoads(asCtx(inRegion), map, makeCamera(), new Set(), undefined, {}, [{ x0: -20, y0: -6, x1: -14, y1: 6 }]);
+    drawRoads(asCtx(inRegion), view, makeCamera(), [{ x0: -20, y0: -6, x1: -14, y1: 6 }]);
     expect(inRegion.roadStrokes()).toBe(1);
     expect(inRegion.segments.some(segment => Math.min(segment.from.x, segment.to.x) < -14 && Math.max(segment.from.x, segment.to.x) > -20)).toBe(true);
 
     const offRegion = new LineworkContext();
-    drawRoads(asCtx(offRegion), map, makeCamera(), new Set(), undefined, {}, [{ x0: 200, y0: -6, x1: 212, y1: 6 }]);
+    drawRoads(asCtx(offRegion), view, makeCamera(), [{ x0: 200, y0: -6, x1: 212, y1: 6 }]);
     expect(offRegion.roadStrokes()).toBe(0);
   });
 
   it('keeps a city-connected road segment inside the region and culls it outside', () => {
     // q=0 has no road tile but is a city; q=1 has a road. The pair still connects.
-    const map = makeLineworkMap({ tiles: [{ q: 0 }, { q: 1, hasRoad: true }] });
-    const cityKeys = new Set(['0,0']);
+    const view = makeHexView(makeLineworkMap({ tiles: [{ q: 0 }, { q: 1, hasRoad: true }] }), { cityTileKeys: new Set(['0,0']) });
     const inRegion = new LineworkContext();
-    drawRoads(asCtx(inRegion), map, makeCamera(), cityKeys, undefined, {}, [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
+    drawRoads(asCtx(inRegion), view, makeCamera(), [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
     expect(inRegion.roadStrokes()).toBe(1);
 
     const offRegion = new LineworkContext();
-    drawRoads(asCtx(offRegion), map, makeCamera(), cityKeys, undefined, {}, [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
+    drawRoads(asCtx(offRegion), view, makeCamera(), [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
     expect(offRegion.roadStrokes()).toBe(0);
   });
 
@@ -1533,39 +1659,40 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
         } as any,
       },
     };
+    const view = makeHexView(map, { visibility });
     const inRegion = new LineworkContext();
-    drawRoads(asCtx(inRegion), map, makeCamera(), new Set(), visibility, {}, [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
+    drawRoads(asCtx(inRegion), view, makeCamera(), [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
     expect(inRegion.roadStrokes()).toBe(1);
 
     const offRegion = new LineworkContext();
-    drawRoads(asCtx(offRegion), map, makeCamera(), new Set(), visibility, {}, [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
+    drawRoads(asCtx(offRegion), view, makeCamera(), [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
     expect(offRegion.roadStrokes()).toBe(0);
   });
 
   it('draws rail inside the region once both endpoints have rail tech', () => {
     const map = makeLineworkMap({ tiles: [{ q: 0, hasRoad: true, owner: 'player' }, { q: 1, hasRoad: true, owner: 'player' }] });
-    const techs = { player: ['railway-expansion'] };
+    const view = makeHexView(map, { completedTechsByCiv: { player: ['railway-expansion'] } });
     const inRegion = new LineworkContext();
-    drawRoads(asCtx(inRegion), map, makeCamera(), new Set(), undefined, techs, [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
+    drawRoads(asCtx(inRegion), view, makeCamera(), [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
     expect(inRegion.drawImageCalls).toBe(1);
     expect(inRegion.roadStrokes()).toBe(0);
 
     const offRegion = new LineworkContext();
-    drawRoads(asCtx(offRegion), map, makeCamera(), new Set(), undefined, techs, [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
+    drawRoads(asCtx(offRegion), view, makeCamera(), [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
     expect(offRegion.drawImageCalls).toBe(0);
   });
 
   it('falls back to a road stroke (still culled by geometry) when the rail image is missing', () => {
     const map = makeLineworkMap({ tiles: [{ q: 0, hasRoad: true, owner: 'player' }, { q: 1, hasRoad: true, owner: 'player' }] });
-    const techs = { player: ['railway-expansion'] };
+    const view = makeHexView(map, { completedTechsByCiv: { player: ['railway-expansion'] } });
     vi.mocked(getRailSegmentImage).mockReturnValueOnce(null as unknown as HTMLImageElement);
     const inRegion = new LineworkContext();
-    drawRoads(asCtx(inRegion), map, makeCamera(), new Set(), undefined, techs, [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
+    drawRoads(asCtx(inRegion), view, makeCamera(), [{ x0: 6, y0: -6, x1: 12, y1: 6 }]);
     expect(inRegion.roadStrokes()).toBe(1);
 
     vi.mocked(getRailSegmentImage).mockReturnValueOnce(null as unknown as HTMLImageElement);
     const offRegion = new LineworkContext();
-    drawRoads(asCtx(offRegion), map, makeCamera(), new Set(), undefined, techs, [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
+    drawRoads(asCtx(offRegion), view, makeCamera(), [{ x0: 100, y0: -6, x1: 112, y1: 6 }]);
     expect(offRegion.roadStrokes()).toBe(0);
   });
 
@@ -1573,7 +1700,7 @@ describe('ambient-region road culling (#1439 phase 7)', () => {
     const region: PaintBounds[] = [{ x0: 6, y0: -6, x1: 12, y1: 6 }];
     const snapshot = region.map(bounds => ({ ...bounds }));
     const ctx = new LineworkContext();
-    drawRoads(asCtx(ctx), makeLineworkMap({ tiles: roadTiles(0, 1) }), makeCamera(), new Set(), undefined, {}, region);
+    drawRoads(asCtx(ctx), makeHexView(makeLineworkMap({ tiles: roadTiles(0, 1) })), makeCamera(), region);
     expect(region).toEqual(snapshot);
   });
 });

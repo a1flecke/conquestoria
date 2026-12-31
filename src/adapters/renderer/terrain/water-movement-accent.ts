@@ -1,5 +1,4 @@
-import { getVisibility, type VisibilityMap } from '@/domain/visibility';
-import type { GameMap } from '@/domain/world';
+import type { MapRenderView } from '@/application/view-models/map-render-view.types';
 import type { HexCoord } from '@/kernel/hex';
 import { HEX_CORNERS_POINTY, hexKey, mapNeighborEdges, mapNeighbors } from '@/kernel/hex-utils';
 import { requireIndex } from '@/kernel/record-entry';
@@ -7,11 +6,15 @@ import { riverReflectionAtCrossing } from './river-crossings';
 
 export const FISH_SCHOOL_DURATION_MS = 460;
 
-export function hasFishSchoolClearance(map: GameMap, visibility: VisibilityMap, anchor: HexCoord): boolean {
-  const tile = quietLiveTile(map, visibility, anchor);
+export type WaterAccentView = Pick<MapRenderView, 'map' | 'tiles' | 'rivers'>;
+
+export function hasFishSchoolClearance(view: WaterAccentView, anchor: HexCoord): boolean {
+  const tile = quietLiveTile(view, anchor);
   return tile?.terrain === 'coast' && tile.improvement === 'none'
-    && !mapNeighbors(map, anchor).some(coord => getVisibility(visibility, coord) === 'visible'
-      && map.tiles[hexKey(coord)]?.wonder);
+    && !mapNeighbors(view.map, anchor).some(coord => {
+      const neighbor = view.tiles[hexKey(coord)];
+      return neighbor?.visibility === 'visible' && Boolean(neighbor.wonder);
+    });
 }
 
 export interface WaterMovementAccent<Kind extends 'river' | 'shore' | 'fish' = 'river' | 'shore' | 'fish'> {
@@ -30,37 +33,35 @@ export interface FishSchoolFrame {
   progress: number;
 }
 
-function quietLiveTile(map: GameMap, visibility: VisibilityMap, coord: HexCoord) {
-  if (getVisibility(visibility, coord) !== 'visible') return;
-  const tile = map.tiles[hexKey(coord)];
-  if (tile && !tile.hasRoad && !tile.wonder && !tile.freightPassage) return tile;
+function quietLiveTile(view: WaterAccentView, coord: HexCoord) {
+  const tile = view.tiles[hexKey(coord)];
+  if (tile?.visibility === 'visible' && !tile.hasRoad && !tile.wonder && !tile.freightPassage) return tile;
 }
 
 export function isLiveWaterAccent(
-  map: GameMap, visibility: VisibilityMap, anchor: HexCoord, accent: WaterMovementAccent,
+  view: WaterAccentView, anchor: HexCoord, accent: WaterMovementAccent,
 ): boolean {
-  const tile = quietLiveTile(map, visibility, anchor);
-  const other = quietLiveTile(map, visibility, accent.otherSide);
+  const tile = quietLiveTile(view, anchor);
+  const other = quietLiveTile(view, accent.otherSide);
   if (!tile || !other) return false;
   if (accent.kind === 'river') return tile.hasRiver && other.hasRiver;
   return tile.terrain === 'coast' && other.terrain !== 'coast' && other.terrain !== 'ocean';
 }
 
 export function selectRiverRipple(
-  map: GameMap, visibility: VisibilityMap, from: HexCoord, to: HexCoord,
+  view: WaterAccentView, from: HexCoord, to: HexCoord,
 ): WaterMovementAccent<'river'> | undefined {
-  if (!quietLiveTile(map, visibility, from)?.hasRiver || !quietLiveTile(map, visibility, to)?.hasRiver) return;
-  const reflection = riverReflectionAtCrossing(map, from, to);
+  if (!quietLiveTile(view, from)?.hasRiver || !quietLiveTile(view, to)?.hasRiver) return;
+  const reflection = riverReflectionAtCrossing(view.map, view.rivers, from, to);
   if (reflection) return { kind: 'river', otherSide: to, ...reflection };
 }
 
 export function selectShoreCrest(
-  map: GameMap, visibility: VisibilityMap, from: HexCoord, to: HexCoord,
+  view: WaterAccentView, from: HexCoord, to: HexCoord,
 ): WaterMovementAccent<'shore'> | undefined {
-  if (quietLiveTile(map, visibility, from)?.terrain !== 'coast' ||
-    !quietLiveTile(map, visibility, to)) return;
-  for (const { neighbor, direction } of mapNeighborEdges(map, from)) {
-    const land = quietLiveTile(map, visibility, neighbor);
+  if (quietLiveTile(view, from)?.terrain !== 'coast' || !quietLiveTile(view, to)) return;
+  for (const { neighbor, direction } of mapNeighborEdges(view.map, from)) {
+    const land = quietLiveTile(view, neighbor);
     if (!land || land.terrain === 'coast' || land.terrain === 'ocean') continue;
     const corner = (6 - direction) % 6;
     const a = requireIndex(HEX_CORNERS_POINTY, corner);

@@ -2,8 +2,8 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import { createEmptyPirateState, type PirateFactionState } from '@/core/pirate-state';
+import { projectPirateHeadquarters as buildPirateHeadquartersMapPresentation } from '@/application/view-models/map-render-view-cities';
 import {
-  buildPirateHeadquartersMapPresentation,
   buildPirateHeadquartersSpriteEntities,
   getPirateHeadquartersSpriteId,
 } from '@/adapters/renderer/pirate-headquarters-presentation';
@@ -132,7 +132,6 @@ describe('pirate headquarters map presentation', () => {
     controller.apply({ type: 'attack', entityId: 'pirate-headquarters-pirate-1' }, 1_000);
 
     const entities = buildPirateHeadquartersSpriteEntities(
-      state,
       buildPirateHeadquartersMapPresentation(state, 'player').entities,
       controller,
       1_100,
