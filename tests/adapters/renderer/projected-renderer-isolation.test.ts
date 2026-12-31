@@ -459,6 +459,52 @@ describe('projected map renderer isolation (#2472 / M3.5)', () => {
     expect(incremental.rebuiltTileCount).toBeLessThan(totalExplored);
     expect(incremental.reusedTileCount).toBeGreaterThan(0);
     expect(incremental.tiles[targetKey]?.hasRoad).toBe(!targetTile.hasRoad);
+
+    // Mutating a render-only tile field (freightPassage.open) must also invalidate that tile
+    // even when PlayerView's coarse tile hash is unchanged (#2472 / issue-1125 regression).
+    const withClosedPassage: GameState = {
+      ...nextState,
+      map: {
+        ...nextState.map,
+        tiles: {
+          ...nextState.map.tiles,
+          [targetKey]: {
+            ...nextState.map.tiles[targetKey]!,
+            freightPassage: {
+              id: 'test-strait',
+              ownerId: 'player',
+              open: false,
+              allowedOperatorIds: [],
+              approaches: [targetTile.coord, targetTile.coord],
+            },
+          },
+        },
+      },
+    };
+    const closedView = projectMapRenderView(withClosedPassage, cache, { viewerId: 'player' });
+    expect(closedView.tiles[targetKey]?.freightPassage?.open).toBe(false);
+
+    const withOpenPassage: GameState = {
+      ...withClosedPassage,
+      map: {
+        ...withClosedPassage.map,
+        tiles: {
+          ...withClosedPassage.map.tiles,
+          [targetKey]: {
+            ...withClosedPassage.map.tiles[targetKey]!,
+            freightPassage: {
+              ...withClosedPassage.map.tiles[targetKey]!.freightPassage!,
+              open: true,
+            },
+          },
+        },
+      },
+    };
+    const openView = projectMapRenderView(withOpenPassage, cache, { viewerId: 'player' });
+    expect(openView.dirtyTileKeys).toContain(targetKey);
+    expect(openView.tiles[targetKey]?.freightPassage?.open).toBe(true);
+    expect(openView.rebuiltTileCount).toBe(1);
+    expect(openView.reusedTileCount).toBe(totalExplored - 1);
   });
 
   it('handles pan, zoom, horizontal wrap, pinch, and visibility-edge transitions cleanly for both Seat A and Seat B', () => {
