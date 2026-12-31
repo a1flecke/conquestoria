@@ -305,7 +305,14 @@ export function showTurnHandoff(
       openError.hidden = true;
       void Promise.resolve()
         .then(() => options.onReady(summary))
-        .then(() => {
+        .then(result => {
+          if (result === false) {
+            if (view !== openingView || !ensureMounted()) return;
+            view = { ...openingView, opening: false };
+            setButtonDisabled(start, true);
+            start.textContent = 'Seat unavailable';
+            return;
+          }
           if (view !== openingView || !ensureMounted()) return;
           remove();
           const doc = container.ownerDocument;

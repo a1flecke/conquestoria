@@ -94,6 +94,7 @@ export interface GameSessionController {
   init(): Promise<void>;
   createUI(): void;
   startGame(): Promise<void>;
+  closeOutliner(): void;
   getVictoryProgressSection(state: GameState, viewerId: string): VictoryProgressSection | undefined;
 }
 
@@ -503,19 +504,23 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
           const emergencyCaptured = backgroundSave.emergencyCaptured;
           backgroundSave = { kind: 'idle' };
           pendingEmergencyWarning = null;
-          const liveState = deps.session.getStateIfPresent();
-          if (liveState && failedPlaythroughId === liveState.playthroughId) {
-            const warning = emergencyCaptured
-              ? 'Progress could not be saved to browser storage in the background, but an emergency backup was captured. Save your game from the menu.'
-              : 'Progress could not be saved while the game was in the background. Save your game from the menu.';
-            deps.showNotification(warning, 'warning');
+          if (!deps.roundPresentationGate.isSuppressed()) {
+            const liveState = deps.session.getStateIfPresent();
+            if (liveState && failedPlaythroughId === liveState.playthroughId) {
+              const warning = emergencyCaptured
+                ? 'Progress could not be saved to browser storage in the background, but an emergency backup was captured. Save your game from the menu.'
+                : 'Progress could not be saved while the game was in the background. Save your game from the menu.';
+              deps.showNotification(warning, 'warning');
+            }
           }
         } else if (pendingEmergencyWarning) {
           const warning = pendingEmergencyWarning;
           pendingEmergencyWarning = null;
-          const liveState = deps.session.getStateIfPresent();
-          if (liveState && warning.playthroughId === liveState.playthroughId) {
-            deps.showNotification(warning.message, 'warning');
+          if (!deps.roundPresentationGate.isSuppressed()) {
+            const liveState = deps.session.getStateIfPresent();
+            if (liveState && warning.playthroughId === liveState.playthroughId) {
+              deps.showNotification(warning.message, 'warning');
+            }
           }
         }
       });
@@ -658,7 +663,13 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     deps.setNotifier(notifier);
     // Needs the real `notifier`, so deferred here alongside it rather than
     // installed eagerly at module scope (#787 phase 5).
-    installGlobalShortcuts({ target: window, selection: deps.selection, router: deps.router, notifier });
+    installGlobalShortcuts({
+      target: window,
+      selection: deps.selection,
+      router: deps.router,
+      notifier,
+      isInteractionBlocked: () => deps.host.isInteractionBlocked(),
+    });
     await deps.userSettingsStore.refresh();
 
     if (import.meta.env.MODE === 'e2e') {
@@ -696,6 +707,7 @@ export function createGameSessionController(deps: GameSessionControllerDeps): Ga
     init,
     createUI,
     startGame,
+    closeOutliner: () => { outlinerState.outliner?.close(); },
     getVictoryProgressSection: (state, viewerId) => projectScenarioProgress?.(state, viewerId),
   };
 }

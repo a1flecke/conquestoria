@@ -208,11 +208,23 @@ export function createNotificationCenter(deps: NotificationCenterDeps): Notifier
     document.body.appendChild(overlay);
   }
 
+  function clearForHandoff(): void {
+    queue.length = 0;
+    if (display.kind !== 'idle') {
+      clearTimeout(display.timer);
+      display.element.remove();
+      display = IDLE_TOAST_DISPLAY;
+    }
+    deps.layer.replaceChildren();
+    document.getElementById('capture-verdict-modal')?.remove();
+  }
+
   return {
     toast,
     deliver: delivery.deliver,
     log: delivery.log,
     choice,
     withHappenedTurn: delivery.withHappenedTurn,
+    clearForHandoff,
   };
 }

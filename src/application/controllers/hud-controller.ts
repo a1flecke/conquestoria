@@ -15,6 +15,7 @@
  * that toolbar.
  */
 import { getTechById, resolveCivilizationEra } from '@/domain/research';
+import type { CurtainView } from '@/engine/views';
 import type { GameSession, MapRenderer } from '@/application/ports';
 import type { PanelRouter } from '@/application/panel-router';
 import type { TreasuryDrawer } from '@/application/hud-panel-views';
@@ -46,6 +47,8 @@ export type HudRenderer = Pick<MapRenderer, 'isAirDefenseOverlayEnabled' | 'togg
 
 export interface HudController {
   update(): void;
+  /** Clears outgoing seat HUD text, drawers, tooltips, badges, and live regions while a handoff curtain is up (#2471). */
+  clearForHandoff(curtain?: CurtainView): void;
   setMapViewportInsets(bottom: number, right: number): void;
   /** Idempotent -- safe to call every `createUI()` even though it only runs once in practice. */
   placeAirDefenseButton(): void;
@@ -111,6 +114,7 @@ export function createHudController(deps: HudControllerDeps): HudController {
       airDefense.update(airDefenseEnabled, airDefenseAvailable);
       const hud = deps.getElementById('hud');
       if (!hud) return;
+      delete hud.dataset.viewKind;
       const renderGen = ++hudRenderGeneration;
       const renderedCivId = civ.id;
       const renderedPlaythroughId = state.playthroughId;
@@ -358,6 +362,45 @@ export function createHudController(deps: HudControllerDeps): HudController {
         }
         if (endTurnStatus.textContent !== text) endTurnStatus.textContent = text;
         endTurnStatus.hidden = text === '';
+      }
+    },
+
+    clearForHandoff(curtain?: CurtainView): void {
+      hudRenderGeneration++;
+      drawer?.close();
+      dismissResearchBreakdown();
+      const hud = deps.getElementById('hud');
+      if (hud) {
+        hud.textContent = '';
+        if (curtain) hud.dataset.viewKind = curtain.kind;
+        else delete hud.dataset.viewKind;
+      }
+      const nextUnitBtn = deps.getElementById('btn-next-unit');
+      if (nextUnitBtn) {
+        nextUnitBtn.hidden = true;
+        nextUnitBtn.textContent = 'Next Unit';
+      }
+      const endTurnStatus = deps.getElementById('end-turn-status');
+      if (endTurnStatus) {
+        endTurnStatus.textContent = '';
+        endTurnStatus.hidden = true;
+      }
+      const pirateWatersButton = deps.getElementById('btn-pirate-waters');
+      if (pirateWatersButton) pirateWatersButton.hidden = true;
+      const hallOfFameButton = deps.getElementById('btn-hall-of-fame');
+      if (hallOfFameButton) hallOfFameButton.hidden = true;
+      deps.getElementById('icon-legend')?.remove();
+      deps.getElementById('btn-icon-legend')?.setAttribute('aria-expanded', 'false');
+      const cursorStatus = deps.getElementById('keyboard-cursor-status');
+      if (cursorStatus) {
+        cursorStatus.hidden = true;
+        const firstLine = cursorStatus.firstElementChild;
+        if (firstLine) firstLine.textContent = '';
+      }
+      const infoPanel = deps.getElementById('info-panel');
+      if (infoPanel) {
+        infoPanel.textContent = '';
+        infoPanel.hidden = true;
       }
     },
 

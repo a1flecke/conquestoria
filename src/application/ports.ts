@@ -24,6 +24,7 @@ import type { HexHighlight } from '@/application/view-models/hex-highlight';
 import type { CityBadgeSlot, CityBadgeSlotLayout } from '@/application/view-models/city-badge-slots';
 import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
+import type { CurtainView } from '@/engine/views';
 
 /**
  * The single owner of game state.
@@ -248,6 +249,8 @@ export interface Notifier {
    * the round's turn, not the new one.
    */
   withHappenedTurn<T>(turn: number, fn: () => T): T;
+  /** Drops active/queued toasts and transient choice modals at a hot-seat handoff without touching persisted logs (#2471). */
+  clearForHandoff?(): void;
 }
 
 export interface SaveEntrySource {
@@ -462,6 +465,9 @@ export type UnitIconSource =
 export interface MapRenderer {
   readonly camera: Camera;
   setGameState(state: GameState): void;
+  /** Tears down outgoing seat canvas/sprites/caches and publishes only `CurtainView` until the next authorized commit (#2471). */
+  enterCurtain?(curtain: CurtainView): void;
+  getCurtainView?(): CurtainView | null;
   start(): void;
   resizeCanvas(): void;
   /** The touch input's pinch state, so a pinch never reads as a tap. */

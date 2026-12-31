@@ -496,7 +496,10 @@ export function createAppComposition(deps: AppCompositionDeps): AppComposition {
     ceremonies,
     notifier: {
       withHappenedTurn: (turn, fn) => getNotifier().withHappenedTurn(turn, fn),
+      clearForHandoff: () => getNotifier().clearForHandoff?.(),
     },
+    clearHudForHandoff: curtain => hud.clearForHandoff(curtain),
+    closeOutlinerForHandoff: () => gameSession.closeOutliner(),
     userSettingsStore,
     getElementById: id => document.getElementById(id),
     getNetworkIntentPanel: () => document.querySelector('[aria-label="Network intent"]'),

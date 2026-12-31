@@ -9,14 +9,15 @@ import type { CeremonyCoordinator } from '@/application/controllers/ceremony-coo
 import type { UserSettingsStore } from '@/application/user-settings-store';
 import { RoundPresentationGate } from '@/application/presentation/round-presentation-gate';
 import { type CompletedRoundResult } from '@/engine/turn/completed-round-orchestrator';
+import type { CurtainView } from '@/engine/views';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
-export type TurnFlowRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & {
+export type TurnFlowRenderer = Pick<MapRenderer, 'setGameState' | 'animateUnitMove' | 'setSelectedPirateFactionId' | 'setStrategicLaunchPreview'> & Partial<Pick<MapRenderer, 'enterCurtain' | 'getCurtainView' | 'clearHighlights' | 'setJourneyPath' | 'setKeyboardCursor' | 'setSelectedUnitId'>> & {
   readonly camera: Pick<MapRenderer['camera'], 'centerOn'>;
 };
 
 /** The narrow slice of `GameAudio` this controller needs. */
-export type TurnFlowAudio = Pick<GameAudio, 'playCue' | 'setMasterVolume' | 'stopPirateAmbience'>;
+export type TurnFlowAudio = Pick<GameAudio, 'playCue' | 'setMasterVolume' | 'stopPirateAmbience'> & Partial<Pick<GameAudio, 'stopNaturalWonderAmbient'>>;
 
 export type AIMoveRecord = {
   unit: Unit;
@@ -43,7 +44,9 @@ export interface TurnFlowControllerDeps {
   /** The concrete class, for the same private-field reason as `bus`. */
   readonly roundPresentationGate: RoundPresentationGate;
   readonly ceremonies: Pick<CeremonyCoordinator, 'clearForHandoff' | 'enqueueVictory'>;
-  readonly notifier: Pick<Notifier, 'withHappenedTurn'>;
+  readonly notifier: Pick<Notifier, 'withHappenedTurn' | 'clearForHandoff'>;
+  readonly clearHudForHandoff?: (curtain: CurtainView) => void;
+  readonly closeOutlinerForHandoff?: () => void;
   readonly userSettingsStore: Pick<UserSettingsStore, 'getMasterVolume'>;
   readonly getElementById: (id: string) => HTMLElement | null;
   readonly getNetworkIntentPanel: () => Element | null;
@@ -76,6 +79,9 @@ export interface TurnFlowController {
   /** Calls `show` with the turn in flight, now and for each later one, whichever control started it. Returns how to stop. */
   followEndTurns(show: (pending: Promise<void>) => void): () => void;
   beginHotSeatHandoff(hotSeat: NonNullable<GameState['hotSeat']>, completesRound: boolean): Promise<void>;
+  enterCurtainForHandoff(state: GameState, incomingSeatId: string | null): CurtainView;
+  cancelActiveHandoff(): void;
+  getActiveCurtainView(): CurtainView | null;
   enterViewerTurn(nextSlotId: string): void;
   closePanelsForHandoff(): void;
   beginNetworkPlansForCurrentViewer(): void;
