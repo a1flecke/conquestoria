@@ -833,6 +833,7 @@ export interface BeastsState {
   readonly sightingsByCiv: Readonly<Record<string, readonly BeastId[]>>;   // per-civ bestiary sightings (MR2 populates)
   readonly pendingHoardChoices?: readonly PendingHoardChoice[];   // queued for human players (MR4)
   readonly migrationPending?: boolean;                  // true on legacy saves; processTurn places lairs on first tick
+  readonly lastRespawnTurn?: number;                    // last turn a wilderness lair respawned (#2333 F8)
 }
 
 // --- Minor Civilizations ---

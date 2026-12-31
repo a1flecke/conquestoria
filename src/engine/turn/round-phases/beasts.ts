@@ -1,9 +1,18 @@
 import { draftOf } from '@/kernel/immutability';
 import { withCollectedEvent } from '@/engine/turn/hotseat-events';
-import type { GameState } from '@/core/types';
-import { BEAST_DEFINITIONS, computeBeastCombatStrength, UNIT_DEFINITIONS } from '@/domain/roster';
+import type { BeastLair, GameState, HexCoord } from '@/core/types';
+import { BEAST_DEFINITIONS, computeBeastCombatStrength, getEffectiveBeastLeashRadius, UNIT_DEFINITIONS } from '@/domain/roster';
 import { createUnit, getBlockingMapEntityKeysForOwner } from '@/domain/units';
-import { processBeasts, placeBeastLairs, LAIR_GROWTH_INTERVAL_TURNS, LAIR_GROWTH_CAP, LAIR_GROWTH_EXPERIENCE } from '@/systems/beast-system';
+import {
+  applyBeastRampage,
+  collectThreatenedCivIdsForLair,
+  LAIR_GROWTH_CAP,
+  LAIR_GROWTH_EXPERIENCE,
+  LAIR_GROWTH_INTERVAL_TURNS,
+  placeBeastLairs,
+  processBeasts,
+  tryRespawnWildBeastLair,
+} from '@/systems/beast-system';
 import { createNpcWorldSenses } from '@/systems/npc-world-senses';
 import { PIRATE_OWNER } from '@/systems/threat-pressure-system';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -74,6 +83,7 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
       createNpcWorldSenses(newState, BEAST_OWNER),
       beastBlockedHexKeys,
       Object.values(newState.units),
+      newState.opponentChallenge,
     );
     // Rebuild lairs map from updated results (immutable)
     let updatedLairs: Record<string, import('@/core/types').BeastLair> = {};
@@ -103,14 +113,28 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     }
 
     // Growth while ignored: every N turns an awake lair hardens and its beasts gain veterancy.
-    // Every growth step (1..5) also raises combatStrengthOverride via computeBeastCombatStrength (#2333 F7).
+    // Every growth step (1..5) also raises combatStrengthOverride via computeBeastCombatStrength (#2333 F7)
+    // and may widen hunting territory (#2333 F8), emitting a clear fog-safe warning when it does.
+    const territoryExpansions: Array<{ lairId: string; beastId: BeastLair['beastId']; position: HexCoord; radius: number; threatenedCivIds: string[] }> = [];
     if (newState.turn % LAIR_GROWTH_INTERVAL_TURNS === 0) {
       for (const lair of Object.values(updatedLairs)) {
         if (lair.status !== 'awake' || lair.strength >= LAIR_GROWTH_CAP) continue;
-        updatedLairs = { ...updatedLairs, [lair.id]: { ...lair, strength: lair.strength + 1 } };
+        const prevRadius = getEffectiveBeastLeashRadius(lair.beastId, lair.strength, newState.opponentChallenge);
+        const grownLair = { ...lair, strength: lair.strength + 1 };
+        const nextRadius = getEffectiveBeastLeashRadius(grownLair.beastId, grownLair.strength, newState.opponentChallenge);
+        updatedLairs = { ...updatedLairs, [lair.id]: grownLair };
         for (const unitId of lair.unitIds) {
           const beast = newState.units[unitId];
           if (beast) newState = withUnit(newState, { ...beast, experience: beast.experience + LAIR_GROWTH_EXPERIENCE });
+        }
+        if (nextRadius > prevRadius && newState.beasts!.mode !== 'calm') {
+          territoryExpansions.push({
+            lairId: grownLair.id,
+            beastId: grownLair.beastId,
+            position: { ...grownLair.position },
+            radius: nextRadius,
+            threatenedCivIds: collectThreatenedCivIdsForLair(newState, grownLair, nextRadius),
+          });
         }
       }
     }
@@ -133,6 +157,10 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
     // Commit final lairs into state
     newState = { ...newState, beasts: { ...newState.beasts!, lairs: updatedLairs } };
 
+    for (const expansion of territoryExpansions) {
+      bus.emit('beast:territory-expanded', expansion);
+    }
+
     // #2461 (M2.2): every beast movement routes through the typed `unit:beast-move` command
     // instead of a raw position write, validating blockers/occupancy/MP and advancing sequence.
     for (const move of beastResult.moveOrders) {
@@ -143,6 +171,17 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
         stoppedByZoneOfControl: move.stoppedByZoneOfControl,
       });
     }
+
+    // #2333 F8: ignored grown beasts standing on unguarded civ improvements or roads can pillage them.
+    const sortedLairsForRampage = Object.values(newState.beasts!.lairs).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const lair of sortedLairsForRampage) {
+      const rampageResult = applyBeastRampage(newState, lair, newState.beasts!.mode);
+      newState = rampageResult.state;
+      if (rampageResult.rampage) {
+        bus.emit('beast:rampage', rampageResult.rampage);
+      }
+    }
+
     for (const regen of beastResult.regenOrders) {
       const beast = newState.units[regen.unitId];
       if (beast) {
@@ -159,6 +198,19 @@ function runBeasts(state: GameState, context: RoundPhaseContext): GameState {
         bus,
       });
       if (attack.ok) newState = attack.state;
+    }
+
+    // #2333 F8: wilderness lair respawn after a long gap within the era-aware active cap.
+    const respawned = tryRespawnWildBeastLair(newState, beastSeed, beastBlockedHexKeys);
+    if (respawned && newState.beasts) {
+      newState = {
+        ...newState,
+        beasts: {
+          ...newState.beasts,
+          lairs: { ...newState.beasts.lairs, [respawned.id]: respawned },
+          lastRespawnTurn: newState.turn,
+        },
+      };
     }
   }
   return newState;

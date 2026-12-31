@@ -4,7 +4,14 @@ import { requireMajorCiv, withMajorCiv, withUnit } from '@/domain/civs';
 import { type BeastLairView, perceiveLocally } from '@/domain/visibility';
 import type { BeastHoardChoice, BeastId } from '@/core/types/world';
 import { type EventBus, published } from '@/kernel/event-bus';
-import { BEAST_DEFINITIONS, getBeastDefinitionByUnitType, getBeastTrophyGoldPerTurn, type BeastDefinition } from '@/domain/roster';
+import {
+  BEAST_DEFINITIONS,
+  getBeastDefinitionByUnitType,
+  getBeastTrophyGoldPerTurn,
+  getEffectiveBeastLeashRadius,
+  isTradeUnitType,
+  type BeastDefinition,
+} from '@/domain/roster';
 import { getClaimedTrophyGoldPerTurn as getClaimedTrophyGoldAtEra } from './economy-gold-sources';
 export { getBeastTrophyGoldPerTurn };
 
@@ -14,10 +21,10 @@ export function getClaimedTrophyGoldPerTurn(state: GameState, civId: string): nu
 }
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { chooseFocusTarget, routeNpcUnitFullTurn, type NpcWorldSenses } from './npc-tactics-shared';
-import { BEAST_OWNER } from '@/kernel/owner-kind';
+import { BEAST_OWNER, classifyOwner } from '@/kernel/owner-kind';
 import { createRng } from '@/kernel/deterministic-rng';
 import { UNIT_DEFINITIONS, VETERANCY_TIERS } from '@/domain/roster';
-import { resolveCivilizationEra } from '@/domain/research';
+import { resolveCivilizationEra, resolveNeutralPressureEra } from '@/domain/research';
 import { applyResearchGain } from '@/domain/cities';
 import { isOnAnotherLandmass } from '@/domain/world';
 import { lehmerRng } from '@/kernel/deterministic-rng';
@@ -158,6 +165,7 @@ export function processBeasts(
   // does not attack (barbarians/pirates). Defaults to the pre-existing pair so
   // every other caller keeps its exact behavior.
   occupyingUnits: readonly Unit[] = [...beastUnits, ...intruderUnits],
+  challenge?: GameState['opponentChallenge'],
 ): BeastProcessResult {
   const compareById = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   const orderedLairs = [...lairs].sort(compareById);
@@ -223,13 +231,14 @@ export function processBeasts(
       .filter(beast => isAlive(beast) && Number.isFinite(beast.movementPointsLeft) && beast.movementPointsLeft > 0)
       .sort(compareById);
     if (pack.length === 0) continue;
+    const leashRadius = getEffectiveBeastLeashRadius(lair.beastId, lair.strength, challenge);
     const view = perceiveLocally('beast', map, orderedIntruderUnits, {
       actorId: lair.id,
       origins: [lair.position],
-      radius: BEAST_DEFINITIONS[lair.beastId].leashRadius,
+      radius: leashRadius,
       isOwn: owner => owner === BEAST_OWNER,
     });
-    actPack(pack, view, { map, lair, occupied, blockedHexKeys, senses, moveOrders, attackOrders });
+    actPack(pack, view, { map, lair, leashRadius, challenge, occupied, blockedHexKeys, senses, moveOrders, attackOrders });
   }
 
   return { updatedLairs, spawnOrders, moveOrders, attackOrders, awakenings, regenOrders };
@@ -239,6 +248,10 @@ export function processBeasts(
 const BEAST_WOUNDED_HEALTH = 60;
 /** Below this health it breaks off even a fight in front of it. */
 const BEAST_RETREAT_HEALTH = 40;
+/** Minimum lair growth strength before an ignored beast begins prowling/pillaging nearby improvements and roads (#2333 F8). */
+function minRampageStrength(challenge?: GameState['opponentChallenge']): number {
+  return challenge === 'explorer' ? 4 : 2;
+}
 
 export type BeastState = 'patrol-lair' | 'stalk-hunt' | 'pack-engage' | 'retreat-regen';
 
@@ -261,6 +274,8 @@ function beastAttackRange(beast: Unit): number {
 interface PackTurn {
   map: GameMap;
   lair: BeastLair;
+  leashRadius: number;
+  challenge?: GameState['opponentChallenge'];
   /** Tile to the unit on it; updated as beasts move. */
   occupied: Map<string, string>;
   blockedHexKeys: ReadonlySet<string>;
@@ -269,9 +284,35 @@ interface PackTurn {
   attackOrders: BeastAttackOrder[];
 }
 
+function findNearestInfrastructureInLeash(
+  map: GameMap,
+  lair: BeastLair,
+  leashRadius: number,
+  from: HexCoord,
+  canEnter: (coord: HexCoord) => boolean,
+): HexCoord | undefined {
+  let best: HexCoord | undefined;
+  let bestDist = Infinity;
+  for (const tile of Object.values(map.tiles)) {
+    if (!tile.owner || classifyOwner(tile.owner) !== 'major') continue;
+    const hasImprovement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0;
+    if (!hasImprovement && !tile.hasRoad) continue;
+    if (mapDistance(map, tile.coord, lair.position) > leashRadius) continue;
+    const isStandingHere = tile.coord.q === from.q && tile.coord.r === from.r;
+    if (!isStandingHere && !canEnter(tile.coord)) continue;
+    // straight-line: candidate tiles are bounded inside the lair's local leash radius; routeNpcUnitFullTurn validates the actual path
+    const dist = mapDistance(map, from, tile.coord);
+    if (dist < bestDist || (dist === bestDist && best && (tile.coord.q < best.q || (tile.coord.q === best.q && tile.coord.r < best.r)))) {
+      bestDist = dist;
+      best = tile.coord;
+    }
+  }
+  return best;
+}
+
 /** One lair's beasts act together: they strike the same target, close on it from different sides, and fall back hurt. */
 function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): void {
-  const { map, lair, occupied, senses } = turn;
+  const { map, lair, leashRadius, challenge, occupied, senses } = turn;
   const def = BEAST_DEFINITIONS[lair.beastId];
   const prey = view.foreignUnits.filter(unit => isAlive(unit) && !senses.isHidden(unit));
   const inReach = (beast: Unit, target: Unit) => mapDistance(map, target.position, beast.position) <= beastAttackRange(beast);
@@ -291,7 +332,7 @@ function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): vo
       && isTerrainPassableForBeast(def.unitType, tile!.terrain)
       && !occupied.has(key)
       && !turn.blockedHexKeys.has(key)
-      && mapDistance(map, coord, lair.position) <= def.leashRadius;
+      && mapDistance(map, coord, lair.position) <= leashRadius;
   };
   const moveToward = (beast: Unit, goal: HexCoord): boolean => {
     const route = routeNpcUnitFullTurn(map, beast, goal, {
@@ -312,6 +353,7 @@ function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): vo
     return true;
   };
 
+  const canProwlInfrastructure = lair.strength >= minRampageStrength(challenge);
   const claimed = new Set<string>();
   for (const beast of pack) {
     const state = stateOf.get(beast.id)!;
@@ -341,6 +383,14 @@ function actPack(pack: readonly Unit[], view: BeastLairView, turn: PackTurn): vo
       continue;
     }
     if (state === 'patrol-lair') {
+      if (canProwlInfrastructure) {
+        const targetTile = findNearestInfrastructureInLeash(map, lair, leashRadius, beast.position, canEnter);
+        if (targetTile && (targetTile.q !== beast.position.q || targetTile.r !== beast.position.r)) {
+          moveToward(beast, targetTile);
+          continue;
+        }
+        if (targetTile) continue;
+      }
       moveToward(beast, lair.position);
       continue;
     }
@@ -583,7 +633,9 @@ export function isCivUnitInBeastTerritory(state: GameState, civId: string): bool
     if (unit.transportId !== undefined || unit.airBase !== undefined) continue;
     if (typeof unit.health === 'number' && (!Number.isFinite(unit.health) || unit.health <= 0)) continue;
     for (const lair of awakeLairs) {
-      if (mapDistance(state.map, unit.position, lair.position) <= BEAST_DEFINITIONS[lair.beastId].leashRadius) return true;
+      if (mapDistance(state.map, unit.position, lair.position) <= getEffectiveBeastLeashRadius(lair.beastId, lair.strength, state.opponentChallenge)) {
+        return true;
+      }
     }
   }
   return false;
@@ -607,4 +659,200 @@ export function computeHuntBeastStrength(def: { readonly id: string; readonly un
   }
   const table = def.navalOnly ? HUNT_NAVAL_STRENGTH_BY_ERA : HUNT_LAND_STRENGTH_BY_ERA;
   return Math.max(baseStrength, table[clampedEra] ?? baseStrength);
+}
+
+// ---- #2333 F8: Widening territory warnings, infrastructure rampage, and wilderness respawns ----
+
+/** Turns after a natural lair is slain (or last respawn) before a new wild lair can emerge. */
+const LAIR_RESPAWN_COOLDOWN_STANDARD = 30;
+const LAIR_RESPAWN_COOLDOWN_EXPLORER = 40;
+/** From Industrial/Modern era onward, Tier 1 beasts stop respawning and active wild lairs tighten so beasts stay rare/mythic. */
+const MODERN_BEAST_ERA = 8;
+const MODERN_ACTIVE_LAIR_CAP = 3;
+
+export interface BeastRampagePayload {
+  lairId: string;
+  beastId: BeastId;
+  position: HexCoord;
+  civId: string;
+  destroyed: 'improvement' | 'road';
+}
+
+/**
+ * Collect sorted unique major civ IDs whose roads, finished improvements, or living trade units
+ * fall inside an expanded beast lair's hunting territory (#2333 F8).
+ */
+export function collectThreatenedCivIdsForLair(
+  state: GameState,
+  lair: BeastLair,
+  radius: number,
+): string[] {
+  const threatened = new Set<string>();
+  for (const tile of Object.values(state.map.tiles)) {
+    if (!tile.owner || classifyOwner(tile.owner) !== 'major' || isEliminatedCiv(state, tile.owner)) continue;
+    const hasImprovement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0;
+    if (!hasImprovement && !tile.hasRoad) continue;
+    if (mapDistance(state.map, tile.coord, lair.position) <= radius) {
+      threatened.add(tile.owner);
+    }
+  }
+  for (const unit of Object.values(state.units)) {
+    if (classifyOwner(unit.owner) !== 'major' || isEliminatedCiv(state, unit.owner)) continue;
+    if (!isTradeUnitType(unit.type) || !isAlive(unit) || unit.transportId !== undefined || unit.airBase !== undefined) continue;
+    if (mapDistance(state.map, unit.position, lair.position) <= radius) {
+      threatened.add(unit.owner);
+    }
+  }
+  return [...threatened].sort();
+}
+
+/**
+ * Ignored grown beasts (`strength >= 2`, or `>= 4` on Explorer) can pillage an unguarded civ
+ * improvement or road they stand on, at most once per lair per turn (#2333 F8).
+ * Never fires in `off` or `calm` mode, and never damages city tiles.
+ */
+export function applyBeastRampage(
+  state: GameState,
+  lair: BeastLair,
+  mode: BeastsMode,
+): { state: GameState; rampage?: BeastRampagePayload } {
+  if (mode === 'off' || mode === 'calm' || lair.status !== 'awake') return { state };
+  if (lair.strength < minRampageStrength(state.opponentChallenge)) return { state };
+
+  const cityKeys = new Set(Object.values(state.cities).map(c => hexKey(c.position)));
+  const orderedIds = [...lair.unitIds].sort();
+  for (const unitId of orderedIds) {
+    const beast = state.units[unitId];
+    if (!beast || !isAlive(beast) || beast.transportId !== undefined || beast.airBase !== undefined) continue;
+    const key = hexKey(beast.position);
+    if (cityKeys.has(key)) continue;
+    const tile = state.map.tiles[key];
+    if (!tile || !tile.owner || classifyOwner(tile.owner) !== 'major' || isEliminatedCiv(state, tile.owner)) continue;
+    const hasImprovement = tile.improvement !== 'none' && tile.improvementTurnsLeft === 0;
+    if (!hasImprovement && !tile.hasRoad) continue;
+
+    const destroyed: 'improvement' | 'road' = hasImprovement ? 'improvement' : 'road';
+    const nextTile = destroyed === 'improvement'
+      ? { ...tile, improvement: 'none' as const, improvementTurnsLeft: 0 }
+      : { ...tile, hasRoad: false };
+    return {
+      state: {
+        ...state,
+        map: {
+          ...state.map,
+          tiles: { ...state.map.tiles, [key]: nextTile },
+        },
+      },
+      rampage: {
+        lairId: lair.id,
+        beastId: lair.beastId,
+        position: { ...beast.position },
+        civId: tile.owner,
+        destroyed,
+      },
+    };
+  }
+  return { state };
+}
+
+function isNaturalLair(lair: BeastLair): boolean {
+  return !lair.id.startsWith('hunt-');
+}
+
+function resolveMedianLivingCivEra(state: GameState): number {
+  const eras = Object.values(state.civilizations)
+    .filter(civ => !civ.isEliminated)
+    .map(civ => resolveCivilizationEra(civ.techState.completed))
+    .sort((a, b) => a - b);
+  if (eras.length === 0) return 1;
+  return eras[Math.floor(eras.length / 2)] ?? 1;
+}
+
+/**
+ * After a long cooldown since the last slain natural lair or respawn, spawn at most one dormant
+ * wild lair in strictly unowned wilderness within the active cap (#2333 F8).
+ * In modern eras (Era 8+), Tier 1 species stop respawning and the active cap tightens so beasts
+ * remain rare, legendary encounters rather than endless late-game spam.
+ */
+export function tryRespawnWildBeastLair(
+  state: GameState,
+  seed: number,
+  blockedHexKeys: ReadonlySet<string> = new Set(),
+): BeastLair | undefined {
+  const beasts = state.beasts;
+  if (!beasts || beasts.mode === 'off') return undefined;
+
+  const naturalLairs = Object.values(beasts.lairs).filter(isNaturalLair);
+  const slainNatural = naturalLairs.filter(l => l.status === 'slain' || l.status === 'claimed');
+  if (slainNatural.length === 0) return undefined;
+
+  const activeNatural = naturalLairs.filter(l => l.status === 'dormant' || l.status === 'awake');
+  const worldEra = resolveMedianLivingCivEra(state);
+  const mapCap = LAIR_COUNTS[state.settings.mapSize];
+  const activeCap = worldEra >= MODERN_BEAST_ERA ? Math.min(mapCap, MODERN_ACTIVE_LAIR_CAP) : mapCap;
+  if (activeNatural.length >= activeCap) return undefined;
+
+  const cooldown = state.opponentChallenge === 'explorer'
+    ? LAIR_RESPAWN_COOLDOWN_EXPLORER
+    : LAIR_RESPAWN_COOLDOWN_STANDARD;
+  let lastEventTurn = beasts.lastRespawnTurn ?? 0;
+  for (const lair of slainNatural) {
+    if (lair.slainTurn !== undefined && lair.slainTurn > lastEventTurn) {
+      lastEventTurn = lair.slainTurn;
+    }
+  }
+  if (state.turn - lastEventTurn < cooldown) return undefined;
+
+  const activeSpecies = new Set(activeNatural.map(l => l.beastId));
+  const eligibleRoster = Object.values(BEAST_DEFINITIONS).filter(def => {
+    if (activeSpecies.has(def.id)) return false;
+    if (worldEra >= MODERN_BEAST_ERA && def.tier <= 1) return false;
+    return true;
+  });
+  if (eligibleRoster.length === 0) return undefined;
+
+  const rng = lehmerRng(mixSeed(seed ^ 0x517cc1b7));
+  const shuffled = [...eligibleRoster];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [shuffled[i], shuffled[j]] = [requireIndex(shuffled, j), requireIndex(shuffled, i)];
+  }
+
+  const cityPositions = Object.values(state.cities).map(c => c.position);
+  const occupiedKeys = new Set<string>();
+  for (const unit of Object.values(state.units)) {
+    if (!isAlive(unit) || unit.transportId !== undefined || unit.airBase !== undefined) continue;
+    if (UNIT_DEFINITIONS[unit.type].domain !== 'air') occupiedKeys.add(hexKey(unit.position));
+  }
+
+  for (const def of shuffled) {
+    const candidates = Object.values(state.map.tiles).filter(tile => {
+      if (tile.owner !== null || tile.wonder !== null) return false;
+      if (!def.habitatTerrains.includes(tile.terrain)) return false;
+      const key = hexKey(tile.coord);
+      if (occupiedKeys.has(key) || blockedHexKeys.has(key)) return false;
+      if (!cityPositions.every(pos => mapDistance(state.map, tile.coord, pos) >= MIN_DISTANCE_FROM_START)) return false;
+      if (!activeNatural.every(lair => mapDistance(state.map, tile.coord, lair.position) >= MIN_DISTANCE_BETWEEN_LAIRS)) return false;
+      const localEra = resolveNeutralPressureEra(state, tile.coord) ?? worldEra;
+      if (localEra >= MODERN_BEAST_ERA && def.tier <= 1) return false;
+      return localEra + 1 >= def.awakenEra;
+    });
+    if (candidates.length === 0) continue;
+    candidates.sort((a, b) => hexKey(a.coord).localeCompare(hexKey(b.coord)));
+    const chosen = requireIndex(candidates, Math.floor(rng() * candidates.length));
+    let id = `lair-${def.id}-t${state.turn}`;
+    let suffix = 1;
+    while (beasts.lairs[id]) {
+      id = `lair-${def.id}-t${state.turn}-${suffix++}`;
+    }
+    return {
+      id,
+      beastId: def.id,
+      position: { ...chosen.coord },
+      status: 'dormant',
+      strength: 0,
+      unitIds: [],
+    };
+  }
+  return undefined;
 }

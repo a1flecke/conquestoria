@@ -93,6 +93,30 @@ export const registerBeastPresentation: PresentationRegistrar = (bus, ctx) => {
         });
       }
     }),
+    bus.on('beast:territory-expanded', ({ beastId, position, radius, threatenedCivIds }) => {
+      const def = BEAST_DEFINITIONS[beastId];
+      const threatenedSet = new Set(threatenedCivIds);
+      for (const [civId, civ] of Object.entries(ctx.session.getState().civilizations)) {
+        const isThreatened = threatenedSet.has(civId);
+        const explored = getVisibility(civ.visibility, position) !== 'unexplored';
+        if (!isThreatened && !explored) continue;
+        const message = isThreatened
+          ? `The ${def.name}'s hunting ground has widened (range ${radius}) — your nearby roads, improvements, or trade routes are at risk!`
+          : `The ${def.name} has grown bolder, widening its hunting territory.`;
+        const target = explored ? { kind: 'map' as const, coord: position, label: `${def.name} lair` } : undefined;
+        ctx.notifier.deliver(civId, message, 'warning', target);
+      }
+    }),
+    bus.on('beast:rampage', ({ beastId, position, civId, destroyed }) => {
+      const def = BEAST_DEFINITIONS[beastId];
+      const what = destroyed === 'improvement' ? 'an improvement' : 'a road';
+      ctx.notifier.deliver(
+        civId,
+        `The ${def.name} rampaged across your territory and destroyed ${what}!`,
+        'warning',
+        { kind: 'map', coord: position, label: `${def.name} rampage` },
+      );
+    }),
   ];
 
   return () => {

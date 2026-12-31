@@ -3,10 +3,10 @@ import { owned } from '../helpers/owned-state';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { BEAST_OWNER } from '@/kernel/owner-kind';
-import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, getBeastTrophyGoldPerTurn, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory } from '@/systems/beast-system';
+import { placeBeastLairs, LAIR_COUNTS, processBeasts, recordBeastSlain, getBeastHoardGold, getBeastTrophyGoldPerTurn, applyHoardChoice, getHoardChoicePreview, getClaimedTrophyGoldPerTurn, chooseAiHoardChoice, isTerrainPassableForBeast, canUnitAttackBeast, isCivUnitInBeastTerritory, applyBeastRampage, collectThreatenedCivIdsForLair, tryRespawnWildBeastLair } from '@/systems/beast-system';
 import { routeNpcUnitFullTurn } from '@/systems/npc-tactics-shared';
 import { openNpcSenses } from '../helpers/open-npc-senses';
-import { BEAST_DEFINITIONS } from '@/domain/roster/beast-definitions.catalog';
+import { BEAST_DEFINITIONS, getEffectiveBeastLeashRadius } from '@/domain/roster/beast-definitions.catalog';
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
@@ -879,6 +879,143 @@ describe('a beast hunts what it can walk to (#2302)', () => {
     expect(getBeastTrophyGoldPerTurn(3, 8)).toBe(10);
     expect(getBeastTrophyGoldPerTurn(4, 8)).toBe(16);
     expect(getBeastTrophyGoldPerTurn(4, 12)).toBe(24);
+  });
+});
+
+describe('#2333 F8: beasts you meet more often', () => {
+  function createGameWithAwakeLair(beastId: BeastLair['beastId'], position: { q: number; r: number }) {
+    const state = createMicroBoard({ seed: 'f8-beast-seed', width: 20, height: 20, civs: { player: { civType: 'rome' } } });
+    const beastUnitId = `beast-${beastId}-1`;
+    state.units[beastUnitId] = makeUnit({
+      id: beastUnitId,
+      type: BEAST_DEFINITIONS[beastId].unitType,
+      owner: BEAST_OWNER,
+      position,
+    });
+    state.beasts = {
+      mode: 'wild',
+      lairs: {
+        [`lair-${beastId}`]: makeLair({
+          id: `lair-${beastId}`,
+          beastId,
+          position,
+          status: 'awake',
+          unitIds: [beastUnitId],
+        }),
+      },
+      sightingsByCiv: {},
+    };
+    return state;
+  }
+
+  it('widens effective leash radius as an awake lair grows, with a gentler cap on Explorer', () => {
+    const base = BEAST_DEFINITIONS.giant_boar.leashRadius; // 3
+    expect(getEffectiveBeastLeashRadius('giant_boar', 0, 'standard')).toBe(base);
+    expect(getEffectiveBeastLeashRadius('giant_boar', 2, 'standard')).toBe(base + 1);
+    expect(getEffectiveBeastLeashRadius('giant_boar', 4, 'standard')).toBe(base + 2);
+    expect(getEffectiveBeastLeashRadius('giant_boar', 5, 'standard')).toBe(base + 2);
+
+    expect(getEffectiveBeastLeashRadius('giant_boar', 2, 'explorer')).toBe(base);
+    expect(getEffectiveBeastLeashRadius('giant_boar', 3, 'explorer')).toBe(base + 1);
+    expect(getEffectiveBeastLeashRadius('giant_boar', 5, 'explorer')).toBe(base + 1);
+  });
+
+  it('lets a grown lair perceive and stalk an intruder beyond its base leash radius', () => {
+    const map = tinyMap({
+      '10,10': 'forest',
+      '11,10': 'plains',
+      '12,10': 'plains',
+      '13,10': 'plains',
+      '14,10': 'plains',
+    });
+    const baseLair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', strength: 0, unitIds: ['beast-1'] });
+    const grownLair = makeLair({ position: { q: 10, r: 10 }, status: 'awake', strength: 4, unitIds: ['beast-1'] });
+    const beast = makeUnit({ id: 'beast-1', type: 'beast_boar', owner: 'beasts', position: { q: 10, r: 10 }, movementPointsLeft: 2 });
+    const intruder = makeUnit({ id: 'intruder-1', owner: 'player', position: { q: 14, r: 10 } }); // distance 4 (> base leash 3)
+
+    const atBase = processBeasts([baseLair], map, [intruder], [beast], 1, 'wild', 11, openNpcSenses(map));
+    expect(atBase.moveOrders).toHaveLength(0);
+
+    const atGrown = processBeasts([grownLair], map, [intruder], [beast], 1, 'wild', 11, openNpcSenses(map));
+    expect(atGrown.moveOrders).toHaveLength(1);
+    expect(fixtureValue(atGrown.moveOrders[0]).toCoord).toEqual({ q: 12, r: 10 });
+  });
+
+  it('collects civs with improvements, roads, or trade units inside an expanded lair radius', () => {
+    const state = createGameWithAwakeLair('giant_boar', { q: 10, r: 10 });
+    const me = state.currentPlayer;
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey({ q: 13, r: 10 })]);
+    tile.owner = me;
+    tile.hasRoad = true;
+    const lair = fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']);
+    expect(collectThreatenedCivIdsForLair(state, lair, 2)).toEqual([]);
+    expect(collectThreatenedCivIdsForLair(state, lair, 4)).toEqual([me]);
+  });
+
+  it('rampages an unguarded improvement or road only for grown non-calm beasts and never on city tiles', () => {
+    const state = createGameWithAwakeLair('giant_boar', { q: 10, r: 10 });
+    const me = state.currentPlayer;
+    const targetCoord = { q: 11, r: 10 };
+    const tile = fixtureValue(owned(state, 'map').tiles[hexKey(targetCoord)]);
+    tile.owner = me;
+    tile.improvement = 'farm';
+    tile.improvementTurnsLeft = 0;
+    tile.hasRoad = true;
+
+    const lair = fixtureValue(owned(state, 'beasts').lairs['lair-giant_boar']);
+    const beastId = fixtureValue(lair.unitIds[0]);
+    fixtureValue(owned(state, 'units')[beastId]).position = targetCoord;
+
+    // Strength 1 does not rampage yet
+    lair.strength = 1;
+    expect(applyBeastRampage(state, lair, 'wild').rampage).toBeUndefined();
+
+    // Calm mode never rampages
+    lair.strength = 2;
+    expect(applyBeastRampage(state, lair, 'calm').rampage).toBeUndefined();
+
+    // Standard strength 2 destroys the improvement first, then the road on a subsequent turn
+    const first = applyBeastRampage(state, lair, 'wild');
+    expect(fixtureValue(first.rampage).destroyed).toBe('improvement');
+    expect(fixtureValue(first.state.map.tiles[hexKey(targetCoord)]).improvement).toBe('none');
+    expect(fixtureValue(first.state.map.tiles[hexKey(targetCoord)]).hasRoad).toBe(true);
+
+    const second = applyBeastRampage(first.state, lair, 'wild');
+    expect(fixtureValue(second.rampage).destroyed).toBe('road');
+    expect(fixtureValue(second.state.map.tiles[hexKey(targetCoord)]).hasRoad).toBe(false);
+  });
+
+  it('respawns a dormant wild lair after cooldown in unowned wilderness and retires Tier 1 in modern eras', () => {
+    const state = createGameWithAwakeLair('giant_boar', { q: 10, r: 10 });
+    // Ensure a variety of habitats exist on the micro-board for Tier 1–4 respawns
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 2, r: 2 })]).terrain = 'forest';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 3, r: 2 })]).terrain = 'jungle';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 4, r: 2 })]).terrain = 'desert';
+    fixtureValue(owned(state, 'map').tiles[hexKey({ q: 5, r: 2 })]).terrain = 'mountain';
+    const beasts = owned(state, 'beasts');
+    const boarLair = fixtureValue(beasts.lairs['lair-giant_boar']);
+    boarLair.status = 'claimed';
+    boarLair.claimedBy = state.currentPlayer;
+    boarLair.slainTurn = 10;
+    boarLair.unitIds = [];
+
+    // Before 30-turn cooldown: no respawn
+    const earlyState = { ...state, turn: 35 };
+    expect(tryRespawnWildBeastLair(earlyState, 123)).toBeUndefined();
+
+    // After 30-turn cooldown: respawns a fresh dormant lair in unowned wilderness
+    const readyState = { ...state, turn: 45 };
+    const respawned = fixtureValue(tryRespawnWildBeastLair(readyState, 123));
+    expect(respawned.status).toBe('dormant');
+    expect(respawned.id).not.toBe('lair-giant_boar');
+    expect(fixtureValue(readyState.map.tiles[hexKey(respawned.position)]).owner).toBeNull();
+
+    // Modern era (Era 8+): Tier 1 species are excluded from wild respawns
+    const modernCiv = fixtureValue(owned(state, 'civilizations')[state.currentPlayer]);
+    modernCiv.techState.completed = [...modernCiv.techState.completed, 'railroads', 'combustion', 'flight'];
+    const modernState = { ...state, turn: 80 };
+    const modernRespawn = fixtureValue(tryRespawnWildBeastLair(modernState, 456));
+    expect(BEAST_DEFINITIONS[modernRespawn.beastId].tier).toBeGreaterThanOrEqual(2);
   });
 });
 

@@ -5,6 +5,7 @@ export {
   computeBeastCombatStrength,
   getBeastDefinitionByUnitType,
   getBeastTrophyGoldPerTurn,
+  getEffectiveBeastLeashRadius,
 } from './beast-definitions.catalog';
 export { getBeastHabitat } from './beast-habitats.catalog';
 export { CLASS_COUNTERS, type ClassCounter, COMBAT_EXCHANGE_RULES } from './combat-counters.catalog';

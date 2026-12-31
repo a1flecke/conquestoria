@@ -17,7 +17,7 @@ import {
   withMajorCiv,
 } from '@/domain/civs';
 import { draftOf, type Draft } from '@/kernel/immutability';
-import { BEAST_DEFINITIONS } from '@/domain/roster';
+import { getEffectiveBeastLeashRadius } from '@/domain/roster';
 import { hexKey, mapDistance, mapNeighbors } from '@/kernel/hex-utils';
 import { mapTileKeys } from '@/domain/world';
 import { createSimulationRng } from '@/kernel/simulation-rng';
@@ -152,7 +152,7 @@ function beastMateriallyAffectsHuman(
 ): boolean {
   const lair = state.beasts?.lairs[lairId];
   if (!lair || lair.status !== 'awake') return false;
-  const radius = BEAST_DEFINITIONS[lair.beastId].leashRadius;
+  const radius = getEffectiveBeastLeashRadius(lair.beastId, lair.strength, state.opponentChallenge);
   const origins = [
     lair.position,
     ...lair.unitIds.flatMap(unitId => {
