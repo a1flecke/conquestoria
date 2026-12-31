@@ -1,3 +1,4 @@
+import { djb2XorUnsigned } from '@/kernel/deterministic-hash';
 import { requireIndex } from '@/kernel/record-entry';
 import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 import { notifyCanvasAssetReady } from '../canvas-asset-ready';
@@ -24,10 +25,59 @@ export function selectTerrainAtlasTier(pixels: number, current?: TerrainAtlasTie
   return requireIndex(TIERS, tier);
 }
 
-export function terrainAtlasVariant(q: number, r: number): number {
-  let hash = Math.imul(q, 0x1f123bb5) ^ Math.imul(r, 0x5f356495);
+function terrainCoordinateHash(q: number, r: number, salt: number): number {
+  let hash = Math.imul(q, 0x1f123bb5) ^ Math.imul(r, 0x5f356495) ^ salt;
   hash = Math.imul(hash ^ (hash >>> 16), 0x45d9f3b);
-  return (hash ^ (hash >>> 16)) & 3;
+  return (hash ^ (hash >>> 16)) >>> 0;
+}
+
+export function terrainAtlasVariant(q: number, r: number): number {
+  return terrainCoordinateHash(q, r, 0) & 3;
+}
+
+export type TerrainVariantSelector = (terrain: TerrainType, q: number, r: number) => number;
+
+const REGION_SPACING = 10;
+const COAST_VARIANTS = [0, 1, 2, 3] as const; // Calm shallows, textured shallows
+const HILL_VARIANTS = [0, 3, 1, 2] as const; // Broad ridges, clustered ridges
+
+/** Cosmetic selection on canonical coordinates, independent of visibility, tier and game RNG (#2384). */
+export function createRegionalTerrainVariants(gameId: string | undefined, wrapWidth: number): TerrainVariantSelector {
+  const salt = djb2XorUnsigned(gameId || 'legacy-terrain');
+  const columns = wrapWidth > 0 ? Math.max(2, Math.round(wrapWidth / REGION_SPACING)) : 0;
+  const horizontalScale = columns > 0 ? columns / wrapWidth : 1 / REGION_SPACING;
+  const regionSalt = salt ^ 0x38f29e43;
+  const weight = (x: number, y: number) => 56 + (terrainCoordinateHash(x, y, regionSalt) & 1) * 144;
+
+  return (terrain, q, r) => {
+    // Production passes charted coordinates. Normalize wrapped copies for other callers.
+    const column = wrapWidth > 0 && (q < 0 || q >= wrapWidth) ? ((q % wrapWidth) + wrapWidth) % wrapWidth : q;
+    if (terrain !== 'coast' && terrain !== 'hills') return terrainAtlasVariant(column, r);
+
+    // Sample a continuous field in the rendered horizontal axis of the axial grid.
+    const x = (column + r * 0.5) * horizontalScale;
+    const y = r / REGION_SPACING;
+    const left = Math.floor(x);
+    const top = Math.floor(y);
+    const across = x - left;
+    const down = y - top;
+    const a = columns ? left % columns : left;
+    const b = columns ? (left + 1) % columns : left + 1;
+    const upper = weight(a, top) * (1 - across) + weight(b, top) * across;
+    const lower = weight(a, top + 1) * (1 - across) + weight(b, top + 1) * across;
+    const cutoff = upper * (1 - down) + lower * down;
+
+    // Bias which pair appears without losing either pair or its local variation.
+    const local = terrainCoordinateHash(column, r, salt);
+    const pair = ((local >>> 8) & 255) < cutoff ? 2 : 0;
+    const variants = terrain === 'coast' ? COAST_VARIANTS : HILL_VARIANTS;
+    // Two of the three phases use opposite stamps, so straight runs break up
+    // without reading neighboring tiles. The third phase still varies locally.
+    const phase = (column - r) % 3;
+    const color = phase < 0 ? phase + 3 : phase;
+    const withinPair = color < 2 ? color : local & 1;
+    return requireIndex(variants, pair + (withinPair ^ ((salt >>> 16) & 1)));
+  };
 }
 
 function cellWidth(height: TerrainAtlasTier): number {
@@ -104,14 +154,16 @@ export function usesLegacyTerrainArtwork(terrain: TerrainType): boolean {
   return !hasTerrainAtlas(terrain) || missingOverview.has(terrain);
 }
 
-export function getTerrainAtlasTile(terrain: TerrainType, tier: TerrainAtlasTier, q: number, r: number) {
+export function getTerrainAtlasTile(
+  terrain: TerrainType, tier: TerrainAtlasTier, q: number, r: number, selectVariant?: TerrainVariantSelector,
+) {
   if (!hasTerrainAtlas(terrain)) return undefined;
   requestTerrainAtlas(terrain, 64);
   requestTerrainAtlas(terrain, tier);
   for (let i = TIERS.indexOf(tier); i >= 0; i--) {
     const fallbackTier = TIERS[i];
     const tiles = atlases.get(`${terrain}-${fallbackTier}`);
-    if (tiles) return tiles[terrainAtlasVariant(q, r)];
+    if (tiles) return tiles[selectVariant?.(terrain, q, r) ?? terrainAtlasVariant(q, r)];
   }
   return undefined;
 }

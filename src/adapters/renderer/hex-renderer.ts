@@ -17,7 +17,7 @@ import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-sy
 import { getOutpostMarkerImage } from './improvements/resource-outpost-marker';
 import { getRailSegmentImage } from './improvements/rail-segment-loader';
 import { getTerrainTileImage } from './terrain/terrain-tile-loader';
-import { getTerrainAtlasTile, terrainAtlasVariant, usesLegacyTerrainArtwork, type TerrainAtlasTier } from './terrain/terrain-atlas';
+import { getTerrainAtlasTile, terrainAtlasVariant, usesLegacyTerrainArtwork, type TerrainAtlasTier, type TerrainVariantSelector } from './terrain/terrain-atlas';
 import { drawCrossingEdges, drawRiverEndpoints, riverLinework } from './terrain/river-crossings';
 import { drawCoastalShelf } from './terrain/coastal-shelf';
 import type { CoastalEdgeCache } from './terrain/coastal-edge-cache';
@@ -119,8 +119,9 @@ function drawTileAtScreen(
   terrainTier?: TerrainAtlasTier,
   terrainMap?: GameMap,
   shore?: readonly TerrainTransitionEdge[],
+  terrainVariants?: TerrainVariantSelector,
 ): void {
-  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap, shore);
+  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap, shore, terrainVariants);
   if (showTerrainLabel) {
     const label = getTerrainLabel(tile.terrain);
     const darkTerrain = DARK_TERRAIN_LABEL_BACKGROUNDS.has(tile.terrain);
@@ -282,6 +283,7 @@ export function drawHexMap(
   visibleTiles?: readonly VisibleMapTile[],
   terrainTier?: TerrainAtlasTier,
   coastalEdges?: CoastalEdgeCache,
+  terrainVariants?: TerrainVariantSelector,
 ): void {
   const size = camera.hexSize;
   const zoom = camera.zoom;
@@ -345,6 +347,7 @@ export function drawHexMap(
         terrainTier,
         map,
         shore,
+        terrainVariants,
       );
       if (passage) {
         const edge = (coord: HexCoord) => {
@@ -623,6 +626,7 @@ function drawHex(
   terrainTier?: TerrainAtlasTier,
   terrainMap?: GameMap,
   shore?: readonly TerrainTransitionEdge[],
+  terrainVariants?: TerrainVariantSelector,
 ): void {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -644,7 +648,7 @@ function drawHex(
   // that the tile doesn't reach at top/bottom. Canvas clip keeps edges clean.
   const charted = presentationKind === 'live' || presentationKind === 'last-seen';
   const raster = terrainTier && charted
-    ? getTerrainAtlasTile(tile.terrain, terrainTier, tile.coord.q, tile.coord.r) : undefined;
+    ? getTerrainAtlasTile(tile.terrain, terrainTier, tile.coord.q, tile.coord.r, terrainVariants) : undefined;
   if (raster) {
     const { atlas, rect } = raster;
     const halfWidth = Math.sqrt(3) / 2 * size;

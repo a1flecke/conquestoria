@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
 import { TERRAIN_TILES } from '../../src/adapters/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { captureTerrain, captureValley, captureWorks, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
+import { captureTerrain, captureValley, captureWorks, captureRegionalTerrain, measureTerrainMotion, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -243,6 +243,28 @@ test('#2383 captures the worked river valley', async ({ browser, baseURL }) => {
         const remembered = readFileSync(join(directory!, build, `${device}-fogged-${zoom}.png`));
         const hiddenChange = readFileSync(join(directory!, build, `${device}-hidden-change-${zoom}.png`));
         expect(hiddenChange.equals(remembered), `${device} ${zoom}: hidden change affects remembered pixels`).toBe(true);
+      }
+    }
+  }
+});
+
+test('#2384 captures three campaigns on the same coast and ridge', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  test.setTimeout(210_000);
+  const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  const builds = control ? [['before', control], ['after', candidate]] as const : [['', candidate]] as const;
+  for (const [build, url] of builds) {
+    for (const [device, width, height, dpr] of [['desktop', 1280, 800, 1], ['phone', 390, 844, 3]] as const) {
+      for (const seed of ['alder', 'chalk', 'ochre']) {
+        const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: dpr,
+          hasTouch: device === 'phone', reducedMotion: 'reduce', serviceWorkers: 'block' });
+        try {
+          await captureRegionalTerrain(page, url, join(directory!, build), `${device}-${seed}`, seed, seed === 'alder');
+        } finally {
+          await page.close();
+        }
       }
     }
   }
