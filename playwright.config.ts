@@ -76,6 +76,7 @@ export default defineConfig({
     : [
         '**/issue-1439-idle-campaign.perf-diagnostic.spec.ts',
         '**/issue-1439-campaign-start.perf-diagnostic.spec.ts',
+        '**/issue-2389-terrain-playtest.spec.ts',
       ],
   projects: resolvePlaywrightProjects(),
 });
