@@ -270,9 +270,9 @@ test('#2384 captures three campaigns on the same coast and ridge', async ({ brow
   }
 });
 
-test('#2385 and #2386 measure actual terrain movement frames', async ({ browser, baseURL }) => {
+test('measure actual terrain movement frames for #2385–#2387', async ({ browser, baseURL }) => {
   const scene = process.env.CONQUESTORIA_TERRAIN_MOVEMENT ?? 'meadow';
-  if (scene !== 'meadow' && scene !== 'crossing' && scene !== 'new-world-shore') throw new Error(`Unknown movement scene: ${scene}`);
+  if (scene !== 'meadow' && scene !== 'crossing' && scene !== 'new-world-shore' && scene !== 'fish-school') throw new Error(`Unknown movement scene: ${scene}`);
   const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
   const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
   const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
@@ -285,7 +285,8 @@ test('#2385 and #2386 measure actual terrain movement frames', async ({ browser,
   const rows = [];
   for (let sample = 0; sample < repetitions; sample++) {
     for (const [build, url] of sample % 2 === 0 ? builds : [...builds].reverse()) {
-      for (const steps of [1, 2] as const) {
+      const stepCounts = scene === 'fish-school' ? [2, 3] as const : [1, 2] as const;
+      for (const steps of stepCounts) {
         const phone = process.env.CONQUESTORIA_MEADOW_PHONE === '1';
         const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
         const page = await browser.newPage({
@@ -316,6 +317,30 @@ test('#2385 and #2386 measure actual terrain movement frames', async ({ browser,
   }
   if (directory) {
     writeFileSync(join(directory, `${scene}-motion.json`), JSON.stringify(rows, null, 2));
+  }
+});
+
+test('#2387 reviews the fish school and controls in the running game', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  mkdirSync(directory!, { recursive: true });
+  test.setTimeout(90_000);
+  for (const [name, steps, reducedMotion] of [
+    ['visible', 3, 'no-preference'],
+    ['short', 2, 'no-preference'],
+    ['obscured', 3, 'no-preference'],
+    ['reduced-motion', 3, 'reduce'],
+  ] as const) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3,
+      hasTouch: true, reducedMotion, serviceWorkers: 'block' });
+    try {
+      const result = await reviewTerrainMovement(page, baseURL!, steps,
+        { directory: directory!, name, close: false, wonder: false }, 'fish-school',
+        { fog: name === 'obscured', inspect: name === 'visible', expected: name === 'visible' });
+      expect([result.idlePaints, result.idleRaf]).toEqual([0, 0]);
+    } finally {
+      await page.close();
+    }
   }
 });
 

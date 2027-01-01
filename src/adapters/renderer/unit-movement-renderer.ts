@@ -13,7 +13,8 @@ import { getMovementAnimationPosition, type UnitMovementAnimation } from './unit
 import { drawUnitGlyph } from './unit-renderer';
 import { resolveUnitVisual } from './unit-visual-resolver';
 import {
-  drawWaterMovementAccent, isLiveWaterAccent, selectRiverRipple, selectShoreCrest, type WaterMovementAccent,
+  drawWaterMovementAccent, FISH_SCHOOL_DURATION_MS, hasFishSchoolClearance, isLiveWaterAccent,
+  selectRiverRipple, selectShoreCrest, type FishSchoolFrame, type WaterMovementAccent,
 } from './terrain/water-movement-accent';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
@@ -51,6 +52,8 @@ export function selectMovementAccent(
   const { width, height } = camera;
   const onScreen = (coord: HexCoord) => getVisibleHexViewportCopies(state, camera, viewer, coord)
     .find(({ x, y }) => x >= 0 && x < width && y >= 0 && y < height);
+  const steps = animation.path.length - 1;
+  const stepDuration = animation.duration / steps;
   for (let i = 1; i < animation.path.length; i++) {
     const from = requireIndex(animation.path, i - 1);
     const to = requireIndex(animation.path, i);
@@ -59,13 +62,33 @@ export function selectMovementAccent(
       : selectRiverRipple(state.map, visibility, from, to);
     if (water) {
       const copy = onScreen(from);
-      if (copy) return { animation, anchor: from, step: i - 1, ...copy, water, rivers: state.map.rivers };
+      if (!copy) continue;
+      if (water.kind === 'shore' && steps >= 3 && (steps - i + 1) * stepDuration >= FISH_SCHOOL_DURATION_MS
+        && hasFishSchoolClearance(state.map, visibility, from)) {
+        return { animation, anchor: from, step: i - 1, ...copy, water: { ...water, kind: 'fish' } };
+      }
+      return { animation, anchor: from, step: i - 1, ...copy, water, rivers: state.map.rivers };
     }
 
     if (type !== 'scout' || !isVisibleMeadow(state, visibility, to)) continue;
     const copy = onScreen(to);
     if (copy) return { animation, anchor: to, step: i - 1, ...copy };
   }
+}
+
+/** Prepare one tile-local paint beneath its markers. Null retires the accent. */
+export function getFishSchoolFrame(
+  state: GameState, visibility: VisibilityMap | undefined, accent: MovementTerrainAccent, now: number,
+): FishSchoolFrame | undefined | null {
+  const { animation, anchor, step, water, x, y } = accent;
+  if (!visibility || water?.kind !== 'fish') return null;
+  const stepDuration = animation.duration / (animation.path.length - 1);
+  const elapsed = now - animation.startTime - step * stepDuration;
+  const next = requireIndex(animation.path, step + 1);
+  if (elapsed >= FISH_SCHOOL_DURATION_MS || getVisibility(visibility, next) !== 'visible'
+    || !isLiveWaterAccent(state.map, visibility, anchor, water)
+    || !hasFishSchoolClearance(state.map, visibility, anchor)) return null;
+  if (elapsed > 0) return { x, y, water, progress: elapsed / FISH_SCHOOL_DURATION_MS };
 }
 
 /** Return false when the anchor has lost its eligibility. The movement owns all paint scheduling. */

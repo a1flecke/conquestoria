@@ -24,6 +24,7 @@ import type { CoastalEdgeCache } from './terrain/coastal-edge-cache';
 import { drawImprovementTreatment } from './improvements/improvement-treatment';
 import type { FortMarkerTier } from './improvements/fort-marker';
 import { drawFreightPassage } from './freight-passage-renderer';
+import { drawWaterMovementAccent, type FishSchoolFrame } from './terrain/water-movement-accent';
 
 // Compatibility catalog for inspection/UI consumers. Strategic-map improvements
 // render as terrain treatments rather than these glyphs.
@@ -120,8 +121,9 @@ function drawTileAtScreen(
   terrainMap?: GameMap,
   shore?: readonly TerrainTransitionEdge[],
   terrainVariants?: TerrainVariantSelector,
+  fish?: FishSchoolFrame,
 ): void {
-  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap, shore, terrainVariants);
+  drawHex(ctx, screen.x, screen.y, scaledSize, tile, isVillage, currentPlayer, viewerVisibility, presentationKind, nowMs, reducedMotion, lowZoom, viewerTechs, completedTechsByCiv, lairGlyph, currentTurn, terrainTier, terrainMap, shore, terrainVariants, fish);
   if (showTerrainLabel) {
     const label = getTerrainLabel(tile.terrain);
     const darkTerrain = DARK_TERRAIN_LABEL_BACKGROUNDS.has(tile.terrain);
@@ -313,6 +315,7 @@ export function drawHexMap(
   terrainTier?: TerrainAtlasTier,
   coastalEdges?: CoastalEdgeCache,
   terrainVariants?: TerrainVariantSelector,
+  fish?: FishSchoolFrame,
 ): void {
   const size = camera.hexSize;
   const zoom = camera.zoom;
@@ -377,6 +380,7 @@ export function drawHexMap(
         map,
         shore,
         terrainVariants,
+        fish && screen.x === fish.x && screen.y === fish.y && presentation.kind === 'live' ? fish : undefined,
       );
       if (passage) {
         const edge = (coord: HexCoord) => {
@@ -656,6 +660,7 @@ function drawHex(
   terrainMap?: GameMap,
   shore?: readonly TerrainTransitionEdge[],
   terrainVariants?: TerrainVariantSelector,
+  fish?: FishSchoolFrame,
 ): void {
   ctx.beginPath();
   for (let i = 0; i < 6; i++) {
@@ -713,6 +718,8 @@ function drawHex(
   ctx.strokeStyle = 'rgba(0,0,0,0.15)';
   ctx.lineWidth = 1;
   ctx.stroke();
+
+  if (fish) drawWaterMovementAccent(ctx, cx, cy, size, fish.water, fish.progress);
 
   // Draw improvement indicator
   if (tile.improvement !== 'none' && tile.improvementTurnsLeft === 0) {

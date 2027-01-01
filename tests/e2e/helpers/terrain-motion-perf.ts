@@ -17,6 +17,8 @@ import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-see
 import { workingStateOf, type WorkingState } from '@/core/working-state';
 import type { WorkerActionType } from '@/core/types/resources';
 import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
+import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { getTileYield } from '@/domain/cities/tile-yield.queries';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
 import { clickVisibleHex } from './canvas-interaction';
@@ -49,6 +51,7 @@ type MovementFixture = {
 
 async function buildMovementFixture(
   fixture: 'crossing' | 'new-world-shore', waterAccent = false, withWonder = false,
+  fishReview?: { fog?: boolean; inspect?: boolean },
 ): Promise<MovementFixture> {
   const coastal = fixture === 'new-world-shore';
   if (coastal) await preloadGeoMapData('new-world');
@@ -72,14 +75,22 @@ async function buildMovementFixture(
     if (mapDistance(map, from, to) !== 1) continue;
     if (!available(tileAt(from)) || !available(tileAt(to))) continue;
     if (waterAccent && [tileAt(from), tileAt(to)].some(tile => tile?.hasRoad || tile?.wonder)) continue;
-    const shore = coastal ? mapNeighbors(map, from).find(coord => {
+    const shoreEdges = coastal ? mapNeighbors(map, from).filter(coord => {
       const terrain = tileAt(coord)?.terrain;
-      return hexDistance(from, coord) === 1 && terrain && terrain !== 'coast' && terrain !== 'ocean';
-    }) : undefined;
+      return terrain && terrain !== 'coast' && terrain !== 'ocean';
+    }) : [];
+    const shore = shoreEdges.find(coord => hexDistance(from, coord) === 1);
     if (coastal && !shore) continue;
-    const end = mapNeighbors(map, to).find(coord => mapDistance(map, from, coord) === 2 && available(tileAt(coord)));
+    const secondSteps = mapNeighbors(map, to).filter(coord => mapDistance(map, from, coord) === 2 && available(tileAt(coord)));
+    const end = fishReview ? secondSteps.find(coord => thirdStep(coord)) : secondSteps[0];
     if (!end) continue;
-    const { viewer, startingUnit } = positionReviewUnit(state, coastal ? 'galley' : 'scout', from);
+    const third = fishReview ? thirdStep(end) : undefined;
+
+    function thirdStep(coord: HexCoord) {
+      return mapNeighbors(map, coord).find(next => mapDistance(map, from, next) === 3 && available(tileAt(next))
+        && (!fishReview?.fog || shoreEdges.every(land => mapDistance(map, next, land) > UNIT_DEFINITIONS.galley.visionRange)));
+    }
+    const { viewer, startingUnit, reserveSettler } = positionReviewUnit(state, coastal ? 'galley' : 'scout', from);
     if (!coastal && !waterAccent) {
       for (const coord of [from, to, end]) owned(state.map.tiles, hexKey(coord)).hasRoad = true;
     }
@@ -96,10 +107,25 @@ async function buildMovementFixture(
       // The coastal review needs the geographic estuary and both sides of the shelf charted.
       for (const key of Object.keys(map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
     }
+    if (third) {
+      const move = resolveUnitMoveIntent(state, startingUnit.id, third, { actor: 'player', civId: viewer.id });
+      expect(move.ok && move.command.path.length).toBe(4);
+      if (fishReview?.fog) {
+        // Move away from this shore so the arrival sight update does not
+        // immediately reveal the bank that the control is meant to obscure.
+        for (const coord of shoreEdges) owned(viewer, 'visibility').tiles[hexKey(coord)] = 'fog';
+      }
+      if (fishReview?.inspect && shore) {
+        viewer.techState.completed = [...viewer.techState.completed, 'gathering'];
+        // Spending the galley's last move selects the reserve settler. Keep its
+        // camera jump on the same coastline for the two taps and inspections.
+        reserveSettler.position = shore;
+      }
+    }
     delete state.opponentChallenge;
     delete state.saveSchemaVersion;
     return {
-      save: JSON.stringify(state), id: startingUnit.id, start: from, targets: [to, end], shore,
+      save: JSON.stringify(state), id: startingUnit.id, start: from, targets: third ? [to, end, third] : [to, end], shore,
       wrapWidth: map.wrapsHorizontally ? map.width : 0,
     };
   }
@@ -118,7 +144,7 @@ function positionReviewUnit(state: ReturnType<typeof createNewGame>, type: 'scou
   state.units[startingUnit.id] = startingUnit;
   state.units[reserveSettler.id] = reserveSettler;
   viewer.units = [startingUnit.id, reserveSettler.id];
-  return { viewer, startingUnit };
+  return { viewer, startingUnit, reserveSettler };
 }
 
 async function buildMeadowReview(withWonder = false): Promise<MovementFixture> {
@@ -774,7 +800,8 @@ async function installPaintSamples(page: Page, tracePaints = false): Promise<voi
   }, tracePaints);
 }
 
-export type MovementReview = 'meadow' | 'crossing' | 'new-world-shore';
+export type MovementReview = 'meadow' | 'crossing' | 'new-world-shore' | 'fish-school';
+type ReviewSteps = 1 | 2 | 3;
 
 function movementCursorKey(from: HexCoord, to: HexCoord, wrapWidth: number): string {
   const rawQ = to.q - from.q;
@@ -785,7 +812,7 @@ function movementCursorKey(from: HexCoord, to: HexCoord, wrapWidth: number): str
   return q < 0 ? 'ArrowLeft' : 'ArrowRight';
 }
 
-async function selectTerrainMovement(page: Page, fixture: MovementFixture, steps: 1 | 2, scene: MovementReview) {
+async function selectTerrainMovement(page: Page, fixture: MovementFixture, steps: ReviewSteps, scene: MovementReview) {
   await page.evaluate(() => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   });
@@ -793,7 +820,7 @@ async function selectTerrainMovement(page: Page, fixture: MovementFixture, steps
   // map controls in both desktop and phone-sized captures.
   const cursor = page.locator('#keyboard-cursor-status');
   await page.keyboard.press('ArrowRight');
-  const unitName = scene === 'new-world-shore' ? 'Galley' : 'Scout';
+  const unitName = scene === 'new-world-shore' || scene === 'fish-school' ? 'Galley' : 'Scout';
   await expect(cursor).toContainText(`your ${unitName}`);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeVisible();
@@ -823,13 +850,29 @@ async function clickTerrainCapturePoint(page: Page, coord: HexCoord): Promise<vo
 }
 
 export async function reviewTerrainMovement(
-  page: Page, appUrl: string, steps: 1 | 2,
+  page: Page, appUrl: string, steps: ReviewSteps,
   capture?: { directory: string; name: string; close: boolean; wonder: boolean; pointer?: boolean },
   scene: MovementReview = 'meadow',
+  fishReview?: { fog?: boolean; inspect?: boolean; expected: boolean },
 ) {
-  const fixture = scene === 'meadow' ? await buildMeadowReview(capture?.wonder) : await buildMovementFixture(scene, true);
+  const fixture = scene === 'meadow' ? await buildMeadowReview(capture?.wonder)
+    : await buildMovementFixture(scene === 'fish-school' ? 'new-world-shore' : scene, true, false,
+      scene === 'fish-school' ? fishReview ?? {} : undefined);
+  if (scene === 'fish-school') fixture.landmarks = [fixture.shore!, fixture.targets[2]!];
   await installIdleCampaignFixture(page, { fixtureText: fixture.save });
   await installPaintSamples(page);
+  if (fishReview) {
+    await page.addInitScript(() => {
+      const fill = CanvasRenderingContext2D.prototype.fill;
+      Reflect.set(window, '__terrainFishPaints', 0);
+      CanvasRenderingContext2D.prototype.fill = function (...args: unknown[]) {
+        if (this.canvas.id === 'game-canvas' && this.fillStyle === '#174c59') {
+          Reflect.set(window, '__terrainFishPaints', Reflect.get(window, '__terrainFishPaints') + 1);
+        }
+        Reflect.apply(fill, this, args);
+      };
+    });
+  }
   await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
   await verifyMovementStartInFrame(page, fixture);
   await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
@@ -849,9 +892,9 @@ export async function reviewTerrainMovement(
   await page.waitForTimeout(350); // Let selection and cursor paints settle before sampling the move.
   if (capture) {
     await page.screenshot({ path: join(capture.directory, `${capture.name}-range.png`), scale: 'css' });
-    await page.evaluate(() => {
+    await page.evaluate(({ afterMs, reduced }) => {
       // A single readback in visual runs only. Capture the actual canvas after a
-      // movement paint near the middle of the first 220 ms segment.
+      // movement paint at the requested point in the existing frame chain.
       const schedule = window.requestAnimationFrame.bind(window);
       let firstPaint: number | undefined;
       let saved = false;
@@ -860,13 +903,14 @@ export async function reviewTerrainMovement(
         callback(timestamp);
         if (saved || window.__issue1439RendererRedraws?.count === paints) return;
         firstPaint ??= timestamp;
-        if (timestamp - firstPaint < 105) return;
+        if (!reduced && timestamp - firstPaint < afterMs) return;
         saved = true;
         window.requestAnimationFrame = schedule;
         const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
         Reflect.set(window, '__terrainMovementFrame', canvas?.toDataURL());
       });
-    });
+    }, { afterMs: scene === 'fish-school' && steps === 3 ? 210 : 105,
+      reduced: await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches) });
   }
   const before = await readPaintCounts(page);
   await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
@@ -886,10 +930,55 @@ export async function reviewTerrainMovement(
   await page.waitForTimeout(500);
   const idle = await readPaintCounts(page);
   const idlePaints = idle.count - after.count;
+  if (fishReview) {
+    const fishPaints = () => page.evaluate(() => Reflect.get(window, '__terrainFishPaints') as number);
+    const count = await fishPaints();
+    if (fishReview.expected) expect(count).toBeGreaterThan(0);
+    else expect(count).toBe(0);
+    if (fishReview.inspect) {
+      for (let tap = 0; tap < 2; tap++) {
+        await clickVisibleHex(page, fixture.start, 'tap');
+        await expect(page.getByRole('region', { name: 'Territory inspection' })).toHaveCount(0);
+        await expectMovementArrival(page, fixture, target);
+      }
+      for (const [coord, terrain, resource] of [
+        [fixture.start, 'Coast', null],
+        [{ q: 51, r: 47 }, 'Mountain', 'Stone'],
+      ] as const) {
+        const point = await workScreenPoint(page, coord);
+        expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, point)).toBe('game-canvas');
+        const input = await page.context().newCDPSession(page);
+        const panel = page.getByRole('region', { name: 'Territory inspection' });
+        try {
+          await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+          await expect(panel.locator('[data-territory-inspection-line="terrain"]')).toHaveText(`Terrain: ${terrain}`);
+        } finally {
+          await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await input.detach();
+        }
+        const row = panel.locator('[data-territory-inspection-line="resource"]');
+        if (resource) await expect(row).toContainText(resource);
+        else await expect(row).toHaveCount(0);
+        if (capture) await page.screenshot({ path: join(capture.directory, `${terrain.toLowerCase()}-inspection.png`), scale: 'css' });
+        await panel.getByRole('button', { name: 'Close', exact: true }).click();
+      }
+      const input = await page.context().newCDPSession(page);
+      try {
+        await driveMap(page, input);
+        await driveMap(page, input);
+      } finally {
+        await input.detach();
+      }
+      expect(await fishPaints()).toBe(count);
+    }
+  }
   return {
     steps, start: fixture.start, target, paints: after.count - before.count, raf: after.raf - before.raf,
     idlePaints, idleRaf: idle.raf - after.raf, idleAmbient: idle.ambient - after.ambient,
     p95PaintMs: p95(timings.map(sample => sample.duration)),
+    p95FrameGapMs: timings.length > 1
+      ? p95(timings.slice(1).map((sample, i) => sample.timestamp - timings[i]!.timestamp))
+      : null,
     paintOffsetsMs: timings.map(sample => sample.timestamp - (timings[0]?.timestamp ?? 0)),
   };
 }
