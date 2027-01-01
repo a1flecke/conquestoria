@@ -206,7 +206,9 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
     return Boolean(unitId && renderLoop.hasMovingUnit(unitId));
   }
 
-  function animateMovedUnit(unitId: string, path: HexCoord[], onSettled?: () => void): boolean {
+  function animateMovedUnit(
+    unitId: string, path: HexCoord[], revealedTiles?: readonly HexCoord[], onSettled?: () => void,
+  ): boolean {
     const movedUnit = session.getState().units[unitId];
     if (!movedUnit || path.length < 2) return false;
     selection.setRanges([], []);
@@ -219,7 +221,7 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
       ceremonies.endAction();
       onSettled?.();
     };
-    renderLoop.animateUnitMove({ ...movedUnit, position: requireIndex(path, 0) }, path, finish);
+    renderLoop.animateUnitMove({ ...movedUnit, position: requireIndex(path, 0) }, path, finish, revealedTiles);
     return true;
   }
 
@@ -315,12 +317,12 @@ export function createSelectionController(deps: SelectionControllerDeps): Select
           mode: 'guided',
         };
         pendingFocusTask = activePending;
-        if (!animateMovedUnit(unitId, moveResult.path, refreshMover)) {
+        if (!animateMovedUnit(unitId, moveResult.path, moveResult.revealedTiles, refreshMover)) {
           ceremonies.endAction();
           refreshMover();
         }
       } else {
-        if (!animateMovedUnit(unitId, moveResult.path)) {
+        if (!animateMovedUnit(unitId, moveResult.path, moveResult.revealedTiles)) {
           ceremonies.endAction();
         }
         const timer = setTimeout(() => {

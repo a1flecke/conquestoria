@@ -2,7 +2,7 @@ import type { Camera } from '@/application/view-models/camera';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getVisibility, type VisibilityMap } from '@/domain/visibility';
 import type { HexCoord } from '@/kernel/hex';
-import { hexKey, hexToPixel } from '@/kernel/hex-utils';
+import { hexKey, hexToPixel, mapNeighborEdges } from '@/kernel/hex-utils';
 import { requireIndex } from '@/kernel/record-entry';
 import { getVisibleHexViewportCopies } from './city-renderer';
 import { drawMeadowGust } from './hex-renderer';
@@ -16,6 +16,7 @@ import {
   drawWaterMovementAccent, FISH_SCHOOL_DURATION_MS, hasFishSchoolClearance, isLiveWaterAccent,
   selectRiverRipple, selectShoreCrest, type FishSchoolFrame, type WaterMovementAccent,
 } from './terrain/water-movement-accent';
+import { drawWoodlandDeer } from './terrain/woodland-movement-accent';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
 type TimedMovement = UnitMovementAnimation & { startTime: number };
@@ -27,6 +28,7 @@ export interface MovementTerrainAccent {
   x: number;
   y: number;
   water?: WaterMovementAccent;
+  deer?: { woodland: HexCoord; facing: number };
   rivers?: GameState['map']['rivers'];
 }
 
@@ -37,9 +39,21 @@ function isVisibleMeadow(state: GameState, visibility: VisibilityMap, coord: Hex
     && !tile.hasRoad && !tile.hasRiver && !tile.wonder && !tile.freightPassage;
 }
 
+function isLiveClearing(map: GameState['map'], visibility: VisibilityMap, coord: HexCoord): boolean {
+  if (getVisibility(visibility, coord) !== 'visible') return false;
+  const tile = map.tiles[hexKey(coord)];
+  return (tile?.terrain === 'grassland' || tile?.terrain === 'plains')
+    && tile.improvement === 'none' && !tile.improvementTurnsLeft && !tile.hasRoad
+    && !tile.roadTurnsLeft && !tile.hasRiver && !tile.wonder && !tile.freightPassage;
+}
+
+function isLiveWoodland(map: GameState['map'], visibility: VisibilityMap, coord: HexCoord): boolean {
+  return getVisibility(visibility, coord) === 'visible' && map.tiles[hexKey(coord)]?.terrain === 'forest';
+}
+
 /** Choose at most one on-screen accent from the active viewer's actual movement path. */
 export function selectMovementAccent(
-  state: GameState, camera: Camera, animation: TimedMovement,
+  state: GameState, camera: Camera, animation: TimedMovement, revealedTiles?: readonly HexCoord[],
 ): MovementTerrainAccent | undefined {
   const viewer = state.currentPlayer;
   const visibility = state.civilizations[viewer]?.visibility;
@@ -53,6 +67,24 @@ export function selectMovementAccent(
   const onScreen = (coord: HexCoord) => getVisibleHexViewportCopies(state, camera, viewer, coord)
     .find(({ x, y }) => x >= 0 && x < width && y >= 0 && y < height);
   const steps = animation.path.length - 1;
+  if (domain === 'land' && steps >= 3 && revealedTiles?.length
+    && getVisibility(visibility, animation.to) === 'visible') {
+    for (const { neighbor: anchor } of mapNeighborEdges(state.map, animation.to)) {
+      const key = hexKey(anchor);
+      if (!revealedTiles.some(coord => hexKey(coord) === key)
+        || animation.path.some(coord => hexKey(coord) === key)
+        || !isLiveClearing(state.map, visibility, anchor)) continue;
+      const woodland = mapNeighborEdges(state.map, anchor)
+        .find(({ neighbor }) => isLiveWoodland(state.map, visibility, neighbor));
+      if (!woodland) continue;
+      const copy = onScreen(anchor);
+      if (copy) {
+        const facing = woodland.direction < 3 ? 1 : -1;
+        return { animation, anchor, step: 0, ...copy, deer: { woodland: woodland.neighbor, facing } };
+      }
+    }
+  }
+
   const stepDuration = animation.duration / steps;
   for (let i = 1; i < animation.path.length; i++) {
     const from = requireIndex(animation.path, i - 1);
@@ -100,7 +132,15 @@ export function paintMovementAccent(
   const { animation, anchor, step, water, x, y } = accent;
   const stepDuration = animation.duration / (animation.path.length - 1);
   const elapsed = now - animation.startTime - step * stepDuration;
-  if (water) {
+  if (accent.deer) {
+    if (!isLiveClearing(state.map, visibility, anchor)
+      || !isLiveWoodland(state.map, visibility, accent.deer.woodland)) return false;
+    // The command commits sight before the slide. Place the pose within the
+    // existing movement, then let the final movement paint clear it.
+    const progress = elapsed / animation.duration;
+    if (progress >= 0.85) return false;
+    if (progress > 0.18) drawWoodlandDeer(ctx, x, y, size, accent.deer.facing, (progress - 0.18) / 0.67);
+  } else if (water) {
     if ((water.kind === 'river' && accent.rivers !== state.map.rivers) ||
       !isLiveWaterAccent(state.map, visibility, anchor, water)) return false;
     const duration = water.kind === 'shore' ? Math.min(420, (animation.path.length - 1 - step) * stepDuration) : stepDuration;

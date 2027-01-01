@@ -481,7 +481,7 @@ export interface MapRenderer {
   setStrategicLaunchPreview(presentation: StrategicLaunchPreviewPresentation | null): void;
   /** Pans so a move from `from` to `to` stays in view below `topInset` screen pixels. */
   frameMovement(from: HexCoord, to: HexCoord, topInset: number): void;
-  animateUnitMove(unit: Unit, path: HexCoord[], onComplete?: () => void): void;
+  animateUnitMove(unit: Unit, path: HexCoord[], onComplete?: () => void, revealedTiles?: readonly HexCoord[]): void;
   animateUnitSlide(unit: Unit, destination: HexCoord): void;
   animateUnitAppear(position: HexCoord): void;
   hasMovingUnit(unitId: string): boolean;
