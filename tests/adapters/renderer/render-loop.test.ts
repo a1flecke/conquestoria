@@ -67,6 +67,8 @@ import { LOD_SPRITE_ZOOM_THRESHOLD } from '@/adapters/renderer/sprites/sprite-sy
 import { drawCities } from '@/adapters/renderer/city-renderer';
 import { markTimeVaryingPaint, withAmbientBounds } from '@/adapters/renderer/paint-clock';
 import type { GameState, Unit } from '@/core/types';
+import { drawHexMap } from '@/adapters/renderer/hex-renderer';
+import { drawWaterMovementAccent } from '@/adapters/renderer/terrain/water-movement-accent';
 import { completeCivs } from '../../helpers/complete-civs';
 
 function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
@@ -88,6 +90,8 @@ function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
     lineTo: vi.fn(),
     stroke: vi.fn(),
     arc: vi.fn(),
+    ellipse: vi.fn(),
+    closePath: vi.fn(),
     rect: vi.fn(),
     clip: vi.fn(),
     fill: vi.fn(),
@@ -260,7 +264,7 @@ describe('render-loop state publication (#1439 characterization)', () => {
     renderOnce(loop);
 
     // drawHexMap(ctx, map, camera, villagePositions, beastLairGlyphs, viewerId,
-    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion, visibleTiles, tier, coastalEdges, terrainVariants)
+    // viewerVisibility, viewerTechs, suppressedCoords, turn, completedTechsByCiv, ambientRegion, visibleTiles, tier, coastalEdges, terrainVariants, fish)
     expect(rendererMocks.drawHexMap).toHaveBeenLastCalledWith(
       expect.anything(),
       first.map,
@@ -278,8 +282,9 @@ describe('render-loop state publication (#1439 characterization)', () => {
       expect.any(Number),
       expect.anything(),
       expect.any(Function),
+      undefined,
     );
-    const terrainVariants = rendererMocks.drawHexMap.mock.lastCall?.at(-1);
+    const terrainVariants = rendererMocks.drawHexMap.mock.lastCall?.[15];
 
     const second = minimalState({ turn: 42 });
     loop.setGameState(second);
@@ -302,11 +307,12 @@ describe('render-loop state publication (#1439 characterization)', () => {
       expect.any(Number),
       expect.anything(),
       terrainVariants,
+      undefined,
     );
 
     loop.setGameState({ ...second, gameId: 'new-campaign' });
     renderOnce(loop);
-    expect(rendererMocks.drawHexMap.mock.lastCall?.at(-1)).not.toBe(terrainVariants);
+    expect(rendererMocks.drawHexMap.mock.lastCall?.[15]).not.toBe(terrainVariants);
   });
 
   it('resizeCanvas propagates the new viewport into the camera and resets the DPR transform', () => {
@@ -512,6 +518,72 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       if (scene === 'bank') expect(rafSpy).toHaveBeenCalledTimes(2);
     }
     expect(curve).toHaveBeenCalledTimes(long ? 2 : Number(draws));
+    loop.dispose();
+    now.mockRestore();
+  });
+
+  it.each([
+    'visible', 'short', 'fog', 'wonder', 'reduced motion', 'wrap', 'pan',
+  ] as const)('shows three fish only in an eligible coastal move (%s)', (scene) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const media = createMediaQueryController();
+    (globals.window as { matchMedia?: unknown }).matchMedia = media.matchMedia;
+    const canvas = createCanvas();
+    const fish = canvas.getContext('2d')!.ellipse;
+    rendererMocks.drawHexMap.mockImplementation((...args: Parameters<typeof drawHexMap>) => {
+      const frame = args[16];
+      if (frame) drawWaterMovementAccent(args[0], frame.x, frame.y,
+        args[2].hexSize * args[2].zoom, frame.water, frame.progress);
+    });
+    const loop = new RenderLoop(canvas);
+    const wraps = scene === 'wrap';
+    const path = (wraps ? [4, 0, 1, 2] : [0, 1, 2, 3]).map(q => ({ q, r: 1 }));
+    const from = path[0]!;
+    const bank = { q: from.q, r: 0 };
+    const landmark = { q: from.q, r: 2 };
+    const key = ({ q, r }: Unit['position']) => `${q},${r}`;
+    const unit = { id: 'mover', type: 'galley', owner: 'player', position: path.at(-1)! } as Unit;
+    const base = minimalState({ units: { mover: unit } });
+    const coast = (coord: Unit['position']) => ({ coord, terrain: 'coast', improvement: 'none' } as const);
+    const visibility = Object.fromEntries([...path, bank, landmark].map(coord => [key(coord), 'visible' as const]));
+    const state: GameState = {
+      ...base,
+      map: { ...base.map, wrapsHorizontally: wraps, tiles: {
+        ...Object.fromEntries(path.map(coord => [key(coord), coast(coord)])),
+        [key(bank)]: { ...coast(bank), terrain: 'plains' },
+        [key(landmark)]: { ...coast(landmark), wonder: scene === 'wonder' ? 'coral_reef' : undefined },
+      } as GameState['map']['tiles'] },
+      civilizations: { player: { ...base.civilizations.player!, visibility: { tiles: {
+        ...visibility, ...(scene === 'fog' ? { [key(path[1]!)]: 'fog' } : {}),
+      } } } },
+    };
+    loop.setGameState(state);
+    loop.camera.centerOn(from);
+    loop.start();
+    if (scene === 'reduced motion') {
+      media.setMatches('prefers-reduced-motion', true);
+      media.emit('prefers-reduced-motion');
+    }
+    loop.animateUnitMove(unit, scene === 'short' ? path.slice(0, 3) : path);
+    now.mockReturnValue(130);
+    runNextFrame();
+    const eligible = scene === 'visible' || scene === 'wrap' || scene === 'pan';
+    expect(fish).toHaveBeenCalledTimes(eligible ? 3 : 0);
+    if (scene === 'pan') {
+      loop.camera.centerOn(landmark);
+      loop.camera.centerOn(from);
+      now.mockReturnValue(200);
+      runNextFrame();
+      expect(fish).toHaveBeenCalledTimes(3);
+    }
+    now.mockReturnValue(660);
+    if (scheduledFrames.length) runNextFrame();
+    expect(loop.hasMovingUnit(unit.id)).toBe(false);
+    expect(scheduledFrames).toHaveLength(0);
+    loop.camera.centerOn(bank);
+    loop.camera.centerOn(from);
+    runNextFrame();
+    expect(fish).toHaveBeenCalledTimes(eligible ? 3 : 0);
     loop.dispose();
     now.mockRestore();
   });

@@ -21,7 +21,7 @@ import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/application/view-models/tile-presentation';
 import { createMovementAnimation, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
-import { drawUnitMovementAnimations, paintMovementAccent, selectMovementAccent, type MovementTerrainAccent } from './unit-movement-renderer';
+import { drawUnitMovementAnimations, getFishSchoolFrame, paintMovementAccent, selectMovementAccent, type MovementTerrainAccent } from './unit-movement-renderer';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
 import { buildUnitMapPresentations } from './unit-map-presentation';
@@ -885,6 +885,10 @@ export class RenderLoop implements MapRenderer {
     const completedTechsByCiv = Object.fromEntries(
       Object.entries(this.state.civilizations).map(([id, civ]) => [id, civ.techState.completed]),
     );
+    if (this.movementAccent && this.suppressMovementAccent()) this.movementAccent = undefined;
+    const fish = this.movementAccent?.water?.kind === 'fish'
+      ? getFishSchoolFrame(this.state, viewerVisibility, this.movementAccent, now) : undefined;
+    if (fish === null) this.movementAccent = undefined;
     drawHexMap(
       this.ctx,
       this.state.map,
@@ -902,13 +906,14 @@ export class RenderLoop implements MapRenderer {
       this.terrainAtlasTier,
       this.coastalEdges,
       this.terrainVariants,
+      fish ?? undefined,
     );
     // Draw rivers
     drawRivers(this.ctx, this.state.map, this.camera, viewerVisibility);
 
-    if (this.movementAccent && (this.suppressMovementAccent() || !paintMovementAccent(
+    if (this.movementAccent && this.movementAccent.water?.kind !== 'fish' && !paintMovementAccent(
       this.ctx, this.state, this.camera.hexSize * this.camera.zoom, viewerVisibility, this.movementAccent, now,
-    ))) this.movementAccent = undefined;
+    )) this.movementAccent = undefined;
 
     // Draw roads (overlay, drawn under units — see drawUnits below)
     const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));
