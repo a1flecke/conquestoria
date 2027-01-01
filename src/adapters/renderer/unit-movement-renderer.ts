@@ -1,4 +1,5 @@
 import type { Camera } from '@/application/view-models/camera';
+import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { getVisibility, type VisibilityMap } from '@/domain/visibility';
 import type { HexCoord } from '@/kernel/hex';
 import { hexKey, hexToPixel } from '@/kernel/hex-utils';
@@ -11,6 +12,9 @@ import { getDamage, type GameState } from './unit-map-presentation';
 import { getMovementAnimationPosition, type UnitMovementAnimation } from './unit-movement-animation';
 import { drawUnitGlyph } from './unit-renderer';
 import { resolveUnitVisual } from './unit-visual-resolver';
+import {
+  drawWaterMovementAccent, isLiveWaterAccent, selectRiverRipple, selectShoreCrest, type WaterMovementAccent,
+} from './terrain/water-movement-accent';
 import { getHorizontalWrapRenderCoords } from './wrap-rendering';
 
 type TimedMovement = UnitMovementAnimation & { startTime: number };
@@ -21,6 +25,8 @@ export interface MovementTerrainAccent {
   step: number;
   x: number;
   y: number;
+  water?: WaterMovementAccent;
+  rivers?: GameState['map']['rivers'];
 }
 
 function isVisibleMeadow(state: GameState, visibility: VisibilityMap, coord: HexCoord): boolean {
@@ -30,7 +36,7 @@ function isVisibleMeadow(state: GameState, visibility: VisibilityMap, coord: Hex
     && !tile.hasRoad && !tile.hasRiver && !tile.wonder && !tile.freightPassage;
 }
 
-/** Choose at most one on-screen accent when an ordinary scout movement starts. */
+/** Choose at most one on-screen accent from the active viewer's actual movement path. */
 export function selectMovementAccent(
   state: GameState, camera: Camera, animation: TimedMovement,
 ): MovementTerrainAccent | undefined {
@@ -38,13 +44,27 @@ export function selectMovementAccent(
   const visibility = state.civilizations[viewer]?.visibility;
   if (!visibility) return;
 
+  const type = animation.unit.type;
+  const domain = UNIT_DEFINITIONS[type].domain ?? 'land';
+  if (domain !== 'land' && domain !== 'naval') return;
+
   const { width, height } = camera;
+  const onScreen = (coord: HexCoord) => getVisibleHexViewportCopies(state, camera, viewer, coord)
+    .find(({ x, y }) => x >= 0 && x < width && y >= 0 && y < height);
   for (let i = 1; i < animation.path.length; i++) {
-    const anchor = requireIndex(animation.path, i);
-    if (!isVisibleMeadow(state, visibility, anchor)) continue;
-    const copies = getVisibleHexViewportCopies(state, camera, viewer, anchor);
-    const copy = copies.find(({ x, y }) => x >= 0 && x < width && y >= 0 && y < height);
-    if (copy) return { animation, anchor, step: i - 1, x: copy.x, y: copy.y };
+    const from = requireIndex(animation.path, i - 1);
+    const to = requireIndex(animation.path, i);
+    const water = domain === 'naval'
+      ? selectShoreCrest(state.map, visibility, from, to)
+      : selectRiverRipple(state.map, visibility, from, to);
+    if (water) {
+      const copy = onScreen(from);
+      if (copy) return { animation, anchor: from, step: i - 1, ...copy, water, rivers: state.map.rivers };
+    }
+
+    if (type !== 'scout' || !isVisibleMeadow(state, visibility, to)) continue;
+    const copy = onScreen(to);
+    if (copy) return { animation, anchor: to, step: i - 1, ...copy };
   }
 }
 
@@ -53,11 +73,19 @@ export function paintMovementAccent(
   ctx: CanvasRenderingContext2D, state: GameState, size: number, visibility: VisibilityMap | undefined,
   accent: MovementTerrainAccent, now: number,
 ): boolean {
-  if (!visibility || !isVisibleMeadow(state, visibility, accent.anchor)) return false;
-  const { animation, step, x, y } = accent;
-  // Use the scout tween's equal-duration segments. Only the selected meadow reacts on a long route.
-  const progress = ((now - animation.startTime) / animation.duration) * (animation.path.length - 1) - step;
-  if (progress > 0 && progress < 1) drawMeadowGust(ctx, x, y, size, progress);
+  if (!visibility) return false;
+  const { animation, anchor, step, water, x, y } = accent;
+  const stepDuration = animation.duration / (animation.path.length - 1);
+  const elapsed = now - animation.startTime - step * stepDuration;
+  if (water) {
+    if ((water.kind === 'river' && accent.rivers !== state.map.rivers) ||
+      !isLiveWaterAccent(state.map, visibility, anchor, water)) return false;
+    const duration = water.kind === 'shore' ? Math.min(420, (animation.path.length - 1 - step) * stepDuration) : stepDuration;
+    if (elapsed > 0 && elapsed < duration) drawWaterMovementAccent(ctx, x, y, size, water, elapsed / duration);
+  } else {
+    if (!isVisibleMeadow(state, visibility, anchor)) return false;
+    if (elapsed > 0 && elapsed < stepDuration) drawMeadowGust(ctx, x, y, size, elapsed / stepDuration);
+  }
   return true;
 }
 

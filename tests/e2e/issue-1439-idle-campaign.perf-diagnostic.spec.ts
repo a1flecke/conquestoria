@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import type { GameState } from '../../src/core/types';
 import { TERRAIN_TILES } from '../../src/adapters/renderer/terrain/terrain-tiles';
 import { continueCrowdedCampaign, installIdleCampaignFixture, measureIdleCampaign } from './helpers/renderer-idle-perf';
-import { captureTerrain, captureValley, captureWorks, captureRegionalTerrain, measureTerrainMotion, reviewMeadowMovement, reviewTerrainFixture } from './helpers/terrain-motion-perf';
+import { captureTerrain, captureValley, captureWorks, captureRegionalTerrain, measureTerrainMotion, reviewTerrainMovement, reviewTerrainFixture } from './helpers/terrain-motion-perf';
 
 /**
  * #1439 phase 1 renderer idle-cost diagnostic. This spec is OPT-IN: it is
@@ -270,7 +270,9 @@ test('#2384 captures three campaigns on the same coast and ridge', async ({ brow
   }
 });
 
-test('#2385 measures actual meadow movement frames', async ({ browser, baseURL }) => {
+test('#2385 and #2386 measure actual terrain movement frames', async ({ browser, baseURL }) => {
+  const scene = process.env.CONQUESTORIA_TERRAIN_MOVEMENT ?? 'meadow';
+  if (scene !== 'meadow' && scene !== 'crossing' && scene !== 'new-world-shore') throw new Error(`Unknown movement scene: ${scene}`);
   const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
   const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
   const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
@@ -292,8 +294,9 @@ test('#2385 measures actual meadow movement frames', async ({ browser, baseURL }
         });
         try {
           const capture = record ? { directory: directory!, name: `${build}-${sample}-${steps}`,
-            close: process.env.CONQUESTORIA_MEADOW_CLOSE === '1', wonder: process.env.CONQUESTORIA_MEADOW_WONDER === '1' } : undefined;
-          const row = { build, sample, ...await reviewMeadowMovement(page, url, steps, capture) };
+            close: process.env.CONQUESTORIA_MEADOW_CLOSE === '1', wonder: scene === 'meadow' && process.env.CONQUESTORIA_MEADOW_WONDER === '1',
+            pointer: !phone && scene === 'crossing' } : undefined;
+          const row = { build, sample, scene, ...await reviewTerrainMovement(page, url, steps, capture, scene) };
           expect(row.paints).toBeGreaterThan(0);
           if (capture?.wonder) {
             expect(row.idleAmbient).toBeGreaterThan(0);
@@ -302,7 +305,7 @@ test('#2385 measures actual meadow movement frames', async ({ browser, baseURL }
             expect([row.idlePaints, row.idleRaf]).toEqual([0, 0]);
           }
           rows.push(row);
-          console.log(`[meadow-motion] ${JSON.stringify(row)}`);
+          console.log(`[${scene}-motion] ${JSON.stringify(row)}`);
         } finally {
           const video = page.video();
           await page.close();
@@ -312,7 +315,7 @@ test('#2385 measures actual meadow movement frames', async ({ browser, baseURL }
     }
   }
   if (directory) {
-    writeFileSync(join(directory, 'meadow-motion.json'), JSON.stringify(rows, null, 2));
+    writeFileSync(join(directory, `${scene}-motion.json`), JSON.stringify(rows, null, 2));
   }
 });
 

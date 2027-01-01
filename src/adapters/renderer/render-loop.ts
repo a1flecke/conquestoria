@@ -376,7 +376,7 @@ export class RenderLoop implements MapRenderer {
     }
     const animation = { ...createMovementAnimation(unit, path, this.state.map), startTime: performance.now(), onComplete, detachedFromState };
     this.unitMovementAnimations.push(animation);
-    if (!detachedFromState && unit.owner === this.state.currentPlayer && unit.type === 'scout' && !this.suppressMovementAccent()) {
+    if (!detachedFromState && unit.owner === this.state.currentPlayer && !this.suppressMovementAccent()) {
       this.movementAccent = selectMovementAccent(this.state, this.camera, animation);
     }
     this.invalidate();
@@ -903,12 +903,12 @@ export class RenderLoop implements MapRenderer {
       this.coastalEdges,
       this.terrainVariants,
     );
+    // Draw rivers
+    drawRivers(this.ctx, this.state.map, this.camera, viewerVisibility);
+
     if (this.movementAccent && (this.suppressMovementAccent() || !paintMovementAccent(
       this.ctx, this.state, this.camera.hexSize * this.camera.zoom, viewerVisibility, this.movementAccent, now,
     ))) this.movementAccent = undefined;
-
-    // Draw rivers
-    drawRivers(this.ctx, this.state.map, this.camera, viewerVisibility);
 
     // Draw roads (overlay, drawn under units — see drawUnits below)
     const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));

@@ -84,6 +84,7 @@ function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
     setLineDash: vi.fn(),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
+    quadraticCurveTo: vi.fn(),
     lineTo: vi.fn(),
     stroke: vi.fn(),
     arc: vi.fn(),
@@ -436,6 +437,83 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(loop.hasMovingUnit('u1')).toBe(false);
     nowSpy.mockRestore();
+  });
+
+  it.each([
+    ['bank', true], ['wrapped bank', true], ['shore', true], ['long shore', true],
+    ['superseded shore', true], ['shore lost to fog', true], ['bank beside wonder', true],
+    ['remembered shore', false], ['remembered bank', false],
+    ['road crossing', false], ['long river endpoint', false], ['reduced motion', false],
+  ] as const)('paints a local water accent during %s only when safe', (scene, draws) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const media = createMediaQueryController();
+    (globals.window as { matchMedia?: unknown }).matchMedia = media.matchMedia;
+    const canvas = createCanvas();
+    const curve = canvas.getContext('2d')!.quadraticCurveTo;
+    const loop = new RenderLoop(canvas);
+    const shore = scene.includes('shore');
+    const long = scene === 'long shore';
+    const ambient = scene === 'bank beside wonder';
+    if (ambient) rendererMocks.drawHexMap.mockImplementation(() => withAmbientBounds(10, 10, 5, markTimeVaryingPaint));
+    const wraps = scene === 'wrapped bank';
+    const from = { q: wraps ? 4 : 0, r: 0 };
+    const to = { q: wraps ? 0 : 1, r: 0 };
+    const bank = shore ? { q: 0, r: 1 } : to;
+    const riverEnd = scene === 'long river endpoint' ? { q: 3, r: 0 } : to;
+    const unit = { id: 'mover', type: shore ? 'galley' : 'scout', owner: 'player', position: to } as Unit;
+    const base = minimalState({ units: { mover: unit } });
+    const tile = (coord: Unit['position'], terrain: 'plains' | 'coast') =>
+      ({ coord, terrain, improvement: 'none', hasRiver: !shore, hasRoad: scene === 'road crossing' } as GameState['map']['tiles'][string]);
+    const key = ({ q, r }: Unit['position']) => `${q},${r}`;
+    const state: GameState = {
+      ...base,
+      map: { ...base.map, wrapsHorizontally: wraps, rivers: shore ? [] : [{ from, to: riverEnd }],
+        tiles: { [key(bank)]: tile(bank, 'plains'), [key(from)]: tile(from, shore ? 'coast' : 'plains'),
+          [key(to)]: tile(to, shore ? 'coast' : 'plains') } },
+      civilizations: { player: { ...base.civilizations.player!, visibility: { tiles: {
+        [key(from)]: 'visible', [key(to)]: 'visible', [key(bank)]: scene.includes('remembered') ? 'fog' : 'visible',
+      } } } },
+    };
+    loop.setGameState(state);
+    loop.camera.centerOn(from);
+    loop.start();
+    if (scene === 'reduced motion') {
+      media.setMatches('prefers-reduced-motion', true);
+      media.emit('prefers-reduced-motion');
+    }
+    loop.animateUnitMove(unit, long ? [from, to, { q: 2, r: 0 }] : [from, to]);
+    now.mockReturnValue(110);
+    runNextFrame();
+    expect(curve).toHaveBeenCalledTimes(draws ? 1 : 0);
+    if (scene === 'superseded shore') loop.animateUnitMove(unit, [to]);
+    if (scene === 'shore lost to fog') {
+      const player = state.civilizations.player!;
+      loop.setGameState({ ...state, civilizations: { player: {
+        ...player, visibility: { tiles: { ...player.visibility.tiles, [key(bank)]: 'fog' } },
+      } } });
+      now.mockReturnValue(165);
+      runNextFrame();
+      expect(curve).toHaveBeenCalledTimes(1);
+    }
+    if (long) {
+      now.mockReturnValue(330);
+      runNextFrame();
+      expect(curve).toHaveBeenCalledTimes(2);
+    }
+    now.mockReturnValue(long ? 440 : 220);
+    runNextFrame();
+    expect(loop.hasMovingUnit(unit.id)).toBe(false);
+    if (ambient) {
+      now.mockReturnValue(237);
+      runNextFrame();
+      expect(loop.paintCounts.ambient).toBe(1);
+    } else {
+      expect(scheduledFrames).toHaveLength(0);
+      if (scene === 'bank') expect(rafSpy).toHaveBeenCalledTimes(2);
+    }
+    expect(curve).toHaveBeenCalledTimes(long ? 2 : Number(draws));
+    loop.dispose();
+    now.mockRestore();
   });
 
   it.each([

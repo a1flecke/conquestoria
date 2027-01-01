@@ -49,7 +49,7 @@
   },
   {
    "pair": "adapters -> domain",
-   "count": 128
+   "count": 130
   },
   {
    "pair": "adapters -> engine",
@@ -57,7 +57,7 @@
   },
   {
    "pair": "adapters -> kernel",
-   "count": 120
+   "count": 122
   },
   {
    "pair": "adapters -> systems",

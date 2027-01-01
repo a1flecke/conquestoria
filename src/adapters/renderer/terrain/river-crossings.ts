@@ -82,6 +82,30 @@ export function riverLinework(map: GameMap): RiverLinework {
   return linework;
 }
 
+/**
+ * Locate a short reflection on the same curve the static river paints. A
+ * crossing is undirected, so the sample describes position and tangent only.
+ */
+export function riverReflectionAtCrossing(map: GameMap, from: HexCoord, to: HexCoord) {
+  const { crossings, wrapWidth } = riverLinework(map);
+  const wrapsTo = (a: HexCoord, b: HexCoord) =>
+    a.r === b.r && (wrapWidth ? (a.q - b.q) % wrapWidth === 0 : a.q === b.q);
+  const edge = crossings.find(crossing => (
+    (wrapsTo(crossing.from, from) && wrapsTo(crossing.to, to)) ||
+    (wrapsTo(crossing.from, to) && wrapsTo(crossing.to, from))
+  ));
+  if (!edge) return;
+  const origin = hexToPixel(wrapsTo(edge.from, from) ? edge.from : edge.to, 1);
+  const { start, end, controlA: a, controlB: b } = edge;
+  // At t = 1/4, along a bank away from the centre of the crossing.
+  return {
+    dx: (27 * start.x + 27 * a.x + 9 * b.x + end.x) / 64 - origin.x,
+    dy: (27 * start.y + 27 * a.y + 9 * b.y + end.y) / 64 - origin.y,
+    tx: end.x - start.x,
+    ty: end.y - start.y,
+  };
+}
+
 const STROKES = [
   { color: 'rgba(37, 56, 44, 0.53)', width: 6.2 },
   { color: 'rgba(118, 170, 157, 0.76)', width: 4.9 },

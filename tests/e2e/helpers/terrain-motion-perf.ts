@@ -47,7 +47,9 @@ type MovementFixture = {
   landmarks?: readonly HexCoord[];
 };
 
-async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Promise<MovementFixture> {
+async function buildMovementFixture(
+  fixture: 'crossing' | 'new-world-shore', waterAccent = false, withWonder = false,
+): Promise<MovementFixture> {
   const coastal = fixture === 'new-world-shore';
   if (coastal) await preloadGeoMapData('new-world');
   const state = createNewGame({
@@ -69,6 +71,7 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
   for (const { from, to } of links) {
     if (mapDistance(map, from, to) !== 1) continue;
     if (!available(tileAt(from)) || !available(tileAt(to))) continue;
+    if (waterAccent && [tileAt(from), tileAt(to)].some(tile => tile?.hasRoad || tile?.wonder)) continue;
     const shore = coastal ? mapNeighbors(map, from).find(coord => {
       const terrain = tileAt(coord)?.terrain;
       return hexDistance(from, coord) === 1 && terrain && terrain !== 'coast' && terrain !== 'ocean';
@@ -77,8 +80,16 @@ async function buildMovementFixture(fixture: 'crossing' | 'new-world-shore'): Pr
     const end = mapNeighbors(map, to).find(coord => mapDistance(map, from, coord) === 2 && available(tileAt(coord)));
     if (!end) continue;
     const { viewer, startingUnit } = positionReviewUnit(state, coastal ? 'galley' : 'scout', from);
-    if (!coastal) {
+    if (!coastal && !waterAccent) {
       for (const coord of [from, to, end]) owned(state.map.tiles, hexKey(coord)).hasRoad = true;
+    }
+    if (withWonder) {
+      const landmark = mapNeighbors(map, from)
+        .map(tileAt).find(tile => tile && available(tile) && hexKey(tile.coord) !== hexKey(to) && hexKey(tile.coord) !== hexKey(end));
+      if (!landmark) throw new Error('Expected land beside the river for the wonder');
+      const wonderTile = owned(state.map.tiles, hexKey(landmark.coord));
+      wonderTile.terrain = 'volcanic';
+      wonderTile.wonder = 'great_volcano';
     }
     viewer.visibility = { tiles: { ...updateVisibility(createVisibilityMap(), [startingUnit], map).visibility.tiles } };
     if (coastal) {
@@ -763,11 +774,60 @@ async function installPaintSamples(page: Page, tracePaints = false): Promise<voi
   }, tracePaints);
 }
 
-export async function reviewMeadowMovement(
+export type MovementReview = 'meadow' | 'crossing' | 'new-world-shore';
+
+function movementCursorKey(from: HexCoord, to: HexCoord, wrapWidth: number): string {
+  const rawQ = to.q - from.q;
+  const q = wrapWidth ? rawQ - Math.round(rawQ / wrapWidth) * wrapWidth : rawQ;
+  const r = to.r - from.r;
+  if (r < 0) return q === 0 ? 'Shift+ArrowUp' : 'ArrowUp';
+  if (r > 0) return q === 0 ? 'Shift+ArrowDown' : 'ArrowDown';
+  return q < 0 ? 'ArrowLeft' : 'ArrowRight';
+}
+
+async function selectTerrainMovement(page: Page, fixture: MovementFixture, steps: 1 | 2, scene: MovementReview) {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  });
+  // Production previews have no E2E map-coordinate hook. Use the game's keyboard
+  // map controls in both desktop and phone-sized captures.
+  const cursor = page.locator('#keyboard-cursor-status');
+  await page.keyboard.press('ArrowRight');
+  const unitName = scene === 'new-world-shore' ? 'Galley' : 'Scout';
+  await expect(cursor).toContainText(`your ${unitName}`);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeVisible();
+  let previous = fixture.start;
+  for (const next of fixture.targets.slice(0, steps)) {
+    await page.keyboard.press(movementCursorKey(previous, next, fixture.wrapWidth));
+    previous = next;
+  }
+  await expect(cursor).not.toContainText(unitName);
+}
+
+export async function stageRiverMoveBesideWonder(page: Page) {
+  const fixture = await buildMovementFixture('crossing', true, true);
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save });
+  await continueCrowdedCampaign(page, undefined, { hasRequiredChoice: false });
+  await verifyMovementStartInFrame(page, fixture);
+  await selectTerrainMovement(page, fixture, 1, 'crossing');
+}
+
+// The keyboard cursor covers the shared bank edge. Visual-only desktop
+// captures can inspect the unobstructed map through the normal mouse input.
+async function clickTerrainCapturePoint(page: Page, coord: HexCoord): Promise<void> {
+  const point = await workScreenPoint(page, coord);
+  const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, point);
+  expect(hit, `map canvas should own the capture input at ${hexKey(coord)}`).toBe('game-canvas');
+  await page.mouse.click(point.x, point.y);
+}
+
+export async function reviewTerrainMovement(
   page: Page, appUrl: string, steps: 1 | 2,
-  capture?: { directory: string; name: string; close: boolean; wonder: boolean },
+  capture?: { directory: string; name: string; close: boolean; wonder: boolean; pointer?: boolean },
+  scene: MovementReview = 'meadow',
 ) {
-  const fixture = await buildMeadowReview(capture?.wonder);
+  const fixture = scene === 'meadow' ? await buildMeadowReview(capture?.wonder) : await buildMovementFixture(scene, true);
   await installIdleCampaignFixture(page, { fixtureText: fixture.save });
   await installPaintSamples(page);
   await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
@@ -779,19 +839,13 @@ export async function reviewMeadowMovement(
     for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
     await verifyMovementStartInFrame(page, fixture);
   }
-  await page.evaluate(() => {
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-  });
   const target = fixture.targets[steps - 1]!;
-  // Production previews have no E2E map-coordinate hook. Use the game's keyboard
-  // map controls in both desktop and phone-sized captures.
-  const cursor = page.locator('#keyboard-cursor-status');
-  await page.keyboard.press('ArrowRight');
-  await expect(cursor).toContainText('your Scout');
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeVisible();
-  for (let step = 0; step < steps; step++) await page.keyboard.press('ArrowRight');
-  await expect(cursor).not.toContainText('Scout');
+  if (capture?.pointer) {
+    await clickTerrainCapturePoint(page, fixture.start);
+    await expect(page.getByRole('button', { name: 'Move', exact: true })).toBeVisible();
+  } else {
+    await selectTerrainMovement(page, fixture, steps, scene);
+  }
   await page.waitForTimeout(350); // Let selection and cursor paints settle before sampling the move.
   if (capture) {
     await page.screenshot({ path: join(capture.directory, `${capture.name}-range.png`), scale: 'css' });
@@ -810,16 +864,17 @@ export async function reviewMeadowMovement(
         saved = true;
         window.requestAnimationFrame = schedule;
         const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
-        Reflect.set(window, '__meadowFrame', canvas?.toDataURL());
+        Reflect.set(window, '__terrainMovementFrame', canvas?.toDataURL());
       });
     });
   }
   const before = await readPaintCounts(page);
   await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
-  await page.keyboard.press('Enter');
+  if (capture?.pointer) await clickTerrainCapturePoint(page, target);
+  else await page.keyboard.press('Enter');
   await expectMovementArrival(page, fixture, target);
   if (capture) {
-    const frame = await page.evaluate(() => Reflect.get(window, '__meadowFrame') as string | undefined);
+    const frame = await page.evaluate(() => Reflect.get(window, '__terrainMovementFrame') as string | undefined);
     if (!frame) throw new Error('No movement paint was captured');
     writeFileSync(join(capture.directory, `${capture.name}-during.png`),
       Buffer.from(frame.slice('data:image/png;base64,'.length), 'base64'));
