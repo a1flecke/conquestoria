@@ -7,6 +7,7 @@ import { resolveUnitVisual } from './unit-visual-resolver';
 import type { SpriteEntity } from './sprite-overlay';
 import {
   buildUnitMapPresentations,
+  getDamage,
   getFaction,
   type GameState,
   type Unit,
@@ -15,6 +16,11 @@ import {
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import type { PirateHeadquartersMapEntity } from './pirate-headquarters-presentation';
 import { clamp } from '@/kernel/compare';
+import type { Camera } from '@/application/view-models/camera';
+import { spriteCache } from './sprites/sprite-loader';
+import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
+import { drawUnitGlyph } from './unit-renderer';
+import { getHexViewportCopies } from './wrap-rendering';
 
 /** A shape cue so ZOC destinations remain distinct without relying on amber alone. */
 export function drawZoneOfControlChevrons(
@@ -153,6 +159,36 @@ export function buildMovingUnitEntities(
       civId: unit.owner,
     }];
   });
+}
+
+export function drawUnitMovementAnimations(
+  ctx: CanvasRenderingContext2D, state: GameState, camera: Camera, animations: readonly TimedMovementAnimation[],
+  now: number, colorLookup: Record<string, string>, viewerVisibility: VisibilityMap,
+  overlayActiveIds: ReadonlySet<string>,
+): void {
+  for (const animation of animations) {
+    if (getVisibility(viewerVisibility, animation.to) === 'unexplored') continue;
+    const elapsed = now - animation.startTime;
+    const progress = animation.duration <= 0
+      ? 1
+      : Math.min(1, Math.max(0, elapsed / animation.duration));
+    const frame = getMovementAnimationPosition(animation, progress);
+    const visual = resolveUnitVisual(state, animation.unit, colorLookup, frame.motion);
+    const useSprites = camera.zoom >= LOD_SPRITE_ZOOM_THRESHOLD;
+    const sprite = useSprites
+      ? spriteCache.getUnitMotion(animation.unit.type, visual.spriteOwnerId, frame.motion, getDamage(animation.unit))
+      : null;
+    if (overlayActiveIds.has(animation.unit.id)) continue;
+    for (const { x, y } of getHexViewportCopies(state.map, camera, frame.coord)) {
+      drawUnitGlyph(ctx, state, animation.unit, x, y, camera.hexSize * camera.zoom, colorLookup, {
+        stackSize: 1,
+        stackIndex: 0,
+        motion: frame.motion,
+        useSprites,
+        spriteOverride: sprite,
+      });
+    }
+  }
 }
 
 export interface UnitDeathSnapshot {

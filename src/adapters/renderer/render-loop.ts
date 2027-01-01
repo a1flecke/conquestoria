@@ -4,7 +4,7 @@ import type { CurtainView } from '@/engine/views';
 import { getVisibility, type ViewerCombatPresentation } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
-import { drawHexMap, hasVisibleTerrainResource, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
+import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { drawFogOfWar } from './fog-renderer';
 import { createRegionalTerrainVariants, selectTerrainAtlasTier, type TerrainAtlasTier, type TerrainVariantSelector } from './terrain/terrain-atlas';
@@ -21,7 +21,7 @@ import { hexToPixel, hexKey, isInMapBounds } from '@/kernel/hex-utils';
 import { collectVisibleMapTiles, getHorizontalWrapRenderCoords, nearestWrappedCoord } from './wrap-rendering';
 import { getFreightCourseForViewer, type FreightCoursePresentation } from '@/application/view-models/tile-presentation';
 import { createMovementAnimation, getMovingUnitIds, type UnitMovementAnimation } from './unit-movement-animation';
-import { drawUnitMovementAnimations, getFishSchoolFrame, paintMovementAccent, selectMovementAccent, type MovementTerrainAccent } from './unit-movement-renderer';
+import { paintMovementAccent, prepareMovementAccentFrame, type MovementTerrainAccent } from './terrain/movement-accents';
 import type { WonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { SpriteOverlay } from './sprite-overlay';
 import { buildUnitMapPresentations } from './unit-map-presentation';
@@ -51,6 +51,7 @@ import {
   buildUnitEntities,
   buildUnitDeathEntities,
   buildMovingUnitEntities,
+  drawUnitMovementAnimations,
   positionMovingPirateHeadquarters,
   recordCombatDeathSnapshots,
   type UnitDeathSnapshot,
@@ -380,7 +381,7 @@ export class RenderLoop implements MapRenderer {
     const animation = { ...createMovementAnimation(unit, path, this.state.map), startTime: performance.now(), onComplete, detachedFromState };
     this.unitMovementAnimations.push(animation);
     if (!detachedFromState && unit.owner === this.state.currentPlayer && !this.suppressMovementAccent()) {
-      this.movementAccent = selectMovementAccent(this.state, this.camera, animation, revealedTiles);
+      this.movementAccent = { kind: 'pending', animation, revealedTiles };
     }
     this.invalidate();
     for (const cb of superseded) { try { cb(); } catch (error) { console.error('[render-loop] superseded movement callback failed:', error); } }
@@ -888,10 +889,13 @@ export class RenderLoop implements MapRenderer {
     const completedTechsByCiv = Object.fromEntries(
       Object.entries(this.state.civilizations).map(([id, civ]) => [id, civ.techState.completed]),
     );
-    if (this.movementAccent && this.suppressMovementAccent()) this.movementAccent = undefined;
-    const fish = this.movementAccent?.water?.kind === 'fish'
-      ? getFishSchoolFrame(this.state, viewerVisibility, this.movementAccent, now) : undefined;
-    if (fish === null) this.movementAccent = undefined;
+    const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));
+    const accentFrame = this.movementAccent && !this.suppressMovementAccent()
+      ? prepareMovementAccentFrame(this.movementAccent, { map: this.state.map, visibility: viewerVisibility,
+          cityTileKeys, villagePositions, beastLairGlyphs, viewerTechs,
+          units: unitPresentations, pirateBases: pirateHeadquartersPresentation.entities }, this.camera, now)
+      : undefined;
+    this.movementAccent = accentFrame?.active;
     drawHexMap(
       this.ctx,
       this.state.map,
@@ -909,27 +913,10 @@ export class RenderLoop implements MapRenderer {
       this.terrainAtlasTier,
       this.coastalEdges,
       this.terrainVariants,
-      fish ?? undefined,
+      accentFrame?.tilePaint,
     );
-    // Draw rivers
     drawRivers(this.ctx, this.state.map, this.camera, viewerVisibility);
-
-    const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));
-    if (this.movementAccent?.deer) {
-      const key = hexKey(this.movementAccent.anchor);
-      if (viewerVisibility && getVisibility(viewerVisibility, this.movementAccent.anchor) === 'visible') {
-        const resource = this.state.map.tiles[key]?.resource;
-        if (cityTileKeys.has(key) || villagePositions.has(key) || beastLairGlyphs?.has(key)
-          || (resource && hasVisibleTerrainResource(resource, viewerTechs))
-          || unitPresentations.some(unit => hexKey(unit.coord) === key)
-          || pirateHeadquartersPresentation.entities.some(entity => hexKey(entity.coord) === key)) {
-          this.movementAccent = undefined;
-        }
-      }
-    }
-    if (this.movementAccent && this.movementAccent.water?.kind !== 'fish' && !paintMovementAccent(
-      this.ctx, this.state, this.camera.hexSize * this.camera.zoom, viewerVisibility, this.movementAccent, now,
-    )) this.movementAccent = undefined;
+    paintMovementAccent(this.ctx, this.camera, accentFrame?.overlayPaint);
 
     // Draw roads (overlay, drawn under units — see drawUnits below)
     // Include both ends of a road near the viewport so seam pairs keep their original draw order.

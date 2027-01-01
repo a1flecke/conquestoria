@@ -591,7 +591,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
 
   it.each([
     'first reveal', 'revisit', 'short move', 'fogged woodland', 'livestock', 'hidden livestock', 'improvement', 'lair',
-    'occupied', 'pan', 'handoff', 'cancel', 'reduced motion',
+    'occupied', 'second clearing', 'meadow fallback', 'pan', 'handoff', 'cancel', 'reduced motion',
   ] as const)('shows a deer only during an eligible woodland discovery (%s)', (scene) => {
     const now = vi.spyOn(performance, 'now').mockReturnValue(0);
     const media = createMediaQueryController();
@@ -606,8 +606,10 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     const path = [0, 1, 2, 3].map(q => ({ q, r: 1 }));
     const clearing = { q: 3, r: 0 };
     const trees = { q: 4, r: 0 };
+    const secondClearing = { q: 2, r: 2 };
+    const secondWoodland = { q: 1, r: 2 };
     const scout = { id: 'scout', type: 'scout', owner: 'player', position: path[3]! } as Unit;
-    const units = scene === 'occupied'
+    const units = scene === 'occupied' || scene === 'second clearing' || scene === 'meadow fallback'
       ? { scout, guard: { ...scout, id: 'guard', health: 100, position: clearing } } : { scout };
     const base = minimalState({ units });
     const player = base.civilizations.player!;
@@ -622,6 +624,13 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       map: { ...base.map, tiles: {
         '3,0': clearingTile,
         '4,0': { ...clearingTile, coord: trees, terrain: 'forest', resource: null, improvement: 'none' },
+        ...(scene === 'second clearing' ? {
+          '2,2': { ...clearingTile, coord: secondClearing },
+          '1,2': { ...clearingTile, coord: secondWoodland, terrain: 'forest' as const },
+        } : {}),
+        ...(scene === 'meadow fallback' ? {
+          '1,1': { ...clearingTile, coord: path[1]!, terrain: 'grassland' as const },
+        } : {}),
       } },
       ...(scene === 'lair' ? { beasts: { mode: 'calm', sightingsByCiv: {}, lairs: {
         den: { id: 'den', beastId: 'dire_wolf', status: 'dormant', position: clearing, strength: 0, unitIds: [] },
@@ -632,6 +641,7 @@ describe('render-loop animation completion (#1439 characterization)', () => {
         ...player.visibility.tiles,
         '0,1': 'visible', '1,1': 'visible', '2,1': 'visible', '3,1': 'visible',
         '3,0': 'visible', '4,0': scene === 'fogged woodland' ? 'fog' : 'visible',
+        ...(scene === 'second clearing' ? { '2,2': 'visible' as const, '1,2': 'visible' as const } : {}),
       } } } },
     };
     loop.setGameState(state);
@@ -642,10 +652,15 @@ describe('render-loop animation completion (#1439 characterization)', () => {
       media.emit('prefers-reduced-motion');
     }
     loop.animateUnitMove(scout, scene === 'short move' ? path.slice(1) : path, undefined,
-      scene === 'revisit' ? [] : [clearing]);
+      scene === 'revisit' ? [] : scene === 'second clearing' ? [clearing, secondClearing] : [clearing]);
+    if (scene === 'meadow fallback') {
+      now.mockReturnValue(110);
+      runNextFrame();
+      expect(rendererMocks.drawMeadowGust).toHaveBeenCalledTimes(1);
+    }
     now.mockReturnValue(290);
     runNextFrame();
-    const eligible = ['first reveal', 'hidden livestock', 'pan', 'handoff', 'cancel'].includes(scene);
+    const eligible = ['first reveal', 'hidden livestock', 'second clearing', 'pan', 'handoff', 'cancel'].includes(scene);
     expect(deer).toHaveBeenCalledTimes(Number(eligible));
 
     if (scene === 'pan') loop.camera.centerOn(clearing);
