@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { stageRiverMoveBesideWonder } from './helpers/terrain-motion-perf';
 import { continueCrowdedCampaign, installIdleCampaignFixture, readSpriteLoads } from './helpers/renderer-idle-perf';
 
 /**
@@ -57,16 +58,26 @@ test('a visible animated wonder keeps animating through ambient-region paints on
   await settledToAmbient(page);
 });
 
-test('an ambient-region paint with roads, rivers and a watermill is pixel-identical to a full paint at the same instant', async ({ page }) => {
+for (const scenario of ['watermill and road crossing', 'river movement beside a wonder'] as const) {
+  test(`an ambient paint after ${scenario} matches a full paint at the same instant`, async ({ page }) => {
+    await compareAmbientWithFullPaint(page, scenario === 'river movement beside a wonder');
+  });
+}
+
+async function compareAmbientWithFullPaint(page: Page, riverMove: boolean): Promise<void> {
   test.slow();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  // The animated volcano has a visible shared river edge with a road crossing it and a watermill at the bank.
-  await installIdleCampaignFixture(page, { injectLinework: true });
   await page.addInitScript(() => {
     const real = performance.now.bind(performance);
     performance.now = () => (window as CounterWindow).__frozenNowMs ?? real();
   });
-  await continueCrowdedCampaign(page);
+  if (riverMove) {
+    await stageRiverMoveBesideWonder(page);
+  } else {
+    // The animated volcano shares a river edge with a road crossing and a watermill.
+    await installIdleCampaignFixture(page, { injectLinework: true });
+    await continueCrowdedCampaign(page);
+  }
   await settledToAmbient(page);
 
   const snapshot = (slot: 'ambient' | 'full') => page.evaluate((name) => {
@@ -100,11 +111,37 @@ test('an ambient-region paint with roads, rivers and a watermill is pixel-identi
   await freeze(t0);
   await forceFullPaint();
   await waitForAmbientPaints(3);
-  // Move the animation phase a long way (several distinct pulse phases), then let ambient paints draw it.
-  await freeze(t0 + 1_900);
-  await recordTreatments();
-  await waitForAmbientPaints(3);
-  expect(await recordedTreatments()).toContain('improvement-treatment:watermill');
+  if (riverMove) {
+    const readGlints = () => page.locator('#game-canvas').evaluate(element =>
+      Number(element.getAttribute('data-river-glints') ?? 0));
+    await page.locator('#game-canvas').evaluate(element => {
+      const ctx = (element as HTMLCanvasElement).getContext('2d')!;
+      const stroke = ctx.stroke.bind(ctx);
+      ctx.stroke = (...args: [] | [Path2D]) => {
+        if (ctx.strokeStyle === '#c1e1d2') {
+          const count = Number(element.getAttribute('data-river-glints') ?? 0);
+          element.setAttribute('data-river-glints', String(count + 1));
+        }
+        if (args.length) stroke(args[0]);
+        else stroke();
+      };
+    });
+    await page.keyboard.press('Enter');
+    await freeze(t0 + 110);
+    await expect.poll(readGlints, { message: 'the real move should paint a bank glint' }).toBeGreaterThan(0);
+    await freeze(t0 + 500);
+    await waitForAmbientPaints(2);
+    const glintsAfterMove = await readGlints();
+    await freeze(t0 + 1_900);
+    await waitForAmbientPaints(3);
+    expect(await readGlints(), 'ambient paints must not replay the movement accent').toBe(glintsAfterMove);
+    await settledToAmbient(page);
+  } else {
+    await freeze(t0 + 1_900);
+    await recordTreatments();
+    await waitForAmbientPaints(3);
+    expect(await recordedTreatments()).toContain('improvement-treatment:watermill');
+  }
   await snapshot('ambient');
 
   await forceFullPaint(); // the same frozen instant, painted whole
@@ -125,5 +162,5 @@ test('an ambient-region paint with roads, rivers and a watermill is pixel-identi
     }
     return { width: a.width, height: a.height, same: a.width === b.width && a.height === b.height, count, box: [x0, y0, x1, y1] };
   });
-  expect(diff, 'ambient-region paint must match a full paint pixel-for-pixel').toMatchObject({ same: true, count: 0 });
-});
+  expect(diff, `ambient-region paint must match a full paint pixel-for-pixel: ${JSON.stringify(diff)}`).toMatchObject({ same: true, count: 0 });
+}
