@@ -4,7 +4,7 @@ import type { CurtainView } from '@/engine/views';
 import { getVisibility, type ViewerCombatPresentation } from '@/domain/visibility';
 import { Camera } from '@/application/view-models/camera';
 import type { MapRenderer } from '@/application/ports';
-import { drawHexMap, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
+import { drawHexMap, hasVisibleTerrainResource, drawRivers, drawRoads, drawMinorCivTerritory, drawHexHighlight, drawKeyboardCursor, shouldShowTerrainLabel } from './hex-renderer';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { drawFogOfWar } from './fog-renderer';
 import { createRegionalTerrainVariants, selectTerrainAtlasTier, type TerrainAtlasTier, type TerrainVariantSelector } from './terrain/terrain-atlas';
@@ -357,13 +357,16 @@ export class RenderLoop implements MapRenderer {
     );
   }
 
-  animateUnitMove(unit: Unit, path: HexCoord[], onComplete?: () => void): void {
-    this.queueUnitMovement(unit, path, onComplete, false);
+  animateUnitMove(unit: Unit, path: HexCoord[], onComplete?: () => void, revealedTiles?: readonly HexCoord[]): void {
+    this.queueUnitMovement(unit, path, onComplete, false, revealedTiles);
   }
 
   private disposed = false;
 
-  private queueUnitMovement(unit: Unit, path: HexCoord[], onComplete: (() => void) | undefined, detachedFromState: boolean): void {
+  private queueUnitMovement(
+    unit: Unit, path: HexCoord[], onComplete: (() => void) | undefined, detachedFromState: boolean,
+    revealedTiles?: readonly HexCoord[],
+  ): void {
     if (this.disposed || this.curtainView) return;
     this.movementAccent = undefined;
     const superseded = this.unitMovementAnimations.filter(a => a.unit.id === unit.id).flatMap(a => (a.onComplete ? [a.onComplete] : []));
@@ -377,7 +380,7 @@ export class RenderLoop implements MapRenderer {
     const animation = { ...createMovementAnimation(unit, path, this.state.map), startTime: performance.now(), onComplete, detachedFromState };
     this.unitMovementAnimations.push(animation);
     if (!detachedFromState && unit.owner === this.state.currentPlayer && !this.suppressMovementAccent()) {
-      this.movementAccent = selectMovementAccent(this.state, this.camera, animation);
+      this.movementAccent = selectMovementAccent(this.state, this.camera, animation, revealedTiles);
     }
     this.invalidate();
     for (const cb of superseded) { try { cb(); } catch (error) { console.error('[render-loop] superseded movement callback failed:', error); } }
@@ -911,12 +914,24 @@ export class RenderLoop implements MapRenderer {
     // Draw rivers
     drawRivers(this.ctx, this.state.map, this.camera, viewerVisibility);
 
+    const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));
+    if (this.movementAccent?.deer) {
+      const key = hexKey(this.movementAccent.anchor);
+      if (viewerVisibility && getVisibility(viewerVisibility, this.movementAccent.anchor) === 'visible') {
+        const resource = this.state.map.tiles[key]?.resource;
+        if (cityTileKeys.has(key) || villagePositions.has(key) || beastLairGlyphs?.has(key)
+          || (resource && hasVisibleTerrainResource(resource, viewerTechs))
+          || unitPresentations.some(unit => hexKey(unit.coord) === key)
+          || pirateHeadquartersPresentation.entities.some(entity => hexKey(entity.coord) === key)) {
+          this.movementAccent = undefined;
+        }
+      }
+    }
     if (this.movementAccent && this.movementAccent.water?.kind !== 'fish' && !paintMovementAccent(
       this.ctx, this.state, this.camera.hexSize * this.camera.zoom, viewerVisibility, this.movementAccent, now,
     )) this.movementAccent = undefined;
 
     // Draw roads (overlay, drawn under units — see drawUnits below)
-    const cityTileKeys = new Set(Object.values(this.state.cities).map(city => hexKey(city.position)));
     // Include both ends of a road near the viewport so seam pairs keep their original draw order.
     const roadTiles = collectVisibleMapTiles(
       this.state.map, this.camera, ambientRepaintRegion, 2 * this.camera.hexSize * this.camera.zoom,

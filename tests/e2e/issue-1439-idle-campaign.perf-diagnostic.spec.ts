@@ -69,8 +69,8 @@ test('#2378 terrain motion on representative campaigns', async ({ browser, baseU
   if (trace && !directory) throw new Error('Set CONQUESTORIA_TERRAIN_CAPTURES to save Chromium traces');
   if (trace && directory) mkdirSync(directory, { recursive: true });
   const requested = process.env.CONQUESTORIA_TERRAIN_FIXTURE;
-  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley', 'worked-landscape', 'meadow'] as const)
-    .filter(fixture => requested ? fixture === requested : fixture !== 'valley' && fixture !== 'worked-landscape' && fixture !== 'meadow');
+  const fixtures = (['wrapped', 'regional', 'new-world-shore', 'crossing', 'geographic-river', 'valley', 'worked-landscape', 'meadow', 'woodland'] as const)
+    .filter(fixture => requested ? fixture === requested : fixture !== 'valley' && fixture !== 'worked-landscape' && fixture !== 'meadow' && fixture !== 'woodland');
   const isolateShelf = process.env.CONQUESTORIA_TERRAIN_ISOLATE_SHELF === '1';
   if (isolateShelf && (control !== candidate || requested !== 'new-world-shore' || !trace)) {
     throw new Error('Shelf isolation requires the same candidate URL on both arms, the coastal fixture and tracing');
@@ -270,9 +270,9 @@ test('#2384 captures three campaigns on the same coast and ridge', async ({ brow
   }
 });
 
-test('measure actual terrain movement frames for #2385–#2387', async ({ browser, baseURL }) => {
+test('measure actual terrain movement frames for #2385–#2388', async ({ browser, baseURL }) => {
   const scene = process.env.CONQUESTORIA_TERRAIN_MOVEMENT ?? 'meadow';
-  if (scene !== 'meadow' && scene !== 'crossing' && scene !== 'new-world-shore' && scene !== 'fish-school') throw new Error(`Unknown movement scene: ${scene}`);
+  if (scene !== 'meadow' && scene !== 'crossing' && scene !== 'new-world-shore' && scene !== 'fish-school' && scene !== 'woodland') throw new Error(`Unknown movement scene: ${scene}`);
   const candidate = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
   const control = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
   const builds = control ? [['control', control], ['candidate', candidate]] as const : [['candidate', candidate]] as const;
@@ -285,7 +285,7 @@ test('measure actual terrain movement frames for #2385–#2387', async ({ browse
   const rows = [];
   for (let sample = 0; sample < repetitions; sample++) {
     for (const [build, url] of sample % 2 === 0 ? builds : [...builds].reverse()) {
-      const stepCounts = scene === 'fish-school' ? [2, 3] as const : [1, 2] as const;
+      const stepCounts = scene === 'fish-school' || scene === 'woodland' ? [2, 3] as const : [1, 2] as const;
       for (const steps of stepCounts) {
         const phone = process.env.CONQUESTORIA_MEADOW_PHONE === '1';
         const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
@@ -341,6 +341,57 @@ test('#2387 reviews the fish school and controls in the running game', async ({ 
     } finally {
       await page.close();
     }
+  }
+});
+
+test('#2388 reviews first woodland discovery, remembered ground and reduced motion', async ({ browser, baseURL }) => {
+  const directory = process.env.CONQUESTORIA_TERRAIN_CAPTURES;
+  test.skip(!directory, 'Set CONQUESTORIA_TERRAIN_CAPTURES to save screenshots');
+  mkdirSync(directory!, { recursive: true });
+  const targetURL = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+  const mainURL = process.env.CONQUESTORIA_TERRAIN_COMPARE_URL;
+  test.setTimeout(120_000);
+  const cases: Array<{
+    name: string; phone?: boolean; close?: boolean; steps?: 2; remembered?: boolean; reduced?: boolean; baseline?: boolean;
+  }> = [
+    { name: 'before-desktop', baseline: true },
+    { name: 'before-phone', phone: true, baseline: true },
+    { name: 'deer-desktop' },
+    { name: 'deer-phone', phone: true },
+    { name: 'before-close', close: true, baseline: true },
+    { name: 'deer-close', close: true },
+    { name: 'remembered', remembered: true },
+    { name: 'short', steps: 2 },
+    { name: 'reduced-motion', reduced: true },
+  ];
+  for (const { name, phone, close, steps, remembered, reduced, baseline } of cases) {
+    if (baseline && !mainURL) continue;
+    const page = await browser.newPage({
+      viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 },
+      deviceScaleFactor: phone ? 3 : 2, hasTouch: phone, serviceWorkers: 'block',
+      reducedMotion: reduced ? 'reduce' : 'no-preference',
+    });
+    try {
+      const capture = { directory: directory!, name, close: Boolean(close), wonder: false };
+      const row = await reviewTerrainMovement(page, baseline ? mainURL! : targetURL, steps ?? 3, capture, 'woodland', undefined,
+        { remembered, expected: !remembered && !reduced && !baseline && !steps, inspect: name === 'deer-desktop' });
+      expect([row.idlePaints, row.idleRaf], name).toEqual([0, 0]);
+    } finally {
+      await page.close();
+    }
+  }
+});
+
+test('#2388 reloads a named save after woodland discovery', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2,
+    reducedMotion: 'no-preference', serviceWorkers: 'block',
+  });
+  try {
+    const url = process.env.CONQUESTORIA_PERF_BASE_URL ?? baseURL!;
+    await reviewTerrainMovement(page, url, 3, undefined, 'woodland', undefined, { expected: true, reopen: true });
+  } finally {
+    await page.close();
   }
 });
 

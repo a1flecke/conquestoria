@@ -269,6 +269,10 @@ function roadSegmentMayTouchAmbientRegions(
   );
 }
 
+export function hasVisibleTerrainResource(resource: string, viewerTechs: ReadonlySet<string>): boolean {
+  return viewerTechs.has(RESOURCE_TECH[resource] ?? '');
+}
+
 /** A pair of rooted tufts briefly bending as the scout moves through the meadow. */
 export function drawMeadowGust(
   ctx: CanvasRenderingContext2D, x: number, y: number, size: number, progress: number,
@@ -763,7 +767,7 @@ function drawHex(
   // (the player remembers what they saw). Tech gate still applies.
   // Suppressed on wonder tiles — the wonder landmark visual takes priority and
   // the resource is accessible via the inspection panel tap.
-  if (tile.resource && !tile.wonder && viewerTechs.has(RESOURCE_TECH[tile.resource] ?? '')) {
+  if (tile.resource && !tile.wonder && hasVisibleTerrainResource(tile.resource, viewerTechs)) {
     const icon = RESOURCE_ICONS[tile.resource] ?? '◆';
     // Corner layout when a completed improvement OR a village glyph will occupy the center
     const needsCornerLayout =

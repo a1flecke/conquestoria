@@ -31,7 +31,7 @@ interface PaintSample {
   inputToPaint?: number;
 }
 
-export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley' | 'worked-landscape' | 'meadow';
+export type TerrainFixture = 'wrapped' | 'regional' | 'crossing' | 'new-world-shore' | 'geographic-river' | 'valley' | 'worked-landscape' | 'meadow' | 'woodland';
 type GeographicReview = {
   script: GeographicMapScript;
   size: 'small' | 'medium' | 'large';
@@ -176,6 +176,51 @@ async function buildMeadowReview(withWonder = false): Promise<MovementFixture> {
     return { save: JSON.stringify(state), id: startingUnit.id, start, targets, landmarks: targets, wrapWidth: 0 };
   }
   throw new Error('No open three-tile meadow in Large Old World');
+}
+
+async function buildWoodlandReview(remembered = false, portrait = false): Promise<MovementFixture> {
+  await preloadGeoMapData('old-world');
+  const state = createNewGame({
+    civType: 'rome', seed: 'terrain-woodland-2388', mapSize: 'large', mapScript: 'old-world',
+    opponentCount: 2, gameTitle: 'Terrain diagnostic: woodland discovery',
+  });
+  const { map } = state;
+  const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+  const open = (coord: HexCoord) => {
+    const tile = map.tiles[hexKey(coord)];
+    return tile && (tile.terrain === 'grassland' || tile.terrain === 'plains')
+      && !tile.hasRiver && !tile.wonder && !tile.owner && !tile.resource && !occupied.has(hexKey(coord));
+  };
+  for (const { coord: start } of Object.values(map.tiles)) {
+    if (start.q < 6 || start.q > map.width - 7 || start.r < 6 || start.r > map.height - 7) continue;
+    const targets = [1, 2, 3].map(offset => portrait
+      ? { q: start.q, r: start.r + offset } : { q: start.q + offset, r: start.r });
+    const end = targets[2]!;
+    if (![start, ...targets].every(open)) continue;
+    const clearing = mapNeighbors(map, end).find(coord => open(coord) && hexDistance(start, coord) === 4 && (!portrait || coord.q === start.q)
+      && mapNeighbors(map, coord).some(trees => map.tiles[hexKey(trees)]?.terrain === 'forest'
+        && hexDistance(end, trees) <= 2));
+    if (!clearing) continue;
+    const { viewer, startingUnit, reserveSettler } = positionReviewUnit(state, 'scout', start);
+    reserveSettler.position = { q: start.q - 1, r: start.r };
+    viewer.visibility = { tiles: { ...updateVisibility(createVisibilityMap(), [startingUnit], map).visibility.tiles } };
+    const after = updateVisibility(viewer.visibility, [{ ...startingUnit, position: end }], map);
+    expect(after.newlyRevealed).toContainEqual(clearing);
+    const move = resolveUnitMoveIntent(state, startingUnit.id, end, { actor: 'player', civId: viewer.id });
+    expect(move.ok && move.command.path.length).toBe(4);
+    if (remembered) {
+      // Seed a first visit using the same visibility transition as returning
+      // from the far end of this route. Continue must preserve that knowledge.
+      viewer.visibility = { tiles: { ...updateVisibility(after.visibility, [startingUnit], map).visibility.tiles } };
+    }
+    delete state.opponentChallenge;
+    delete state.saveSchemaVersion;
+    return {
+      save: JSON.stringify(state), id: startingUnit.id, start, targets,
+      landmarks: [clearing], wrapWidth: 0,
+    };
+  }
+  throw new Error('No open scout route with a newly revealed woodland clearing');
 }
 
 async function buildGeographicReview({ script, size, situation, survey }: GeographicReview): Promise<MovementFixture> {
@@ -365,6 +410,7 @@ async function buildWorksReview(scene: WorksScene): Promise<MovementFixture> {
 
 async function terrainMovementFixture(fixture: TerrainFixture, geographic?: GeographicReview) {
   if (fixture === 'meadow') return buildMeadowReview();
+  if (fixture === 'woodland') return buildWoodlandReview();
   if (fixture === 'worked-landscape') return buildWorksReview('completed');
   if (fixture === 'valley') return buildValleyReview(false);
   if (fixture === 'geographic-river') return buildGeographicReview(geographic ?? { script: 'new-world', size: 'large' });
@@ -800,7 +846,7 @@ async function installPaintSamples(page: Page, tracePaints = false): Promise<voi
   }, tracePaints);
 }
 
-export type MovementReview = 'meadow' | 'crossing' | 'new-world-shore' | 'fish-school';
+export type MovementReview = 'meadow' | 'crossing' | 'new-world-shore' | 'fish-school' | 'woodland';
 type ReviewSteps = 1 | 2 | 3;
 
 function movementCursorKey(from: HexCoord, to: HexCoord, wrapWidth: number): string {
@@ -849,29 +895,49 @@ async function clickTerrainCapturePoint(page: Page, coord: HexCoord): Promise<vo
   await page.mouse.click(point.x, point.y);
 }
 
+async function reopenWoodlandSave(page: Page, fixture: MovementFixture, destination: HexCoord): Promise<void> {
+  const name = 'Woodland after discovery';
+  await page.getByRole('button', { name: 'Game', exact: true }).click();
+  await page.getByRole('button', { name: 'Save Game', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Save name' }).fill(name);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#save-panel')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Return to Game' }).click();
+  await page.reload();
+  const campaign = page.locator('[data-save-epic-card]').filter({ hasText: 'Terrain diagnostic: woodland discovery' });
+  await campaign.getByRole('button', { name: 'Open', exact: true }).click();
+  const slot = page.locator('[data-save-slot-card]').filter({ has: page.getByText(name, { exact: true }) });
+  await slot.getByRole('button', { name: 'Load', exact: true }).click();
+  await expect(page.locator('#game-canvas')).toBeVisible();
+  await expectMovementArrival(page, fixture, destination);
+  await inspectWork(page, fixture.landmarks![0]!, null, false, false);
+}
+
 export async function reviewTerrainMovement(
   page: Page, appUrl: string, steps: ReviewSteps,
   capture?: { directory: string; name: string; close: boolean; wonder: boolean; pointer?: boolean },
   scene: MovementReview = 'meadow',
   fishReview?: { fog?: boolean; inspect?: boolean; expected: boolean },
+  deerReview?: { remembered?: boolean; expected: boolean; inspect?: boolean; reopen?: boolean },
 ) {
-  const fixture = scene === 'meadow' ? await buildMeadowReview(capture?.wonder)
+  const fixture = scene === 'woodland' ? await buildWoodlandReview(deerReview?.remembered, (page.viewportSize()?.width ?? 0) < 480)
+    : scene === 'meadow' ? await buildMeadowReview(capture?.wonder)
     : await buildMovementFixture(scene === 'fish-school' ? 'new-world-shore' : scene, true, false,
       scene === 'fish-school' ? fishReview ?? {} : undefined);
   if (scene === 'fish-school') fixture.landmarks = [fixture.shore!, fixture.targets[2]!];
-  await installIdleCampaignFixture(page, { fixtureText: fixture.save });
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save, seedOnce: deerReview?.reopen });
   await installPaintSamples(page);
-  if (fishReview) {
-    await page.addInitScript(() => {
+  if (fishReview || deerReview) {
+    await page.addInitScript((color) => {
       const fill = CanvasRenderingContext2D.prototype.fill;
-      Reflect.set(window, '__terrainFishPaints', 0);
+      Reflect.set(window, '__terrainWildlifePaints', 0);
       CanvasRenderingContext2D.prototype.fill = function (...args: unknown[]) {
-        if (this.canvas.id === 'game-canvas' && this.fillStyle === '#174c59') {
-          Reflect.set(window, '__terrainFishPaints', Reflect.get(window, '__terrainFishPaints') + 1);
+        if (this.canvas.id === 'game-canvas' && this.fillStyle === color) {
+          Reflect.set(window, '__terrainWildlifePaints', Reflect.get(window, '__terrainWildlifePaints') + 1);
         }
         Reflect.apply(fill, this, args);
       };
-    });
+    }, deerReview ? '#8a5537' : '#174c59');
   }
   await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
   await verifyMovementStartInFrame(page, fixture);
@@ -879,7 +945,10 @@ export async function reviewTerrainMovement(
   if (capture?.close) {
     const focus = await workScreenPoint(page, fixture.start);
     await page.mouse.move(focus.x, focus.y);
-    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
+    // The canvas is narrower than the desktop viewport when the side panel
+    // is open. Leave room for the entire four-hex approach and the deer.
+    const zoomSteps = scene === 'woodland' ? 6 : 12;
+    for (let i = 0; i < zoomSteps; i++) await page.mouse.wheel(0, -100);
     await verifyMovementStartInFrame(page, fixture);
   }
   const target = fixture.targets[steps - 1]!;
@@ -909,7 +978,7 @@ export async function reviewTerrainMovement(
         const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
         Reflect.set(window, '__terrainMovementFrame', canvas?.toDataURL());
       });
-    }, { afterMs: scene === 'fish-school' && steps === 3 ? 210 : 105,
+    }, { afterMs: scene === 'woodland' && steps === 3 ? 300 : scene === 'fish-school' && steps === 3 ? 210 : 105,
       reduced: await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches) });
   }
   const before = await readPaintCounts(page);
@@ -930,8 +999,30 @@ export async function reviewTerrainMovement(
   await page.waitForTimeout(500);
   const idle = await readPaintCounts(page);
   const idlePaints = idle.count - after.count;
+  if (deerReview) {
+    const deerPaints = () => page.evaluate(() => Reflect.get(window, '__terrainWildlifePaints') as number);
+    const count = await deerPaints();
+    expect(count > 0).toBe(deerReview.expected);
+    const clearing = fixture.landmarks![0]!;
+    if (deerReview.inspect) {
+      await inspectWork(page, clearing, null, false, false);
+      await inspectWork(page, clearing, null, false, false);
+    }
+    const input = await page.context().newCDPSession(page);
+    try {
+      await driveMap(page, input);
+      await driveMap(page, input);
+    } finally {
+      await input.detach();
+    }
+    expect(await deerPaints()).toBe(count);
+    if (deerReview.reopen) {
+      await reopenWoodlandSave(page, fixture, target);
+      expect(await deerPaints()).toBe(0);
+    }
+  }
   if (fishReview) {
-    const fishPaints = () => page.evaluate(() => Reflect.get(window, '__terrainFishPaints') as number);
+    const fishPaints = () => page.evaluate(() => Reflect.get(window, '__terrainWildlifePaints') as number);
     const count = await fishPaints();
     if (fishReview.expected) expect(count).toBeGreaterThan(0);
     else expect(count).toBe(0);

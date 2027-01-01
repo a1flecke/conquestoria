@@ -83,6 +83,7 @@ function createCanvas(rect = { width: 320, height: 240 }): HTMLCanvasElement {
     restore: vi.fn(),
     setTransform: vi.fn(),
     scale: vi.fn(),
+    translate: vi.fn(),
     setLineDash: vi.fn(),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
@@ -584,6 +585,85 @@ describe('render-loop animation completion (#1439 characterization)', () => {
     loop.camera.centerOn(from);
     runNextFrame();
     expect(fish).toHaveBeenCalledTimes(eligible ? 3 : 0);
+    loop.dispose();
+    now.mockRestore();
+  });
+
+  it.each([
+    'first reveal', 'revisit', 'short move', 'fogged woodland', 'livestock', 'hidden livestock', 'improvement', 'lair',
+    'occupied', 'pan', 'handoff', 'cancel', 'reduced motion',
+  ] as const)('shows a deer only during an eligible woodland discovery (%s)', (scene) => {
+    const now = vi.spyOn(performance, 'now').mockReturnValue(0);
+    const media = createMediaQueryController();
+    (globals.window as { matchMedia?: unknown }).matchMedia = media.matchMedia;
+    const canvas = createCanvas();
+    const context = canvas.getContext('2d')!;
+    const deer = vi.fn();
+    vi.mocked(context.fill).mockImplementation(() => {
+      if (context.fillStyle === '#8a5537') deer();
+    });
+    const loop = new RenderLoop(canvas);
+    const path = [0, 1, 2, 3].map(q => ({ q, r: 1 }));
+    const clearing = { q: 3, r: 0 };
+    const trees = { q: 4, r: 0 };
+    const scout = { id: 'scout', type: 'scout', owner: 'player', position: path[3]! } as Unit;
+    const units = scene === 'occupied'
+      ? { scout, guard: { ...scout, id: 'guard', health: 100, position: clearing } } : { scout };
+    const base = minimalState({ units });
+    const player = base.civilizations.player!;
+    const clearingTile = {
+      coord: clearing, terrain: 'plains', elevation: 'lowland', owner: null,
+      resource: scene.endsWith('livestock') ? 'sheep' : null,
+      improvement: scene === 'improvement' ? 'farm' : 'none',
+      improvementTurnsLeft: 0, hasRiver: false, wonder: null,
+    } as const;
+    const state: GameState = {
+      ...base,
+      map: { ...base.map, tiles: {
+        '3,0': clearingTile,
+        '4,0': { ...clearingTile, coord: trees, terrain: 'forest', resource: null, improvement: 'none' },
+      } },
+      ...(scene === 'lair' ? { beasts: { mode: 'calm', sightingsByCiv: {}, lairs: {
+        den: { id: 'den', beastId: 'dire_wolf', status: 'dormant', position: clearing, strength: 0, unitIds: [] },
+      } } } : {}),
+      civilizations: { player: { ...player, techState: { ...player.techState,
+        completed: scene === 'livestock' ? ['animal-husbandry'] : [],
+      }, visibility: { tiles: {
+        ...player.visibility.tiles,
+        '0,1': 'visible', '1,1': 'visible', '2,1': 'visible', '3,1': 'visible',
+        '3,0': 'visible', '4,0': scene === 'fogged woodland' ? 'fog' : 'visible',
+      } } } },
+    };
+    loop.setGameState(state);
+    loop.camera.centerOn(path[1]!);
+    loop.start();
+    if (scene === 'reduced motion') {
+      media.setMatches('prefers-reduced-motion', true);
+      media.emit('prefers-reduced-motion');
+    }
+    loop.animateUnitMove(scout, scene === 'short move' ? path.slice(1) : path, undefined,
+      scene === 'revisit' ? [] : [clearing]);
+    now.mockReturnValue(290);
+    runNextFrame();
+    const eligible = ['first reveal', 'hidden livestock', 'pan', 'handoff', 'cancel'].includes(scene);
+    expect(deer).toHaveBeenCalledTimes(Number(eligible));
+
+    if (scene === 'pan') loop.camera.centerOn(clearing);
+    if (scene === 'handoff') loop.setGameState({ ...state, currentPlayer: 'other' });
+    if (scene === 'cancel') loop.animateUnitMove(scout, [path[3]!]);
+    if (scene === 'pan' || scene === 'handoff' || scene === 'cancel') {
+      now.mockReturnValue(320);
+      runNextFrame();
+      expect(deer).toHaveBeenCalledTimes(1);
+    }
+    now.mockReturnValue(660);
+    if (scheduledFrames.length) runNextFrame();
+    expect(loop.hasMovingUnit(scout.id)).toBe(false);
+    expect(scheduledFrames).toHaveLength(0);
+    loop.camera.centerOn(clearing);
+    loop.camera.centerOn(path[1]!);
+    runNextFrame();
+    expect(deer).toHaveBeenCalledTimes(Number(eligible));
     loop.dispose();
     now.mockRestore();
   });

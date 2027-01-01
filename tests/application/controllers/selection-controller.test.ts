@@ -346,6 +346,7 @@ describe('SelectionController', () => {
         path: [{ q: 0, r: 0 }, { q: 1, r: 0 }],
         state: deps.session.getState(),
         events: [],
+        revealedTiles: [{ q: 2, r: 0 }],
       } as unknown as ExecuteUnitMoveResult;
 
       const callOrder: string[] = [];
@@ -356,7 +357,9 @@ describe('SelectionController', () => {
 
       expect(result).toBe(moveResult);
       expect(ceremonies.beginDeferredAction).toHaveBeenCalledTimes(1);
-      expect(deps.renderLoop.animateUnitMove).toHaveBeenCalledTimes(1);
+      expect(deps.renderLoop.animateUnitMove).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ id: 'u1' }), moveResult.path, expect.any(Function), moveResult.revealedTiles,
+      );
       expect(callOrder).toEqual(['begin', 'animate']);
       vi.runOnlyPendingTimers();
     } finally {
