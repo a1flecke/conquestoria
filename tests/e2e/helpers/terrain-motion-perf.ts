@@ -20,6 +20,7 @@ import { getMovementStepCost } from '@/domain/units/movement-cost.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { resolveUnitMoveIntent } from '@/domain/units/movement-validation.queries';
 import { getTileYield } from '@/domain/cities/tile-yield.queries';
+import { foundCity } from '@/domain/cities';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
 import { clickVisibleHex } from './canvas-interaction';
 import { rendererRssMb } from './campaign-start-perf';
@@ -38,7 +39,7 @@ type GeographicReview = {
   situation?: 'move' | 'battle' | 'adjacent-battle' | 'fog';
   survey?: 'north' | 'south';
 };
-type MovementFixture = {
+export type MovementFixture = {
   save: string;
   id: string;
   start: HexCoord;
@@ -49,7 +50,7 @@ type MovementFixture = {
   landmarks?: readonly HexCoord[];
 };
 
-async function buildMovementFixture(
+export async function buildMovementFixture(
   fixture: 'crossing' | 'new-world-shore', waterAccent = false, withWonder = false,
   fishReview?: { fog?: boolean; inspect?: boolean },
 ): Promise<MovementFixture> {
@@ -147,7 +148,7 @@ function positionReviewUnit(state: ReturnType<typeof createNewGame>, type: 'scou
   return { viewer, startingUnit, reserveSettler };
 }
 
-async function buildMeadowReview(withWonder = false): Promise<MovementFixture> {
+export async function buildMeadowReview(withWonder = false): Promise<MovementFixture> {
   await preloadGeoMapData('old-world');
   const state = createNewGame({
     civType: 'rome', seed: 'terrain-meadow-2385', mapSize: 'large', mapScript: 'old-world',
@@ -178,7 +179,7 @@ async function buildMeadowReview(withWonder = false): Promise<MovementFixture> {
   throw new Error('No open three-tile meadow in Large Old World');
 }
 
-async function buildWoodlandReview(remembered = false, portrait = false): Promise<MovementFixture> {
+export async function buildWoodlandReview(remembered = false, portrait = false): Promise<MovementFixture> {
   await preloadGeoMapData('old-world');
   const state = createNewGame({
     civType: 'rome', seed: 'terrain-woodland-2388', mapSize: 'large', mapScript: 'old-world',
@@ -223,7 +224,7 @@ async function buildWoodlandReview(remembered = false, portrait = false): Promis
   throw new Error('No open scout route with a newly revealed woodland clearing');
 }
 
-async function buildGeographicReview({ script, size, situation, survey }: GeographicReview): Promise<MovementFixture> {
+export async function buildGeographicReview({ script, size, situation, survey }: GeographicReview): Promise<MovementFixture> {
   await preloadGeoMapData(script);
   const state = createNewGame({
     civType: 'rome', seed: 'terrain-geographic-river-2381', mapSize: size, mapScript: script,
@@ -365,7 +366,7 @@ function completeReviewWork(state: WorkingState, coord: HexCoord, action: Worker
   return completed;
 }
 
-async function buildWorksReview(scene: WorksScene): Promise<MovementFixture> {
+export async function buildWorksReview(scene: WorksScene, developed = false): Promise<MovementFixture> {
   await preloadGeoMapData('earth');
   let state = createNewGame({
     civType: 'rome', seed: 'terrain-works-2383', mapSize: 'large', mapScript: 'earth',
@@ -399,6 +400,18 @@ async function buildWorksReview(scene: WorksScene): Promise<MovementFixture> {
       tile(WORKS.mill).improvement = 'lumber_camp';
       tile(WORKS.mill).hasRoad = false;
     }
+  }
+  if (developed) {
+    const position = { q: 40, r: 14 };
+    expect(tile(position).terrain).toBe("forest");
+    const city = foundCity(viewer.id, position, state.map, state.idCounters, { civType: 'rome' });
+    city.name = 'Millhaven';
+    city.population = 5;
+    city.maturity = 'town';
+    city.buildings = ['granary'];
+    state.cities[city.id] = city;
+    owned(state.civilizations, viewer.id).cities.push(city.id);
+    owned(state.map.tiles, hexKey(position)).owner = viewer.id;
   }
   delete state.opponentChallenge;
   delete state.saveSchemaVersion;
@@ -436,12 +449,41 @@ function largeWrappedCampaign(): string {
   return JSON.stringify(state);
 }
 
+export function buildWrappedMovementReview(): MovementFixture {
+  const state = createNewGame({
+    civType: 'rome', seed: 'terrain-motion-1918', mapSize: 'large',
+    opponentCount: 4, gameTitle: 'Terrain diagnostic: wrapped crossing',
+  });
+  const { map } = state;
+  expect(map.wrapsHorizontally).toBe(true);
+  const occupied = new Set(Object.values(state.units).map(unit => hexKey(unit.position)));
+  const open = (coord: HexCoord) => {
+    const tile = map.tiles[hexKey(coord)];
+    return tile && ['grassland', 'plains'].includes(tile.terrain) && !occupied.has(hexKey(coord));
+  };
+  for (const { coord: start } of Object.values(map.tiles)) {
+    if (start.q !== 0 || !open(start)) continue;
+    const target = mapNeighbors(map, start).find(next => next.q === map.width - 1 && open(next));
+    if (!target) continue;
+    const { viewer, startingUnit } = positionReviewUnit(state, 'scout', start);
+    for (const key of Object.keys(map.tiles)) owned(viewer, 'visibility').tiles[key] = 'visible';
+    delete state.opponentChallenge;
+    delete state.saveSchemaVersion;
+    return { save: JSON.stringify(state), id: startingUnit.id, start, targets: [target], wrapWidth: map.width };
+  }
+  throw new Error('Expected a walkable horizontal wrap seam');
+}
+
 async function verifyMovementStartInFrame(page: Page, fixture: MovementFixture) {
   const references = fixture.landmarks ?? (fixture.longRiver ? [fixture.longRiver.from, fixture.longRiver.to]
     : [fixture.shore ?? fixture.targets[0]!]);
   const { hexSize } = new Camera();
   const points = { start: hexToPixel(fixture.start, hexSize),
-    landmarks: references.map(reference => hexToPixel(reference, hexSize)) };
+    landmarks: references.map(reference => {
+      const width = fixture.wrapWidth;
+      const q = width > 0 ? reference.q - Math.round((reference.q - fixture.start.q) / width) * width : reference.q;
+      return hexToPixel({ ...reference, q }, hexSize);
+    }) };
   await expect.poll(() => page.evaluate(({ points, id }) => {
     const overlay = document.querySelector<HTMLElement>('#sprite-overlay');
     const canvas = document.querySelector('#game-canvas')?.getBoundingClientRect();
@@ -588,6 +630,7 @@ async function workScreenPoint(page: Page, coord: HexCoord): Promise<{ x: number
 
 async function inspectWork(
   page: Page, coord: HexCoord, improvement: RegExp | null, hasRoad: boolean, fog: boolean, path?: string,
+  resource?: { terrain: string; name: string | null },
 ): Promise<void> {
   const point = await workScreenPoint(page, coord);
   expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, point)).toBe('game-canvas');
@@ -616,9 +659,45 @@ async function inspectWork(
   if (hasRoad) await expect(road).toContainText('Built');
   else await expect(road).toHaveCount(0);
   if (fog) await expect(panel).toContainText('Last seen information only');
+  if (resource) {
+    await expect(panel.locator('[data-territory-inspection-line="terrain"]')).toHaveText(`Terrain: ${resource.terrain}`);
+    const line = panel.locator('[data-territory-inspection-line="resource"]');
+    if (resource.name) await expect(line).toContainText(resource.name);
+    else await expect(line).toHaveCount(0);
+  }
   if (path) await page.screenshot({ path, scale: 'css' });
   await panel.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(panel).toHaveCount(0);
+}
+
+export async function reviewWorkedPlaytest(
+  page: Page, appUrl: string, fixture: MovementFixture, capture?: { directory: string; name: string },
+) {
+  await installIdleCampaignFixture(page, { fixtureText: fixture.save });
+  await installPaintSamples(page);
+  await continueCrowdedCampaign(page, appUrl, { hasRequiredChoice: false });
+  await expect.poll(async () => (await readSpriteLoads(page)).outstanding).toBe(0);
+  const requiredChoices = page.locator("#required-choice-panel");
+  await requiredChoices.getByRole("button", { name: "Back to map" }).click();
+  await expect(requiredChoices).toBeHidden();
+  await verifyMovementStartInFrame(page, fixture);
+  const screenshot = (stage: string) => capture
+    ? page.screenshot({ path: join(capture.directory, `${capture.name}-${stage}.png`), scale: 'css' })
+    : undefined;
+  await screenshot('range');
+  await inspectWork(page, WORKS.mill, /watermill/i, true, false,
+    capture && join(capture.directory, `${capture.name}-during.png`));
+  await inspectWork(page, WORKS.mill, /watermill/i, true, false);
+  await inspectWork(page, WORKS.farm, /farm/i, false, false);
+  await screenshot('arrival');
+  await page.waitForTimeout(500); // Let inspection close paints settle before measuring idle.
+  const before = await readPaintCounts(page);
+  await page.waitForTimeout(500);
+  const after = await readPaintCounts(page);
+  return {
+    start: fixture.start, idlePaints: after.count - before.count,
+    idleRaf: after.raf - before.raf, idleAmbient: after.ambient - before.ambient,
+  };
 }
 
 export async function captureWorks(
@@ -919,11 +998,12 @@ export async function reviewTerrainMovement(
   scene: MovementReview = 'meadow',
   fishReview?: { fog?: boolean; inspect?: boolean; expected: boolean },
   deerReview?: { remembered?: boolean; expected: boolean; inspect?: boolean; reopen?: boolean },
+  playtest?: { fixture: MovementFixture; inspectCoast?: boolean },
 ) {
-  const fixture = scene === 'woodland' ? await buildWoodlandReview(deerReview?.remembered, (page.viewportSize()?.width ?? 0) < 480)
+  const fixture = playtest?.fixture ?? (scene === 'woodland' ? await buildWoodlandReview(deerReview?.remembered, (page.viewportSize()?.width ?? 0) < 480)
     : scene === 'meadow' ? await buildMeadowReview(capture?.wonder)
     : await buildMovementFixture(scene === 'fish-school' ? 'new-world-shore' : scene, true, false,
-      scene === 'fish-school' ? fishReview ?? {} : undefined);
+      scene === 'fish-school' ? fishReview ?? {} : undefined));
   if (scene === 'fish-school') fixture.landmarks = [fixture.shore!, fixture.targets[2]!];
   await installIdleCampaignFixture(page, { fixtureText: fixture.save, seedOnce: deerReview?.reopen });
   await installPaintSamples(page);
@@ -983,9 +1063,11 @@ export async function reviewTerrainMovement(
   }
   const before = await readPaintCounts(page);
   await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
+  const inputStarted = performance.now();
   if (capture?.pointer) await clickTerrainCapturePoint(page, target);
   else await page.keyboard.press('Enter');
   await expectMovementArrival(page, fixture, target);
+  const inputToArrivalMs = performance.now() - inputStarted;
   if (capture) {
     const frame = await page.evaluate(() => Reflect.get(window, '__terrainMovementFrame') as string | undefined);
     if (!frame) throw new Error('No movement paint was captured');
@@ -999,6 +1081,11 @@ export async function reviewTerrainMovement(
   await page.waitForTimeout(500);
   const idle = await readPaintCounts(page);
   const idlePaints = idle.count - after.count;
+  if (playtest?.inspectCoast) {
+    await inspectWork(page, fixture.start, null, false, false, undefined, { terrain: 'Coast', name: null });
+    await inspectWork(page, fixture.start, null, false, false, undefined, { terrain: 'Coast', name: null });
+    await inspectWork(page, { q: 51, r: 47 }, null, false, false, undefined, { terrain: 'Mountain', name: 'Stone' });
+  }
   if (deerReview) {
     const deerPaints = () => page.evaluate(() => Reflect.get(window, '__terrainWildlifePaints') as number);
     const count = await deerPaints();
@@ -1064,7 +1151,7 @@ export async function reviewTerrainMovement(
     }
   }
   return {
-    steps, start: fixture.start, target, paints: after.count - before.count, raf: after.raf - before.raf,
+    steps, start: fixture.start, target, inputToArrivalMs, paints: after.count - before.count, raf: after.raf - before.raf,
     idlePaints, idleRaf: idle.raf - after.raf, idleAmbient: idle.ambient - after.ambient,
     p95PaintMs: p95(timings.map(sample => sample.duration)),
     p95FrameGapMs: timings.length > 1
