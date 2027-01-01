@@ -53,11 +53,12 @@ export type MovementFixture = {
 export async function buildMovementFixture(
   fixture: 'crossing' | 'new-world-shore', waterAccent = false, withWonder = false,
   fishReview?: { fog?: boolean; inspect?: boolean },
+  seed = `terrain-${fixture}-2378`,
 ): Promise<MovementFixture> {
   const coastal = fixture === 'new-world-shore';
   if (coastal) await preloadGeoMapData('new-world');
   const state = createNewGame({
-    civType: 'rome', seed: `terrain-${fixture}-2378`, mapSize: 'large',
+    civType: 'rome', seed, mapSize: 'large',
     mapScript: coastal ? 'new-world' : 'procedural', opponentCount: 2,
     gameTitle: `Terrain diagnostic: ${fixture}`,
   });
@@ -619,7 +620,7 @@ export async function captureRegionalTerrain(
   await captureTerrain(page, directory, `${name}-reopened`, focus);
 }
 
-async function workScreenPoint(page: Page, coord: HexCoord): Promise<{ x: number; y: number }> {
+export async function workScreenPoint(page: Page, coord: HexCoord): Promise<{ x: number; y: number }> {
   return page.locator('#sprite-overlay').evaluate((overlay, world) => {
     const transform = new DOMMatrixReadOnly(getComputedStyle(overlay).transform);
     const origin = overlay.getBoundingClientRect();
@@ -994,7 +995,12 @@ async function reopenWoodlandSave(page: Page, fixture: MovementFixture, destinat
 
 export async function reviewTerrainMovement(
   page: Page, appUrl: string, steps: ReviewSteps,
-  capture?: { directory: string; name: string; close: boolean; wonder: boolean; pointer?: boolean },
+  capture?: {
+    directory: string; name: string; close: boolean; wonder: boolean; pointer?: boolean;
+    reviewRange?: (page: Page) => Promise<void>;
+    movementReferences?: readonly HexCoord[];
+    closeSteps?: number;
+  },
   scene: MovementReview = 'meadow',
   fishReview?: { fog?: boolean; inspect?: boolean; expected: boolean },
   deerReview?: { remembered?: boolean; expected: boolean; inspect?: boolean; reopen?: boolean },
@@ -1027,7 +1033,7 @@ export async function reviewTerrainMovement(
     await page.mouse.move(focus.x, focus.y);
     // The canvas is narrower than the desktop viewport when the side panel
     // is open. Leave room for the entire four-hex approach and the deer.
-    const zoomSteps = scene === 'woodland' ? 6 : 12;
+    const zoomSteps = capture.closeSteps ?? (scene === 'woodland' ? 6 : 12);
     for (let i = 0; i < zoomSteps; i++) await page.mouse.wheel(0, -100);
     await verifyMovementStartInFrame(page, fixture);
   }
@@ -1040,8 +1046,9 @@ export async function reviewTerrainMovement(
   }
   await page.waitForTimeout(350); // Let selection and cursor paints settle before sampling the move.
   if (capture) {
+    await capture.reviewRange?.(page);
     await page.screenshot({ path: join(capture.directory, `${capture.name}-range.png`), scale: 'css' });
-    await page.evaluate(({ afterMs, reduced }) => {
+    await page.evaluate(({ afterMs, reduced, references }) => {
       // A single readback in visual runs only. Capture the actual canvas after a
       // movement paint at the requested point in the existing frame chain.
       const schedule = window.requestAnimationFrame.bind(window);
@@ -1057,9 +1064,24 @@ export async function reviewTerrainMovement(
         window.requestAnimationFrame = schedule;
         const canvas = document.querySelector<HTMLCanvasElement>('#game-canvas');
         Reflect.set(window, '__terrainMovementFrame', canvas?.toDataURL());
+        if (canvas && references.length) {
+          const overlay = document.querySelector('#sprite-overlay')!;
+          const origin = overlay.getBoundingClientRect();
+          const bounds = canvas.getBoundingClientRect();
+          const transform = new DOMMatrixReadOnly(getComputedStyle(overlay).transform);
+          const points = references.map(world => {
+            const point = transform.transformPoint(world);
+            return {
+              x: (point.x + origin.x - transform.e - bounds.x) / bounds.width,
+              y: (point.y + origin.y - transform.f - bounds.y) / bounds.height,
+            };
+          });
+          Reflect.set(window, '__terrainMovementReferences', points);
+        }
       });
     }, { afterMs: scene === 'woodland' && steps === 3 ? 300 : scene === 'fish-school' && steps === 3 ? 210 : 105,
-      reduced: await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches) });
+      reduced: await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches),
+      references: (capture.movementReferences ?? []).map(coord => hexToPixel(coord, new Camera().hexSize)) });
   }
   const before = await readPaintCounts(page);
   await page.evaluate(() => { Reflect.get(window, '__terrainMotionSamples').length = 0; });
@@ -1073,6 +1095,10 @@ export async function reviewTerrainMovement(
     if (!frame) throw new Error('No movement paint was captured');
     writeFileSync(join(capture.directory, `${capture.name}-during.png`),
       Buffer.from(frame.slice('data:image/png;base64,'.length), 'base64'));
+    if (capture.movementReferences?.length) {
+      const points = await page.evaluate(() => Reflect.get(window, '__terrainMovementReferences'));
+      writeFileSync(join(capture.directory, `${capture.name}-references.json`), JSON.stringify(points));
+    }
     await page.screenshot({ path: join(capture.directory, `${capture.name}-arrival.png`), scale: 'css' });
   }
   await page.waitForTimeout(900); // Cover the move's terminal paint and selection-controller follow-up.
