@@ -4,6 +4,20 @@ import { hexKey, hexToPixel, wrapHexCoord } from '@/kernel/hex-utils';
 import type { Camera } from '@/application/view-models/camera';
 import type { PaintBounds } from './paint-clock';
 
+/** Screen centers of the hex copies in the camera's visible range. */
+export function getHexViewportCopies(
+  map: { wrapsHorizontally?: boolean; width: number }, camera: Camera, coord: HexCoord,
+): Array<{ x: number; y: number }> {
+  const coords = map.wrapsHorizontally ? getHorizontalWrapRenderCoords(coord, map.width, camera) : [coord];
+  const copies: Array<{ x: number; y: number }> = [];
+  for (const copy of coords) {
+    if (!camera.isHexVisible(copy)) continue;
+    const pixel = hexToPixel(copy, camera.hexSize);
+    copies.push(camera.worldToScreen(pixel.x, pixel.y));
+  }
+  return copies;
+}
+
 /**
  * Pick the render copy of `to` (canonical, or a ±mapWidth ghost) nearest to
  * `from`, so a segment crossing the horizontal wrap seam draws as a short

@@ -8,7 +8,7 @@ import type { WorldPressurePresentation } from '@/systems/world-pressure-present
 import type { LoyaltyPressurePresentation } from '@/systems/loyalty-pressure-presentation';
 import type { ReligionBadgePresentation } from '@/systems/religion-badge-presentation';
 import { Camera } from '@/application/view-models/camera';
-import { getHorizontalWrapRenderCoords } from './wrap-rendering';
+import { getHexViewportCopies, getHorizontalWrapRenderCoords } from './wrap-rendering';
 import { LOD_SPRITE_ZOOM_THRESHOLD } from './sprites/sprite-system';
 import {
   getLegendaryWonderMapEntries,
@@ -90,15 +90,7 @@ export function getVisibleHexViewportCopies(
   coord: HexCoord,
 ): Array<{ x: number; y: number }> {
   if (!state.civilizations[viewerId]?.visibility) return [];
-  const renderCoords = state.map.wrapsHorizontally
-    ? getHorizontalWrapRenderCoords(coord, state.map.width, camera)
-    : [coord];
-  return renderCoords
-    .filter(copy => camera.isHexVisible(copy))
-    .map(copy => {
-      const pixel = hexToPixel(copy, camera.hexSize);
-      return camera.worldToScreen(pixel.x, pixel.y);
-    });
+  return getHexViewportCopies(state.map, camera, coord);
 }
 
 /**

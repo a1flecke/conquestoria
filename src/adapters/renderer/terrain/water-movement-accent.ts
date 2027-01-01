@@ -14,8 +14,8 @@ export function hasFishSchoolClearance(map: GameMap, visibility: VisibilityMap, 
       && map.tiles[hexKey(coord)]?.wonder);
 }
 
-export interface WaterMovementAccent {
-  kind: 'river' | 'shore' | 'fish';
+export interface WaterMovementAccent<Kind extends 'river' | 'shore' | 'fish' = 'river' | 'shore' | 'fish'> {
+  kind: Kind;
   otherSide: HexCoord;
   dx: number;
   dy: number;
@@ -48,7 +48,7 @@ export function isLiveWaterAccent(
 
 export function selectRiverRipple(
   map: GameMap, visibility: VisibilityMap, from: HexCoord, to: HexCoord,
-): WaterMovementAccent | undefined {
+): WaterMovementAccent<'river'> | undefined {
   if (!quietLiveTile(map, visibility, from)?.hasRiver || !quietLiveTile(map, visibility, to)?.hasRiver) return;
   const reflection = riverReflectionAtCrossing(map, from, to);
   if (reflection) return { kind: 'river', otherSide: to, ...reflection };
@@ -56,7 +56,7 @@ export function selectRiverRipple(
 
 export function selectShoreCrest(
   map: GameMap, visibility: VisibilityMap, from: HexCoord, to: HexCoord,
-): WaterMovementAccent | undefined {
+): WaterMovementAccent<'shore'> | undefined {
   if (quietLiveTile(map, visibility, from)?.terrain !== 'coast' ||
     !quietLiveTile(map, visibility, to)) return;
   for (const { neighbor, direction } of mapNeighborEdges(map, from)) {
