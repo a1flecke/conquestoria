@@ -1268,7 +1268,7 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/domain/units/index.ts': 're-exports both; importers are listed here with their own reasons',
     'src/systems/unit-production-completion.ts': 'trained units through findCityUnitSpawnTile (city centre, then a legal neighbour)',
     'src/domain/units/villages.commands.ts': 'a village gift on the tile its own visitor stands on; village raiders through the barbarian blocker set',
-    'src/engine/setup/scenario-steps/unit-step.ts': 'dev-only scenario seeding, validated by the scenario loader',
+    'src/engine/setup/scenario-steps/unit-step.ts': 'shared scenario seeding; authored starts validate placements through isLegalSpawnTile after each step',
   };
 
   it('lists exactly the modules that call createUnit or createUnitForCiv', () => {

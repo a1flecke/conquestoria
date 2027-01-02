@@ -34,6 +34,88 @@ const soloBase: ScenarioDefinition['base'] = {
   config: { civType: 'generic', mapSize: 'small', opponentCount: 1, gameTitle: 'Determinism Check' },
 };
 
+describe('authored scenario starts (#2332 S3)', () => {
+  const city = { q: 4, r: 4 };
+  const defender = { q: 5, r: 4 };
+  const rival = { q: 16, r: 10 };
+  const definition: ScenarioDefinition = {
+    name: 'authored-start',
+    description: 'A city defended by a scout faces a rival settler across the map.',
+    seed: 'authored-start',
+    base: soloBase,
+    steps: [
+      { kind: 'clear-starting-units' },
+      { kind: 'terrain-region', min: city, max: { q: 5, r: 5 }, terrain: 'plains' },
+      { kind: 'terrain', position: rival, terrain: 'plains' },
+      { kind: 'city', civId: 'player', position: city },
+      { kind: 'unit', civId: 'player', type: 'scout', position: defender },
+      { kind: 'unit', civId: 'ai-1', type: 'settler', position: rival },
+    ],
+  };
+
+  it('replaces starting units and their map knowledge with the deterministic authored position', () => {
+    const generated = buildScenario({ ...definition, steps: [] });
+    const state = buildScenario(definition);
+    const player = fixtureValue(state.civilizations.player);
+    const opponent = fixtureValue(state.civilizations['ai-1']);
+    expect([...player.units, ...opponent.units].map(id => state.units[id])).toEqual([
+      expect.objectContaining({ owner: 'player', type: 'scout', position: defender }),
+      expect.objectContaining({ owner: 'ai-1', type: 'settler', position: rival }),
+    ]);
+    expect(player.units).toHaveLength(1);
+    expect(opponent.units).toHaveLength(1);
+    for (const civ of Object.values(generated.civilizations)) {
+      expect(civ.units.every(id => !state.units[id])).toBe(true);
+    }
+    expect(player.cities.map(id => state.cities[id])).toEqual([expect.objectContaining({ owner: 'player', position: city })]);
+    for (const key of ['4,4', '5,4', '4,5', '5,5']) {
+      expect(state.map.tiles[key]?.terrain).toBe('plains');
+    }
+    expect(player.visibility.tiles[hexKey(city)]).toBe('visible');
+    expect(player.visibility.tiles[hexKey(rival)]).toBeUndefined();
+    expect(opponent.visibility.tiles[hexKey(city)]).toBeUndefined();
+    expect(Object.keys(fixtureValue(generated.civilizations.player).visibility.tiles)
+      .some(key => player.visibility.tiles[key] === undefined)).toBe(true);
+    expect(withoutPlaythroughId(buildScenario(definition))).toEqual(withoutPlaythroughId(state));
+  });
+
+  it('rejects an invalid region and a later terrain edit that strands an authored unit', () => {
+    const invalidRegion: ScenarioStep = {
+      kind: 'terrain-region', min: city, max: { q: 99999, r: 99999 }, terrain: 'plains',
+    };
+    expect(() => buildScenario({ ...definition, steps: [...definition.steps, invalidRegion] }))
+      .toThrow('Invalid terrain region');
+    const flood: ScenarioStep = { kind: 'terrain', position: defender, terrain: 'ocean' };
+    expect(() => buildScenario({ ...definition, steps: [...definition.steps, flood] }))
+      .toThrow(/step 7 \(terrain\).*Illegal authored unit placement at 5,4/);
+  });
+
+  it('reports the city-state spacing violation before a later step can fail', () => {
+    const tooClose = { q: 6, r: 5 };
+    expect(() => buildScenario({
+      ...definition,
+      steps: [
+        { kind: 'clear-starting-units' },
+        { kind: 'terrain', position: tooClose, terrain: 'plains' },
+        { kind: 'city', civId: 'player', position: tooClose },
+        { kind: 'unit', civId: 'later-error', type: 'scout', position: defender },
+      ],
+    })).toThrow(/step 3 \(city\).*6,5.*too close to Zanzibar \(distance 1\)/);
+  });
+
+  it('rejects terrain edits that invalidate a generated city-state', () => {
+    const generated = buildScenario({ ...definition, steps: [] });
+    const cityState = fixtureValue(Object.values(generated.cities).find(candidate => candidate.name === 'Zanzibar'));
+    expect(() => buildScenario({
+      ...definition,
+      steps: [
+        { kind: 'clear-starting-units' },
+        { kind: 'terrain', position: cityState.position, terrain: 'ocean' },
+      ],
+    })).toThrow(/step 2 \(terrain\).*Zanzibar's city centre/);
+  });
+});
+
 describe('buildScenario', () => {
   it.each([
     { coast: '01', currentRounds: undefined, openRounds: 17, gate: '23,10' },
