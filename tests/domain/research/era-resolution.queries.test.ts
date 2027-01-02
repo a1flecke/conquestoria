@@ -38,7 +38,7 @@ it('routes every AI and minor-civ combat resolution through the shared personal-
     const source = readFileSync(resolve(projectRoot, caller), 'utf8');
     expect(source, caller).toMatch(/dispatchEngineAttackTarget\(/);
   }
-  const minorCivSource = readFileSync(resolve(projectRoot, 'src/systems/minor-civ-system.ts'), 'utf8');
+  const minorCivSource = readFileSync(resolve(projectRoot, 'src/domain/minor-civs/minor-civ.turn.ts'), 'utf8');
   expect(minorCivSource).toMatch(/combatPort\.dispatchAttackTarget\(/);
 });
 

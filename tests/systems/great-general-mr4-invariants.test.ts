@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { createNewGame } from '@/engine/setup/game-state';
 import {
   getHeroicCommandEligibility, issueRally, issueSeizeTheMoment, issueLastStand,
-} from '@/systems/great-general-abilities';
-import { getPassiveStabilizationTargets } from '@/systems/great-general-system';
+} from '@/domain/generals/great-general-abilities.queries';
+import { getPassiveStabilizationTargets } from '@/domain/generals/great-general.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import type { Unit } from '@/core/types';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -65,8 +65,8 @@ describe('#544 MR4 — difficulty invariance', () => {
       .split('\n')
       .filter(line => !line.trim().startsWith('//') && !line.trim().startsWith('*'))
       .join('\n');
-    const abilitiesSource = stripComments(fs.readFileSync('src/systems/great-general-abilities.ts', 'utf8'));
-    const systemSource = stripComments(fs.readFileSync('src/systems/great-general-system.ts', 'utf8'));
+    const abilitiesSource = stripComments(fs.readFileSync('src/domain/generals/great-general-abilities.queries.ts', 'utf8'));
+    const systemSource = stripComments(fs.readFileSync('src/domain/generals/great-general.queries.ts', 'utf8'));
     expect(abilitiesSource).not.toMatch(/opponentChallenge|\.challenge\b/);
     expect(systemSource.replace(/getGeneralThreshold[\s\S]*?^\}/m, '')).not.toMatch(/opponentChallenge/);
   });
@@ -133,7 +133,7 @@ describe('#544 MR4 — movement bonus stacking policy (balance-movement.md)', ()
 
   it('no ability in great-general-abilities.ts writes to Unit.movementBonus or grants/refreshes movement beyond the one sanctioned grant (source grep)', async () => {
     const fs = await import('node:fs');
-    const source = fs.readFileSync('src/systems/great-general-abilities.ts', 'utf8');
+    const source = fs.readFileSync('src/domain/generals/great-general-abilities.queries.ts', 'utf8');
     expect(source).not.toMatch(/movementBonus/);
     // Two deliberate movement writes, both contract-blessed: spendHeroicCommandCharge
     // zeroes the ISSUING General's leftover movement (§17), and issueSeizeTheMoment

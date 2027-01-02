@@ -6,7 +6,7 @@ import { getCatalogProductionCost, TRAINABLE_UNITS } from '@/domain/production';
 import {
   calculateCivEconomy, calculateMaintenance, getRushBuyQuote, type EconomyProjection,
 } from '@/domain/economy';
-import { getCityAppeaseCost } from '@/systems/faction-commands';
+import { getCityAppeaseCost } from '@/domain/governance';
 import { getCivAvailableResources } from '@/domain/resources';
 import { getShownEconomicTreasuryTargetForViewer } from '@/domain/victory';
 import { completesFromOwnProduction } from '@/systems/rush-buy-system';

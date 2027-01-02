@@ -1,11 +1,11 @@
 import type { GameState, Quest, QuestReward } from '@/core/types';
 import type { NotificationDraft } from '@/core/notification-log';
-import { getQuestDescriptionForPlayer, getQuestIssuedMessageForPlayer } from '@/systems/quest-system';
-import { formatQuestReward } from '@/systems/quest-presentation';
+import { getQuestDescriptionForPlayer, getQuestIssuedMessageForPlayer } from '@/domain/minor-civs';
+import { formatQuestReward } from '@/domain/minor-civs';
 import {
   formatMinorCivEventMessageForPlayer,
   getMinorCivPresentationForPlayer,
-} from '@/systems/minor-civ-presentation';
+} from '@/domain/minor-civs';
 
 export type MinorCivNotificationEvent =
   | { type: 'minor-civ:quest-issued'; majorCivId: string; minorCivId: string; quest: Quest }

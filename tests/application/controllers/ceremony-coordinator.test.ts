@@ -10,7 +10,7 @@ import { getWonderVisualDefinition } from '@/application/view-models/wonders/won
 import { createPanelHost } from '@/application/panel-host';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { createCeremonyCoordinator, type CeremonyCoordinatorDeps } from '@/application/controllers/ceremony-coordinator';
-import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
+import type { GeneralRetirementMomentItem } from '@/domain/generals/great-general.view';
 import { exploreScripts, formatCounterexample, minimalCounterexample, type Decide } from '../../helpers/model-check';
 
 function wonderItem(overrides: Partial<WonderDiscoveryRevealItem> = {}): WonderDiscoveryRevealItem {

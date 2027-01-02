@@ -15,7 +15,7 @@ import type { GameMap, BarbarianCamp, UnitType, HexCoord, MinorCivState } from '
 import { generateMap } from '@/engine/worldgen/map-generator';
 import { hexKey, mapDistance } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { checkCampEvolution, conquestMinorCiv } from '@/systems/minor-civ-system';
+import { checkCampEvolution, conquestMinorCiv } from '@/domain/minor-civs/minor-civ.turn';
 import { hasCityGarrison } from '@/domain/combat/city-siege.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { minorCivsPhase } from '@/engine/turn/round-phases/minor-civs';

@@ -2,7 +2,7 @@
 
 import { describe, it, expect, beforeEach } from 'vitest';
 import { createGeneralCandidatePanel } from '@/adapters/ui/general-candidate-panel';
-import { GENERAL_DEFINITIONS, type GeneralDefinition } from '@/systems/great-general-definitions';
+import { GENERAL_DEFINITIONS, type GeneralDefinition } from '@/domain/generals/great-general.catalog';
 
 describe('general candidate panel', () => {
   let container: HTMLElement;

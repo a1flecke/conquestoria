@@ -8,18 +8,18 @@ import {
   CONCESSION_COST_MULTIPLIER_CIVICS,
   getCityAppeaseCost,
   getConcessionCost,
-} from '@/systems/faction-commands';
+} from '@/domain/governance/faction-commands.commands';
 import {
   BUREAUCRACY_TECH_ID,
   COURTHOUSE_SPRAWL_FLOOR,
   getUnrestReliefRows,
   RAILWAY_ADMINISTRATION_TECH_ID,
   UNREST_RELIEF_SOURCES,
-} from '@/systems/faction-relief';
+} from '@/domain/governance/faction-relief.queries';
 import { hexKey } from '@/kernel/hex-utils';
-import { createUnrestEvaluationContext, type UnrestPressureRow } from '@/systems/faction-unrest-model';
-import { FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
-import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/systems/great-general-specialties';
+import { createUnrestEvaluationContext, type UnrestPressureRow } from '@/domain/governance/faction-unrest-model.queries';
+import { FEDERALISM_TECH_ID } from '@/domain/governance/faction-federalism.queries';
+import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/domain/generals/great-general-specialties.catalog';
 import { TECH_TREE } from '@/domain/research/tech-definitions.catalog';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { getTrainedMovementBonus } from '@/domain/units/movement-bonus.queries';

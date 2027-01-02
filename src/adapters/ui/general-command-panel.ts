@@ -1,7 +1,7 @@
-import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/systems/great-general-abilities';
+import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/domain/generals';
 import { createGameButton, setButtonDisabled } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
-import type { GeneralIdentity } from '@/systems/great-general-presentation';
+import type { GeneralIdentity } from '@/domain/generals';
 import { createGeneralPortrait } from '@/adapters/ui/general-portrait';
 
 function panelShell(container: HTMLElement, id: string): HTMLElement {

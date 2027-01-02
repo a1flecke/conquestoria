@@ -1,4 +1,4 @@
-import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
+import type { HallOfFameEntry } from '@/domain/generals';
 import type { GrandContestMedalCaseEntry } from '@/domain/victory';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { createGeneralPortrait } from '@/adapters/ui/general-portrait';

@@ -1,7 +1,7 @@
 import { hexKey } from '@/kernel/hex-utils';
 import { isAtWar } from '@/domain/civs';
 import { canPillageTile } from '@/domain/logistics';
-import { chooseAiBoon } from '@/systems/religion-system';
+import { chooseAiBoon } from '@/domain/governance';
 import { UNIT_DEFINITIONS } from '@/domain/roster';
 import { dispatchEngineCrisisChoice, dispatchEngineMove, dispatchEngineUnitAction } from '@/engine/commands';
 import { isWorkerBusy } from '@/domain/units';

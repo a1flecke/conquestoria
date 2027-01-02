@@ -7,7 +7,7 @@ import {
   getGeneralCareerForViewer,
   summarizeCivHallOfFame,
   summarizeGeneralCareer,
-} from '@/systems/great-general-career';
+} from '@/domain/generals/great-general-career.queries';
 import type { GameState, GeneralCareerEvent, GeneralHistoryEntry } from '@/core/types';
 
 function entry(overrides: Partial<GeneralHistoryEntry> = {}): GeneralHistoryEntry {

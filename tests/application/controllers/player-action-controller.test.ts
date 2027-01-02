@@ -11,7 +11,7 @@ import { projectMapRenderView } from '@/application/view-models/map-render-view'
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { createEspionageCivState, createSpyFromUnit, setDisguise } from '@/systems/espionage-system';
 import { projectUnitForPlayer } from '@/domain/visibility/apparent-units.queries';
-import { foundReligion } from '@/systems/religion-system';
+import { foundReligion } from '@/domain/governance/religion.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { applyPillageToState } from '@/domain/logistics/pillage.commands';

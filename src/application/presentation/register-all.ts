@@ -7,7 +7,7 @@
  */
 import type { EventBus } from '@/kernel/event-bus';
 import type { CombatResult } from '@/core/types';
-import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import type { GeneralAbilityMoment } from '@/domain/generals';
 import type { NotificationEntry } from '@/core/notification-log';
 import type { GameStateReader, Notifier, SelectionStore, SoundCue, SpriteArt } from '@/application/ports';
 import type { PanelRouter } from '@/application/panel-router';

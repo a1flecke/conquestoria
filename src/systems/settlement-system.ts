@@ -7,7 +7,7 @@ import { getPendingWarResolutionRequestForPair, isDiplomaticRequestLive, removeW
 import { makeMajorPeace, type DiplomaticRequestResult } from '@/domain/diplomacy';
 import { getVassalageEligibility } from '@/domain/diplomacy';
 import { commitVassalageAgreement, releaseVassal } from '@/domain/diplomacy';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+import { reconcileMinorCivLeagues } from '@/domain/minor-civs';
 import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { cancelInvalidNetworkPlans } from '@/domain/networks';
 import { evaluateSettlementConsent } from '@/domain/diplomacy';

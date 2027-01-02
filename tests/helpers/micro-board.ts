@@ -30,9 +30,9 @@ import { createVisibilityMap, updateVisibility } from '@/domain/visibility/sight
 import { tagLandmassRegions } from '@/domain/world/landmasses.commands';
 import { refreshLastSeenPresentationsForCiv } from '@/domain/visibility/last-seen.commands';
 import { createMarketplaceState } from '@/domain/economy/marketplace.queries';
-import { createDefaultMinorCivEconomyState } from '@/systems/minor-civ-economy-system';
+import { createDefaultMinorCivEconomyState } from '@/domain/minor-civs/minor-civ-economy.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { createMinorCivLeagueState } from '@/systems/minor-civ-league-system';
+import { createMinorCivLeagueState } from '@/domain/minor-civs/minor-civ-league.queries';
 import { initializeMaterialState } from '@/domain/resources/civ-reserves.commands';
 import { createTechState } from '@/domain/research/research.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';

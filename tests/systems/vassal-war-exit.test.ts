@@ -10,7 +10,7 @@ import { enqueuePeaceRequest } from '@/domain/diplomacy/diplomacy-requests.comma
 import { declareMajorWar, makeMajorPeace, applyVassalageWarConsequences, proposeTreatyAgreement, acceptDiplomaticRequest } from '@/domain/diplomacy/diplomacy.commands';
 import { acceptVassalage } from '@/domain/diplomacy/diplomacy-vassal.rules';
 import { releaseVassal } from '@/domain/diplomacy/diplomacy-vassalage.commands';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
 import { normalizeLoadedState } from '@/engine/persistence/save-state-normalization';
 import { assertBilateralWar } from '../helpers/save-state-invariants';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';

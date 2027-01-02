@@ -15,7 +15,7 @@ import {
   getMinorCivPopulationCeiling,
   getMinorCivUnitCap,
   MINOR_CIV_ECONOMY_TUNING,
-} from '@/systems/minor-civ-economy-system';
+} from '@/domain/minor-civs/minor-civ-economy.queries';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 
 /**

@@ -13,7 +13,7 @@ import { routeNpcUnitFullTurn } from '@/domain/combat/npc-tactics-shared.queries
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { EventBus } from '@/kernel/event-bus';
-import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
+import { planPurposefulMinorCivTurn } from '@/domain/minor-civs/minor-civ-tactics.commands';
 import { createMicroBoard, type MicroBoardOptions } from '../../../helpers/micro-board';
 import { addBoar, PROPERTY_SEED } from '../../../helpers/midgame-boards';
 import { owned, ownedPirates } from '../../../helpers/owned-state';

@@ -3,7 +3,7 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { mapDistance } from '@/kernel/hex-utils';
 import { draftOf } from '@/kernel/immutability';
 import { describe, it, expect } from 'vitest';
-import { placeMinorCivs, processMinorCivTurn as rawProcessMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles as rawProcessScuffles, applyDiplomaticReaction } from '@/systems/minor-civ-system';
+import { placeMinorCivs, processMinorCivTurn as rawProcessMinorCivTurn, checkEraAdvancement, processMinorCivEraUpgrade, conquestMinorCiv, peacefullyAbsorbMinorCiv, processGuerrilla, processScuffles as rawProcessScuffles, applyDiplomaticReaction } from '@/domain/minor-civs/minor-civ.turn';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 const processMinorCivTurn = (
   state: Parameters<typeof rawProcessMinorCivTurn>[0],
@@ -16,7 +16,7 @@ const processScuffles = (
   bus: Parameters<typeof rawProcessScuffles>[1],
   combatPort = fallbackCombatCommandPort,
 ) => rawProcessScuffles(state, bus, combatPort);
-import { planPurposefulMinorCivTurn } from '@/systems/minor-civ-tactics';
+import { planPurposefulMinorCivTurn } from '@/domain/minor-civs/minor-civ-tactics.commands';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
 import { hexKey, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
@@ -30,7 +30,7 @@ import { getEffectiveTechCost } from '@/domain/research/tech.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { processMinorCivRegionalGrievanceTurn } from '@/systems/minor-civ-coalition-system';
+import { processMinorCivRegionalGrievanceTurn } from '@/domain/minor-civs/minor-civ-coalition.queries';
 import { advancePlayerCivToEra as setTargetCivEra } from './helpers/minor-civ-scenario-fixtures';
 import { createStartQualityIndex } from '@/domain/world/start-quality.queries';
 import { getPolarRowBand } from '@/domain/world/geo-latitude.queries';
@@ -1686,7 +1686,7 @@ describe('a city-state answers the hostile it can march against (#2302)', () => 
   });
 
   it('ignores dead units on the city tile in processGuerrilla', async () => {
-    const { processGuerrilla } = await import('@/systems/minor-civ-system');
+    const { processGuerrilla } = await import('@/domain/minor-civs/minor-civ.turn');
     const state = createMicroBoard({
       seed: 'mc-guerrilla-dead-occ', width: 10, height: 10, turn: 10,
       civs: { player: { units: [] }, 'ai-1': { units: [] } },

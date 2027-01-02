@@ -1,11 +1,11 @@
 import { owned } from '../helpers/owned-state';
 import { describe, it, expect } from 'vitest';
-import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
+import { GOVERNANCE_POLICY_DEFINITIONS } from '@/domain/governance/governance-policy.catalog';
 import {
   setGovernancePolicy, isGovernancePolicyActive, canToggleGovernancePolicy,
   getGovernancePolicyLockedUntilTurn, GOVERNANCE_POLICY_LOCK_TURNS,
-} from '@/systems/governance-policy-system';
-import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
+} from '@/domain/governance/governance-policy.queries';
+import { getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
 import { makeGovernanceTestState } from './helpers/governance-fixture';
 
 describe('#987 governance policy system', () => {
@@ -138,7 +138,7 @@ describe('#987 governance policy system', () => {
   });
 
   it('rejects non-finite freeCapacity in getGovernancePolicyEligibility', async () => {
-    const { getGovernancePolicyEligibility } = await import('@/systems/governance-policy-system');
+    const { getGovernancePolicyEligibility } = await import('@/domain/governance/governance-policy.queries');
     const state = makeGovernanceTestState();
     const check = getGovernancePolicyEligibility(state, 'player', 'conscription-levy', true, Number.NaN);
     expect(check.ok).toBe(false);

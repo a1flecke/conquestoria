@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHotSeatGame, createNewGame } from '@/engine/setup/game-state';
-import { isCityStateGraduationEnabled } from '@/systems/city-state-graduation-flag';
+import { isCityStateGraduationEnabled } from '@/domain/minor-civs/city-state-graduation-flag.queries';
 
 /** #497: the setup screens send `settingsOverrides.cityStateGraduation`; creation must carry it into the game. */
 describe('new games and city-state graduation (#497)', () => {

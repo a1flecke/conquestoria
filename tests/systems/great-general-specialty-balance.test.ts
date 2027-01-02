@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/systems/great-general-specialties';
+import { resolveGeneralMechanics, type GeneralSpecialtyId } from '@/domain/generals/great-general-specialties.catalog';
 
 /**
  * #885 deterministic balance matrix. A pure scoring model (no full game): each

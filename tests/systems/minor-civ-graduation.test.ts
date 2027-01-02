@@ -3,8 +3,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { GameState, MinorCivLeagueReadiness, OpponentChallenge } from '@/core/types';
 import { createUnit } from '@/domain/units/unit-creation.commands';
-import { createDefaultMinorCivEconomyState, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
-import { MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
+import { createDefaultMinorCivEconomyState, getMinorCivPopulationCeiling } from '@/domain/minor-civs/minor-civ-economy.queries';
+import { MINOR_CIV_GRADUATION_TUNING } from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
 import {
   evaluateMinorCivGraduationEligibility,
   getGraduationProbability,
@@ -12,12 +12,12 @@ import {
   scoreGraduationSignals,
   selectGraduationCandidate,
   type MinorCivGraduationRoll,
-} from '@/systems/minor-civ-graduation';
+} from '@/domain/minor-civs/minor-civ-graduation.queries';
 import {
   GRADUATION_CADENCE_TURNS,
   GRADUATION_MAX_LIVING_MAJORS,
   type MinorCivGraduationSignals,
-} from '@/systems/minor-civ-graduation-rules';
+} from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
 import { createSimulationRng } from '@/kernel/simulation-rng';
 import { resolveWorldAge } from '@/domain/research/civilization-era.queries';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';

@@ -56,7 +56,7 @@ import {
   dispatchPlayerDiplomacyCommand,
 } from '@/application/controllers/command-diplomacy-crisis-dispatch';
 import { hasRequiredTurnChoices } from '@/application/controllers/turn-required-choices';
-import { CONCESSION_IMMUNITY_TURNS } from '@/systems/faction-commands';
+import { CONCESSION_IMMUNITY_TURNS } from '@/domain/governance/faction-commands.commands';
 import { createGameSession } from '@/application/game-session';
 import { handleCombatResolvedEvent } from '@/application/notifications/combat-resolved-presentation';
 import { buildBattleForecastView } from '@/application/view-models/battle-forecast-projection';
@@ -76,7 +76,7 @@ import { advanceJourney, applyAutoExploreOrder, createUnit, resolveUnitMoveInten
 import { explainMovementFailureForViewer } from '@/application/view-models/unit-movement-explainer';
 import { resolveWorldActorAttack, walkNpcRoute } from '@/domain/combat/npc-world-actions.commands';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
-import { processMinorCivTurn } from '@/systems/minor-civ-system';
+import { processMinorCivTurn } from '@/domain/minor-civs/minor-civ.turn';
 import { processPiratesForCompletedRound } from '@/systems/pirate-system';
 import { assertBilateralWar, assertCargoReciprocity } from '../../helpers/save-state-invariants';
 import { workingStateOf } from '@/core/working-state';

@@ -38,8 +38,8 @@
    "src/application/presentation/register-world-race-presentation.ts"
   ],
   [
-   "src/systems/minor-civ-league-definitions.ts",
-   "src/systems/minor-civ-league-system.ts"
+   "src/domain/minor-civs/minor-civ-league.catalog.ts",
+   "src/domain/minor-civs/minor-civ-league.queries.ts"
   ]
  ],
  "crossLayerEdges": [
@@ -49,7 +49,7 @@
   },
   {
    "pair": "adapters -> domain",
-   "count": 118
+   "count": 127
   },
   {
    "pair": "adapters -> engine",
@@ -61,7 +61,7 @@
   },
   {
    "pair": "adapters -> systems",
-   "count": 56
+   "count": 25
   },
   {
    "pair": "application -> core",
@@ -69,7 +69,7 @@
   },
   {
    "pair": "application -> domain",
-   "count": 198
+   "count": 213
   },
   {
    "pair": "application -> engine",
@@ -81,15 +81,15 @@
   },
   {
    "pair": "application -> systems",
-   "count": 78
+   "count": 51
   },
   {
    "pair": "domain -> core",
-   "count": 11
+   "count": 15
   },
   {
    "pair": "domain -> kernel",
-   "count": 243
+   "count": 307
   },
   {
    "pair": "engine -> core",
@@ -97,7 +97,7 @@
   },
   {
    "pair": "engine -> domain",
-   "count": 573
+   "count": 605
   },
   {
    "pair": "engine -> kernel",
@@ -105,7 +105,7 @@
   },
   {
    "pair": "engine -> systems",
-   "count": 189
+   "count": 121
   },
   {
    "pair": "main.ts -> adapters",
@@ -121,15 +121,15 @@
   },
   {
    "pair": "systems -> core",
-   "count": 17
+   "count": 13
   },
   {
    "pair": "systems -> domain",
-   "count": 365
+   "count": 280
   },
   {
    "pair": "systems -> kernel",
-   "count": 219
+   "count": 155
   }
  ]
 }

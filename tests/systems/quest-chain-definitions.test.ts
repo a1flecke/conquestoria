@@ -3,7 +3,7 @@ import { MINOR_CIV_ARCHETYPES } from '@/core/types';
 import {
   QUEST_CHAINS_BY_ARCHETYPE,
   getQuestChainForArchetype,
-} from '@/systems/quest-chain-definitions';
+} from '@/domain/minor-civs/quest-chain.catalog';
 
 describe('minor-civ quest-chain definitions', () => {
   it('covers every runtime archetype with exactly three steps', () => {

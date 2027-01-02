@@ -14,8 +14,7 @@ import { PARADROP_FAILURE_MESSAGES, AIR_ASSAULT_FAILURE_MESSAGES } from '@/syste
 import { dispatchPlayerDisembarkCommand } from './command-move-dispatch';
 import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import { airForecastSignature, buildAirStrikeForecastView } from '@/application/view-models/air-strike-forecast-projection';
-import { getLastStandPreview } from '@/systems/great-general-abilities';
-import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
+import { getGeneralIdentityForUnit, getLastStandPreview } from '@/domain/generals';
 import type { MapInteractionControllerDeps } from './map-interaction-shared';
 import { describeForeignOwner } from './map-interaction-shared';
 import type { ResolvablePendingIntent } from '@/application/map-intents/map-tap-intent';

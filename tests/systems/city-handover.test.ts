@@ -10,7 +10,7 @@ import { handOverCity } from '@/systems/city-handover';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { resolveMajorCityCapture, transferCapturedCityOwnership } from '@/systems/city-capture-system';
-import { canToggleGovernor, isCityGoverned } from '@/systems/governor-system';
+import { canToggleGovernor, isCityGoverned } from '@/domain/governance/governor.queries';
 import { assertNationalProjectUniqueness } from '@/engine/state-invariants/relationship-invariants';
 
 function worldWithCity(): { state: WorkingState; cityId: string } {

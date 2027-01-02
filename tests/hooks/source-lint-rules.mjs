@@ -222,7 +222,7 @@ const migratedCases = [
   [transitions, 'combat action write', 'src/systems/city-capture-system.ts', null, 'attacker.hasActed = true;'],
   [transitions, 'positive combat fact', 'src/systems/city-capture-system.ts', null, 'const fought = attacker.hasActed; // seize-grant-gate-exempt: requires a fought unit'],
   [transitions, 'single-side war transition', 'src/engine/ai/basic-ai.ts', 'declareWar\n(diplomacy, target, turn);', 'declareMajorWar(state, owner, target);'],
-  [transitions, 'minor diplomacy transition', 'src/systems/minor-civ-actions.ts', null, 'makePeace(diplomacy, target, turn);'],
+  [transitions, 'minor diplomacy transition', 'src/domain/minor-civs/minor-civ-actions.commands.ts', null, 'makePeace(diplomacy, target, turn);'],
   [transitions, 'single-side treaty transition', 'src/engine/ai/basic-ai.ts', 'signTreaty(diplomacy, a, b, type, turn, cap);', 'commitTreatyAgreement(state, a, b, type);'],
   [transitions, 'scenario treaty transition', 'src/engine/setup/scenario-steps/diplomacy-step.ts', null, 'signTreaty(diplomacy, a, b, type, turn, cap);'],
   [transitions, 'strategic strike primitive', 'src/main.ts', 'resolveStrategicStrike(state, civ, city);', 'executeStrategicLaunch(state, civ, city);'],
@@ -278,7 +278,7 @@ const migratedCases = [
   ['conquestoria/ai-shift-left', 'raw state scan in a perception evaluator', 'src/engine/ai/ai-pirate-response.ts',
     'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function rank(state: GameState, view: MinorCivView) { return [view, Object.values(state.units)]; }',
     'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function rank(state: GameState, view: MinorCivView) { return [state, Object.values(view.units)]; }'],
-  ['conquestoria/ai-shift-left', 'raw tile scan in a perception evaluator', 'src/systems/minor-civ-system.ts',
+  ['conquestoria/ai-shift-left', 'raw tile scan in a perception evaluator', 'src/domain/minor-civs/minor-civ.turn.ts',
     'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function rank(state: GameState, view: MinorCivView) { return [view, Object.values(state.map.tiles)]; }',
     'type MinorCivView = { units: object }; type GameState = { units: object; map: { tiles: object } }; export function every(state: GameState) { return Object.values(state.map.tiles); }'],
   ['conquestoria/ai-shift-left', 'whole-state clone in the AI', 'src/engine/ai/ai-pirate-response.ts',
@@ -356,10 +356,10 @@ test('#2467 simulation-boundary rejects direct mutator imports (named, aliased, 
   const bridgePath = 'src/application/controllers/command-move-dispatch.ts';
 
   const forbiddenImportCases = [
-    ['named mutator import', "import { setGovernancePolicy } from '@/systems/governance-policy-system'; export const go = setGovernancePolicy;"],
+    ['named mutator import', "import { setGovernancePolicy } from '@/domain/governance'; export const go = setGovernancePolicy;"],
     ['aliased mutator import', "import { executeUnitMove as sneakMove } from '@/domain/units'; export const go = sneakMove;"],
-    ['barrel re-export of mutator', "export { setCityLevy } from '@/systems/city-levy-system';"],
-    ['namespace import of mutator module', "import * as gov from '@/systems/governance-policy-system'; export const all = gov;"],
+    ['barrel re-export of mutator', "export { setCityLevy } from '@/domain/governance';"],
+    ['namespace import of mutator module', "import * as gov from '@/domain/governance'; export const all = gov;"],
     ['dynamic import of mutator module', "export const load = () => import('@/systems/espionage-system');"],
   ];
 
@@ -407,7 +407,7 @@ test('#2467 simulation-boundary rejects direct mutator imports (named, aliased, 
     [
       controllerPath,
       `import type { GameState } from '@/core/types';
-      import { getGovernancePresentation } from '@/systems/governance-presentation';
+      import { getGovernancePresentation } from '@/domain/governance';
       import { previewPlayerUnitDisband } from '@/systems/unit-lifecycle-system';
       export function read(state: GameState, civId: string, unitId: string) {
         return { gov: getGovernancePresentation(state, civId), disband: previewPlayerUnitDisband(state, civId, unitId), hp: state.units[unitId]?.health };

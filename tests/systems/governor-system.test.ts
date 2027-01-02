@@ -3,9 +3,9 @@ import { fixtureValue } from '../helpers/fixture-value';
 import {
   assignGovernor, removeGovernor, moveGovernor, isCityGoverned,
   canToggleGovernor, getGovernorLockedUntilTurn, GOVERNOR_REASSIGNMENT_LOCK_TURNS, GOVERNOR_UNREST_RELIEF,
-} from '@/systems/governor-system';
-import { getGovernanceLoad, GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
-import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
+} from '@/domain/governance/governor.queries';
+import { getGovernanceLoad, GOVERNOR_LOAD_COST } from '@/domain/governance/governance-capacity.queries';
+import { getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
 import { makeGovernanceTestState } from './helpers/governance-fixture';
 
 describe('#928 governor system', () => {
@@ -167,7 +167,7 @@ describe('#928 governor system', () => {
     });
 
     it('rejects non-finite freeCapacity in getGovernorAssignmentEligibility', async () => {
-      const { getGovernorAssignmentEligibility } = await import('@/systems/governor-system');
+      const { getGovernorAssignmentEligibility } = await import('@/domain/governance/governor.queries');
       const state = makeGovernanceTestState({ cityCount: 1 });
       const check = getGovernorAssignmentEligibility(state, 'player', 'city-1', Number.NaN);
       expect(check.ok).toBe(false);

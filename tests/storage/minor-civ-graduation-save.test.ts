@@ -6,7 +6,7 @@ import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState } from '@/core/types';
 import { processNonHumanMajorRound } from '@/engine/ai/ai-round-scheduler';
 import { saveAndReload } from '../helpers/save-and-reload';
-import { getGraduateCivId } from '@/systems/minor-civ-graduation-conversion';
+import { getGraduateCivId } from '@/domain/minor-civs/minor-civ-graduation-conversion.commands';
 import { processImprovementTurns } from '@/domain/units/improvements.turn';
 import { applyStrategicWarningTransitions } from '@/systems/strategic-warning-system';
 import { assertSimulationEquivalent, firstSimulationDivergence } from '../helpers/deterministic-state';
@@ -17,9 +17,9 @@ import {
   getGraduationProbability,
   planMinorCivGraduations,
   scoreGraduationSignals,
-} from '@/systems/minor-civ-graduation';
+} from '@/domain/minor-civs/minor-civ-graduation.queries';
 import { createSimulationRng } from '@/kernel/simulation-rng';
-import { GRADUATION_CADENCE_TURNS } from '@/systems/minor-civ-graduation-rules';
+import { GRADUATION_CADENCE_TURNS } from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
 import { collectGameStateViolations, formatGameStateViolations } from '@/engine/state-invariants';
 import { exploreScripts, firstMismatch, formatCounterexample, minimalCounterexample, type Decide } from '../helpers/model-check';
 import { ripeAndSelectedGraduationState } from '../helpers/graduation-fixture';

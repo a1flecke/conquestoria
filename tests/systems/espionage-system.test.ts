@@ -1039,7 +1039,7 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
       const bus = new EventBus();
       const pendingFlips: Array<{ civId: string; victimCivId: string; cityId: string }> = [];
       bus.on('espionage:city-flipped', evt => pendingFlips.push(evt));
-      let result = published(bus, processEspionageTurn(state));
+      let result = published(bus, processEspionageTurn(state, transferCapturedCityOwnership));
       for (const flip of pendingFlips) {
         if (result.cities[flip.cityId]?.owner === flip.victimCivId) {
           result = transferCapturedCityOwnership(result, flip.cityId, flip.civId, result.turn);
@@ -1111,9 +1111,9 @@ describe('flip_loyalty gating and end-to-end resolution (#524 MR2a)', () => {
       };
       fixtureValue(owned(state.espionage, 'player').spies['spy-1']).currentMission!.turnsRemaining = 1;
 
-      // Deliberately no caller-applied transferCapturedCityOwnership: the espionage
-      // turn must own the authoritative state transition.
-      const result = processEspionageTurn(state).state;
+      // Deliberately no caller-applied post-event glue: the espionage turn invokes
+      // its injected transfer handler before emitting the city-flipped event.
+      const result = processEspionageTurn(state, transferCapturedCityOwnership).state;
       if (fixtureValue(result.cities[nonCapitalId]).owner === 'player') flippedByTurn = true;
     }
     expect(flippedByTurn).toBe(true);
@@ -1269,7 +1269,7 @@ describe('era 5 missions — intercept_courier and bribe_official (#442 MR1)', (
         const bus = new EventBus();
         const pendingIntercepts: Array<{ civId: string; targetCivId: string; routeId: string }> = [];
         bus.on('espionage:courier-intercepted', evt => pendingIntercepts.push(evt));
-        let result = published(bus, processEspionageTurn(state));
+        let result = published(bus, processEspionageTurn(state, transferCapturedCityOwnership));
         // Mirrors turn-manager.ts's removeRouteById glue (same import-cycle reason as
         // flip_loyalty's transferCapturedCityOwnership above).
         for (const intercept of pendingIntercepts) {

@@ -2,7 +2,7 @@ import { fixtureValue } from '../../helpers/fixture-value';
 import { describe, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/application/presentation/register-general-presentation';
-import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import type { GeneralAbilityMoment } from '@/domain/generals/great-general-ability.view';
 import { makePresentationContext } from '../../helpers/presentation-context';
 import {
   expectHotSeatDifferential,

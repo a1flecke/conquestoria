@@ -6,8 +6,8 @@ import type {
   CouncilInterrupt,
   CouncilTalkLevel,
 } from '@/core/types/council';
-import { getMinorCivQuestPresentationForPlayer } from '@/systems/quest-presentation';
-import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
+import { getMinorCivQuestPresentationForPlayer } from '@/domain/minor-civs';
+import { getMinorCivPresentationForPlayer } from '@/domain/minor-civs';
 import { hasExploredCoord } from '@/domain/visibility';
 import { STRATEGIC_CONSTRAINT_PRESENTATION } from '@/systems/strategic-constraint-presentation';
 import { isDiplomaticRequestLive, PENDING_DIPLOMATIC_REQUEST_TTL_TURNS } from '@/domain/diplomacy';

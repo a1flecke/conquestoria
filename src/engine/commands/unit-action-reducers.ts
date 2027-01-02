@@ -38,19 +38,22 @@ import {
   resolveMajorCityCapture,
 } from '@/systems/city-capture-system';
 import {
+  describeGeneralAbilityMoment,
   issueBreach,
   issueLastStand,
   issueRally,
   issueSeizeTheMoment,
-} from '@/systems/great-general-abilities';
-import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
-import { applyDiplomaticReaction, conquestMinorCiv } from '@/systems/minor-civ-system';
+} from '@/domain/generals';
+import {
+  applyDiplomaticReaction,
+  conquestMinorCiv,
+  emitMinorCivLeagueNotices,
+  minorCivQuestTransitionEvents,
+} from '@/domain/minor-civs';
 import { applyPillageToState } from '@/domain/logistics';
 import { assaultPirateEnclave } from '@/systems/pirate-actions';
 import { usePropagandistAction } from '@/systems/propagandist-system';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
-import { preach, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
+import { preach, PREACH_FAILURE_MESSAGES } from '@/domain/governance';
 import { executeStrategicLaunch } from '@/systems/strategic-launch-execution-system';
 import {
   fortifyUnitInState,

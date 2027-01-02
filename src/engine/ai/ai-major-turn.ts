@@ -14,8 +14,7 @@ import { getVisibility, isUnitConcealedFrom, type MajorCivView } from '@/domain/
 import { projectPlayerTile } from '@/engine/views';
 import { mapDistance, hexKey } from '@/kernel/hex-utils';
 import { captureRallyPoint, stagedUnitIds } from './ai-capture-staging';
-import { conquestMinorCiv } from '@/systems/minor-civ-system';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
+import { conquestMinorCiv, minorCivQuestTransitionEvents } from '@/domain/minor-civs';
 import {
   buildUnitOccupancy,
   canUnitFulfillAIStrategicRole,

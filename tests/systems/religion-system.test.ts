@@ -6,10 +6,10 @@ import type { City, GameState, HexCoord, HexTile } from '@/core/types';
 import {
   foundReligion, chooseBoon, preach, canPreachTarget, getCityConversionPoints,
   getReligionTithesGold, getStrongestPressure, processReligionTurn,
-} from '@/systems/religion-system';
+} from '@/domain/governance/religion.commands';
 import {
   OCCUPATION_ACCRUAL, MISSIONARY_ACTION_COOLDOWN_TURNS,
-} from '@/systems/religion-definitions';
+} from '@/domain/governance/religion.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { makeReligionFixture } from './helpers/religion-fixture';
@@ -547,7 +547,7 @@ describe('occupation passive pressure (#592)', () => {
   });
 
   it('rejects eliminated civs and foreign cities in foundReligion/chooseBoon and ignores stale foreign cities in chooseAiBoon', async () => {
-    const { chooseAiBoon } = await import('@/systems/religion-system');
+    const { chooseAiBoon } = await import('@/domain/governance/religion.commands');
     const fixture = makeReligionFixture();
     const { civId, otherCivId } = fixture;
 
@@ -588,7 +588,7 @@ describe('occupation passive pressure (#592)', () => {
   });
 
   it('ignores non-finite or non-positive delta in applyCityConversionPoints', async () => {
-    const { applyCityConversionPoints } = await import('@/systems/religion-system');
+    const { applyCityConversionPoints } = await import('@/domain/governance/religion.commands');
     const existing = { religionId: 'religion-other', conversionProgress: { 'religion-a': 20 } };
 
     expect(applyCityConversionPoints(existing, 'religion-a', Number.NaN)).toEqual({ cityFaith: existing, converted: false });
@@ -599,7 +599,7 @@ describe('occupation passive pressure (#592)', () => {
   });
 
   it('rejects non-finite state.turn in foundReligion and ignores eliminated war opponents in chooseAiBoon', async () => {
-    const { chooseAiBoon } = await import('@/systems/religion-system');
+    const { chooseAiBoon } = await import('@/domain/governance/religion.commands');
     const { state: base, civId, templeCity } = makeReligionFixture();
     const nanTurn = { ...base, turn: Number.NaN };
     expect(foundReligion(nanTurn, civId, templeCity).state).toBe(nanTurn);

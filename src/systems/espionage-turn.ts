@@ -19,7 +19,6 @@ import { createRng } from '@/kernel/deterministic-rng';
 import { mapDistance, parseHexKey } from '@/kernel/hex-utils';
 import { applySatelliteSurveillance, seeTilesWithOtherEyes } from '@/domain/visibility';
 import { modifyRelationship } from '@/domain/diplomacy';
-import { transferCapturedCityOwnership } from './city-capture-system';
 import { removeRouteById } from '@/domain/economy';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { createUnit, isLegalSpawnTile } from '@/domain/units';
@@ -943,13 +942,14 @@ function applyEspionageConsequences(
   state: GameState,
   consequences: EspionageConsequence[],
   outEvents: PendingEvent[],
+  transferCityOwnership?: (state: GameState, cityId: string, newOwnerId: string, turn: number) => GameState,
 ): GameState {
   for (const consequence of consequences) {
     switch (consequence.kind) {
       case 'transfer-city': {
         const { cityId, civId, victimCivId } = consequence.event;
-        if (state.cities[cityId]?.owner === victimCivId) {
-          state = transferCapturedCityOwnership(state, cityId, civId, state.turn);
+        if (state.cities[cityId]?.owner === victimCivId && transferCityOwnership) {
+          state = transferCityOwnership(state, cityId, civId, state.turn);
           outEvents.push({ type: 'espionage:city-flipped', data: consequence.event });
         }
         break;
@@ -977,7 +977,10 @@ function applyEspionageConsequences(
  * in the exact pre-split order. It owns no rule of its own -- it sequences the
  * domain transitions above.
  */
-export function processEspionageTurn(state: GameState): CommandOutcome<GameState> {
+export function processEspionageTurn(
+  state: GameState,
+  transferCityOwnership?: (state: GameState, cityId: string, newOwnerId: string, turn: number) => GameState,
+): CommandOutcome<GameState> {
   if (!state.espionage) return { state, events: [] };
 
   const turnSeed = `esp-turn-${state.gameId ?? 'legacy'}-${state.turn}`;
@@ -1011,7 +1014,7 @@ export function processEspionageTurn(state: GameState): CommandOutcome<GameState
   }
 
   state = decaySpyUnrest(state);
-  state = applyEspionageConsequences(state, consequences, emitted);
+  state = applyEspionageConsequences(state, consequences, emitted, transferCityOwnership);
 
   // #419 PR 2: evidence that arrived this turn (a captured spy, a detected threat) reveals the actor of an earlier
   // operation exactly once. The notice goes to the victim only. A human victim's forced Go-public response is

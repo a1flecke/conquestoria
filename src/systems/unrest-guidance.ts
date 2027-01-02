@@ -1,13 +1,13 @@
 import type { GameState, City } from '@/core/types';
-import { FEDERALISM_TECH_ID, canToggleFederalism } from './faction-federalism';
-import { getUnrestPressureBreakdown, computeUnrestPressure, getContagionSpread } from './faction-pressure';
+import { FEDERALISM_TECH_ID, canToggleFederalism } from '@/domain/governance';
+import { getUnrestPressureBreakdown, computeUnrestPressure, getContagionSpread } from '@/domain/governance';
 import {
   getRegionalCapitalReliefAmount,
   BUREAUCRACY_TECH_ID,
   RAILWAY_ADMINISTRATION_TECH_ID,
   getFederalismReliefAmount,
-} from './faction-relief';
-import { canGarrisonCity, CONQUEST_UNREST_DURATION, type UnrestPressureRow } from './faction-unrest-model';
+} from '@/domain/governance';
+import { canGarrisonCity, CONQUEST_UNREST_DURATION, type UnrestPressureRow } from '@/domain/governance';
 import { getAvailableBuildings, getReservedNationalProjectKeys } from '@/domain/cities';
 import { getEconomyStatusForCiv, getRushBuyQuote } from '@/domain/economy';
 import { getCivAvailableResources, getCivHappinessFromResources } from '@/domain/resources';
@@ -17,10 +17,10 @@ import { mapDistance } from '@/kernel/hex-utils';
 import { canConnectCityToCapitalByOwnedRoad, getCitiesConnectedToCapital } from '@/domain/units';
 import { getCapitalCityId } from '@/domain/civs';
 import { majorCivWarOpponentIds } from '@/kernel/owner-kind';
-import { GOVERNANCE_POLICY_DEFINITIONS } from './governance-policy-definitions';
-import type { GovernancePolicyId } from './governance-types';
-import { getGovernanceCapacity, getGovernanceLoad, GOVERNOR_LOAD_COST } from './governance-capacity';
-import { isCityGoverned, canToggleGovernor } from './governor-system';
+import { GOVERNANCE_POLICY_DEFINITIONS } from '@/domain/governance';
+import type { GovernancePolicyId } from '@/domain/governance';
+import { getGovernanceCapacity, getGovernanceLoad, GOVERNOR_LOAD_COST } from '@/domain/governance';
+import { isCityGoverned, canToggleGovernor } from '@/domain/governance';
 
 // #919 MR3 — "given this city's pressure breakdown, what should the player do?"
 // This module is the single source of truth for that answer, and it returns

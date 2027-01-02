@@ -8,8 +8,8 @@ import type { HexCoord } from '@/kernel/hex';
 import type { applyHoardChoice } from '@/systems/beast-system';
 import type { setDisguise } from '@/systems/espionage-system';
 import type { startMissionForCiv } from '@/systems/espionage-remote-targets';
-import type { GovernancePolicyId } from '@/systems/governance-types';
-import type { establishQuestAwareRoute } from '@/systems/quest-aware-trade-system';
+import type { GovernancePolicyId } from '@/domain/governance';
+import type { establishQuestAwareRoute } from '@/domain/minor-civs';
 import type {
   RouteControlAction,
   setCommerceResourcePolicy,

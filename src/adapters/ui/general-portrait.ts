@@ -1,5 +1,5 @@
 import { entryOf } from '@/kernel/record-entry';
-import type { GeneralPresentation } from '@/systems/great-general-presentation';
+import type { GeneralPresentation } from '@/domain/generals';
 import { resolveAppAssetUrl } from '@/application/view-models/asset-url';
 import { CREST_FIELDS, GENERAL_GLYPHS } from '@/adapters/ui/general-portrait-glyphs';
 

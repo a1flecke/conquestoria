@@ -2,10 +2,11 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { fc } from '@fast-check/vitest';
-import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/systems/faction-relief';
+import { getRegionalCapitalReliefAmount, getUnrestReliefRows } from '@/domain/governance/faction-relief.queries';
 import { describe, it, expect, beforeEach } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { EventBus, published } from '@/kernel/event-bus';
+import { createBreakawayFromCity } from '@/systems/breakaway-system';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
 import {
   CONCESSION_IMMUNITY_TURNS,
@@ -15,21 +16,21 @@ import {
   concedeToMovement,
   getCityAppeaseCost,
   getConcessionCost,
-} from '@/systems/faction-commands';
+} from '@/domain/governance/faction-commands.commands';
 import {
   FEDERALISM_TECH_ID,
   FEDERALISM_LOCK_TURNS,
   setFederalismStance,
   getFederalismRemittanceLoss,
-} from '@/systems/faction-federalism';
+} from '@/domain/governance/faction-federalism.queries';
 import {
   computeUnrestPressure,
   getContagionSpread,
   getCityHappinessFromBuildings,
   getUnrestPressureBreakdown,
-} from '@/systems/faction-pressure';
-import { UNREST_RELIEF_SOURCES, BUREAUCRACY_TECH_ID, BUREAUCRACY_MAX_RELIEF } from '@/systems/faction-relief';
-import { processFactionTurn } from '@/systems/faction-system';
+} from '@/domain/governance/faction-pressure.queries';
+import { UNREST_RELIEF_SOURCES, BUREAUCRACY_TECH_ID, BUREAUCRACY_MAX_RELIEF } from '@/domain/governance/faction-relief.queries';
+import { processFactionTurn } from '@/domain/governance/faction.turn';
 import { hasCityGarrison } from '@/domain/combat/city-siege.queries';
 import {
   REVOLT_UNREST_TURNS,
@@ -37,7 +38,7 @@ import {
   canGarrisonCity,
   OVEREXTENSION_FREE_CITIES,
   CONQUEST_UNREST_DURATION,
-} from '@/systems/faction-unrest-model';
+} from '@/domain/governance/faction-unrest-model.queries';
 import { getUnrestYieldMultiplier, isCityProductionLocked } from '@/domain/cities/unrest-effects.queries';
 import {
   CITY_LEVY_DECOLONIZATION_RELIEF,
@@ -47,8 +48,8 @@ import {
   CITY_LEVY_UNREST,
   normalizeCityLevies,
   setCityLevy,
-} from '@/systems/city-levy-system';
-import { GOVERNANCE_POLICY_LOCK_TURNS } from '@/systems/governance-policy-system';
+} from '@/domain/governance/city-levy.queries';
+import { GOVERNANCE_POLICY_LOCK_TURNS } from '@/domain/governance/governance-policy.queries';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
@@ -600,7 +601,7 @@ describe('faction-system', () => {
       atWarCount: 2,
     });
 
-    const result = processFactionTurn(state).state;
+    const result = processFactionTurn(state, createBreakawayFromCity).state;
 
     expect(fixtureValue(result.cities['city-1']).owner).not.toBe('player');
   });
@@ -2343,7 +2344,7 @@ describe('Imperial Levy (#1338)', () => {
   });
 
   it('rejects eliminated civilizations in getSetCityLevyDenial, concedeToMovement, and appeaseFaction', async () => {
-    const { getSetCityLevyDenial } = await import('@/systems/city-levy-system');
+    const { getSetCityLevyDenial } = await import('@/domain/governance/city-levy.queries');
     const base = makeState({ conquestTurn: 1, unrestLevel: 2 });
     const eliminated: GameState = {
       ...base,
@@ -2371,7 +2372,7 @@ describe('Imperial Levy (#1338)', () => {
     expect(fixtureValue(normalizeCityLevies(withLevy).cities['city-1']).levy).toBeUndefined();
     expect(getContagionSpread('city-1', withLevy)).toEqual({ pressure: 0, nearestCityId: null });
 
-    const { getUnrestReliefRows, getRegionalCapitalReliefAmount, getFederalismReliefAmount } = await import('@/systems/faction-relief');
+    const { getUnrestReliefRows, getRegionalCapitalReliefAmount, getFederalismReliefAmount } = await import('@/domain/governance/faction-relief.queries');
     const elimCity = { ...fixtureValue(eliminated.cities['city-1']), buildings: ['courthouse', 'military-administration'] };
     const positiveRows = [
       { label: 'Distance from capital', amount: 12 },
@@ -2381,7 +2382,7 @@ describe('Imperial Levy (#1338)', () => {
     expect(getRegionalCapitalReliefAmount(elimCity, eliminated, positiveRows, elimCity)).toBe(0);
     expect(getFederalismReliefAmount(elimCity, eliminated, positiveRows, undefined, elimCity)).toBe(0);
 
-    const { canGarrisonCity } = await import('@/systems/faction-unrest-model');
+    const { canGarrisonCity } = await import('@/domain/governance/faction-unrest-model.queries');
     const levyWithInfLock: GameState = {
       ...base,
       turn: 5,
@@ -2413,8 +2414,8 @@ describe('Imperial Levy (#1338)', () => {
   });
 
   it('guards non-finite federalism/pressure/relief fields and excludes eliminated war opponents from war weariness', async () => {
-    const { canToggleFederalism, getFederalismLockedUntilTurn } = await import('@/systems/faction-federalism');
-    const { getUnrestReliefRows } = await import('@/systems/faction-relief');
+    const { canToggleFederalism, getFederalismLockedUntilTurn } = await import('@/domain/governance/faction-federalism.queries');
+    const { getUnrestReliefRows } = await import('@/domain/governance/faction-relief.queries');
     const base = makeState({ era: 4 });
 
     const nanFedState: GameState = {
@@ -2460,7 +2461,7 @@ describe('Imperial Levy (#1338)', () => {
     ];
     expect(getUnrestReliefRows(courthouseCity, base, nanRows)).toEqual([]);
 
-    const { appeaseFaction } = await import('@/systems/faction-commands');
+    const { appeaseFaction } = await import('@/domain/governance/faction-commands.commands');
     const nanAppeaseBase = {
       ...base,
       civilizations: {
@@ -2498,7 +2499,7 @@ describe('Imperial Levy (#1338)', () => {
         },
       },
     };
-    const { processFactionTurn } = await import('@/systems/faction-system');
+    const { processFactionTurn } = await import('@/domain/governance/faction.turn');
     const resolved = processFactionTurn(deadRebelState).state;
     expect(fixtureValue(resolved.cities['city-1']).unrestLevel).toBe(0);
   });

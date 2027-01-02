@@ -40,7 +40,7 @@ import { projectDominationProgressForViewer } from '@/domain/victory';
 import { projectLegacyVictoryHubForViewer } from '@/domain/victory';
 import type { LegacyPathId } from '@/core/types/legacy-victory';
 import { getEconomyStatusForCiv } from '@/domain/economy';
-import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
+import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/domain/governance';
 import { getRivalriesForViewer } from '@/domain/diplomacy';
 import { unitParticipatesInLandSupply } from '@/domain/logistics';
 import { getAllWorldRaceKinds } from '@/domain/victory';

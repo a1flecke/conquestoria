@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { getGovernancePresentation } from '@/systems/governance-presentation';
-import { setGovernancePolicy } from '@/systems/governance-policy-system';
-import { assignGovernor } from '@/systems/governor-system';
+import { getGovernancePresentation } from '@/domain/governance/governance.view';
+import { setGovernancePolicy } from '@/domain/governance/governance-policy.queries';
+import { assignGovernor } from '@/domain/governance/governor.queries';
 import { makeGovernanceTestState } from './helpers/governance-fixture';
 
 describe('#987 governance presentation', () => {

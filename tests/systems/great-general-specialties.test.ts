@@ -6,8 +6,8 @@ import {
   getGeneralSpecialtyPresentation,
   resolveGeneralMechanics,
   type GeneralSpecialtyId,
-} from '@/systems/great-general-specialties';
-import { GENERAL_DEFINITIONS, STANDARD_GENERAL_COMMAND_PROFILE } from '@/systems/great-general-definitions';
+} from '@/domain/generals/great-general-specialties.catalog';
+import { GENERAL_DEFINITIONS, STANDARD_GENERAL_COMMAND_PROFILE } from '@/domain/generals/great-general.catalog';
 
 const baseDef = { id: 'x', commandRange: 2, commandCapacity: 3, maxCommandCharges: 3, cooldownTurns: 10 };
 

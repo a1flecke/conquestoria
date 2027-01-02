@@ -1,5 +1,5 @@
 import { engineCombatCommandPort, engineMovementCommandPort } from '@/engine/commands';
-import { processRebelTurn } from '@/systems/rebel-behavior';
+import { processRebelTurn } from '@/domain/governance';
 import type { RoundPhase } from './types';
 
 /**

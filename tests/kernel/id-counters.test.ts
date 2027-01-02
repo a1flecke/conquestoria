@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { spawnBarbarianCamp } from '@/systems/barbarian-camp-placement';
-import { generateQuest } from '@/systems/quest-system';
+import { generateQuest } from '@/domain/minor-civs/quest.turn';
 import { emptyIdCounters, scanIdCounters, ID_COUNTER_SPECS } from '@/kernel/id-counters';
 import type { IdCounters } from '@/core/types';
 

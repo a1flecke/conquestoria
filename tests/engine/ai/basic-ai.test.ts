@@ -3,8 +3,8 @@ import { workingStateOf, type WorkingState } from '@/core/working-state';
 import { draftOf } from '@/kernel/immutability';
 import { fixtureValue } from '../../helpers/fixture-value';
 import { vi } from 'vitest';
-import * as tradeExecutor from '@/systems/quest-aware-trade-system';
-import { getGovernanceCapacity, getGovernanceLoad } from '@/systems/governance-capacity';
+import * as tradeExecutor from '@/domain/minor-civs/quest-aware-trade.commands';
+import { getGovernanceCapacity, getGovernanceLoad } from '@/domain/governance/governance-capacity.queries';
 import { processPreparedAITurn } from '@/engine/ai/basic-ai';
 import { executeAction } from '@/engine/ai/ai-major-turn';
 import { canDeclareWarForPreparedPlan } from '@/engine/ai/ai-diplomacy-turn';
@@ -16,7 +16,7 @@ import { applyAiCityStateWar, wantsCityStateConquest } from '@/engine/ai/ai-dipl
 import { createOperationalRouting, getOperationalRoute } from '@/engine/ai/ai-operational-routing';
 import { NATIONAL_INTENT_POSTURE } from '@/engine/ai/ai-national-intent-posture';
 import { buildMajorCivPerception } from '@/engine/ai/ai-perception';
-import { assignGovernor, GOVERNOR_REASSIGNMENT_LOCK_TURNS } from '@/systems/governor-system';
+import { assignGovernor, GOVERNOR_REASSIGNMENT_LOCK_TURNS } from '@/domain/governance/governor.queries';
 import {
   prepareMajorCivStrategicPlan,
   type PreparedMajorCivPlan,
@@ -27,12 +27,12 @@ import type { City, GameEvents, GameState, HexCoord, UnitType } from '@/core/typ
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { BUILDINGS } from '@/domain/production/buildings.catalog';
 import { resolveCivDefinition } from '@/domain/civs/civ-registry.queries';
-import { appeaseFaction, getCityAppeaseCost } from '@/systems/faction-commands';
-import { setFederalismStance, FEDERALISM_LOCK_TURNS } from '@/systems/faction-federalism';
+import { appeaseFaction, getCityAppeaseCost } from '@/domain/governance/faction-commands.commands';
+import { setFederalismStance, FEDERALISM_LOCK_TURNS } from '@/domain/governance/faction-federalism.queries';
 import { createEspionageCivState, createSpyFromUnit } from '@/systems/espionage-system';
 import { hexKey, mapDistance, mapHexesInRange, mapNeighbors } from '@/kernel/hex-utils';
 import { hexDistance } from '@/kernel/deterministic-hex-plane';
-import { setMinorCivWarState } from '@/systems/minor-civ-actions';
+import { setMinorCivWarState } from '@/domain/minor-civs/minor-civ-actions.commands';
 import { declareMajorWar, makeMajorPeace } from '@/domain/diplomacy/diplomacy-war.commands';
 import { resourceGoodId } from '@/domain/resources/trade-goods.catalog';
 import { tickLegendaryWonderProjects } from '@/domain/wonders/wonder-race.turn';

@@ -4,8 +4,8 @@
  * toasts, and AI strategic warnings. Moved verbatim from `main.ts`.
  */
 import { routeStrategicWarning } from '@/application/notification-routes/world-routes';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
+import { resolveGeneralDefinition } from '@/domain/generals';
+import { getGeneralPresentation } from '@/domain/generals';
 import { getVisibility } from '@/domain/visibility';
 import type { PresentationRegistrar } from '@/application/presentation/register-all';
 

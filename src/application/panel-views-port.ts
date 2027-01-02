@@ -28,20 +28,20 @@ import type { GrandContestPanelView, GrandContestMedalMomentItem, GrandContestMe
 import type { PirateFocusTarget, PirateWatersPresentation } from '@/systems/pirate-presentation';
 import type { PirateActionResult } from '@/systems/pirate-actions';
 import type { PendingPirateHeadquartersAssault } from '@/application/map-intents/pirate-headquarters-assault';
-import type { GovernancePresentation } from '@/systems/governance-presentation';
-import type { GovernancePolicyId } from '@/systems/governance-types';
+import type { GovernancePresentation } from '@/domain/governance';
+import type { GovernancePolicyId } from '@/domain/governance';
 import type { StrategicArsenalSummaryPresentation } from '@/domain/superweapons';
 import type { StrategicLaunchPreviewPresentation } from '@/systems/strategic-launch-preview-presentation';
 import type { DominationPanelModel } from '@/domain/victory';
 import type { LegacyVictoryHubModel } from '@/domain/victory';
 import type { LegacyActionRoute } from '@/domain/victory';
-import type { GeneralPresentation } from '@/systems/great-general-presentation';
+import type { GeneralPresentation } from '@/domain/generals';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
 import type { WorldRaceConclusionMomentItem } from '@/domain/victory';
 import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
 import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { BestiaryEntry } from '@/systems/beast-presentation';
-import type { HallOfFameEntry } from '@/systems/great-general-hall-of-fame';
+import type { HallOfFameEntry } from '@/domain/generals';
 import type { SaveFileExportOutcome, SpriteArt } from '@/application/ports';
 import type { BeastHoardChoice } from '@/core/types/world';
 import type { HoardChoicePreview } from '@/systems/beast-system';
@@ -50,8 +50,8 @@ import type { GameShellPanelViews } from '@/application/game-shell-panel-views';
 import type { HudPanelViews } from '@/application/hud-panel-views';
 import type { BattleForecastView } from '@/application/view-models/battle-forecast-projection';
 import type { CityInteraction } from '@/systems/city-interaction';
-import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/systems/great-general-abilities';
-import type { GeneralIdentity } from '@/systems/great-general-presentation';
+import type { BreachPreview, LastStandPreview, RallyPreview, SeizeEligibleUnit } from '@/domain/generals';
+import type { GeneralIdentity } from '@/domain/generals';
 
 export interface BestiaryPanelCallbacks {
   onClose: () => void;

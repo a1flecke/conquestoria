@@ -2,9 +2,9 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { GameState, City, HexCoord } from '@/core/types';
 import { createDiplomacyState } from '@/domain/diplomacy/diplomacy-state.commands';
-import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { getFederalismRemittanceLoss } from '@/systems/faction-federalism';
-import { processFactionTurn } from '@/systems/faction-system';
+import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
+import { getFederalismRemittanceLoss } from '@/domain/governance/faction-federalism.queries';
+import { processFactionTurn } from '@/domain/governance/faction.turn';
 
 function addBuilding(state: GameState, cityId: string, buildingId: string): GameState {
   const city = state.cities[cityId];

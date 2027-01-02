@@ -4,7 +4,7 @@ import { describe, it } from 'vitest';
 import type { WonderDiscoveryRevealItem } from '@/application/view-models/wonders/wonder-discovery-reveal';
 import type { LegendaryWonderCompletionCeremonyItem } from '@/application/view-models/wonders/legendary-wonder-completion-presentation';
 import type { EventChainConclusionMomentItem } from '@/systems/event-chain-presentation';
-import type { GeneralRetirementMomentItem } from '@/systems/great-general-presentation';
+import type { GeneralRetirementMomentItem } from '@/domain/generals/great-general.view';
 import type { GrandContestMedalMomentItem } from '@/domain/victory/grand-contest.view';
 import { getWonderVisualDefinition } from '@/application/view-models/wonders/wonder-visual-catalog';
 import { createPanelHost } from '@/application/panel-host';

@@ -8,7 +8,7 @@ import { requireMajorCiv, resolveCivDefinition, withMajorCiv, withUnit } from '@
 import { createSpyFromUnit } from '@/systems/espionage-spy-lifecycle';
 import { isSpyUnitType, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
 import { applyLegendaryWonderTrainingEffects } from '@/domain/wonders';
-import { MISSIONARY_BASE_CHARGES, MISSIONARY_ZEAL_CHARGES } from '@/systems/religion-definitions';
+import { MISSIONARY_BASE_CHARGES, MISSIONARY_ZEAL_CHARGES } from '@/domain/governance';
 import { consumeRecoveredHarnesses } from '@/systems/rogue-elephant-host-system';
 import { consumeHerdingInsight } from '@/systems/stampede-system';
 import { resolveCivilizationEra } from '@/domain/research';

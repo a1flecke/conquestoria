@@ -6,8 +6,8 @@ import {
   generateGeneralCandidates,
   checkAndQueueGeneralCandidateChoice,
   spawnGeneralForCiv,
-} from '@/systems/great-general-system';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+} from '@/domain/generals/great-general.queries';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
 
 function makeState(seed: string) {
   return createNewGame({ civType: 'rome', mapSize: 'small', opponentCount: 1, gameTitle: 'Invariance Test', seed });

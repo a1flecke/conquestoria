@@ -5,6 +5,7 @@ import { applyResearchBonus, getEffectiveTechCost, getTechById } from '@/domain/
 import { refreshLastSeenPresentationsForCiv, rememberTilesLearnedSecondHand, seeTilesWithOtherEyes } from '@/domain/visibility';
 import { applyResearchCompletionConsequences } from '@/domain/cities';
 import { processEspionageTurn, processInterrogation, applyBuildingCI } from '@/systems/espionage-system';
+import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { processDetection } from '@/systems/detection-system';
 import type { RoundPhase, RoundPhaseContext } from './types';
 import { withMajorCiv } from '@/domain/civs';
@@ -24,7 +25,7 @@ function runEspionage(state: GameState, context: RoundPhaseContext): GameState {
   // #1201: processEspionageTurn owns flip_loyalty's city transfer and
   // intercept_courier's route removal (through the canonical city/trade transitions),
   // so no caller-side event glue is required here.
-  newState = published(bus, processEspionageTurn(newState));
+  newState = published(bus, processEspionageTurn(newState, transferCapturedCityOwnership));
   newState = published(bus, processDetection(newState));
 
   // Process active interrogations and apply extracted intel to game state

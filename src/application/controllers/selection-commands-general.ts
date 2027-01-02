@@ -3,10 +3,15 @@
  * Callbacks are moved verbatim; each reaches selection through the `SelectionCore` handle.
  */
 import { hexKey, mapHexesInRange } from '@/kernel/hex-utils';
-import { getRallyPreview, getSeizeTheMomentEligibleUnits, getBreachPreview, getBreachTargetCityIds } from '@/systems/great-general-abilities';
-import { getGeneralIdentityForUnit } from '@/systems/great-general-presentation';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getEffectiveCommandStats } from '@/systems/great-general-system';
+import {
+  getBreachPreview,
+  getBreachTargetCityIds,
+  getEffectiveCommandStats,
+  getGeneralIdentityForUnit,
+  getRallyPreview,
+  getSeizeTheMomentEligibleUnits,
+  resolveGeneralDefinition,
+} from '@/domain/generals';
 import { dispatchPlayerUnitActionCommand } from './command-unit-action-dispatch';
 import type { SelectionCommonDeps, SelectionCore, SelectedUnitCommands, SelectionCommandArgs } from './selection-shared';
 

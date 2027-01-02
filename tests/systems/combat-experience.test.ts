@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CombatResult, Unit, UnitType } from '@/core/types';
 import { createNewGame } from '@/engine/setup/game-state';
 import { applyCombatOutcomeToState, calculateDefeatReward } from '@/systems/combat-reward-system';
-import { GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, GENERAL_PROGRESS_AWARDS } from '@/systems/great-general-system';
+import { GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, GENERAL_PROGRESS_AWARDS } from '@/domain/generals/great-general.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { getVeterancyTier } from '@/domain/roster/veterancy-tiers.catalog';

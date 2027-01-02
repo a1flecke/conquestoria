@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { registerGeneralPresentation } from '@/application/presentation/register-general-presentation';
 import { makePresentationContext } from '../../helpers/presentation-context';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
-import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { getGeneralPresentation } from '@/domain/generals/great-general.view';
+import type { GeneralAbilityMoment } from '@/domain/generals/great-general-ability.view';
 
 describe('general presentation', () => {
   it('resets the treasurer advisor message and re-checks advisors on a gold village outcome', () => {

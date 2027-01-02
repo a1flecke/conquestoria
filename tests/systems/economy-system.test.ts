@@ -35,7 +35,7 @@ import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createUnit } from '@/domain/units/unit-creation.commands';
 import { hexKey } from '@/kernel/hex-utils';
 import { getMajorCivBlockadeCityIds } from '@/domain/economy/blockade.queries';
-import { CITY_LEVY_GOLD_BONUS } from '@/systems/city-levy-system';
+import { CITY_LEVY_GOLD_BONUS } from '@/domain/governance/city-levy.queries';
 import { owned, ownedDiplomacy } from '../helpers/owned-state';
 
 function makeState(): WorkingState {

@@ -651,13 +651,12 @@ describe('#1009 — espionage-system decomposition boundaries', () => {
     expect(cycles, cycles.join('\n')).toEqual([]);
   });
 
-  it('#1201: the espionage turn owns its consequence appliers; classifier consumers stay on the leaf', () => {
-    // flip_loyalty/intercept_courier now apply the canonical city/trade transitions
-    // inside processEspionageTurn (no caller glue). That is only safe because the
-    // spy-classifier consumers import the leaf — importing the barrel there is what
-    // previously pulled the turn into the city-capture/unit-movement component.
+  it('#1201: the espionage turn owns its consequence appliers via injected city transfer; classifier consumers stay on the leaf', () => {
+    // flip_loyalty/intercept_courier apply transitions inside processEspionageTurn
+    // (city ownership transfer is injected from the round phase so espionage stays
+    // below conquest). Classifier consumers stay on the roster leaf.
     const turn = importsOf('espionage-turn.ts');
-    expect(turn).toContain('city-capture-system');
+    expect(turn).not.toContain('city-capture-system');
     expect(turn).toContain('@/domain/economy');
     for (const consumer of ['detection-system.ts']) {
       expect(importsOf(consumer), `${consumer} must import the leaf`).toContain('@/domain/roster');
@@ -858,7 +857,7 @@ describe('#1011 — diplomacy decomposition boundaries', () => {
 
   it('single-side war/peace/treaty building blocks are imported only by their sanctioned callers (#995 / #1003, structural)', () => {
     const imported = externalDiplomacyNamedImports();
-    const sanctionedMinorCivWar = ['systems/minor-civ-actions.ts', 'systems/minor-civ-coalition-system.ts'];
+    const sanctionedMinorCivWar = ['domain/minor-civs/minor-civ-actions.commands.ts', 'domain/minor-civs/minor-civ-coalition.queries.ts'];
     for (const name of ['declareWar', 'makePeace']) {
       const importers = (imported.get(name) ?? []).sort();
       for (const importer of importers) expect(sanctionedMinorCivWar, `${name} imported by ${importer}`).toContain(importer);
@@ -1217,7 +1216,8 @@ describe('#1202 — a finished trainable unit enters GameState through one compl
 
   it('the completion side effects have one owner: missionary charges and the spy record are applied only there', () => {
     expect(filesMentioning('MISSIONARY_BASE_CHARGES')).toEqual([
-      'src/systems/religion-definitions.ts',
+      'src/domain/governance/index.ts',
+      'src/domain/governance/religion.catalog.ts',
       'src/systems/unit-production-completion.ts',
     ]);
     expect(filesMentioning('createSpyFromUnit')).toEqual([
@@ -1255,13 +1255,13 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/engine/turn/round-phases/beasts.ts': 'beasts on lair tiles chosen with the beast blocker set',
     'src/systems/crisis-progression.ts': 'hunt beasts on unowned passable empty tiles away from cities',
     'src/systems/espionage-turn.ts': 'arms-smuggled rebels through ARMS_SMUGGLING_SPAWN and isLegalSpawnTile',
-    'src/systems/faction-system.ts': 'revolt rebels through filterLegalSpawnTiles',
-    'src/systems/great-general-system.ts': 'a General through findCityUnitSpawnTile (capital centre, then a legal neighbour)',
-    'src/systems/minor-civ-economy-system.ts': 'city-state production through legalSpawnPositions (terrain + blocker set)',
-    'src/systems/minor-civ-system.ts': 'city-state garrisons, and ally free-unit gifts through findCityUnitSpawnTile',
+    'src/domain/governance/faction.turn.ts': 'revolt rebels through filterLegalSpawnTiles',
+    'src/domain/generals/great-general.queries.ts': 'a General through findCityUnitSpawnTile (capital centre, then a legal neighbour)',
+    'src/domain/minor-civs/minor-civ-economy.queries.ts': 'city-state production through legalSpawnPositions (terrain + blocker set)',
+    'src/domain/minor-civs/minor-civ.turn.ts': 'city-state garrisons, and ally free-unit gifts through findCityUnitSpawnTile',
     'src/systems/pirate-ecology.ts': 'pirate fleets and corsair-armada hunt flotillas on empty water around a chosen habitat or target landmass',
     'src/systems/pirate-system.ts': 'pirate reinforcements on water tiles next to their own headquarters',
-    'src/systems/quest-chain-system.ts': 'quest rewards through findLegalSpawnTile',
+    'src/domain/minor-civs/quest-chain.queries.ts': 'quest rewards through findLegalSpawnTile',
     'src/systems/rogue-elephant-host-system.ts': 'the Host on empty land in stable neighbour order next to a target city, minus the crisis-force blocker set',
     'src/systems/stampede-system.ts': 'herds on empty plains in stable neighbour order next to a target city, minus the crisis-force blocker set',
     'src/domain/units/unit-creation.commands.ts': 'defines createUnit and createUnitForCiv; their callers are listed here with their own reasons',
@@ -1291,8 +1291,8 @@ describe('unit placement — every createUnit call site is reviewed against the 
     'src/domain/units/air-base-loss.commands.ts': 'a captured aircraft is based at the captured city, not a map occupant',
     'src/systems/breakaway-system.ts': 'secession and reabsorption both finish with settleStrandedUnits over every unit that changed hands or stayed in the territory',
     'src/systems/combat-reward-system.ts': 'a captured unit and its stack mates are settled by settleCapturedStack (nearest legal tile)',
-    'src/systems/minor-civ-graduation-conversion.ts': 'the graduated garrison is settled with settleStrandedUnits',
-    'src/systems/minor-civ-system.ts': 'camp evolution excludes raiders on tiles the city-state is blocked by; a conquered garrison is settled with settleStrandedUnits',
+    'src/domain/minor-civs/minor-civ-graduation-conversion.commands.ts': 'the graduated garrison is settled with settleStrandedUnits',
+    'src/domain/minor-civs/minor-civ.turn.ts': 'camp evolution excludes raiders on tiles the city-state is blocked by; a conquered garrison is settled with settleStrandedUnits',
     'src/domain/units/unit-handover.commands.ts': 'defines withNewOwner; its callers are listed here with their own reasons',
     'src/domain/units/index.ts': 're-exports withNewOwner; importers are listed here with their own reasons',
   };

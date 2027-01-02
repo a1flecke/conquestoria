@@ -2,7 +2,7 @@ import ts from 'typescript';
 import { callName, hasTrailingExemption, nameOf, sourcePath } from './source-ast.mjs';
 
 const mover = { message: 'movement', owners: ['src/domain/units/low-level-move.commands.ts', 'src/domain/units/movement.commands.ts'] };
-const war = { message: 'war', owners: ['src/domain/diplomacy/diplomacy-war.commands.ts', 'src/systems/minor-civ-actions.ts', 'src/systems/minor-civ-coalition-system.ts'] };
+const war = { message: 'war', owners: ['src/domain/diplomacy/diplomacy-war.commands.ts', 'src/domain/minor-civs/minor-civ-actions.commands.ts', 'src/domain/minor-civs/minor-civ-coalition.queries.ts'] };
 const restrictedCalls = new Map([
   ['moveUnit', mover], ['moveUnitWithZoneOfControl', mover],
   ['declareWar', war], ['makePeace', war],

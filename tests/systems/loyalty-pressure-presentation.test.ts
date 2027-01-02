@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { getLoyaltyPressurePresentationForViewer } from '@/systems/loyalty-pressure-presentation';
+import { getLoyaltyPressurePresentationForViewer } from '@/domain/governance/loyalty-pressure.view';
 import { makeLoyaltyFixture } from './helpers/religion-loyalty-fixture';
 
 describe('#593 MR6 — getLoyaltyPressurePresentationForViewer', () => {

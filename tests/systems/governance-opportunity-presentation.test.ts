@@ -2,10 +2,10 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import type { Civilization, GameState } from '@/core/types';
 import { getGovernanceOpportunity, GOVERNANCE_OPPORTUNITY_PRIORITY, isGovernanceUnlocked } from '@/systems/governance-opportunity-presentation';
-import { getGovernancePolicyEligibility, setGovernancePolicy } from '@/systems/governance-policy-system';
-import { getGovernorAssignmentEligibility, assignGovernor } from '@/systems/governor-system';
-import { getGovernancePresentation } from '@/systems/governance-presentation';
-import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
+import { getGovernancePolicyEligibility, setGovernancePolicy } from '@/domain/governance/governance-policy.queries';
+import { getGovernorAssignmentEligibility, assignGovernor } from '@/domain/governance/governor.queries';
+import { getGovernancePresentation } from '@/domain/governance/governance.view';
+import { GOVERNANCE_POLICY_DEFINITIONS } from '@/domain/governance/governance-policy.catalog';
 import { makeGovernanceTestState as makeEraOneGovernanceState } from './helpers/governance-fixture';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';
 

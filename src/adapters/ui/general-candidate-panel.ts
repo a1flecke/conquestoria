@@ -1,6 +1,6 @@
-import type { GeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
-import { getGeneralSpecialtyPresentation } from '@/systems/great-general-specialties';
+import type { GeneralDefinition } from '@/domain/generals';
+import { getGeneralPresentation } from '@/domain/generals';
+import { getGeneralSpecialtyPresentation } from '@/domain/generals';
 import { createGameButton } from '@/adapters/ui/ui-kit';
 import { markModal } from '@/adapters/ui/modal-contract';
 import { createGeneralPortrait } from '@/adapters/ui/general-portrait';

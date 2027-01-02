@@ -8,7 +8,7 @@ import {
   getSeizeTheMomentEligibleUnits, issueSeizeTheMoment,
   getLastStandPreview, issueLastStand, resolveLastStandDefenseBonus,
   getBreachPreview, getBreachTargetCityIds, issueBreach,
-} from '@/systems/great-general-abilities';
+} from '@/domain/generals/great-general-abilities.queries';
 import { canUnitAttackTarget, getAttackTargets } from '@/domain/combat/attack-targeting.queries';
 import { canSpendUnitAction, isUnitAwaitingOrders } from '@/domain/units/order-state.queries';
 import { UNIT_DEFINITIONS } from '@/domain/roster/unit-definitions.catalog';
@@ -30,7 +30,7 @@ import { hexNeighbors } from '@/kernel/deterministic-hex-plane';
 import { CITY_BREACH_ASSAULT_MULTIPLIER, createCityBreach, isCityBreachedBy } from '@/domain/combat/city-breach.queries';
 import { calculateCityAssaultStrengths, expireCityBreaches } from '@/domain/combat/city-siege.queries';
 import { previewUnitCityBombardment, resolveUnitCityBombardment } from '@/domain/combat/city-bombardment.commands';
-import { describeGeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import { describeGeneralAbilityMoment } from '@/domain/generals/great-general-ability.view';
 import { chooseGeneralCommandAction, evaluateBreachOpportunity } from '@/engine/ai/ai-general-command';
 
 export function makeGeneral(overrides: Partial<Unit> = {}): Unit {
@@ -1422,7 +1422,7 @@ describe('the AI uses Breach (#939)', () => {
     expect(getHeroicCommandEligibility(nanTurnState, makeGeneral()).eligible).toBe(false);
     expect(spendHeroicCommandCharge(nanTurnState, 'gen-1')).toBe(nanTurnState);
 
-    const { resolveLastStandDefenseBonus } = await import('@/systems/great-general-abilities');
+    const { resolveLastStandDefenseBonus } = await import('@/domain/generals/great-general-abilities.queries');
     const unitWithInfHold = makeUnit({
       id: 'hold-inf',
       lastStandHold: { formationId: 'f-1', generalDefinitionId: 'gen_leonidas', defenseBonusMultiplier: 1.35, expiresTurn: Number.POSITIVE_INFINITY },

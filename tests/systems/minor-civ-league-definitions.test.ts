@@ -5,7 +5,7 @@ import {
   getMinorCivLeagueScoreBonus,
   MINOR_CIV_LEAGUE_CHARTERS,
   MINOR_CIV_LEAGUE_RULES,
-} from '@/systems/minor-civ-league-definitions';
+} from '@/domain/minor-civs/minor-civ-league.catalog';
 
 describe('minor-civ league definitions', () => {
   it('references only real building definitions for every charter', () => {

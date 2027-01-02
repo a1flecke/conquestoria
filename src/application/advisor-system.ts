@@ -3,8 +3,8 @@ import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
 import type { AdvisorType } from '@/core/types/council';
 import { getOwnedCities, getOwnedCityCount, getOwnedUnitCount, isAtWar, isHostileOwnerTo, isMinorCivAtWar } from '@/domain/civs';
 import { UNIT_CLASS_BY_TYPE } from '@/domain/roster';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { resolveGeneralMechanics } from '@/systems/great-general-specialties';
+import { resolveGeneralDefinition } from '@/domain/generals';
+import { resolveGeneralMechanics } from '@/domain/generals';
 import { mapDistance } from '@/kernel/hex-utils';
 import { hasCityGarrison } from '@/domain/combat';
 import { hasDiscoveredMinorCiv, isUnitConcealedFrom } from '@/domain/visibility';
@@ -12,13 +12,13 @@ import { EventBus } from '@/kernel/event-bus';
 import { isDiplomaticRequestLive } from '@/domain/diplomacy';
 import { getVassalageEligibility } from '@/domain/diplomacy';
 import { NEW_WORLD_START_POSITIONS } from '@/domain/world';
-import { isMinorCivAllianceActive } from '@/systems/quest-chain-system';
+import { isMinorCivAllianceActive } from '@/domain/minor-civs';
 import { getNextCouncilCallback, markCouncilCallbackDelivered } from '@/systems/council-memory';
 import { getIdleCityIds, needsResearchChoice } from '@/domain/cities';
 import { getCivAvailableResources, RESOURCE_DEFINITIONS } from '@/domain/resources';
 import { getPirateWatersPresentation } from '@/systems/pirate-presentation';
 import { getPirateTributeQuote } from '@/systems/pirate-actions';
-import { getMinorCivLeaguesForPlayer } from '@/systems/minor-civ-league-presentation';
+import { getMinorCivLeaguesForPlayer } from '@/domain/minor-civs';
 import { unitParticipatesInLandSupply } from '@/domain/logistics';
 
 /**

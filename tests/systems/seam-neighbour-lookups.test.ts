@@ -3,7 +3,7 @@ import type { Draft } from '@/kernel/immutability';
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, expect, it } from 'vitest';
 import type { City, GameMap, GameState, HexTile } from '@/core/types';
-import { getForeignFaithPressure } from '@/systems/religion-loyalty-system';
+import { getForeignFaithPressure } from '@/domain/governance/religion-loyalty.queries';
 import { getCrisisFlavor } from '@/domain/cities/crisis-flavors.catalog';
 import { processWonderEffects } from '@/domain/wonders/natural-wonder-effects.turn';
 

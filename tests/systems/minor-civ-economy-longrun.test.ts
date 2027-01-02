@@ -4,10 +4,10 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { processTurn } from '@/engine/turn/turn-manager';
 import { normalizeLoadedState as normalizeLoadedStateForTest } from '@/engine/persistence/save-state-normalization';
-import { conquestMinorCiv } from '@/systems/minor-civ-system';
+import { conquestMinorCiv } from '@/domain/minor-civs/minor-civ.turn';
 import { simTimeout } from '../helpers/sim-timeout';
 import { DEEP_SWEEPS } from '../helpers/deep-sweeps';
-import { processMinorCivEconomyTurn } from '@/systems/minor-civ-economy-system';
+import { processMinorCivEconomyTurn } from '@/domain/minor-civs/minor-civ-economy.queries';
 import {
   assertNoRunaway,
   fixtureAlliedWithMajor,

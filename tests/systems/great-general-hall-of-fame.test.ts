@@ -6,7 +6,7 @@ import {
   describeMoment,
   getHallOfFameForViewer,
   selectMemorableMoments,
-} from '@/systems/great-general-hall-of-fame';
+} from '@/domain/generals/great-general-hall-of-fame.view';
 
 function entry(careerEvents: GeneralCareerEvent[], over: Partial<GeneralHistoryEntry> = {}): GeneralHistoryEntry {
   return { unitId: 'u1', generalDefinitionId: 'gen_caesar', spawnedTurn: 5, careerEvents, ...over };

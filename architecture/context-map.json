@@ -667,25 +667,26 @@
         "combat"
       ],
       "files": [
-        "src/systems/city-state-graduation-flag.ts",
-        "src/systems/minor-civ-actions.ts",
-        "src/systems/minor-civ-coalition-system.ts",
-        "src/systems/minor-civ-economy-system.ts",
-        "src/systems/minor-civ-graduation-conversion.ts",
-        "src/systems/minor-civ-graduation-rules.ts",
-        "src/systems/minor-civ-graduation.ts",
-        "src/systems/minor-civ-league-definitions.ts",
-        "src/systems/minor-civ-league-presentation.ts",
-        "src/systems/minor-civ-league-system.ts",
-        "src/systems/minor-civ-presentation.ts",
-        "src/systems/minor-civ-system.ts",
-        "src/systems/minor-civ-tactics.ts",
-        "src/systems/quest-aware-trade-system.ts",
-        "src/systems/quest-chain-definitions.ts",
-        "src/systems/quest-chain-system.ts",
-        "src/systems/quest-objective-system.ts",
-        "src/systems/quest-presentation.ts",
-        "src/systems/quest-system.ts"
+        "src/domain/minor-civs/city-state-graduation-flag.queries.ts",
+        "src/domain/minor-civs/index.ts",
+        "src/domain/minor-civs/minor-civ-actions.commands.ts",
+        "src/domain/minor-civs/minor-civ-coalition.queries.ts",
+        "src/domain/minor-civs/minor-civ-economy.queries.ts",
+        "src/domain/minor-civs/minor-civ-graduation-conversion.commands.ts",
+        "src/domain/minor-civs/minor-civ-graduation-rules.catalog.ts",
+        "src/domain/minor-civs/minor-civ-graduation.queries.ts",
+        "src/domain/minor-civs/minor-civ-league.catalog.ts",
+        "src/domain/minor-civs/minor-civ-league.queries.ts",
+        "src/domain/minor-civs/minor-civ-league.view.ts",
+        "src/domain/minor-civs/minor-civ-tactics.commands.ts",
+        "src/domain/minor-civs/minor-civ.turn.ts",
+        "src/domain/minor-civs/minor-civ.view.ts",
+        "src/domain/minor-civs/quest-aware-trade.commands.ts",
+        "src/domain/minor-civs/quest-chain.catalog.ts",
+        "src/domain/minor-civs/quest-chain.queries.ts",
+        "src/domain/minor-civs/quest-objective.queries.ts",
+        "src/domain/minor-civs/quest.turn.ts",
+        "src/domain/minor-civs/quest.view.ts"
       ]
     },
     {
@@ -707,26 +708,27 @@
         "minor-civs"
       ],
       "files": [
-        "src/systems/city-levy-system.ts",
-        "src/systems/civ-happiness.ts",
-        "src/systems/faction-commands.ts",
-        "src/systems/faction-federalism.ts",
-        "src/systems/faction-pressure.ts",
-        "src/systems/faction-relief.ts",
-        "src/systems/faction-system.ts",
-        "src/systems/rebel-behavior.ts",
-        "src/systems/faction-unrest-model.ts",
-        "src/systems/governance-capacity.ts",
-        "src/systems/governance-policy-definitions.ts",
-        "src/systems/governance-policy-system.ts",
-        "src/systems/governance-presentation.ts",
-        "src/systems/governance-types.ts",
-        "src/systems/governor-system.ts",
-        "src/systems/loyalty-pressure-presentation.ts",
-        "src/systems/religion-badge-presentation.ts",
-        "src/systems/religion-definitions.ts",
-        "src/systems/religion-loyalty-system.ts",
-        "src/systems/religion-system.ts"
+        "src/domain/governance/city-levy.queries.ts",
+        "src/domain/governance/civ-happiness.queries.ts",
+        "src/domain/governance/faction-commands.commands.ts",
+        "src/domain/governance/faction-federalism.queries.ts",
+        "src/domain/governance/faction-pressure.queries.ts",
+        "src/domain/governance/faction-relief.queries.ts",
+        "src/domain/governance/faction-unrest-model.queries.ts",
+        "src/domain/governance/faction.turn.ts",
+        "src/domain/governance/governance-capacity.queries.ts",
+        "src/domain/governance/governance-policy.catalog.ts",
+        "src/domain/governance/governance-policy.queries.ts",
+        "src/domain/governance/governance.types.ts",
+        "src/domain/governance/governance.view.ts",
+        "src/domain/governance/governor.queries.ts",
+        "src/domain/governance/index.ts",
+        "src/domain/governance/loyalty-pressure.view.ts",
+        "src/domain/governance/rebel-behavior.commands.ts",
+        "src/domain/governance/religion-badge.view.ts",
+        "src/domain/governance/religion-loyalty.queries.ts",
+        "src/domain/governance/religion.catalog.ts",
+        "src/domain/governance/religion.commands.ts"
       ]
     },
     {
@@ -742,17 +744,18 @@
         "combat"
       ],
       "files": [
-        "src/systems/great-general-abilities.ts",
-        "src/systems/great-general-ability-presentation.ts",
-        "src/systems/great-general-career.ts",
-        "src/systems/great-general-definitions.ts",
-        "src/systems/great-general-fallback-content.ts",
-        "src/systems/great-general-hall-of-fame.ts",
-        "src/systems/great-general-portraits.ts",
-        "src/systems/great-general-presentation.ts",
-        "src/systems/great-general-profiles.ts",
-        "src/systems/great-general-specialties.ts",
-        "src/systems/great-general-system.ts"
+        "src/domain/generals/great-general-abilities.queries.ts",
+        "src/domain/generals/great-general-ability.view.ts",
+        "src/domain/generals/great-general-career.queries.ts",
+        "src/domain/generals/great-general-fallback.catalog.ts",
+        "src/domain/generals/great-general-hall-of-fame.view.ts",
+        "src/domain/generals/great-general-portraits.catalog.ts",
+        "src/domain/generals/great-general-profiles.catalog.ts",
+        "src/domain/generals/great-general-specialties.catalog.ts",
+        "src/domain/generals/great-general.catalog.ts",
+        "src/domain/generals/great-general.queries.ts",
+        "src/domain/generals/great-general.view.ts",
+        "src/domain/generals/index.ts"
       ]
     },
     {
@@ -963,33 +966,5 @@
     }
   ],
   "leaving": [],
-  "backlog": [
-    {
-      "from": "governance",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/faction-system.ts",
-          "to": "src/systems/breakaway-system.ts",
-          "cut": "compose-up"
-        },
-        {
-          "from": "src/systems/religion-loyalty-system.ts",
-          "to": "src/systems/city-capture-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    },
-    {
-      "from": "espionage",
-      "to": "conquest",
-      "imports": [
-        {
-          "from": "src/systems/espionage-turn.ts",
-          "to": "src/systems/city-capture-system.ts",
-          "cut": "compose-up"
-        }
-      ]
-    }
-  ]
+  "backlog": []
 }

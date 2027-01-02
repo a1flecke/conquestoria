@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from 'vitest';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
-import { getGeneralPresentation, type GeneralPresentation } from '@/systems/great-general-presentation';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
+import { getGeneralPresentation, type GeneralPresentation } from '@/domain/generals/great-general.view';
 import { createGeneralPortrait } from '@/adapters/ui/general-portrait';
 import { createGeneralCandidatePanel } from '@/adapters/ui/general-candidate-panel';
 import { createHallOfFamePanel } from '@/adapters/ui/hall-of-fame-panel';
 import { createRallyPanel } from '@/adapters/ui/general-command-panel';
-import { getHallOfFameForViewer } from '@/systems/great-general-hall-of-fame';
+import { getHallOfFameForViewer } from '@/domain/generals/great-general-hall-of-fame.view';
 import type { GameState } from '@/core/types';
 
 const caesar = GENERAL_DEFINITIONS.find(g => g.id === 'gen_caesar')!; // has a portrait image

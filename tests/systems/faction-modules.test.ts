@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import * as commands from '@/systems/faction-commands';
-import * as federalism from '@/systems/faction-federalism';
-import * as pressure from '@/systems/faction-pressure';
-import * as relief from '@/systems/faction-relief';
-import * as system from '@/systems/faction-system';
-import * as model from '@/systems/faction-unrest-model';
+import * as commands from '@/domain/governance/faction-commands.commands';
+import * as federalism from '@/domain/governance/faction-federalism.queries';
+import * as pressure from '@/domain/governance/faction-pressure.queries';
+import * as relief from '@/domain/governance/faction-relief.queries';
+import * as system from '@/domain/governance/faction.turn';
+import * as model from '@/domain/governance/faction-unrest-model.queries';
 
 const MODULES: Record<string, object> = {
   'faction-unrest-model': model,

@@ -2,8 +2,8 @@ import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
 import { EventBus, published } from '@/kernel/event-bus';
 import type { City, GameState, HexCoord, HexTile } from '@/core/types';
-import { foundReligion, getStrongestPressure, processReligionTurn } from '@/systems/religion-system';
-import { CONVERSION_THRESHOLD, CITY_CONVERSION_COOLDOWN_TURNS } from '@/systems/religion-definitions';
+import { foundReligion, getStrongestPressure, processReligionTurn } from '@/domain/governance/religion.commands';
+import { CONVERSION_THRESHOLD, CITY_CONVERSION_COOLDOWN_TURNS } from '@/domain/governance/religion.catalog';
 import { makeReligionFixture } from './helpers/religion-fixture';
 import { hexKey } from '@/kernel/hex-utils';
 

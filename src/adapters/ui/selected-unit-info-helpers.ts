@@ -12,7 +12,7 @@ import {
   type WorkerActionEligibilityOptions,
 } from '@/domain/resources';
 import { hexKey } from '@/kernel/hex-utils';
-import { canPreachTarget, getPreachReadiness, PREACH_FAILURE_MESSAGES } from '@/systems/religion-system';
+import { canPreachTarget, getPreachReadiness, PREACH_FAILURE_MESSAGES } from '@/domain/governance';
 
 export type { AirBaseRef, BuildableImprovementType, DisguiseType, GameState, Unit };
 

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { GameState } from '@/core/types';
-import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
+import { getTopUnrestPressureCauses, getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
 import { buildCouncilAgenda } from '@/systems/council-system';
 import { buildStrategicAssessment } from '@/systems/strategic-assessment';
 import { AI_A, HUMAN_A } from '../helpers/viewer-knowledge-fixtures';

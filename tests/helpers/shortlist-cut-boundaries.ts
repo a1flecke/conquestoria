@@ -39,8 +39,8 @@ export const EXPECTED_SHORTLIST_CUT_MARKERS: Readonly<Record<string, number>> = 
   'src/engine/ai/ai-reconnaissance.ts': 1,
   'src/engine/ai/ai-worker-development.ts': 1,
   'src/engine/persistence/save-state-normalization.ts': 1,
-  'src/systems/great-general-abilities.ts': 1,
-  'src/systems/minor-civ-system.ts': 1,
+  'src/domain/generals/great-general-abilities.queries.ts': 1,
+  'src/domain/minor-civs/minor-civ.turn.ts': 1,
   'src/domain/networks/network-bonuses.queries.ts': 1,
 };
 

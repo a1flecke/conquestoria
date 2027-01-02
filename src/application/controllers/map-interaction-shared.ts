@@ -17,7 +17,7 @@ import type { GameAudio, GameSession, MapRenderer, SelectionStore } from '@/appl
 import type { PanelViews } from '@/application/panel-views-port';
 import type { SelectionController } from '@/application/controllers/selection-controller';
 import { classifyOwner } from '@/kernel/owner-kind';
-import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
+import { getMinorCivPresentationForPlayer } from '@/domain/minor-civs';
 
 /** The narrow slice of `MapRenderer` this controller needs. */
 export type MapInteractionRenderer = Pick<MapRenderer, 'setRenderView' | 'animateUnitAppear'> & {

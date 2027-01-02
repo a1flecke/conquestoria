@@ -23,18 +23,17 @@ import {
   joinEmbargo,
   rejectDiplomaticRequest,
 } from '@/domain/diplomacy';
-import { appeaseFaction, concedeToMovement } from '@/systems/faction-commands';
+import { appeaseFaction, chooseBoon, concedeToMovement } from '@/domain/governance';
 import {
+  emitMinorCivLeagueNotices,
+  minorCivQuestTransitionEvents,
   performMinorCivFestival,
   performMinorCivGift,
   performMinorCivReparations,
+  reconcileMinorCivLeagues,
   setMinorCivWarState,
-} from '@/systems/minor-civ-actions';
-import { emitMinorCivLeagueNotices } from '@/systems/minor-civ-league-presentation';
-import { reconcileMinorCivLeagues } from '@/systems/minor-civ-league-system';
+} from '@/domain/minor-civs';
 import { hirePirateFlotilla, payPirateTribute } from '@/systems/pirate-actions';
-import { minorCivQuestTransitionEvents } from '@/systems/quest-chain-system';
-import { chooseBoon } from '@/systems/religion-system';
 import {
   acceptSettlementOffer,
   proposeSettlement,

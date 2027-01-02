@@ -1,5 +1,5 @@
 import type { GameState } from '@/core/types';
-import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
+import { GOVERNANCE_POLICY_DEFINITIONS } from '@/domain/governance';
 
 /**
  * Schema 31 (#987) — the governance layer added `governancePolicies` /

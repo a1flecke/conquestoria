@@ -5,14 +5,14 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/kernel/event-bus';
 import { createNewGame } from '@/engine/setup/game-state';
-import { getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
+import { getMinorCivPopulationCeiling } from '@/domain/minor-civs/minor-civ-economy.queries';
 import { processTurn } from '@/engine/turn/turn-manager';
 import type { GameState, OpponentChallenge } from '@/core/types';
 import {
   GRADUATION_CADENCE_TURNS,
   GRADUATION_MAX_PER_GAME,
   MINOR_CIV_GRADUATION_TUNING,
-} from '@/systems/minor-civ-graduation-rules';
+} from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
 import { resolveCivilizationEra } from '@/domain/research/civilization-era.queries';
 import { simTimeout } from '../helpers/sim-timeout';
 import { ripeGraduationState } from '../helpers/graduation-fixture';

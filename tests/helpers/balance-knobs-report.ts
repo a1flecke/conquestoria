@@ -2,13 +2,13 @@
 // what a knob is for and what may never change; the values themselves are read from source here, so a rule can never
 // quote a stale number. Pinned by tests/systems/balance-knobs-doc.test.ts.
 import { CITY_SIEGE_ROLE_MULTIPLIER } from '@/domain/roster/unit-definitions.catalog';
-import { MINOR_CIV_ECONOMY_TUNING, MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND } from '@/systems/minor-civ-economy-system';
-import { MINOR_CIV_COALITION_TUNING, MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS } from '@/systems/minor-civ-coalition-system';
-import { MINOR_CIV_LEAGUE_RULES } from '@/systems/minor-civ-league-definitions';
-import { GRADUATION_MAX_PER_GAME, MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
-import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
-import { GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
-import { GOVERNOR_REASSIGNMENT_LOCK_TURNS, GOVERNOR_UNREST_RELIEF } from '@/systems/governor-system';
+import { MINOR_CIV_ECONOMY_TUNING, MINOR_CIV_POPULATION_CEILING_BY_ERA_BAND } from '@/domain/minor-civs/minor-civ-economy.queries';
+import { MINOR_CIV_COALITION_TUNING, MINOR_CIV_REGIONAL_GRIEVANCE_RADIUS } from '@/domain/minor-civs/minor-civ-coalition.queries';
+import { MINOR_CIV_LEAGUE_RULES } from '@/domain/minor-civs/minor-civ-league.catalog';
+import { GRADUATION_MAX_PER_GAME, MINOR_CIV_GRADUATION_TUNING } from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
+import { GOVERNANCE_POLICY_DEFINITIONS } from '@/domain/governance/governance-policy.catalog';
+import { GOVERNOR_LOAD_COST } from '@/domain/governance/governance-capacity.queries';
+import { GOVERNOR_REASSIGNMENT_LOCK_TURNS, GOVERNOR_UNREST_RELIEF } from '@/domain/governance/governor.queries';
 import {
   NAVAL_ACTION_COST,
   NAVAL_DEPLETED_AT,

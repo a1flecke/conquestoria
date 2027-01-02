@@ -11,9 +11,9 @@ import {
   getQuestDescriptionForPlayer,
   getQuestIssuedMessageForPlayer,
   isQuestTargetKnownToPlayer,
-} from '@/systems/quest-system';
-import { getQuestOriginLabel, isQuestVisibleToPlayer } from '@/systems/quest-presentation';
-import { canPursueMinorCivTradeRoute } from '@/systems/quest-objective-system';
+} from '@/domain/minor-civs/quest.turn';
+import { getQuestOriginLabel, isQuestVisibleToPlayer } from '@/domain/minor-civs/quest.view';
+import { canPursueMinorCivTradeRoute } from '@/domain/minor-civs/quest-objective.queries';
 import type { HexTile, Quest } from '@/core/types';
 import { hexKey } from '@/kernel/hex-utils';
 import { getEraAdvancementTechs } from '@/domain/research/civilization-era.queries';

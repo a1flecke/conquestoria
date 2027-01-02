@@ -8,12 +8,12 @@ import {
   GRADUATION_DENIAL_MESSAGES,
   getGraduateCivId,
   graduateMinorCiv,
-} from '@/systems/minor-civ-graduation-conversion';
-import { planMinorCivGraduations } from '@/systems/minor-civ-graduation';
-import { GRADUATION_MAX_PER_GAME, MINOR_CIV_GRADUATION_TUNING } from '@/systems/minor-civ-graduation-rules';
-import { getMinorCivCompletedTechBand, getMinorCivPopulationCeiling } from '@/systems/minor-civ-economy-system';
+} from '@/domain/minor-civs/minor-civ-graduation-conversion.commands';
+import { planMinorCivGraduations } from '@/domain/minor-civs/minor-civ-graduation.queries';
+import { GRADUATION_MAX_PER_GAME, MINOR_CIV_GRADUATION_TUNING } from '@/domain/minor-civs/minor-civ-graduation-rules.catalog';
+import { getMinorCivCompletedTechBand, getMinorCivPopulationCeiling } from '@/domain/minor-civs/minor-civ-economy.queries';
 import { MINOR_CIV_DEFINITIONS } from '@/domain/civs';
-import { checkCampEvolution } from '@/systems/minor-civ-system';
+import { checkCampEvolution } from '@/domain/minor-civs/minor-civ.turn';
 import { assertSaveStateInvariants, assertMinorCivGraduationIntegrity } from '../helpers/save-state-invariants';
 import {
   advancePlayerCivToEra, fixtureAlliedWithMajor, fixtureCoastal, fixtureEarlyGameNearYoungPlayer, fixtureLateEra,

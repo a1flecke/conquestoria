@@ -19,15 +19,16 @@ const EVENT_CHAIN_MODULES = [
 
 const EVENT_CHAIN_ENGINE_MODULES = EVENT_CHAIN_MODULES.filter((m) => m !== `${S}/event-chain-presentation`);
 
-const FACTION_MODULES = [
-  `${S}/faction-unrest-model`,
-  `${S}/faction-federalism`,
-  `${S}/faction-relief`,
-  `${S}/faction-pressure`,
-  `${S}/faction-commands`,
-  `${S}/faction-system`,
-];
-const FACTION_ABOVE = (...names) => names.map((name) => `${S}/faction-${name}`);
+const FACTION_BY_NAME = {
+  'unrest-model': 'src/domain/governance/faction-unrest-model.queries',
+  federalism: 'src/domain/governance/faction-federalism.queries',
+  relief: 'src/domain/governance/faction-relief.queries',
+  pressure: 'src/domain/governance/faction-pressure.queries',
+  commands: 'src/domain/governance/faction-commands.commands',
+  system: 'src/domain/governance/faction.turn',
+};
+const FACTION_MODULES = Object.values(FACTION_BY_NAME);
+const FACTION_ABOVE = (...names) => names.map((name) => FACTION_BY_NAME[name]);
 
 const TRADE_MODULES = [
   'src/domain/economy/marketplace.queries',
@@ -100,35 +101,35 @@ export const MODULE_RULES = [
   {
     id: 'faction-model-is-a-leaf',
     kind: 'forbidden-import',
-    from: `${S}/faction-unrest-model`,
-    to: [...FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'), `${S}/religion-loyalty-system`, 'src/domain/economy/**', 'src/domain/cities/**'],
+    from: FACTION_BY_NAME['unrest-model'],
+    to: [...FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'), 'src/domain/governance/religion-loyalty.queries', 'src/domain/economy/**', 'src/domain/cities/**'],
     why: 'The unrest model is the import-light leaf religion-loyalty and the faction layers all read (canGarrisonCity breaks the old faction-system <-> religion-loyalty cycle); reaching up or into the economy/city graph reintroduces it.',
   },
   {
     id: 'faction-federalism-is-a-leaf',
     kind: 'forbidden-import',
-    from: `${S}/faction-federalism`,
+    from: FACTION_BY_NAME.federalism,
     to: FACTION_ABOVE('unrest-model', 'relief', 'pressure', 'commands', 'system'),
     why: 'The federalism policy (constants, lock, toggle) must not depend on the pressure model it reduces; relief imports it, never the reverse.',
   },
   {
     id: 'faction-relief-below-pressure',
     kind: 'forbidden-import',
-    from: `${S}/faction-relief`,
+    from: FACTION_BY_NAME.relief,
     to: FACTION_ABOVE('pressure', 'commands', 'system'),
     why: 'The relief ladder is read by the pressure breakdown, the AI production valuation and the AI research pull; it must stay beneath all of them.',
   },
   {
     id: 'faction-pressure-is-queries-only',
     kind: 'forbidden-import',
-    from: `${S}/faction-pressure`,
+    from: FACTION_BY_NAME.pressure,
     to: FACTION_ABOVE('commands', 'system'),
     why: 'Pressure is a pure query model consumed by panels and the AI; it must not import the commands that spend gold or the turn orchestration that mutates cities.',
   },
   {
     id: 'faction-commands-self-contained',
     kind: 'forbidden-import',
-    from: `${S}/faction-commands`,
+    from: FACTION_BY_NAME.commands,
     to: FACTION_ABOVE('unrest-model', 'federalism', 'relief', 'pressure', 'system'),
     why: 'Appease and Concede are priced from a city and a tech list alone; coupling them to the pressure model would make a cost depend on a live unrest evaluation.',
   },
@@ -148,14 +149,14 @@ export const MODULE_RULES = [
   {
     id: 'faction-turn-has-one-importer',
     kind: 'only-imported-by',
-    target: `${S}/faction-system`,
-    importers: ['src/engine/turn/round-phases/instability'],
+    target: FACTION_BY_NAME.system,
+    importers: ['src/domain/governance/index'],
     why: 'faction-system is the orchestration (processFactionTurn) and was split from the model so callers import the focused module; a new src importer is the old kitchen-sink barrel growing back.',
   },
   {
     id: 'religion-loyalty-reads-only-the-faction-model',
     kind: 'forbidden-import',
-    from: `${S}/religion-loyalty-system`,
+    from: 'src/domain/governance/religion-loyalty.queries',
     to: FACTION_ABOVE('federalism', 'relief', 'pressure', 'commands', 'system'),
     why: 'faction-pressure imports religion-loyalty (foreign-faith pressure); religion-loyalty may only read the faction model leaf, or the #1246 cycle break is undone.',
   },
@@ -185,7 +186,7 @@ export const MODULE_RULES = [
     id: 'renderer-reads-resources-from-the-catalog',
     kind: 'forbidden-import',
     from: 'src/adapters/renderer/**',
-    to: [...TRADE_MODULES, `${S}/quest-aware-trade-system`],
+    to: [...TRADE_MODULES, 'src/domain/minor-civs/quest-aware-trade.commands'],
     why: 'The map renderer needs resource icons and reveal techs, which are catalog data; it must not depend on any trade logic module to get them (the pre-#1249 system barrel did exactly that).',
   },
   {
@@ -413,15 +414,19 @@ export const MODULE_RULES = [
   {
     id: 'minor-civ-graduation-has-one-live-caller',
     kind: 'only-imported-by',
-    target: [`${S}/minor-civ-graduation`, `${S}/minor-civ-graduation-rules`],
-    importers: [`${S}/minor-civ-graduation-conversion`, 'src/engine/turn/round-phases/minor-civ-graduation'],
+    target: ['src/domain/minor-civs/minor-civ-graduation.queries', 'src/domain/minor-civs/minor-civ-graduation-rules.catalog'],
+    importers: [
+      'src/domain/minor-civs/index',
+      'src/domain/minor-civs/minor-civ-graduation.queries',
+      'src/domain/minor-civs/minor-civ-graduation-conversion.commands',
+    ],
     why: 'City-state graduation (#497) is decided in one place: the minor-civ-graduation round phase (PR 3). The planner and its numbers are read by the conversion and that phase only, so no second caller can graduate a city-state on another cadence or outside the flag.',
   },
   {
     id: 'minor-civ-graduation-conversion-has-one-live-caller',
     kind: 'only-imported-by',
-    target: [`${S}/minor-civ-graduation-conversion`],
-    importers: ['src/engine/turn/round-phases/minor-civ-graduation'],
+    target: ['src/domain/minor-civs/minor-civ-graduation-conversion.commands'],
+    importers: ['src/domain/minor-civs/index'],
     why: 'The atomic city-state conversion (#497) is called by the minor-civ-graduation round phase only, which owns the flag, the cadence and the one-per-round limit. Any other caller would convert a city-state outside them.',
   },
   {

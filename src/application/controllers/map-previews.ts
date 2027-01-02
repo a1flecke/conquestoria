@@ -10,7 +10,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import { UNIT_DEFINITIONS, UNIT_DESCRIPTIONS } from '@/domain/roster';
 import { classifyOwner, isAlwaysHostilePair } from '@/kernel/owner-kind';
 import { visibleHostileUnitEntriesAtKey, visibleUnitEntriesAtKey } from '@/application/map-intents/hex-defender-selection';
-import { getMinorCivPresentationForPlayer } from '@/systems/minor-civ-presentation';
+import { getMinorCivPresentationForPlayer } from '@/domain/minor-civs';
 import { getAmphibiousAssaultMultiplier } from '@/domain/combat';
 import { estimateCombatOutcome } from '@/application/view-models/combat-forecast-estimate';
 import type { BattleForecastCardInput, EnemyUnitInfoView } from '@/application/panel-views-port';

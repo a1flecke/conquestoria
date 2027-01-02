@@ -1,5 +1,5 @@
 import type { City, GameState, HexCoord, ResourceType } from '@/core/types';
-import { getCivTotalHappiness } from '@/systems/civ-happiness';
+import { getCivTotalHappiness } from '@/domain/governance';
 import { canUpgradeUnit } from '@/systems/unit-upgrade-system';
 import { getCivMaterialLedger } from '@/domain/resources';
 import { UNIT_DEFINITIONS } from '@/domain/roster';

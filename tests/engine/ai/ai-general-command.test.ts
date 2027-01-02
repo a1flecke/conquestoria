@@ -10,8 +10,8 @@ import {
   processAIGeneralCommand,
 } from '@/engine/ai/ai-general-command';
 import { chooseBestGeneralCandidate } from '@/engine/ai/ai-general-command';
-import { issueRally } from '@/systems/great-general-abilities';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+import { issueRally } from '@/domain/generals/great-general-abilities.queries';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
 import type { Unit } from '@/core/types';
 import type { GeneralAbilityMoment } from '@/core/types/general-presentation';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';

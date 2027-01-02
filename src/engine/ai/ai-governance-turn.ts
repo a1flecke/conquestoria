@@ -1,24 +1,29 @@
 import {
   getProjectedCityLevyUnrestAmount,
   isCityHeldByRecentConquest,
-} from '@/systems/city-levy-system';
+} from '@/domain/governance';
 import { getOwnedCities } from '@/domain/civs';
 import { getEconomyStatusForCiv } from '@/domain/economy';
 import { dispatchEngineCrisisChoice, dispatchEngineEmpireAction } from '@/engine/commands';
-import { canToggleFederalism, FEDERALISM_TECH_ID } from '@/systems/faction-federalism';
-import { computeUnrestPressure, getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { createUnrestEvaluationContext, UNREST_TRIGGER_PRESSURE } from '@/systems/faction-unrest-model';
-import { getGovernanceCapacity, getGovernanceLoad, GOVERNOR_LOAD_COST } from '@/systems/governance-capacity';
-import { GOVERNANCE_POLICY_DEFINITIONS } from '@/systems/governance-policy-definitions';
 import {
+  canToggleFederalism,
+  computeUnrestPressure,
+  createUnrestEvaluationContext,
+  FEDERALISM_TECH_ID,
+  getGovernanceCapacity,
+  getGovernanceLoad,
   getGovernancePolicyEligibility,
+  getUnrestPressureBreakdown,
+  GOVERNANCE_POLICY_DEFINITIONS,
+  GOVERNOR_LOAD_COST,
   isGovernancePolicyActive,
-} from '@/systems/governance-policy-system';
+  UNREST_TRIGGER_PRESSURE,
+} from '@/domain/governance';
 import {
   canToggleGovernor,
   GOVERNOR_UNREST_RELIEF,
   isCityGoverned,
-} from '@/systems/governor-system';
+} from '@/domain/governance';
 import type { PreparedMajorCivPlan } from './ai-prepared-turn';
 import { ownCiv, type AITurn, type GameState } from './ai-turn-agenda';
 

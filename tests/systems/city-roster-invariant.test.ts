@@ -15,7 +15,7 @@ import { hexKey } from '@/kernel/hex-utils';
 import {
   conquestMinorCiv,
   peacefullyAbsorbMinorCiv,
-} from '@/systems/minor-civ-system';
+} from '@/domain/minor-civs/minor-civ.turn';
 import { applyCitySiegeOutcome } from '@/systems/city-siege-outcome';
 import { canFoundCityAt } from '@/domain/cities/founding-site.queries';
 import { applyCityStep } from '@/engine/setup/scenario-steps/city-step';

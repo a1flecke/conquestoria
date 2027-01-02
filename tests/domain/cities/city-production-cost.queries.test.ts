@@ -21,7 +21,7 @@ import {
 } from '@/domain/cities/city-production-cost.queries';
 import { ECONOMY_RULES, getRushBuyQuote } from '@/domain/economy/economy.queries';
 import { getRecommendedIdleCityChoice } from '@/domain/cities/idle-cities.queries';
-import { estimateCaravanReadyTurns } from '@/systems/quest-objective-system';
+import { estimateCaravanReadyTurns } from '@/domain/minor-civs/quest-objective.queries';
 import { generateAIProductionCandidates } from '@/engine/ai/ai-production';
 import type { AIForceDemand } from '@/engine/ai/ai-unit-assignment';
 import { getAIStrategicRoles } from '@/domain/units/strategic-roles.queries';
@@ -293,7 +293,7 @@ describe('#984 — the canonical path stays canonical', () => {
       && !file.endsWith('/production/production-cost.queries.ts')
       && !file.endsWith('/production/index.ts')
       && !file.endsWith('/cities/city-production-cost.queries.ts')
-      && !file.endsWith('/minor-civ-economy-system.ts'));
+      && !file.endsWith('/minor-civs/minor-civ-economy.queries.ts'));
     expect(offenders.map(file => file.slice(SRC.length + 1))).toEqual([]);
   });
 

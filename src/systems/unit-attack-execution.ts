@@ -21,7 +21,7 @@ import {
 import { buildCombatContextForDefender } from '@/domain/combat';
 import { applyCombatOutcomeToState, type CombatOutcomeApplication } from './combat-reward-system';
 import { deterministicCombatSeed, resolveCombat } from '@/domain/combat';
-import { minorCivQuestTransitionEvents } from './quest-chain-system';
+import { minorCivQuestTransitionEvents } from '@/domain/minor-civs';
 import { detachCargoForEmbarkedAssault } from '@/domain/units';
 
 type AttackGameState = Parameters<typeof resolveUnitVsUnitAttack>[0];

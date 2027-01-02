@@ -76,7 +76,7 @@ export const sourceOwnership = {
         const collection = node.object.type === 'MemberExpression' ? nameOf(node.object) : undefined;
         const key = nameOf(node);
         if (collection === 'cities' && (key === 0 || key === '0')
-          && !path.startsWith('src/engine/ai/') && path !== 'src/systems/faction-system.ts') report(node, 'firstCity');
+          && !path.startsWith('src/engine/ai/') && path !== 'src/domain/governance/faction.turn.ts') report(node, 'firstCity');
         if (!rosterOwner && key === 'length') {
           if (collection === 'cities' && !cityOrderOwners.has(path)) report(node, 'cityCount');
           if (collection === 'units' && path !== 'src/domain/civs/unit-ownership.queries.ts'

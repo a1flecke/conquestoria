@@ -5,9 +5,10 @@ import type { CityFaith, GameEvents } from '@/core/types';
 import {
   getForeignFaithPressure, isLoyaltyTrackEligible, getLoyaltyThreshold, getLoyaltyTickAmount,
   executeLoyaltyDefection, setLoyaltyPoints, clearLoyaltyProgress, processLoyaltyTurn,
-} from '@/systems/religion-loyalty-system';
-import { getUnrestPressureBreakdown } from '@/systems/faction-pressure';
-import { getLoyaltyPressurePresentationForViewer } from '@/systems/loyalty-pressure-presentation';
+} from '@/domain/governance/religion-loyalty.queries';
+import { getUnrestPressureBreakdown } from '@/domain/governance/faction-pressure.queries';
+import { getLoyaltyPressurePresentationForViewer } from '@/domain/governance/loyalty-pressure.view';
+import { transferCapturedCityOwnership } from '@/systems/city-capture-system';
 import { makeLoyaltyFixture } from './helpers/religion-loyalty-fixture';
 
 describe('#593 MR6 — CityFaith.loyaltyProgress type', () => {
@@ -157,7 +158,7 @@ describe('#593 MR6 — executeLoyaltyDefection (major civ to major civ)', () => 
     const defections: any[] = [];
     bus.on('religion:city-defected', e => defections.push(e));
 
-    const next = published(bus, executeLoyaltyDefection(withProgress, p2City, p1));
+    const next = published(bus, executeLoyaltyDefection(withProgress, p2City, p1, transferCapturedCityOwnership));
 
     expect(fixtureValue(next.cities[p2City]).owner).toBe(p1);
     expect(fixtureValue(next.civilizations[p1]).diplomacy.relationships[p2]).toBeLessThan(0);
@@ -174,7 +175,7 @@ describe('#593 MR6 — executeLoyaltyDefection (major civ to major civ)', () => 
       religions: { [`religion-${p1}`]: { id: `religion-${p1}`, name: 'Test', ownerCivId: p1, foundedTurn: 1 } },
     };
     // p2 has only p2City and no units, so defection eliminates p2 and must skip mutating p2's relationships.
-    const next = executeLoyaltyDefection(withProgress, p2City, p1).state;
+    const next = executeLoyaltyDefection(withProgress, p2City, p1, transferCapturedCityOwnership).state;
     expect(next.civilizations[p2]?.isEliminated).toBe(true);
     expect(next.civilizations[p2]?.diplomacy.relationships[p1]).toBeUndefined();
 
@@ -265,10 +266,10 @@ describe('#593 MR6 — processLoyaltyTurn', () => {
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     let current = withFaith(p1, p2City, state);
     for (let turn = 0; turn < 17; turn++) {
-      current = processLoyaltyTurn(current).state;
+      current = processLoyaltyTurn(current, transferCapturedCityOwnership).state;
       expect(current.cities[p2City].owner).toBe(p2);
     }
-    current = processLoyaltyTurn(current).state;
+    current = processLoyaltyTurn(current, transferCapturedCityOwnership).state;
     expect(current.cities[p2City].owner).toBe(p1);
   });
 
@@ -276,10 +277,10 @@ describe('#593 MR6 — processLoyaltyTurn', () => {
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     let current = { ...withFaith(p1, p2City, state), opponentChallenge: 'veteran' as const };
     for (let turn = 0; turn < 21; turn++) {
-      current = processLoyaltyTurn(current).state;
+      current = processLoyaltyTurn(current, transferCapturedCityOwnership).state;
       expect(current.cities[p2City].owner).toBe(p2);
     }
-    current = processLoyaltyTurn(current).state;
+    current = processLoyaltyTurn(current, transferCapturedCityOwnership).state;
     expect(current.cities[p2City].owner).toBe(p1);
   });
 
@@ -290,7 +291,7 @@ describe('#593 MR6 — processLoyaltyTurn', () => {
     const stages: string[] = [];
     bus.on('religion:loyalty-warning', e => stages.push(e.stage));
     for (let turn = 0; turn < 18; turn++) {
-      current = published(bus, processLoyaltyTurn(current));
+      current = published(bus, processLoyaltyTurn(current, transferCapturedCityOwnership));
     }
     expect(stages).toContain('start');
     expect(stages).toContain('midpoint');
@@ -365,10 +366,10 @@ describe('#593 MR6 — deterministic flip timing at the explorer threshold', () 
     const { state, p1, p2, p2City } = makeLoyaltyFixture();
     let current = { ...withFaith(p1, p2City, state), opponentChallenge: 'explorer' as const };
     for (let turn = 0; turn < 14; turn++) {
-      current = processLoyaltyTurn(current).state;
+      current = processLoyaltyTurn(current, transferCapturedCityOwnership).state;
       expect(current.cities[p2City].owner).toBe(p2);
     }
-    current = processLoyaltyTurn(current).state;
+    current = processLoyaltyTurn(current, transferCapturedCityOwnership).state;
     expect(current.cities[p2City].owner).toBe(p1);
   });
 });

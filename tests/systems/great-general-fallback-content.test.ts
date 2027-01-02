@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CIV_DEFINITIONS } from '@/domain/civs/civ-definitions.catalog';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
 import {
   CULTURE_FAMILIES,
   GENERAL_FALLBACK_EPITHETS,
@@ -10,7 +10,7 @@ import {
   generateFallbackGeneralCandidates,
   resolveCultureFamily,
   type GeneralCultureFamily,
-} from '@/systems/great-general-fallback-content';
+} from '@/domain/generals/great-general-fallback.catalog';
 
 const ALL_FAMILIES = Object.keys(GENERAL_FALLBACK_NAME_POOLS) as GeneralCultureFamily[];
 

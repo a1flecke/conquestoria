@@ -1,6 +1,6 @@
 import { fixtureValue } from '../helpers/fixture-value';
 import { describe, it, expect } from 'vitest';
-import { getReligionBadgePresentationForViewer } from '@/systems/religion-badge-presentation';
+import { getReligionBadgePresentationForViewer } from '@/domain/governance/religion-badge.view';
 import { makeLoyaltyFixture } from './helpers/religion-loyalty-fixture';
 
 describe('#594 MR7 — getReligionBadgePresentationForViewer', () => {

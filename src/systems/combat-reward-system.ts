@@ -18,19 +18,19 @@ import {
 import { applyCampDestructionAtTarget } from '@/systems/barbarian-system';
 import { recordCombatForCiv } from '@/systems/threat-pressure-system';
 import { getUnitRoleDefinition, normalizedExperience, UNIT_CLASS_BY_TYPE, UNIT_DEFINITIONS } from '@/domain/roster';
-import { applyQuestGameplayAction, type ChainTransition } from '@/systems/quest-chain-system';
+import { applyQuestGameplayAction, type ChainTransition } from '@/domain/minor-civs';
 import { canCaptureDefeatedUnits, canReceiveCivilizationCombatRewards, CRISIS_FORCE_OWNER, isMajorCivOwner, isPirateOwner } from '@/kernel/owner-kind';
 import { getMajorCiv, requireMajorCiv, resolveCivDefinition, withCity } from '@/domain/civs';
-import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/systems/great-general-system';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { consumeLastStandHoldFormationWide } from '@/systems/great-general-abilities';
-import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/systems/great-general-career';
+import { awardGeneralProgress, GENERAL_PROGRESS_AWARDS, GENERAL_PROGRESS_XP_RATIO, STRONGER_FORCE_MARGIN, describeGeneralCareerEnd } from '@/domain/generals';
+import { resolveGeneralDefinition } from '@/domain/generals';
+import { consumeLastStandHoldFormationWide } from '@/domain/generals';
+import { appendGeneralCareerEvent, summarizeGeneralCareer } from '@/domain/generals';
 import { recordHuntKillerIfApplicable } from '@/systems/hunt-crisis-linkage';
 import {
   breakPirateTributeOnAttack, destroyPirateFaction, recordPirateShipLoss, type PirateActionEvent,
 } from '@/systems/pirate-actions';
 import { applyVassalageWarConsequences } from '@/domain/diplomacy';
-import { reconcileMinorCivLeagues } from './minor-civ-league-system';
+import { reconcileMinorCivLeagues } from '@/domain/minor-civs';
 import { recordMilitaryAttack } from '@/domain/diplomacy';
 import { resolveBoundedSplash } from '@/domain/combat';
 import { hasOwnKey, invariant } from '@/kernel/invariant';

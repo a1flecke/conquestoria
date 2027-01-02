@@ -12,7 +12,7 @@ import { requireIndex } from '@/kernel/record-entry';
  */
 import type { City, GameState, HexCoord } from '@/core/types';
 import { getStrategicArsenalSummaryPresentation } from '@/domain/superweapons';
-import { getGovernancePresentation } from '@/systems/governance-presentation';
+import { getGovernancePresentation } from '@/domain/governance';
 import type { CityPanelView, VictoryProgressSection } from '@/application/panel-views-port';
 import { projectDominationProgressForViewer, projectLegacyVictoryHubForViewer } from '@/domain/victory';
 import { getProductionDisplayName, TRAINABLE_UNITS } from '@/domain/production';

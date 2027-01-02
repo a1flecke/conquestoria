@@ -8,7 +8,7 @@ import { createGameSession } from '@/application/game-session';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { createGeneralCommands } from '@/application/controllers/selection-commands-general';
 import type { SelectionCommonDeps, SelectionCore } from '@/application/controllers/selection-shared';
-import type { GeneralAbilityMoment } from '@/systems/great-general-ability-presentation';
+import type { GeneralAbilityMoment } from '@/domain/generals/great-general-ability.view';
 import { panelViews } from '@/adapters/ui/panel-views';
 import { owned, ownedDiplomacy } from '../../helpers/owned-state';
 

@@ -13,11 +13,11 @@ import {
   conquestMinorCiv,
   peacefullyAbsorbMinorCiv,
   processMinorCivTurn,
-} from '@/systems/minor-civ-system';
+} from '@/domain/minor-civs/minor-civ.turn';
 import { fallbackCombatCommandPort } from '@/systems/combat-command-fallback';
 import { applyUnitUpgradeToState } from '@/systems/unit-upgrade-system';
-import { spawnGeneralForCiv } from '@/systems/great-general-system';
-import { GENERAL_DEFINITIONS } from '@/systems/great-general-definitions';
+import { spawnGeneralForCiv } from '@/domain/generals/great-general.queries';
+import { GENERAL_DEFINITIONS } from '@/domain/generals/great-general.catalog';
 import { loadUnitOntoTransport, unloadUnitFromTransport } from '@/domain/units/transport.commands';
 import { visitVillage } from '@/domain/units/villages.commands';
 import { foundCity } from '@/domain/cities/city-founding.commands';

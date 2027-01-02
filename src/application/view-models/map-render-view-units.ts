@@ -4,8 +4,7 @@ import { sortUnitsForStackPicker } from '@/domain/units';
 import { getVisibility, getVisibleUnitsForPlayer, isUnitConcealedFrom } from '@/domain/visibility';
 import { classifyOwner, isAlwaysHostilePair, isCrisisForceOwner, isPirateOwner } from '@/kernel/owner-kind';
 import { selectDefenderForAttack } from '@/domain/combat';
-import { resolveGeneralDefinition } from '@/systems/great-general-definitions';
-import { getGeneralPresentation } from '@/systems/great-general-presentation';
+import { getGeneralPresentation, resolveGeneralDefinition } from '@/domain/generals';
 import { civTypeToFaction } from './civilization-visual-family';
 import type {
   RenderAssetDemand,

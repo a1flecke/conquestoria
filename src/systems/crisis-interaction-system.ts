@@ -2,7 +2,7 @@ import type { Result } from '@/kernel/result';
 import { requireIndex } from '@/kernel/record-entry';
 import type { ActiveCrisis, City, GameState } from '@/core/types';
 import type { CommandOutcome } from '@/kernel/event-bus';
-import { getCityAppeaseCost } from './faction-commands';
+import { getCityAppeaseCost } from '@/domain/governance';
 import { resolveWorldPressureFlags, withMajorCiv } from '@/domain/civs';
 import {
   getCrisisInteractionDefinition,

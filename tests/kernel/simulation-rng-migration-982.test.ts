@@ -22,7 +22,7 @@ import { createNewGame } from '@/engine/setup/game-state';
 import { foundCity } from '@/domain/cities/city-founding.commands';
 import { computeCyberDrainRoll } from '@/systems/cyber-warfare-system';
 import { resolveMissionResult } from '@/systems/espionage-missions';
-import { placeMinorCivs } from '@/systems/minor-civ-system';
+import { placeMinorCivs } from '@/domain/minor-civs/minor-civ.turn';
 import { createSimulationRng, type SimulationDomainKey } from '@/kernel/simulation-rng';
 import { completeUnitProduction } from '@/systems/unit-production-completion';
 import { processDetection } from '@/systems/detection-system';
