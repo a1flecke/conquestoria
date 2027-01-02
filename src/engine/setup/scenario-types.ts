@@ -21,6 +21,17 @@ export interface TerrainStep {
   readonly terrain: HexTile['terrain'];
 }
 
+export interface TerrainRegionStep {
+  readonly kind: 'terrain-region';
+  readonly min: HexCoord;
+  readonly max: HexCoord;
+  readonly terrain: HexTile['terrain'];
+}
+
+export interface ClearStartingUnitsStep {
+  readonly kind: 'clear-starting-units';
+}
+
 export interface UnitStep {
   readonly kind: 'unit';
   readonly civId: string;
@@ -67,6 +78,8 @@ export interface GoldStep {
 
 export type ScenarioStep =
   | TerrainStep
+  | TerrainRegionStep
+  | ClearStartingUnitsStep
   | UnitStep
   | CityStep
   | CampStep

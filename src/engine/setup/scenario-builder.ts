@@ -16,6 +16,7 @@ import { applyCampStep } from '@/engine/setup/scenario-steps/camp-step';
 import { applyTechStep } from '@/engine/setup/scenario-steps/tech-step';
 import { applyDiplomacyStep } from '@/engine/setup/scenario-steps/diplomacy-step';
 import { applyGoldStep } from '@/engine/setup/scenario-steps/gold-step';
+import { applyTerrainRegion, clearStartingUnits, validateAuthoredStep } from '@/engine/setup/scenario-steps/authored-start';
 
 function applyTerrainStep(state: GameState, step: Extract<ScenarioStep, { kind: 'terrain' }>): GameState {
   const key = hexKey(step.position);
@@ -26,6 +27,8 @@ function applyTerrainStep(state: GameState, step: Extract<ScenarioStep, { kind: 
 
 export function applyCoreScenarioStep(state: GameState, step: ScenarioStep): GameState {
   switch (step.kind) {
+    case 'clear-starting-units': return clearStartingUnits(state);
+    case 'terrain-region': return applyTerrainRegion(state, step);
     case 'terrain': return applyTerrainStep(state, step);
     case 'unit': return applyUnitStep(state, step);
     case 'city': return applyCityStep(state, step);
@@ -64,13 +67,20 @@ export function buildScenarioWithStepRunner<TStep extends { readonly kind: strin
     ? createNewGame({ ...definition.base.config, seed: definition.seed })
     : createHotSeatGame(definition.base.config, definition.seed);
 
+  const authored = definition.steps[0]?.kind === 'clear-starting-units';
   definition.steps.forEach((step, index) => {
     try {
-      state = runStep(state, step);
+      if (step.kind === 'clear-starting-units' && index !== 0) {
+        throw new ScenarioError('clear-starting-units must be the first scenario step');
+      }
+      const next = runStep(state, step);
+      if (authored) validateAuthoredStep(state, next);
+      state = next;
     } catch (error) {
-      if (error instanceof ScenarioError) throw error;
+      if (!authored && error instanceof ScenarioError) throw error;
       const reason = error instanceof Error ? error.message : String(error);
-      throw new ScenarioError(`Scenario "${definition.name}" step ${index} (${step.kind}) failed: ${reason}`);
+      const stepNumber = authored ? index + 1 : index;
+      throw new ScenarioError(`Scenario "${definition.name}" step ${stepNumber} (${step.kind}) failed: ${reason}`);
     }
   });
 
